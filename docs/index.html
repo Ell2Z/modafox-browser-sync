@@ -5,10 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ModaFox — Privacy-Focused Android Browser Built on Mozilla GeckoView</title>
   <meta name="description" content="ModaFox is an open-source, privacy-focused Android browser powered by Mozilla GeckoView 162 with Firefox add-ons (AMO &amp; .xpi), multi-part download manager, media capture, and zero telemetry." />
-  <meta name="keywords" content="ModaFox, ModaFox browser, Android browser, GeckoView browser, Firefox add-ons Android, privacy browser, open source browser, download manager, media capture, uBlock Origin Android" />
   <meta name="author" content="abidhasansojib" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
-  <meta name="theme-color" content="#121216" />
+  <meta name="theme-color" content="#09090b" />
 
   <link rel="canonical" href="https://abidhasansojib.github.io/modafox-browser/" />
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
@@ -17,7 +16,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="ModaFox" />
   <meta property="og:title" content="ModaFox — Privacy-Focused Android Browser" />
-  <meta property="og:description" content="Open-source Android browser built on Mozilla GeckoView 162 with Firefox add-ons, multi-part parallel downloads, stream media capture, and zero telemetry." />
+  <meta property="og:description" content="Open-source Android browser powered by Mozilla GeckoView 162 with Firefox add-ons, parallel downloads, media capture, and zero telemetry." />
   <meta property="og:url" content="https://abidhasansojib.github.io/modafox-browser/" />
   <meta property="og:image" content="https://abidhasansojib.github.io/modafox-browser/assets/icon.jpg" />
   <meta property="og:image:width" content="1024" />
@@ -26,7 +25,7 @@
 
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="ModaFox — Privacy-Focused Android Browser" />
-  <meta name="twitter:description" content="Open-source Android browser powered by Mozilla GeckoView 162 with Firefox extensions, multi-part download manager, and stream media capture." />
+  <meta name="twitter:description" content="Open-source Android browser powered by Mozilla GeckoView 162 with Firefox extensions, parallel download manager, and stream media capture." />
   <meta name="twitter:image" content="https://abidhasansojib.github.io/modafox-browser/assets/icon.jpg" />
 
   <script type="application/ld+json">
@@ -38,7 +37,7 @@
       "applicationCategory": "BrowserApplication",
       "operatingSystem": "Android 8.0+",
       "softwareVersion": "1.3.2",
-      "description": "Privacy-focused open-source Android browser built on Mozilla GeckoView with Firefox add-ons, stream media capture, and a multi-part parallel download manager.",
+      "description": "Open-source, privacy-focused Android browser powered by Mozilla GeckoView with Firefox add-ons, stream media capture, and a multi-part parallel download manager.",
       "url": "https://abidhasansojib.github.io/modafox-browser/",
       "downloadUrl": "https://github.com/abidhasansojib/modafox-browser/releases/latest",
       "codeRepository": "https://github.com/abidhasansojib/modafox-browser",
@@ -71,21 +70,18 @@
 
   <style>
     :root {
-      --bg: #0b0b0e;
-      --bg-elevated: #141419;
-      --bg-card: #18181f;
-      --border: #272732;
-      --border-hover: rgba(249, 115, 22, 0.5);
+      --bg: #09090b;
+      --surface: #121216;
+      --surface-2: #18181f;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(249, 115, 22, 0.48);
       --text: #fafafa;
-      --text-muted: #a1a1aa;
-      --text-dim: #71717a;
+      --muted: #a1a1aa;
+      --dim: #71717a;
       --accent: #f97316;
       --accent-light: #fb923c;
-      --accent-dark: #ea580c;
-      --accent-soft: rgba(249, 115, 22, 0.14);
-      --green: #3ddc84;
-      --radius: 16px;
-      --max-w: 1120px;
+      --accent-soft: rgba(249, 115, 22, 0.12);
+      --max-w: 1080px;
     }
 
     *, *::before, *::after {
@@ -98,19 +94,18 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      html {
-        scroll-behavior: auto;
-      }
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; }
     }
 
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(900px 420px at 50% -120px, rgba(249, 115, 22, 0.16), transparent 70%),
+        radial-gradient(760px 360px at 50% -90px, rgba(249, 115, 22, 0.16), transparent 72%),
         var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.55;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -120,10 +115,10 @@
     }
 
     a:focus-visible,
-    summary:focus-visible {
+    button:focus-visible {
       outline: 2px solid var(--accent);
-      outline-offset: 3px;
-      border-radius: 6px;
+      outline-offset: 2px;
+      border-radius: 8px;
     }
 
     .container {
@@ -134,22 +129,22 @@
     }
 
     /* Header */
-    .site-header {
+    .header {
       position: sticky;
       top: 0;
-      z-index: 50;
+      z-index: 40;
+      background: rgba(9, 9, 11, 0.8);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      background: rgba(11, 11, 14, 0.82);
-      border-bottom: 1px solid rgba(39, 39, 50, 0.7);
+      border-bottom: 1px solid var(--border);
     }
 
-    .nav-inner {
+    .nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      height: 60px;
       gap: 16px;
-      min-height: 64px;
     }
 
     .brand {
@@ -157,123 +152,111 @@
       align-items: center;
       gap: 10px;
       font-weight: 700;
-      font-size: 1.15rem;
+      font-size: 1.08rem;
       letter-spacing: -0.02em;
     }
 
-    .brand-fox {
+    .brand span > span {
       color: var(--accent);
     }
 
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-      font-size: 0.92rem;
-      color: var(--text-muted);
+      gap: 22px;
+      font-size: 0.9rem;
+      color: var(--muted);
     }
 
     .nav-links a:hover {
       color: var(--text);
     }
 
-    .nav-cta {
+    .nav-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 14px;
+      gap: 7px;
+      padding: 6px 13px;
       border-radius: 999px;
-      background: var(--bg-card);
+      background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
       font-weight: 600;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       transition: border-color 0.15s ease, background 0.15s ease;
     }
 
-    .nav-cta:hover {
+    .nav-btn:hover {
       border-color: var(--border-hover);
-      background: #1f1f28;
+      background: var(--surface-2);
     }
 
     /* Hero */
     .hero {
-      padding: 64px 0 48px;
+      padding: 58px 0 40px;
       text-align: center;
     }
 
     .hero-logo {
-      width: 84px;
-      height: 84px;
-      margin: 0 auto 20px;
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 18px;
       display: block;
-      filter: drop-shadow(0 12px 28px rgba(249, 115, 22, 0.22));
+      filter: drop-shadow(0 10px 26px rgba(249, 115, 22, 0.24));
     }
 
-    .pill-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 22px;
-    }
-
-    .pill {
+    .meta-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
+      gap: 8px;
+      padding: 5px 14px;
       border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      background: var(--bg-card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 20px;
     }
 
-    .pill strong {
+    .meta-pill strong {
       color: var(--text);
       font-weight: 600;
     }
 
-    .pill-dot {
+    .dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
       background: var(--accent);
     }
 
-    .pill-dot.green {
-      background: var(--green);
-    }
-
     .hero h1 {
-      margin: 0 auto 18px;
-      max-width: 780px;
-      font-size: clamp(2rem, 4.6vw, 3.25rem);
-      line-height: 1.12;
-      letter-spacing: -0.03em;
+      margin: 0 auto 14px;
+      max-width: 720px;
+      font-size: clamp(2.05rem, 4.5vw, 3.2rem);
+      line-height: 1.1;
+      letter-spacing: -0.035em;
       font-weight: 800;
     }
 
-    .hero h1 span {
+    .hero h1 em {
+      font-style: normal;
       color: var(--accent-light);
     }
 
     .hero-sub {
-      margin: 0 auto 30px;
-      max-width: 680px;
-      font-size: clamp(1rem, 2vw, 1.15rem);
-      color: var(--text-muted);
+      margin: 0 auto 28px;
+      max-width: 600px;
+      font-size: clamp(0.98rem, 1.8vw, 1.1rem);
+      color: var(--muted);
     }
 
-    .cta-group {
+    .actions {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 12px;
-      margin-bottom: 16px;
+      gap: 10px;
     }
 
     .btn {
@@ -281,11 +264,12 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 12px 22px;
+      padding: 11px 20px;
       border-radius: 12px;
       font-weight: 600;
-      font-size: 0.96rem;
+      font-size: 0.94rem;
       border: 1px solid transparent;
+      cursor: pointer;
       transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
@@ -295,7 +279,7 @@
 
     .btn-primary {
       background: var(--accent);
-      color: #111114;
+      color: #09090b;
     }
 
     .btn-primary:hover {
@@ -303,79 +287,112 @@
     }
 
     .btn-secondary {
-      background: var(--bg-card);
+      background: var(--surface);
       border-color: var(--border);
       color: var(--text);
     }
 
     .btn-secondary:hover {
       border-color: var(--border-hover);
-      background: #1e1e27;
-    }
-
-    .hero-meta {
-      font-size: 0.86rem;
-      color: var(--text-dim);
-    }
-
-    .hero-meta a {
-      color: var(--text-muted);
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-
-    .hero-meta a:hover {
-      color: var(--accent-light);
+      background: var(--surface-2);
     }
 
     /* Sections */
     section {
-      padding: 48px 0;
+      padding: 40px 0;
     }
 
-    .section-head {
-      margin-bottom: 28px;
+    .section-title {
+      margin: 0 0 6px;
+      font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+      letter-spacing: -0.025em;
     }
 
-    .section-head h2 {
-      margin: 0 0 8px;
-      font-size: clamp(1.45rem, 2.8vw, 2rem);
-      letter-spacing: -0.02em;
+    .section-desc {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 0.96rem;
     }
 
-    .section-head p {
-      margin: 0;
-      color: var(--text-muted);
-      max-width: 660px;
-    }
-
-    /* Feature grid */
-    .grid {
+    /* Screenshots */
+    .shots-wrap {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .shot-btn {
+      display: block;
+      width: 100%;
+      padding: 6px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: inherit;
+      cursor: zoom-in;
+      text-align: center;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .shot-btn:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-hover);
+    }
+
+    .shot-btn img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 9 / 20;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #0c0c10;
+    }
+
+    .shot-btn span {
+      display: block;
+      margin-top: 7px;
+      font-size: 0.79rem;
+      font-weight: 500;
+      color: var(--muted);
     }
 
     @media (max-width: 900px) {
-      .grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+      .shots-wrap {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 12px;
+        padding-bottom: 6px;
+        scrollbar-width: thin;
+      }
+      .shot-btn {
+        flex: 0 0 156px;
+        scroll-snap-align: start;
       }
     }
 
-    @media (max-width: 600px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-      .nav-links .hide-sm {
-        display: none;
-      }
+    /* Features */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .features-grid { grid-template-columns: 1fr; }
+      .nav-links .hide-sm { display: none; }
     }
 
     .card {
-      background: var(--bg-card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
+      border-radius: 16px;
+      padding: 20px;
       transition: border-color 0.15s ease;
     }
 
@@ -383,227 +400,177 @@
       border-color: var(--border-hover);
     }
 
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 10px;
+    }
+
     .card-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 11px;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       background: var(--accent-soft);
       color: var(--accent-light);
-      margin-bottom: 14px;
+      flex-shrink: 0;
     }
 
     .card h3 {
-      margin: 0 0 8px;
-      font-size: 1.06rem;
+      margin: 0;
+      font-size: 1rem;
       letter-spacing: -0.01em;
     }
 
     .card p {
       margin: 0;
-      font-size: 0.92rem;
-      color: var(--text-muted);
+      font-size: 0.9rem;
+      color: var(--muted);
     }
 
-    /* Screenshots */
-    .shot-grid {
-      display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    @media (max-width: 980px) {
-      .shot-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 560px) {
-      .shot-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    .shot-card {
-      margin: 0;
-      background: var(--bg-elevated);
+    /* Download Card */
+    .download-card {
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 10px;
-      text-align: center;
-    }
-
-    .shot-card img {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 9 / 20;
-      object-fit: cover;
-      border-radius: 10px;
-      background: #0d0d11;
-    }
-
-    .shot-card figcaption {
-      margin-top: 8px;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    /* Download & Stack box */
-    .split-panel {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 18px;
-    }
-
-    @media (max-width: 820px) {
-      .split-panel {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .panel {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: 18px;
       padding: 24px;
     }
 
-    .panel h3 {
-      margin: 0 0 10px;
-      font-size: 1.15rem;
-    }
-
-    .panel p {
-      margin: 0 0 14px;
-      color: var(--text-muted);
-      font-size: 0.94rem;
-    }
-
-    .abi-list {
+    .download-top {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin: 0 0 18px;
-      padding: 0;
-      list-style: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
     }
 
-    .abi-list li {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.82rem;
-      padding: 4px 10px;
-      border-radius: 8px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-
-    .link-list {
-      list-style: none;
+    .download-top h2 {
       margin: 0;
-      padding: 0;
-      display: grid;
-      gap: 10px;
+      font-size: 1.35rem;
+      letter-spacing: -0.02em;
     }
 
-    .link-list a {
+    .download-sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 4px 0 0;
+    }
+
+    .abi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 780px) {
+      .abi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 440px) {
+      .abi-grid { grid-template-columns: 1fr; }
+    }
+
+    .abi-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .abi-btn:hover {
+      border-color: var(--border-hover);
+      transform: translateY(-1px);
+    }
+
+    .abi-btn.recommended {
+      border-color: rgba(249, 115, 22, 0.35);
+      background: linear-gradient(180deg, rgba(249, 115, 22, 0.08), var(--surface-2));
+    }
+
+    .abi-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px;
-      border-radius: 10px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
-      font-size: 0.92rem;
-      transition: border-color 0.15s ease;
     }
 
-    .link-list a:hover {
-      border-color: var(--border-hover);
+    .abi-tag {
+      font-family: system-ui, sans-serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
       color: var(--accent-light);
     }
 
-    .code-block {
-      margin: 0;
-      padding: 12px 14px;
-      border-radius: 10px;
-      background: #0d0d11;
-      border: 1px solid var(--border);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.84rem;
-      color: #e4e4e7;
-      overflow-x: auto;
+    .abi-note {
+      font-size: 0.8rem;
+      color: var(--dim);
     }
 
-    /* FAQ */
-    .faq-list {
-      display: grid;
-      gap: 10px;
-    }
-
-    details {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 18px;
-    }
-
-    details[open] {
-      border-color: var(--border-hover);
-    }
-
-    summary {
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.98rem;
-      list-style: none;
+    .build-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #0c0c10;
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+      color: #e4e4e7;
     }
 
-    summary::-webkit-details-marker {
-      display: none;
+    .build-bar code {
+      overflow-x: auto;
+      white-space: nowrap;
     }
 
-    summary::after {
-      content: "+";
-      color: var(--accent-light);
-      font-size: 1.2rem;
-      line-height: 1;
+    .copy-btn {
       flex-shrink: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
     }
 
-    details[open] summary::after {
-      content: "−";
-    }
-
-    details p {
-      margin: 10px 0 0;
-      color: var(--text-muted);
-      font-size: 0.93rem;
+    .copy-btn:hover {
+      border-color: var(--border-hover);
     }
 
     /* Footer */
     footer {
       border-top: 1px solid var(--border);
-      padding: 32px 0 42px;
       margin-top: 24px;
-      color: var(--text-dim);
-      font-size: 0.88rem;
+      padding: 26px 0 36px;
+      color: var(--dim);
+      font-size: 0.86rem;
     }
 
     .footer-inner {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 14px;
+      justify-content: space-between;
+      gap: 12px;
     }
 
     .footer-links {
@@ -615,22 +582,88 @@
     .footer-links a:hover {
       color: var(--text);
     }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 5, 8, 0.9);
+      backdrop-filter: blur(8px);
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-inner {
+      position: relative;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .lightbox-inner img {
+      width: 100%;
+      max-height: 80vh;
+      object-fit: contain;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #09090b;
+    }
+
+    .lightbox-cap {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .lb-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .lb-prev { left: -48px; }
+    .lb-next { right: -48px; }
+    .lb-close {
+      top: -14px;
+      right: -14px;
+      transform: none;
+    }
+
+    @media (max-width: 520px) {
+      .lb-prev { left: 8px; }
+      .lb-next { right: 8px; }
+      .lb-close { top: 8px; right: 8px; }
+    }
   </style>
 </head>
 <body>
-  <header class="site-header">
-    <div class="container nav-inner">
+  <header class="header">
+    <div class="container nav">
       <a class="brand" href="#top" aria-label="ModaFox Home">
-        <img src="assets/logo.svg" width="32" height="32" alt="ModaFox Logo" />
-        <span>Moda<span class="brand-fox">Fox</span></span>
+        <img src="assets/logo.svg" width="30" height="30" alt="ModaFox Logo" />
+        <span>Moda<span>Fox</span></span>
       </a>
       <nav class="nav-links" aria-label="Primary Navigation">
-        <a class="hide-sm" href="#features">Features</a>
         <a class="hide-sm" href="#screenshots">Screenshots</a>
+        <a class="hide-sm" href="#features">Features</a>
         <a class="hide-sm" href="#download">Download</a>
-        <a class="hide-sm" href="#faq">FAQ</a>
-        <a class="nav-cta" href="https://github.com/abidhasansojib/modafox-browser" rel="noopener">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.52 11.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        <a class="nav-btn" href="https://github.com/abidhasansojib/modafox-browser" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.52 11.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
           GitHub
         </a>
       </nav>
@@ -640,197 +673,167 @@
   <main id="top">
     <section class="hero">
       <div class="container">
-        <img class="hero-logo" src="assets/logo.svg" width="84" height="84" alt="ModaFox Browser Logo" />
+        <img class="hero-logo" src="assets/logo.svg" width="72" height="72" alt="ModaFox Browser Logo" />
 
-        <div class="pill-row">
-          <span class="pill"><span class="pill-dot"></span>Latest <strong>v1.3.2</strong></span>
-          <span class="pill"><strong>GeckoView 162</strong></span>
-          <span class="pill"><span class="pill-dot green"></span><strong>Android 8.0+</strong></span>
-          <span class="pill"><strong>GPLv3 Open Source</strong></span>
+        <div class="meta-pill">
+          <span class="dot" aria-hidden="true"></span>
+          <span><strong id="version-badge">v1.3.2</strong> · GeckoView 162 · Android 8.0+ · GPLv3</span>
         </div>
 
-        <h1>Private Android browsing, powered by <span>GeckoView</span> &amp; Firefox add-ons.</h1>
+        <h1>Private Android browsing, powered by <em>GeckoView</em>.</h1>
         <p class="hero-sub">
-          <strong>ModaFox</strong> is a lightweight, open-source Android browser built with 100% Jetpack Compose and Material 3. Enjoy Mozilla GeckoView with telemetry stripped out, full Firefox extension support, stream media capture, and a multi-part parallel download manager.
+          Open-source Jetpack Compose browser with Firefox add-ons, multi-part parallel downloads, stream media capture, and zero telemetry.
         </p>
 
-        <div class="cta-group">
-          <a class="btn btn-primary" href="https://github.com/abidhasansojib/modafox-browser/releases/latest" rel="noopener">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Download APK (Latest)
+        <div class="actions">
+          <a class="btn btn-primary" href="#download">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download APK
           </a>
           <a class="btn btn-secondary" href="https://github.com/abidhasansojib/modafox-browser" rel="noopener">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.52 11.52 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-            Source on GitHub
+            View on GitHub
           </a>
-          <a class="btn btn-secondary" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/abidhasansojib/modafox-browser" rel="noopener">
-            Add to Obtainium
-          </a>
-        </div>
-
-        <p class="hero-meta">
-          Package ID: <code>org.modafox.browser</code> · Signed APKs with SHA-256 checksums ·
-          <a href="https://github.com/abidhasansojib/modafox-browser/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
-        </p>
-      </div>
-    </section>
-
-    <section id="features">
-      <div class="container">
-        <div class="section-head">
-          <h2>Built for privacy, control, and speed</h2>
-          <p>Everything stays on your device — zero analytics SDKs, zero telemetry pings, and no backend tracking servers.</p>
-        </div>
-
-        <div class="grid">
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            </div>
-            <h3>Privacy &amp; Isolation</h3>
-            <p>Disables GeckoView telemetry, studies, and captive portal checks. Includes Enhanced Tracking Protection, Total Cookie Protection, tracking parameter stripping, Global Privacy Control, Secure DNS (DoH), isolated multi-profiles, and biometric App Lock.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></svg>
-            </div>
-            <h3>Firefox Add-ons (AMO &amp; .xpi)</h3>
-            <p>Install extensions directly from Mozilla Add-ons or local <code>.xpi</code> files. Runs in an isolated extension process with crash recovery, background updates, options pages, and per-extension incognito toggles.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            </div>
-            <h3>Multi-Part Download Manager</h3>
-            <p>Parallel multi-threaded downloads with auto-tuning, pause and resume, speed and per-host limits, scheduler, custom SAF folders, MEGA link downloads, and direct system APK installer launch.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            </div>
-            <h3>Media Capture &amp; Playback</h3>
-            <p>Detects webpage video, audio, subtitle, HLS, and DASH streams for preview or Media3 download/muxing — paired with Picture-in-Picture and background playback controls.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-            </div>
-            <h3>Tabs, Reader &amp; Translations</h3>
-            <p>Tab groups, inactive tab suspension with persisted <code>SessionState</code> across restarts, Readability Reader Mode with live typography controls, WebAuthn passkeys, and on-device GeckoView translations.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-            </div>
-            <h3>100% Jetpack Compose UI</h3>
-            <p>Pure Material 3 interface with Dynamic Material You colors, custom HSV accent picker, top or bottom address bar with horizontal tab-swipe, and customizable home shortcuts.</p>
-          </article>
         </div>
       </div>
     </section>
 
     <section id="screenshots">
       <div class="container">
-        <div class="section-head">
-          <h2>Screenshots</h2>
-          <p>Clean Material 3 browsing designed for one-handed speed and dark-mode comfort.</p>
+        <div class="shots-wrap" id="shots-grid">
+          <button type="button" class="shot-btn" data-index="0">
+            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="1080" height="2400" alt="ModaFox home screen with quick shortcuts" />
+            <span>Home</span>
+          </button>
+          <button type="button" class="shot-btn" data-index="1">
+            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="1080" height="2400" alt="ModaFox web browsing view" />
+            <span>Browsing</span>
+          </button>
+          <button type="button" class="shot-btn" data-index="2">
+            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="1080" height="2400" alt="ModaFox tab switcher" />
+            <span>Tabs</span>
+          </button>
+          <button type="button" class="shot-btn" data-index="3">
+            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="1080" height="2400" alt="ModaFox Material 3 browser menu" />
+            <span>Menu</span>
+          </button>
+          <button type="button" class="shot-btn" data-index="4">
+            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="1080" height="2400" alt="ModaFox Firefox add-ons manager" />
+            <span>Add-ons</span>
+          </button>
+          <button type="button" class="shot-btn" data-index="5">
+            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="1080" height="2400" alt="ModaFox downloads manager" />
+            <span>Downloads</span>
+          </button>
         </div>
+      </div>
+    </section>
 
-        <div class="shot-grid">
-          <figure class="shot-card">
-            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="1080" height="2400" loading="lazy" alt="ModaFox home screen with quick shortcuts" />
-            <figcaption>Home screen</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="1080" height="2400" loading="lazy" alt="ModaFox web browsing view" />
-            <figcaption>Web browsing</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="1080" height="2400" loading="lazy" alt="ModaFox normal and incognito tab switcher" />
-            <figcaption>Tab switcher</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="1080" height="2400" loading="lazy" alt="ModaFox Material 3 browser menu sheet" />
-            <figcaption>Browser menu</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="1080" height="2400" loading="lazy" alt="ModaFox Firefox add-ons manager with uBlock Origin" />
-            <figcaption>Firefox add-ons</figcaption>
-          </figure>
-          <figure class="shot-card">
-            <img src="https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="1080" height="2400" loading="lazy" alt="ModaFox downloads manager screen" />
-            <figcaption>Downloads</figcaption>
-          </figure>
+    <section id="features">
+      <div class="container">
+        <h2 class="section-title">Everything essential, nothing extra</h2>
+        <p class="section-desc">Built in pure Kotlin and Material 3 with your browsing data kept locally on-device.</p>
+
+        <div class="features-grid">
+          <article class="card">
+            <div class="card-head">
+              <div class="card-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <h3>Zero Telemetry</h3>
+            </div>
+            <p>Engine telemetry, studies, and captive portal checks disabled. Includes Enhanced Tracking Protection, Total Cookie Protection, DoH, isolated profiles, and App Lock.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div class="card-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.23 8.77c.24-.24.581-.353.917-.303.515.077.877.528 1.073 1.01a2.5 2.5 0 1 0 3.259-3.259c-.482-.196-.933-.558-1.01-1.073-.05-.336.062-.676.303-.917l1.525-1.525A2.402 2.402 0 0 1 12 1.998c.617 0 1.234.236 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/></svg>
+              </div>
+              <h3>Firefox Add-ons</h3>
+            </div>
+            <p>Install extensions from Mozilla Add-ons or local <code>.xpi</code> files in an isolated extension process with crash recovery, auto-updates, and incognito control.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div class="card-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </div>
+              <h3>Parallel Downloads</h3>
+            </div>
+            <p>Multi-part download manager with auto-tuning, pause/resume, speed and per-host limits, scheduler, custom SAF folders, MEGA links, and direct APK installs.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div class="card-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </div>
+              <h3>Media Capture</h3>
+            </div>
+            <p>Detects video, audio, subtitle, HLS, and DASH streams for preview or Media3 download/muxing, plus Picture-in-Picture and background playback.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div class="card-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              </div>
+              <h3>Tabs &amp; Translations</h3>
+            </div>
+            <p>Tab groups, auto-suspend with persisted <code>SessionState</code> restore, Readability Reader Mode, WebAuthn passkeys, and on-device page translation.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div class="card-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+              </div>
+              <h3>Material 3 Compose</h3>
+            </div>
+            <p>100% Jetpack Compose UI with Dynamic Material You colors, HSV accent picker, top or bottom address bar, tab-swipe gestures, and custom shortcuts.</p>
+          </article>
         </div>
       </div>
     </section>
 
     <section id="download">
       <div class="container">
-        <div class="section-head">
-          <h2>Download &amp; Build</h2>
-          <p>Signed release APKs published via GitHub Actions with SHA-256 verification and built-in release update checks.</p>
-        </div>
-
-        <div class="split-panel">
-          <div class="panel">
-            <h3>Release APKs (Android 8.0+)</h3>
-            <p>Choose your device architecture or grab the universal APK from GitHub Releases. Built-in updates verify APK SHA-256 checksums before installation.</p>
-            <ul class="abi-list" aria-label="Supported Android ABIs">
-              <li>arm64-v8a</li>
-              <li>armeabi-v7a</li>
-              <li>x86_64</li>
-              <li>universal</li>
-            </ul>
-            <div class="cta-group" style="justify-content: flex-start; margin-bottom: 18px;">
-              <a class="btn btn-primary" href="https://github.com/abidhasansojib/modafox-browser/releases/latest" rel="noopener">Get Latest Release</a>
+        <div class="download-card">
+          <div class="download-top">
+            <div>
+              <h2>Download <span id="dl-version">v1.3.2</span></h2>
+              <p class="download-sub">Signed release APKs with SHA-256 checksums and built-in GitHub updates.</p>
+            </div>
+            <div class="actions">
+              <a class="btn btn-secondary" href="https://github.com/abidhasansojib/modafox-browser/releases/latest" rel="noopener">Release Notes</a>
               <a class="btn btn-secondary" href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/abidhasansojib/modafox-browser" rel="noopener">Obtainium</a>
             </div>
-            <p style="margin-bottom: 8px;">Build from source (JDK 17, Android SDK):</p>
-            <pre class="code-block"><code>./gradlew installGithubDebug -PonlyAbi=arm64-v8a</code></pre>
           </div>
 
-          <div class="panel">
-            <h3>Documentation &amp; Project Links</h3>
-            <ul class="link-list">
-              <li><a href="https://github.com/abidhasansojib/modafox-browser" rel="noopener"><span>GitHub Repository</span><span>→</span></a></li>
-              <li><a href="https://github.com/abidhasansojib/modafox-browser/blob/main/docs/FEATURES.md" rel="noopener"><span>Full Feature List</span><span>→</span></a></li>
-              <li><a href="https://github.com/abidhasansojib/modafox-browser/blob/main/docs/ARCHITECTURE.md" rel="noopener"><span>Technical Architecture</span><span>→</span></a></li>
-              <li><a href="https://github.com/abidhasansojib/modafox-browser/blob/main/docs/DEVELOPMENT.md" rel="noopener"><span>Development &amp; CI Guide</span><span>→</span></a></li>
-              <li><a href="https://github.com/abidhasansojib/modafox-browser/issues" rel="noopener"><span>Report an Issue</span><span>→</span></a></li>
-            </ul>
+          <div class="abi-grid">
+            <a class="abi-btn recommended" id="apk-arm64-v8a" href="https://github.com/abidhasansojib/modafox-browser/releases/download/v1.3.2/ModaFox-1.3.2-arm64-v8a.apk" rel="noopener">
+              <span class="abi-name">arm64-v8a <span class="abi-tag">Recommended</span></span>
+              <span class="abi-note">Modern 64-bit Android phones</span>
+            </a>
+            <a class="abi-btn" id="apk-armeabi-v7a" href="https://github.com/abidhasansojib/modafox-browser/releases/download/v1.3.2/ModaFox-1.3.2-armeabi-v7a.apk" rel="noopener">
+              <span class="abi-name">armeabi-v7a</span>
+              <span class="abi-note">Older 32-bit ARM devices</span>
+            </a>
+            <a class="abi-btn" id="apk-x86_64" href="https://github.com/abidhasansojib/modafox-browser/releases/download/v1.3.2/ModaFox-1.3.2-x86_64.apk" rel="noopener">
+              <span class="abi-name">x86_64</span>
+              <span class="abi-note">x86_64 tablets &amp; ChromeOS</span>
+            </a>
+            <a class="abi-btn" id="apk-universal" href="https://github.com/abidhasansojib/modafox-browser/releases/download/v1.3.2/ModaFox-1.3.2-universal.apk" rel="noopener">
+              <span class="abi-name">universal</span>
+              <span class="abi-note">All architectures in one APK</span>
+            </a>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <section id="faq">
-      <div class="container">
-        <div class="section-head">
-          <h2>Frequently Asked Questions</h2>
-        </div>
-        <div class="faq-list">
-          <details>
-            <summary>Does ModaFox collect telemetry or personal data?</summary>
-            <p>No. ModaFox disables GeckoView engine telemetry, Normandy/Shield studies, usage pings, and captive portal checks. There are no analytics SDKs, ad libraries, or developer servers; browsing data stays locally on your device.</p>
-          </details>
-          <details>
-            <summary>Can I install uBlock Origin and other Firefox add-ons?</summary>
-            <p>Yes. ModaFox supports installing Firefox extensions directly from Mozilla Add-ons (AMO) or from local <code>.xpi</code> files, with isolated extension processes, crash recovery, background auto-updates, and per-extension incognito toggles.</p>
-          </details>
-          <details>
-            <summary>Which Android versions and architectures are supported?</summary>
-            <p>ModaFox requires Android 8.0 (API 26) or higher and provides signed APKs for <code>arm64-v8a</code>, <code>armeabi-v7a</code>, <code>x86_64</code>, and <code>universal</code> builds.</p>
-          </details>
-          <details>
-            <summary>What is ModaFox built on?</summary>
-            <p>ModaFox is licensed under GPLv3, written in Kotlin with 100% Jetpack Compose + Material 3 UI, and powered by Mozilla GeckoView. It is an independent fork based on Clint Gecko (<code>v1.0.6-r2</code>) and is not affiliated with or endorsed by Mozilla.</p>
-          </details>
+          <div class="build-bar">
+            <code id="build-cmd">./gradlew installGithubDebug -PonlyAbi=arm64-v8a</code>
+            <button type="button" class="copy-btn" id="copy-build">Copy</button>
+          </div>
         </div>
       </div>
     </section>
@@ -838,17 +841,102 @@
 
   <footer>
     <div class="container footer-inner">
-      <div>
-        <strong>ModaFox</strong> · GPLv3 Open Source · Not affiliated with Mozilla
-      </div>
+      <div><strong>ModaFox</strong> · GPLv3 Open Source · Not affiliated with Mozilla</div>
       <div class="footer-links">
         <a href="https://github.com/abidhasansojib/modafox-browser" rel="noopener">GitHub</a>
-        <a href="https://github.com/abidhasansojib/modafox-browser/blob/main/PRIVACY_POLICY.md" rel="noopener">Privacy Policy</a>
-        <a href="https://github.com/abidhasansojib/modafox-browser/blob/main/TERMS_OF_SERVICE.md" rel="noopener">Terms of Service</a>
-        <a href="https://github.com/abidhasansojib/modafox-browser/blob/main/LICENSE" rel="noopener">GPLv3 License</a>
-        <a href="https://github.com/abidhasansojib/modafox-browser/blob/main/Attribution.md" rel="noopener">Attribution</a>
+        <a href="https://github.com/abidhasansojib/modafox-browser/releases" rel="noopener">Releases</a>
+        <a href="https://github.com/abidhasansojib/modafox-browser/blob/main/docs/FEATURES.md" rel="noopener">Features</a>
+        <a href="https://github.com/abidhasansojib/modafox-browser/blob/main/docs/ARCHITECTURE.md" rel="noopener">Architecture</a>
+        <a href="https://github.com/abidhasansojib/modafox-browser/blob/main/CHANGELOG.md" rel="noopener">Changelog</a>
+        <a href="https://github.com/abidhasansojib/modafox-browser/blob/main/PRIVACY_POLICY.md" rel="noopener">Privacy</a>
+        <a href="https://github.com/abidhasansojib/modafox-browser/blob/main/LICENSE" rel="noopener">GPLv3</a>
       </div>
     </div>
   </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+    <div class="lightbox-inner">
+      <button type="button" class="lb-btn lb-close" id="lb-close" aria-label="Close">×</button>
+      <button type="button" class="lb-btn lb-prev" id="lb-prev" aria-label="Previous">‹</button>
+      <img id="lb-img" alt="" />
+      <button type="button" class="lb-btn lb-next" id="lb-next" aria-label="Next">›</button>
+      <div class="lightbox-cap" id="lb-cap"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // Progressive release sync from Update/Stable.json
+      fetch("https://raw.githubusercontent.com/abidhasansojib/modafox-browser/main/Update/Stable.json")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data || !data.version || !data.downloads) return;
+          const ver = "v" + data.version;
+          const badge = document.getElementById("version-badge");
+          const dlVer = document.getElementById("dl-version");
+          if (badge) badge.textContent = ver;
+          if (dlVer) dlVer.textContent = ver;
+          for (const abi of ["arm64-v8a", "armeabi-v7a", "x86_64", "universal"]) {
+            const el = document.getElementById("apk-" + abi);
+            if (el && data.downloads[abi]) el.href = data.downloads[abi];
+          }
+        })
+        .catch(() => {});
+
+      // Copy build command
+      const copyBtn = document.getElementById("copy-build");
+      const cmdEl = document.getElementById("build-cmd");
+      if (copyBtn && cmdEl && navigator.clipboard) {
+        copyBtn.addEventListener("click", () => {
+          navigator.clipboard.writeText(cmdEl.textContent).then(() => {
+            copyBtn.textContent = "Copied";
+            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1600);
+          }).catch(() => {});
+        });
+      }
+
+      // Lightbox for screenshots
+      const shots = Array.from(document.querySelectorAll(".shot-btn"));
+      const lb = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lb-img");
+      const lbCap = document.getElementById("lb-cap");
+      const lbClose = document.getElementById("lb-close");
+      let idx = 0;
+      let lastFocus = null;
+
+      const show = (i) => {
+        if (!lb.classList.contains("open")) {
+          lastFocus = document.activeElement;
+          document.body.style.overflow = "hidden";
+        }
+        idx = (i + shots.length) % shots.length;
+        const img = shots[idx].querySelector("img");
+        const cap = shots[idx].querySelector("span");
+        lbImg.src = img.src;
+        lbImg.alt = img.alt;
+        lbCap.textContent = cap ? cap.textContent : "";
+        lb.classList.add("open");
+        lbClose.focus();
+      };
+
+      const close = () => {
+        lb.classList.remove("open");
+        document.body.style.overflow = "";
+        if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+      };
+
+      shots.forEach((btn, i) => btn.addEventListener("click", () => show(i)));
+      lbClose.addEventListener("click", close);
+      document.getElementById("lb-prev").addEventListener("click", () => show(idx - 1));
+      document.getElementById("lb-next").addEventListener("click", () => show(idx + 1));
+      lb.addEventListener("click", (e) => { if (e.target === lb) close(); });
+      document.addEventListener("keydown", (e) => {
+        if (!lb.classList.contains("open")) return;
+        if (e.key === "Escape") close();
+        if (e.key === "ArrowLeft") show(idx - 1);
+        if (e.key === "ArrowRight") show(idx + 1);
+      });
+    })();
+  </script>
 </body>
 </html>
