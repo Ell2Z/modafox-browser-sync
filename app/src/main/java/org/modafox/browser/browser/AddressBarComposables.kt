@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -207,7 +208,8 @@ internal fun AddressBarRow(
     val hasSiteInfo = addressBarText.isNotEmpty()
     val isLoading = activity.uiState.isPageLoading && hasSiteInfo
 
-    val actionTouch = if (hasSiteInfo) 36.dp else 40.dp
+    val hasNewTabButton = org.modafox.browser.browser.toolbar.ToolbarButton.NEW_TAB in activity.uiState.toolbarLayout.visibleButtons
+    val actionTouch = if (hasSiteInfo || hasNewTabButton) 36.dp else 40.dp
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -617,6 +619,26 @@ internal fun AddressBarRow(
                 }
                 org.modafox.browser.browser.toolbar.ToolbarButton.PROFILE -> {
                     if (!isIncognito) org.modafox.browser.profiles.ProfileToolbarButton(activity)
+                }
+                org.modafox.browser.browser.toolbar.ToolbarButton.NEW_TAB -> {
+                    val newTabLabel = stringResource(if (isIncognito) R.string.new_incognito_tab else R.string.new_tab)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(actionTouch)
+                            .clip(CircleShape)
+                            .clickable(
+                                onClickLabel = newTabLabel,
+                                onClick = { if (isIncognito) activity.onNewIncognitoTab() else activity.onNewTab() }
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = newTabLabel,
+                            tint = if (isIncognito) colors.primary else iconTint,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
                 org.modafox.browser.browser.toolbar.ToolbarButton.TAB_COUNT -> {
                     val tabBoxColor = if (isIncognito) colors.primary else iconTint
