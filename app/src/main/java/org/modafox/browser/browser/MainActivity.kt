@@ -1,5 +1,4 @@
 package org.modafox.browser.browser
-import org.modafox.browser.browser.home.MODAFOX_HOME_HOST
 import org.modafox.browser.browser.home.isModaFoxHomeUrl
 import org.modafox.browser.browser.delegates.*
 import org.modafox.browser.browser.find.*
@@ -994,20 +993,23 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     fun onMenuBookmarks() { startActivity(android.content.Intent(this, org.modafox.browser.bookmarks.BookmarksActivity::class.java)) }
     fun onMenuHistory() { startActivity(android.content.Intent(this, org.modafox.browser.history.HistoryActivity::class.java)) }
     fun onMenuDesktopMode() {
-        isDesktopMode = !isDesktopMode
-
         val activeTab = tabManager.activeTab
         val wv = activeTab?.webView
         val currentWebUrl = wv?.url
-        val onHome = isModaFoxHomeUrl(currentWebUrl)
-        val host = if (onHome) null else currentWebUrl?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }?.takeIf { it.isNotEmpty() }
+        if (currentWebUrl.isNullOrEmpty() || isModaFoxHomeUrl(currentWebUrl) ||
+            (!currentWebUrl.startsWith("http://") && !currentWebUrl.startsWith("https://"))
+        ) return
 
-        desktopModeHost = if (isDesktopMode) (if (onHome) MODAFOX_HOME_HOST else host) else null
+        isDesktopMode = !isDesktopMode
+
+        val host = currentWebUrl.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }?.takeIf { it.isNotEmpty() }
+
+        desktopModeHost = if (isDesktopMode) host else null
         autoDesktopPendingReload = null
 
         if (host != null && isDesktopModeSaveStateEnabled()) {
             val domain = org.modafox.browser.util.registeredDomain(host)
-            if (activeTab?.isIncognito == true) {
+            if (activeTab.isIncognito) {
                 if (isDesktopMode) desktopModeOptOutDomains.remove(domain) else desktopModeOptOutDomains.add(domain)
             } else if (isDesktopMode) {
                 desktopModeOptOutDomains.remove(domain)
@@ -1026,10 +1028,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
         applyDesktopModeToTabs()
 
-        if (wv != null && !onHome) {
-            org.modafox.browser.browser.webview.ModaFoxGecko.syncThen {
-                if (tabManager.activeTab?.webView === wv) wv.reload()
-            }
+        org.modafox.browser.browser.webview.ModaFoxGecko.syncThen {
+            if (tabManager.activeTab?.webView === wv) wv.reload()
         }
     }
     fun onMenuSettings() { startActivity(android.content.Intent(this, org.modafox.browser.settings.SettingsActivity::class.java)) }

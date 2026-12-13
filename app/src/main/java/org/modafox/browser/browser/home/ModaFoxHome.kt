@@ -66,14 +66,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -112,10 +107,6 @@ import org.modafox.browser.browser.delegates.switchToTabMode
 import org.modafox.browser.browser.engineDisplayName
 import org.modafox.browser.history.SearchHistoryManager
 import org.modafox.browser.profiles.WebProfiles
-import org.modafox.browser.downloads.ModaFoxDownloadManager
-import org.modafox.browser.downloads.DownloadStatus
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.tabs.TabThumbnailCache
 import org.modafox.browser.ui.theme.LocalModaFoxColors
@@ -130,18 +121,14 @@ const val HOMEPAGE_MODAFOX = "modafox"
 const val HOMEPAGE_SEARCH_ENGINE = "search_engine"
 const val PREF_HOMEPAGE_DESIGN = "homepage_design"
 const val PREF_HOMEPAGE_SHOW_FAVORITES = "homepage_show_favorites"
-const val PREF_HOMEPAGE_SHOW_QUICK_ACTIONS = "homepage_show_quick_actions"
 const val PREF_HOMEPAGE_SHOW_RECENT = "homepage_show_recent"
-const val PREF_HOMEPAGE_CENTER_CONTENT = "homepage_center_content"
-const val PREF_HOMEPAGE_IMAGE_FULL_BRIGHTNESS = "homepage_image_full_brightness"
-const val HOMEPAGE_DESIGN_GRADIENT = "gradient"
-const val HOMEPAGE_DESIGN_PLAIN = "plain"
 
 internal const val MODAFOX_HOME_HOST = "appassets.androidplatform.net"
 internal const val MODAFOX_HOME_PATH = "/modafox/home"
 internal const val MODAFOX_HOME_URL = "https://$MODAFOX_HOME_HOST$MODAFOX_HOME_PATH"
 
 private const val RECENT_LOAD_LIMIT = 20
+private const val DEFAULT_RECENT_COUNT = 5
 private val ContentMaxWidth = 640.dp
 private val DesktopContentMaxWidth = 960.dp
 
@@ -151,8 +138,6 @@ internal fun isModaFoxHomeUrl(url: String?): Boolean {
 }
 
 internal class HomeSite(val url: String, val title: String, val faviconUrl: String)
-
-internal class HomeAction(val icon: ImageVector, val labelRes: Int, val onClick: () -> Unit)
 
 internal fun hostOf(url: String): String =
     runCatching { Uri.parse(url).host.orEmpty().removePrefix("www.") }.getOrDefault("")
@@ -184,9 +169,9 @@ internal fun ModaFoxHomeScreen(
     val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val isIncognito = state.isIncognito
-    val isDesktop = state.isDesktopMode
     val profileId = remember(state.activeTabId) { state.activeTabId?.let { WebProfiles.profileOfTab(it) } ?: WebProfiles.DEFAULT_ID }
     val layout = remember(state.homepageRefresh, profileId) { readHomepageLayout(context, activity.prefs, profileId) }
+    val isExtended = layout.design == HOMEPAGE_DESIGN_EXTENDED
     val tileProfile = if (layout.separateTiles) profileId else null
     val historyRevision by SearchHistoryManager.revision.collectAsState()
     var tiles by remember { mutableStateOf<List<HomeTile>>(emptyList()) }
@@ -226,7 +211,6 @@ internal fun ModaFoxHomeScreen(
         val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEMMMMd")
         java.text.SimpleDateFormat(pattern, locale).format(java.util.Date())
     }
-    val topTint = colors.primary.copy(alpha = if (colors.isLight) 0.10f else 0.18f)
     val engineName = engineDisplayName(
         org.modafox.browser.browser.searchEngineFor(activity.prefs, isIncognito),
         customSearchEngineName(activity.prefs, isIncognito)
@@ -234,22 +218,6 @@ internal fun ModaFoxHomeScreen(
     val hint = stringResource(R.string.search_bar_hint_short, engineName)
     val isBottomBar = state.addressBarPosition == AddressBarPosition.BOTTOM
 
-    val design = if (isIncognito && layout.design == HOMEPAGE_DESIGN_IMAGE) HOMEPAGE_DESIGN_PLAIN else layout.design
-    val darkImage = layout.imageSeparateDark && !colors.isLight
-    val bgImage by produceState<ImageBitmap?>(null, design, layout.imageVersion, profileId, darkImage, layout.imageBlur) {
-        value = if (design == HOMEPAGE_DESIGN_IMAGE) {
-            withContext(Dispatchers.IO) { loadHomepageBackground(context, profileId, darkImage, layout.imageBlur) }
-        } else null
-    }
-    val bgAlpha by animateFloatAsState(
-        targetValue = if (bgImage != null) 1f else 0f,
-        animationSpec = tween(320),
-        label = "homeBackground"
-    )
-    val cardAlpha = (if (design == HOMEPAGE_DESIGN_IMAGE) 0.86f else 1f) * layout.cardOpacity / 100f
-    val dimFactor = layout.imageDim / 100f
-    val scrimTop = (if (colors.isLight) 0.60f else 0.55f) * dimFactor
-    val scrimBottom = (if (colors.isLight) 0.84f else 0.80f) * dimFactor
     val captureThumbnail: suspend () -> Unit = {
         val tabId = state.activeTabId
         if (tabId != null) {
@@ -259,12 +227,12 @@ internal fun ModaFoxHomeScreen(
             }
         }
     }
-    LaunchedEffect(state.activeTabId, isIncognito, design, bgImage, colors.background) {
+    LaunchedEffect(state.activeTabId, isIncognito, layout.design, colors.background) {
         delay(1000)
         captureThumbnail()
     }
     val tileUrls = remember(tiles) { tiles.allSites().map { it.url }.toSet() }
-    val recentShown = remember(recent, tileUrls, layout.recentCount) { recent.filter { it.url !in tileUrls }.take(layout.recentCount) }
+    val recentShown = remember(recent, tileUrls) { recent.filter { it.url !in tileUrls }.take(DEFAULT_RECENT_COUNT) }
     val hideStatusBar = remember { activity.prefs.getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { activity.prefs.getBoolean("hide_system_navigation", false) }
     val defaultFolderName = stringResource(R.string.home_folder_default_name)
@@ -335,28 +303,6 @@ internal fun ModaFoxHomeScreen(
         )
     }
 
-    val wantsDownloads = HOMEPAGE_WIDGET_DOWNLOADS in layout.widgets
-    val downloadsActive by produceState(false, wantsDownloads) {
-        if (wantsDownloads) {
-            ModaFoxDownloadManager.downloadsFlow
-                .map { list -> list.any { it.status in DownloadStatus.ACTIVELY_WORKING } }
-                .distinctUntilChanged()
-                .collect { value = it }
-        } else {
-            value = false
-        }
-    }
-    val continueSite = recent.firstOrNull()
-    val solidBackground = layout.solidColor(colors)
-    val gradientStart = layout.gradientStartColor(colors)
-    val gradientEnd = layout.gradientEndColor(colors)
-    val tileStyle = HomeTileStyle(layout.tileShape, layout.tileScale / 100f, layout.showTileLabels, layout.folderStyle == HOMEPAGE_FOLDER_PLAIN)
-
-    CompositionLocalProvider(
-        LocalHomeCardAlpha provides cardAlpha,
-        LocalHomeCardCorner provides layout.cardCorner.dp,
-        LocalHomeTileStyle provides tileStyle
-    ) {
     BoxWithConstraints(
         modifier = modifier
             .drawWithContent {
@@ -364,146 +310,23 @@ internal fun ModaFoxHomeScreen(
                 drawLayer(thumbnailLayer)
             }
             .background(colors.background)
-            .then(
-                when (design) {
-                    HOMEPAGE_DESIGN_GRADIENT -> Modifier.background(Brush.verticalGradient(listOf(topTint, Color.Transparent)))
-                    HOMEPAGE_DESIGN_SOLID -> Modifier.background(solidBackground)
-                    HOMEPAGE_DESIGN_CUSTOM_GRADIENT -> Modifier.drawBehind {
-                        val radians = Math.toRadians(layout.gradientAngle.toDouble())
-                        val dx = kotlin.math.sin(radians).toFloat()
-                        val dy = kotlin.math.cos(radians).toFloat()
-                        val half = (kotlin.math.abs(size.width * dx) + kotlin.math.abs(size.height * dy)) / 2f
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        drawRect(
-                            Brush.linearGradient(
-                                listOf(gradientStart, gradientEnd),
-                                start = Offset(center.x - dx * half, center.y - dy * half),
-                                end = Offset(center.x + dx * half, center.y + dy * half)
-                            )
-                        )
-                    }
-                    else -> Modifier
-                }
-            )
             .pointerInput(Unit) {}
     ) {
-        bgImage?.let { bitmap ->
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clipToBounds()
-                    .graphicsLayer {
-                        alpha = bgAlpha
-                        if (layout.imageParallax) {
-                            scaleX = 1.15f
-                            scaleY = 1.15f
-                            translationY = -(scrollState.value * 0.15f).coerceAtMost(size.height * 0.07f)
-                        }
-                    }
-            )
-            if (!layout.fullBrightness && dimFactor > 0f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = bgAlpha }
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(colors.background.copy(alpha = scrimTop), colors.background.copy(alpha = scrimBottom))
-                            )
-                        )
-                )
-            }
-        }
         val viewportHeight = (maxHeight - topInset - bottomInset).coerceAtLeast(0.dp)
         val compact = viewportHeight < 480.dp
-        val maxContent = if (isDesktop) DesktopContentMaxWidth else ContentMaxWidth
+        val maxContent = if (isExtended) DesktopContentMaxWidth else ContentMaxWidth
         val contentWidth = if (maxWidth < maxContent) maxWidth else maxContent
-        val centered = layout.centerContent
-        val showFavorites = layout.showFavorites
-        val actions = layout.quickActions.map { key ->
-            when (key) {
-                HOMEPAGE_ACTION_BOOKMARKS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuBookmarks() }
-                HOMEPAGE_ACTION_HISTORY -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuHistory() }
-                HOMEPAGE_ACTION_DOWNLOADS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuDownloads() }
-                HOMEPAGE_ACTION_SETTINGS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuSettings() }
-                HOMEPAGE_ACTION_EXTENSIONS -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuOpenExtensionsSettings() }
-                HOMEPAGE_ACTION_PROFILES -> HomeAction(homepageActionIcon(key), homepageActionLabel(key)) { activity.onMenuOpenProfiles() }
-                else -> if (isIncognito) {
-                    HomeAction(Icons.Filled.Tab, R.string.home_normal_mode) { activity.switchToTabMode(false) }
-                } else {
-                    HomeAction(IncognitoIcon, R.string.incognito) { activity.switchToTabMode(true) }
-                }
-            }
-        }
-        val showQuickActions = layout.showQuickActions && actions.isNotEmpty() && (isIncognito || !showFavorites)
-        val showRecent = layout.showRecent && recentShown.isNotEmpty()
-        val sideBySide = isDesktop && !isIncognito && showFavorites && showRecent && contentWidth >= 800.dp
+        val showFavorites = !isIncognito && layout.showFavorites
+        val showRecent = !isIncognito && layout.showRecent && recentShown.isNotEmpty()
+        val sideBySide = isExtended && showFavorites && showRecent && contentWidth >= 800.dp
         val gridWidth = if (sideBySide) (contentWidth - 64.dp) * (1.6f / 2.6f) else contentWidth - 40.dp
-        val tileWidth = if (isDesktop) 128.dp else 84.dp
-        val columns = if (layout.columns > 0) layout.columns else (gridWidth / tileWidth).toInt().coerceIn(if (isDesktop) 2 else 3, 6)
-        val actionsPerRow = if (contentWidth >= 520.dp) 4 else 2
-        val heroStyle = if (isIncognito) HOMEPAGE_HERO_FULL else layout.heroStyle
-        val showHero = heroStyle != HOMEPAGE_HERO_NONE
-        val heroTitle = layout.title.ifBlank { stringResource(R.string.app_name) }
-        val heroGreeting = if (layout.showGreeting) stringResource(greetingRes) else ""
+        val tileWidth = if (isExtended) 128.dp else 84.dp
+        val columns = if (layout.columns > 0) layout.columns else (gridWidth / tileWidth).toInt().coerceIn(if (isExtended) 2 else 3, 6)
+        val heroGreeting = stringResource(greetingRes)
         val searchCorner = 28.dp
         val openSearch: () -> Unit = { activity.openSearchOverlay(isBottom = isBottomBar) }
         val openVoice: () -> Unit = { activity.handleVoiceSearchTap() }
         val openSite: (HomeSite) -> Unit = { activity.loadUrl(it.url) }
-        val favoritesSection: @Composable () -> Unit = {
-            HomeTilesSection(tiles, columns, isDesktop, iconVersion, openTile, dropTiles, addTile, { tileMenu(it) })
-        }
-        val recentSection: @Composable () -> Unit = {
-            HomeRecentSection(recentShown, openSite, recentMenu)
-        }
-        val visibleWidgets = layout.widgets.filter {
-            when (it) {
-                HOMEPAGE_WIDGET_CLOCK -> true
-                HOMEPAGE_WIDGET_CONTINUE -> continueSite != null
-                else -> downloadsActive
-            }
-        }
-        val blocks = layout.sectionOrder.filter {
-            when (it) {
-                HOMEPAGE_BLOCK_SEARCH -> isDesktop
-                HOMEPAGE_BLOCK_ACTIONS -> showQuickActions
-                HOMEPAGE_BLOCK_FAVORITES -> !isIncognito && showFavorites
-                HOMEPAGE_BLOCK_RECENT -> !isIncognito && showRecent
-                else -> !isIncognito && visibleWidgets.isNotEmpty()
-            }
-        }
-        val renderBlock: @Composable (String) -> Unit = { key ->
-            when (key) {
-                HOMEPAGE_BLOCK_SEARCH -> if (isDesktop) {
-                    HomeSearchPill(
-                        hint = hint,
-                        onClick = openSearch,
-                        onVoice = openVoice,
-                        modifier = Modifier.widthIn(max = 680.dp),
-                        height = if (compact) 52.dp else 60.dp,
-                        corner = searchCorner,
-                        showVoice = layout.showVoice
-                    )
-                } else {
-                    HomeSearchPill(hint = hint, onClick = openSearch, onVoice = openVoice, corner = searchCorner, showVoice = layout.showVoice)
-                }
-                HOMEPAGE_BLOCK_ACTIONS -> if (isDesktop) HomeDesktopActions(actions, actionsPerRow) else HomeQuickActions(actions)
-                HOMEPAGE_BLOCK_FAVORITES -> favoritesSection()
-                HOMEPAGE_BLOCK_RECENT -> recentSection()
-                else -> HomeWidgets(
-                    items = visibleWidgets,
-                    dateText = dateText,
-                    continueTitle = continueSite?.let { labelOf(it) },
-                    continueHost = continueSite?.let { hostOf(it.url) },
-                    downloadsActive = downloadsActive,
-                    onContinue = { continueSite?.let { openSite(it) } },
-                    onDownloads = { activity.onMenuDownloads() }
-                )
-            }
-        }
 
         Column(
             modifier = Modifier
@@ -514,7 +337,7 @@ internal fun ModaFoxHomeScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .then(if (centered) Modifier.heightIn(min = viewportHeight) else Modifier)
+                    .heightIn(min = viewportHeight)
                     .widthIn(max = maxContent)
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
@@ -522,70 +345,59 @@ internal fun ModaFoxHomeScreen(
                             alpha = reveal
                             translationY = (1f - reveal) * 18.dp.toPx()
                         },
-                    verticalArrangement = if (centered) HomepageOpticalCenterArrangement else Arrangement.Top,
+                    verticalArrangement = HomepageOpticalCenterArrangement,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (centered) {
-                        Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(12.dp))
+                    if (isExtended) {
+                        HomeDesktopHero(
+                            isIncognito = isIncognito,
+                            compact = compact,
+                            greeting = heroGreeting,
+                            date = dateText
+                        )
+                        Spacer(Modifier.height(if (compact) 18.dp else 32.dp))
+                        HomeSearchPill(
+                            hint = hint,
+                            onClick = openSearch,
+                            onVoice = openVoice,
+                            modifier = Modifier.widthIn(max = 680.dp),
+                            height = if (compact) 52.dp else 60.dp,
+                            corner = searchCorner
+                        )
                     } else {
-                        val topSpacing = when {
-                            isDesktop -> if (compact) 16.dp else 56.dp
-                            compact -> if (isBottomBar) 20.dp else 14.dp
-                            isBottomBar -> 44.dp
-                            else -> 32.dp
-                        }
-                        Spacer(Modifier.height(topSpacing))
+                        HomeHero(
+                            isIncognito = isIncognito,
+                            compact = compact
+                        )
+                        Spacer(Modifier.height(if (compact) 24.dp else 52.dp))
                     }
-                    if (showHero) {
-                        if (isDesktop) {
-                            HomeDesktopHero(
-                                isIncognito = isIncognito,
-                                showGlow = design == HOMEPAGE_DESIGN_GRADIENT,
-                                compact = compact,
-                                greeting = heroGreeting,
-                                date = dateText,
-                                style = heroStyle,
-                                title = heroTitle
-                            )
-                            Spacer(Modifier.height(if (compact) 18.dp else 32.dp))
-                        } else {
-                            HomeHero(
-                                isIncognito = isIncognito,
-                                showGlow = design == HOMEPAGE_DESIGN_GRADIENT,
-                                compact = compact,
-                                greeting = heroGreeting,
-                                style = heroStyle,
-                                title = heroTitle
-                            )
-                            Spacer(Modifier.height(if (compact) 24.dp else 52.dp))
-                        }
-                    }
-                    var blockIndex = 0
-                    while (blockIndex < blocks.size) {
-                        val block = blocks[blockIndex]
-                        val next = blocks.getOrNull(blockIndex + 1)
-                        if (blockIndex > 0) Spacer(Modifier.height(if (compact) 12.dp else 18.dp))
-                        val paired = sideBySide && next != null &&
-                            (block == HOMEPAGE_BLOCK_FAVORITES || block == HOMEPAGE_BLOCK_RECENT) &&
-                            (next == HOMEPAGE_BLOCK_FAVORITES || next == HOMEPAGE_BLOCK_RECENT)
-                        if (paired) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(24.dp)
-                            ) {
-                                Column(modifier = Modifier.weight(if (block == HOMEPAGE_BLOCK_FAVORITES) 1.6f else 1f)) { renderBlock(block) }
-                                Column(modifier = Modifier.weight(if (next == HOMEPAGE_BLOCK_FAVORITES) 1.6f else 1f)) { renderBlock(next) }
+                    if (sideBySide) {
+                        Spacer(Modifier.height(if (compact) 12.dp else 18.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(24.dp)
+                        ) {
+                            Column(modifier = Modifier.weight(1.6f)) {
+                                HomeTilesSection(tiles, columns, isExtended, iconVersion, openTile, dropTiles, addTile, { tileMenu(it) })
                             }
-                            blockIndex += 2
-                        } else {
-                            renderBlock(block)
-                            blockIndex += 1
+                            Column(modifier = Modifier.weight(1f)) {
+                                HomeRecentSection(recentShown, openSite, recentMenu)
+                            }
+                        }
+                    } else {
+                        if (showFavorites) {
+                            if (isExtended) Spacer(Modifier.height(if (compact) 12.dp else 18.dp))
+                            HomeTilesSection(tiles, columns, isExtended, iconVersion, openTile, dropTiles, addTile, { tileMenu(it) })
+                        }
+                        if (showRecent) {
+                            if (isExtended || showFavorites) Spacer(Modifier.height(if (compact) 12.dp else 18.dp))
+                            HomeRecentSection(recentShown, openSite, recentMenu)
                         }
                     }
-                    Spacer(Modifier.height(if (centered) 24.dp else 36.dp))
+                    Spacer(Modifier.height(24.dp))
                 }
             }
-    }
     }
 
     if (showAddShortcutSheet) {
@@ -695,45 +507,39 @@ internal fun ModaFoxHomeScreen(
 }
 
 @Composable
-internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean, greeting: String, style: String, title: String) {
+internal fun HomeHero(isIncognito: Boolean, compact: Boolean) {
     val colors = LocalModaFoxColors.current
-    val showLogo = style != HOMEPAGE_HERO_TEXT
-    val showText = style != HOMEPAGE_HERO_LOGO
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (isIncognito) {
-            if (showLogo) {
-                Box(
-                    modifier = Modifier
-                        .size(if (compact) 56.dp else 68.dp)
-                        .clip(CircleShape)
-                        .background(colors.primary.copy(alpha = 0.16f))
-                        .border(1.dp, colors.primary.copy(alpha = 0.30f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = IncognitoIcon,
-                        contentDescription = null,
-                        tint = colors.primary,
-                        modifier = Modifier.size(if (compact) 28.dp else 34.dp)
-                    )
-                }
-            }
-            if (showLogo && showText) Spacer(Modifier.height(12.dp))
-            if (showText) {
-                Text(
-                    text = stringResource(R.string.incognito),
-                    color = colors.onSurface,
-                    fontSize = if (compact) 24.sp else 28.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = stringResource(R.string.home_incognito_message),
-                    color = colors.secondaryText,
-                    fontSize = 13.5.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 6.dp, start = 16.dp, end = 16.dp)
+            Box(
+                modifier = Modifier
+                    .size(if (compact) 56.dp else 68.dp)
+                    .clip(CircleShape)
+                    .background(colors.primary.copy(alpha = 0.16f))
+                    .border(1.dp, colors.primary.copy(alpha = 0.30f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = IncognitoIcon,
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.size(if (compact) 28.dp else 34.dp)
                 )
             }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.incognito),
+                color = colors.onSurface,
+                fontSize = if (compact) 24.sp else 28.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = stringResource(R.string.home_incognito_message),
+                color = colors.secondaryText,
+                fontSize = 13.5.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 6.dp, start = 16.dp, end = 16.dp)
+            )
         } else {
             // Combined Fox-'M' monogram + wordmark lockup where the sculpted fox forms the 'M' of ModaFox
             val brandFoxBrush = Brush.linearGradient(
@@ -741,107 +547,54 @@ internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean,
             )
             val wordmarkSize = if (compact) 34.sp else 42.sp
             val defaultName = stringResource(R.string.app_name)
-            val useCombinedLockup = showLogo && showText && title.equals(defaultName, ignoreCase = true)
-            if (useCombinedLockup) {
-                val inlineContent = mapOf(
-                    "foxM" to InlineTextContent(
-                        Placeholder(
-                            width = 0.94.em,
-                            height = 0.81.em,
-                            placeholderVerticalAlign = PlaceholderVerticalAlign.AboveBaseline
-                        )
+            val inlineContent = mapOf(
+                "foxM" to InlineTextContent(
+                    Placeholder(
+                        width = 0.94.em,
+                        height = 0.81.em,
+                        placeholderVerticalAlign = PlaceholderVerticalAlign.AboveBaseline
+                    )
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize().padding(end = 1.dp),
+                        contentAlignment = Alignment.BottomCenter
                     ) {
                         Box(
-                            modifier = Modifier.fillMaxSize().padding(end = 1.dp),
-                            contentAlignment = Alignment.BottomCenter
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .background(
-                                        Brush.radialGradient(
-                                            listOf(
-                                                Color(0xFFF97316).copy(alpha = if (showGlow) 0.24f else 0.12f),
-                                                Color.Transparent
-                                            )
-                                        ),
-                                        CircleShape
-                                    )
-                            )
-                            Image(
-                                painter = painterResource(R.drawable.ic_modafox_m_logo),
-                                contentDescription = defaultName,
-                                contentScale = ContentScale.Fit,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
-                )
-                Text(
-                    text = buildAnnotatedString {
-                        appendInlineContent("foxM", "M")
-                        withStyle(SpanStyle(color = colors.onSurface, fontWeight = FontWeight.SemiBold)) {
-                            append("oda")
-                        }
-                        withStyle(SpanStyle(brush = brandFoxBrush, fontWeight = FontWeight.Bold)) {
-                            append("Fox")
-                        }
-                    },
-                    inlineContent = inlineContent,
-                    fontSize = wordmarkSize,
-                    letterSpacing = (-0.4).sp
-                )
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    if (showLogo) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (showGlow) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(if (compact) 52.dp else 64.dp)
-                                        .background(
-                                            Brush.radialGradient(listOf(Color(0xFFF97316).copy(alpha = 0.25f), Color.Transparent)),
-                                            CircleShape
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(
+                                            Color(0xFFF97316).copy(alpha = 0.14f),
+                                            Color.Transparent
                                         )
+                                    ),
+                                    CircleShape
                                 )
-                            }
-                            Image(
-                                painter = painterResource(R.drawable.ic_modafox_logo),
-                                contentDescription = null,
-                                modifier = Modifier.size(if (compact) 40.dp else 48.dp)
-                            )
-                        }
-                    }
-                    if (showLogo && showText) Spacer(Modifier.width(8.dp))
-                    if (showText) {
-                        if (title.equals(defaultName, ignoreCase = true)) {
-                            Text(
-                                text = buildAnnotatedString {
-                                    withStyle(SpanStyle(color = colors.onSurface, fontWeight = FontWeight.Bold)) {
-                                        append("Moda")
-                                    }
-                                    withStyle(SpanStyle(brush = brandFoxBrush, fontWeight = FontWeight.ExtraBold)) {
-                                        append("Fox")
-                                    }
-                                },
-                                fontSize = wordmarkSize,
-                                letterSpacing = (-0.8).sp
-                            )
-                        } else {
-                            Text(
-                                text = title,
-                                color = colors.onSurface,
-                                fontSize = wordmarkSize,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.6).sp
-                            )
-                        }
+                        )
+                        Image(
+                            painter = painterResource(R.drawable.ic_modafox_m_logo),
+                            contentDescription = defaultName,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
                     }
                 }
-            }
+            )
+            Text(
+                text = buildAnnotatedString {
+                    appendInlineContent("foxM", "M")
+                    withStyle(SpanStyle(color = colors.onSurface, fontWeight = FontWeight.SemiBold)) {
+                        append("oda")
+                    }
+                    withStyle(SpanStyle(brush = brandFoxBrush, fontWeight = FontWeight.Bold)) {
+                        append("Fox")
+                    }
+                },
+                inlineContent = inlineContent,
+                fontSize = wordmarkSize,
+                letterSpacing = (-0.4).sp
+            )
         }
     }
 }
@@ -853,8 +606,7 @@ internal fun HomeSearchPill(
     onVoice: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = 56.dp,
-    corner: Dp = 28.dp,
-    showVoice: Boolean = true
+    corner: Dp = 28.dp
 ) {
     val colors = LocalModaFoxColors.current
     Surface(
@@ -867,7 +619,7 @@ internal fun HomeSearchPill(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 18.dp, end = if (showVoice) 6.dp else 18.dp)
+            modifier = Modifier.padding(start = 18.dp, end = 6.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.Search,
@@ -883,67 +635,12 @@ internal fun HomeSearchPill(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)
             )
-            if (showVoice) {
-                IconButton(onClick = onVoice) {
-                    Icon(
-                        imageVector = Icons.Filled.Mic,
-                        contentDescription = stringResource(R.string.voice_search),
-                        tint = colors.iconTint
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun HomeQuickActions(actions: List<HomeAction>) {
-    val colors = LocalModaFoxColors.current
-    val style = LocalHomeTileStyle.current
-    val iconSize = 58.dp * style.scale
-    val shape = RoundedCornerShape(homeTileCorner(style.shape, iconSize))
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        actions.chunked(4).forEach { rowActions ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                rowActions.forEach { action ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable(onClick = action.onClick)
-                            .padding(vertical = 8.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(iconSize)
-                                .clip(shape)
-                                .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current))
-                                .border(1.dp, colors.divider.copy(alpha = 0.45f), shape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = colors.onSurface.copy(alpha = 0.88f),
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        if (style.showLabels) {
-                            Text(
-                                text = stringResource(action.labelRes),
-                                color = colors.onSurface.copy(alpha = 0.90f),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(top = 7.dp, start = 2.dp, end = 2.dp)
-                            )
-                        }
-                    }
-                }
-                if (actions.size > 4) repeat(4 - rowActions.size) { Spacer(Modifier.weight(1f)) }
+            IconButton(onClick = onVoice) {
+                Icon(
+                    imageVector = Icons.Filled.Mic,
+                    contentDescription = stringResource(R.string.voice_search),
+                    tint = colors.iconTint
+                )
             }
         }
     }
@@ -967,8 +664,8 @@ internal fun HomeEmptyFavorites(onAdd: () -> Unit) {
     val colors = LocalModaFoxColors.current
     Surface(
         onClick = onAdd,
-        color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
-        shape = RoundedCornerShape(LocalHomeCardCorner.current),
+        color = colors.cardBackground,
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -997,8 +694,8 @@ internal fun HomeRecentCard(sites: List<HomeSite>, onOpen: (HomeSite) -> Unit, m
     val colors = LocalModaFoxColors.current
     var menuUrl by remember { mutableStateOf<String?>(null) }
     Surface(
-        color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
-        shape = RoundedCornerShape(LocalHomeCardCorner.current),
+        color = colors.cardBackground,
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
@@ -1107,15 +804,13 @@ private fun HomeRecentSection(recent: List<HomeSite>, onOpen: (HomeSite) -> Unit
 }
 
 @Composable
-private fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean, greeting: String, date: String, style: String, title: String) {
+internal fun HomeDesktopHero(isIncognito: Boolean, compact: Boolean, greeting: String, date: String) {
     val colors = LocalModaFoxColors.current
     val cardSize = if (compact) 56.dp else 76.dp
     val shape = RoundedCornerShape(22.dp)
-    val showLogo = style != HOMEPAGE_HERO_TEXT
-    val showText = style != HOMEPAGE_HERO_LOGO
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (showLogo) Box(modifier = Modifier.size(cardSize + 24.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(cardSize + 24.dp), contentAlignment = Alignment.Center) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
@@ -1128,7 +823,7 @@ private fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: Bo
                     modifier = Modifier
                         .size(cardSize)
                         .clip(shape)
-                        .background(colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current))
+                        .background(colors.cardBackground)
                         .border(1.dp, colors.primary.copy(alpha = 0.25f), shape),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1148,8 +843,8 @@ private fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: Bo
                     }
                 }
             }
-            if (showLogo && showText) Spacer(Modifier.width(8.dp))
-            if (showText) Column {
+            Spacer(Modifier.width(8.dp))
+            Column {
                 if (!isIncognito && greeting.isNotEmpty()) {
                     Text(
                         text = greeting,
@@ -1159,7 +854,7 @@ private fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: Bo
                     )
                 }
                 Text(
-                    text = if (isIncognito) stringResource(R.string.incognito) else title,
+                    text = stringResource(if (isIncognito) R.string.incognito else R.string.app_name),
                     color = colors.onSurface,
                     fontSize = if (compact) 32.sp else 44.sp,
                     fontWeight = FontWeight.Bold,
@@ -1182,48 +877,6 @@ private fun HomeDesktopHero(isIncognito: Boolean, showGlow: Boolean, compact: Bo
                 textAlign = TextAlign.Center,
                 modifier = Modifier.widthIn(max = 480.dp).padding(top = 8.dp, start = 12.dp, end = 12.dp)
             )
-        }
-    }
-}
-
-@Composable
-private fun HomeDesktopActions(actions: List<HomeAction>, perRow: Int) {
-    val colors = LocalModaFoxColors.current
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        actions.chunked(perRow).forEach { rowActions ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                rowActions.forEach { action ->
-                    Surface(
-                        onClick = action.onClick,
-                        color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
-                        shape = RoundedCornerShape(LocalHomeCardCorner.current * 0.8f),
-                        modifier = Modifier.weight(1f).height(48.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp)
-                        ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = colors.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Text(
-                                text = stringResource(action.labelRes),
-                                color = colors.onSurface,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(start = 10.dp)
-                            )
-                        }
-                    }
-                }
-                repeat(perRow - rowActions.size) { Spacer(Modifier.weight(1f)) }
-            }
         }
     }
 }

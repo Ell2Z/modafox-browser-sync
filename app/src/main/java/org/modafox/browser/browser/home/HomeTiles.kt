@@ -181,9 +181,7 @@ internal object HomeTileStore {
             if (key == DEFAULT_KEY && !prefs.getBoolean(PREF_ACTIONS_MIGRATED, false)) {
                 prefs.edit().putBoolean(PREF_ACTIONS_MIGRATED, true).apply()
                 if (parsed.none { it is HomeActionTile }) {
-                    val configured = readHomepageLayout(context, prefs, profileId).quickActions
-                        .ifEmpty { HOMEPAGE_DEFAULT_ACTIONS }
-                    val actionTiles = configured.map { HomeActionTile(newHomeTileId(), it) }
+                    val actionTiles = HOMEPAGE_DEFAULT_ACTIONS.map { HomeActionTile(newHomeTileId(), it) }
                     (actionTiles + parsed).also { save(context, it, profileId) }
                 } else {
                     parsed

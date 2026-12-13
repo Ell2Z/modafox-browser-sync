@@ -386,49 +386,14 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         )
         item(
             R.string.homepage_design_title, section = R.string.pref_category_homepage,
-            extras = listOf(R.string.homepage_design_plain, R.string.homepage_design_gradient, R.string.homepage_design_solid, R.string.homepage_design_custom_gradient, R.string.homepage_design_image)
+            extras = listOf(R.string.homepage_design_simple, R.string.homepage_design_extended)
         )
-        item(R.string.homepage_show_quick_actions_title, R.string.homepage_show_quick_actions_summary, R.string.homepage_section_content, icon = Icons.Filled.Apps)
         item(R.string.homepage_show_favorites_title, R.string.homepage_show_favorites_summary, R.string.homepage_section_content, icon = Icons.Filled.Bookmark)
         item(R.string.homepage_show_recent_title, R.string.homepage_show_recent_summary, R.string.homepage_section_content, icon = Icons.Filled.History)
-        item(R.string.homepage_center_content_title, R.string.homepage_center_content_summary, R.string.homepage_section_content, icon = Icons.Filled.VerticalAlignCenter)
-        item(R.string.homepage_section_order_title, section = R.string.homepage_section_content, icon = Icons.Filled.ViewAgenda)
-        item(R.string.homepage_block_widgets, section = R.string.homepage_section_content, icon = Icons.Filled.Widgets, extras = listOf(R.string.homepage_widget_clock, R.string.homepage_widget_continue, R.string.homepage_widget_downloads))
-        item(R.string.homepage_recent_count_title, section = R.string.homepage_section_content, icon = androidx.compose.material.icons.Icons.Filled.FormatListNumbered)
         item(R.string.homepage_columns_title, section = R.string.homepage_section_content, icon = androidx.compose.material.icons.Icons.Filled.GridView)
-        item(R.string.homepage_bg_color_title, section = R.string.pref_category_homepage, icon = Icons.Filled.Palette)
-        item(R.string.homepage_gradient_start_title, section = R.string.pref_category_homepage, icon = Icons.Filled.ColorLens)
-        item(R.string.homepage_gradient_end_title, section = R.string.pref_category_homepage, icon = Icons.Filled.ColorLens)
-        item(R.string.homepage_gradient_angle_title, section = R.string.pref_category_homepage, icon = Icons.AutoMirrored.Filled.RotateRight)
-        item(R.string.homepage_image_dark_title, R.string.homepage_image_dark_summary, R.string.pref_category_homepage, icon = Icons.Filled.DarkMode)
-        item(R.string.homepage_image_full_brightness_title, R.string.homepage_image_full_brightness_summary, R.string.pref_category_homepage, icon = Icons.Filled.BrightnessHigh)
-        item(R.string.homepage_image_dim_title, section = R.string.pref_category_homepage, icon = Icons.Filled.Brightness6)
-        item(R.string.homepage_image_blur_title, section = R.string.pref_category_homepage, icon = Icons.Filled.BlurOn)
-        item(R.string.homepage_image_parallax_title, R.string.homepage_image_parallax_summary, R.string.pref_category_homepage, icon = Icons.Filled.Layers)
         item(R.string.homepage_scope_title, section = R.string.homepage_section_profile, icon = Icons.Filled.AccountCircle)
         item(R.string.homepage_separate_tiles_title, R.string.homepage_separate_tiles_summary, R.string.homepage_section_profile, icon = Icons.Filled.Bookmarks)
         item(R.string.homepage_profile_reset_title, R.string.homepage_profile_reset_summary, R.string.homepage_section_profile, icon = Icons.Filled.RestartAlt)
-        item(
-            R.string.homepage_hero_style_title, section = R.string.homepage_section_header,
-            icon = androidx.compose.material.icons.Icons.Filled.Title,
-            extras = listOf(R.string.homepage_hero_full, R.string.homepage_hero_logo, R.string.homepage_hero_text, R.string.homepage_hero_none)
-        )
-        item(R.string.homepage_title_text_title, section = R.string.homepage_section_header, icon = androidx.compose.material.icons.Icons.Filled.Edit)
-        item(R.string.homepage_greeting_title, R.string.homepage_greeting_summary, R.string.homepage_section_header, icon = androidx.compose.material.icons.Icons.Filled.WbSunny)
-        item(R.string.homepage_quick_actions_choose, section = R.string.homepage_section_content, icon = Icons.Filled.Apps)
-        item(R.string.homepage_voice_title, R.string.homepage_voice_summary, R.string.homepage_section_shortcuts, icon = androidx.compose.material.icons.Icons.Filled.Mic)
-        item(R.string.homepage_card_opacity_title, section = R.string.homepage_section_shortcuts, icon = androidx.compose.material.icons.Icons.Filled.Opacity)
-        item(R.string.homepage_card_corner_title, section = R.string.homepage_section_shortcuts, icon = Icons.Filled.RoundedCorner)
-        item(
-            R.string.homepage_tile_shape_title, section = R.string.homepage_section_tiles, icon = Icons.Filled.Category,
-            extras = listOf(R.string.homepage_tile_squircle, R.string.homepage_tile_circle, R.string.homepage_tile_square)
-        )
-        item(R.string.homepage_tile_size_title, section = R.string.homepage_section_tiles, icon = Icons.Filled.ZoomIn)
-        item(R.string.homepage_tile_labels_title, R.string.homepage_tile_labels_summary, R.string.homepage_section_tiles, icon = Icons.Filled.TextFields)
-        item(
-            R.string.homepage_folder_style_title, section = R.string.homepage_section_tiles, icon = Icons.Filled.Folder,
-            extras = listOf(R.string.homepage_folder_grid, R.string.homepage_folder_plain)
-        )
     }
 
     page(DEST_SUGGESTIONS, R.string.pref_category_suggestions, Icons.Filled.ViewAgenda) {

@@ -372,7 +372,7 @@ internal fun MainActivity.syncDesktopModeForUrl(url: String): Boolean {
     val enable = when {
         isSaved -> true
         !isDesktopMode -> false
-        !shouldSaveState || lockedHost == null || lockedHost == org.modafox.browser.browser.home.MODAFOX_HOME_HOST -> true
+        !shouldSaveState || lockedHost == null -> true
         else -> registeredDomain(lockedHost) == domain
     }
     desktopModeHost = if (enable) host else null

@@ -8,11 +8,9 @@ import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import org.modafox.browser.browser.home.HOMEPAGE_DESIGN_CUSTOM_GRADIENT
-import org.modafox.browser.browser.home.HOMEPAGE_DESIGN_GRADIENT
-import org.modafox.browser.browser.home.HOMEPAGE_DESIGN_SOLID
-import org.modafox.browser.browser.home.HOMEPAGE_DESIGN_IMAGE
-import org.modafox.browser.browser.home.HOMEPAGE_DESIGN_PLAIN
+import org.modafox.browser.browser.home.HOMEPAGE_DESIGN_EXTENDED
+import org.modafox.browser.browser.home.HOMEPAGE_DESIGN_SIMPLE
+import org.modafox.browser.browser.home.defaultHomepageDesign
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -340,6 +338,8 @@ fun HomepageDesignDialog(
     onDismiss: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val defaultDesign = remember(context) { defaultHomepageDesign(context) }
     var selected by remember(current) { mutableStateOf(current) }
 
     ModaFoxDialog(
@@ -357,13 +357,10 @@ fun HomepageDesignDialog(
             }
         }
     ) {
-        data class DesignOption(val key: String, val titleRes: Int, val descRes: Int, val showDefault: Boolean)
+        data class DesignOption(val key: String, val titleRes: Int, val descRes: Int)
         listOf(
-            DesignOption(HOMEPAGE_DESIGN_PLAIN, R.string.homepage_design_plain, R.string.homepage_design_plain_desc, true),
-            DesignOption(HOMEPAGE_DESIGN_GRADIENT, R.string.homepage_design_gradient, R.string.homepage_design_gradient_desc, false),
-            DesignOption(HOMEPAGE_DESIGN_SOLID, R.string.homepage_design_solid, R.string.homepage_design_solid_desc, false),
-            DesignOption(HOMEPAGE_DESIGN_CUSTOM_GRADIENT, R.string.homepage_design_custom_gradient, R.string.homepage_design_custom_gradient_desc, false),
-            DesignOption(HOMEPAGE_DESIGN_IMAGE, R.string.homepage_design_image, R.string.homepage_design_image_desc, false)
+            DesignOption(HOMEPAGE_DESIGN_SIMPLE, R.string.homepage_design_simple, R.string.homepage_design_simple_desc),
+            DesignOption(HOMEPAGE_DESIGN_EXTENDED, R.string.homepage_design_extended, R.string.homepage_design_extended_desc)
         ).forEach { option ->
             val sel = selected == option.key
             SelectableCard(
@@ -376,7 +373,7 @@ fun HomepageDesignDialog(
                     Text(stringResource(option.titleRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     Text(stringResource(option.descRes), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
                 }
-                if (option.showDefault) DefaultChip(stringResource(R.string.default_label), colors.primary)
+                if (option.key == defaultDesign) DefaultChip(stringResource(R.string.default_label), colors.primary)
             }
         }
     }

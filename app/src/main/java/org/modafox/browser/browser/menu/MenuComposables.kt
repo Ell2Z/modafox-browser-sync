@@ -445,7 +445,8 @@ private fun menuEntryFor(
         )
         CustomizableMenuItem.DESKTOP_MODE -> MenuEntryUi(
             item, item.icon(), label,
-            checked = snapshot.isDesktopMode,
+            enabled = snapshot.isWebPage,
+            checked = snapshot.isWebPage && snapshot.isDesktopMode,
             onClick = actions.onDesktopMode,
             onLongClick = actions.onOpenDesktopModeSettings
         )

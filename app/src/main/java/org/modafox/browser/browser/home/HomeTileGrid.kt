@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -288,48 +287,44 @@ internal fun HomeTileCell(
     menuSlot: @Composable () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
-    val cardAlpha = LocalHomeCardAlpha.current
     val label = when (tile) {
         is HomeSiteTile -> tile.label()
         is HomeActionTile -> stringResource(homepageActionLabel(tile.actionKey))
         is HomeFolderTile -> tile.name.ifBlank { stringResource(R.string.home_folder_default_name) }
     }
-    val style = LocalHomeTileStyle.current
     val scale by animateFloatAsState(if (highlighted) 1.12f else 1f, label = "tileHighlight")
     val iconModifier = Modifier.graphicsLayer {
         scaleX = scale
         scaleY = scale
     }
     if (desktop) {
-        val size = 52.dp * style.scale
+        val size = 52.dp
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(colors.cardBackground.copy(alpha = cardAlpha))
+                .background(colors.cardBackground)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
                 .padding(horizontal = 8.dp, vertical = 16.dp)
         ) {
             Box {
-                HomeTileVisual(tile, size, homeTileCorner(style.shape, size), colors.surfaceVariant, iconVersion, highlighted, iconModifier)
+                HomeTileVisual(tile, size, size * 0.32f, colors.surfaceVariant, iconVersion, highlighted, iconModifier)
                 menuSlot()
             }
-            if (style.showLabels) {
-                Text(
-                    text = label,
-                    color = colors.onSurface,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 10.dp)
-                )
-            }
+            Text(
+                text = label,
+                color = colors.onSurface,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 10.dp)
+            )
         }
     } else {
-        val size = 58.dp * style.scale
+        val size = 58.dp
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
@@ -339,21 +334,19 @@ internal fun HomeTileCell(
                 .padding(vertical = 8.dp)
         ) {
             Box {
-                HomeTileVisual(tile, size, homeTileCorner(style.shape, size), colors.cardBackground.copy(alpha = cardAlpha), iconVersion, highlighted, iconModifier)
+                HomeTileVisual(tile, size, size * 0.32f, colors.cardBackground, iconVersion, highlighted, iconModifier)
                 menuSlot()
             }
-            if (style.showLabels) {
-                Text(
-                    text = label,
-                    color = colors.onSurface.copy(alpha = 0.92f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 7.dp, start = 4.dp, end = 4.dp)
-                )
-            }
+            Text(
+                text = label,
+                color = colors.onSurface.copy(alpha = 0.92f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 7.dp, start = 4.dp, end = 4.dp)
+            )
         }
     }
 }
@@ -391,14 +384,7 @@ internal fun HomeTileVisual(
                 tint = colors.onSurface.copy(alpha = 0.88f),
                 modifier = Modifier.size(size * 0.43f)
             )
-            is HomeFolderTile -> if (LocalHomeTileStyle.current.folderPlain) {
-                Icon(
-                    imageVector = Icons.Filled.Folder,
-                    contentDescription = null,
-                    tint = colors.primary,
-                    modifier = Modifier.size(size * 0.55f)
-                )
-            } else {
+            is HomeFolderTile -> {
                 val inner = (size - 12.dp) / 2
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     tile.sites.take(4).chunked(2).forEach { row ->
@@ -454,10 +440,8 @@ private fun HomeSiteIcon(site: HomeSiteTile, size: Dp, iconVersion: Int) {
 @Composable
 private fun HomeAddCell(desktop: Boolean, onClick: () -> Unit) {
     val colors = LocalModaFoxColors.current
-    val cardAlpha = LocalHomeCardAlpha.current
-    val style = LocalHomeTileStyle.current
-    val iconSize = (if (desktop) 52.dp else 58.dp) * style.scale
-    val shape = RoundedCornerShape(homeTileCorner(style.shape, iconSize))
+    val iconSize = if (desktop) 52.dp else 58.dp
+    val shape = RoundedCornerShape(iconSize * 0.32f)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -470,7 +454,7 @@ private fun HomeAddCell(desktop: Boolean, onClick: () -> Unit) {
             modifier = Modifier
                 .size(iconSize)
                 .clip(shape)
-                .background(colors.cardBackground.copy(alpha = cardAlpha))
+                .background(colors.cardBackground)
                 .border(1.dp, colors.divider.copy(alpha = 0.45f), shape),
             contentAlignment = Alignment.Center
         ) {
@@ -481,17 +465,15 @@ private fun HomeAddCell(desktop: Boolean, onClick: () -> Unit) {
                 modifier = Modifier.size(26.dp)
             )
         }
-        if (style.showLabels) {
-            Text(
-                text = stringResource(R.string.home_add_shortcut),
-                color = colors.onSurface.copy(alpha = 0.90f),
-                fontSize = if (desktop) 13.sp else 12.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = if (desktop) 10.dp else 7.dp, start = 2.dp, end = 2.dp)
-            )
-        }
+        Text(
+            text = stringResource(R.string.home_add_shortcut),
+            color = colors.onSurface.copy(alpha = 0.90f),
+            fontSize = if (desktop) 13.sp else 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = if (desktop) 10.dp else 7.dp, start = 2.dp, end = 2.dp)
+        )
     }
 }
