@@ -261,11 +261,10 @@ internal fun TabMenuCard(
     val previewBg = when {
         preview.isIncognito -> Color(0xFF1A1A20)
         colors.isLight -> colors.surface
-        else -> colors.background
+        else -> colors.cardBackground
     }
     val onCard = if (preview.isIncognito) IncognitoOnCard else colors.onSurface
     val onCardSecondary = if (preview.isIncognito) IncognitoOnCardSecondary else colors.secondaryText
-    val inactiveBorderColor = if (preview.isIncognito) IncognitoOnCardSecondary.copy(alpha = 0.22f) else colors.divider
     val domain = remember(preview.url) {
         if (preview.url.isBlank()) ""
         else runCatching { android.net.Uri.parse(preview.url).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: preview.url
@@ -274,13 +273,13 @@ internal fun TabMenuCard(
     val borderWidth by animateDpAsState(
         when {
             mergeHighlighted -> 3.dp
-            isActive || selected -> 2.5.dp
-            else -> 1.dp
+            isActive || selected -> 2.dp
+            else -> 0.dp
         },
         label = "cardBorderWidth"
     )
     val borderColor by animateColorAsState(
-        if (mergeHighlighted || isActive || selected) accentColor else inactiveBorderColor,
+        if (mergeHighlighted || isActive || selected) accentColor else Color.Transparent,
         tween(180),
         label = "cardBorderColor"
     )
@@ -318,7 +317,7 @@ internal fun TabMenuCard(
             )
             .then(longPressDragModifier ?: Modifier),
         colors = CardDefaults.cardColors(containerColor = previewBg),
-        border = BorderStroke(borderWidth, borderColor),
+        border = if (borderWidth > 0.dp) BorderStroke(borderWidth, borderColor) else null,
         shape = cardShape
     ) {
         Column(Modifier.fillMaxSize()) {
@@ -352,8 +351,7 @@ internal fun TabMenuCard(
                             Modifier
                                 .size(metrics.cardFaviconOuterSize)
                                 .clip(faviconShape)
-                                .background(Color.White.copy(alpha = 0.92f))
-                                .border(0.5.dp, colors.divider.copy(alpha = 0.45f), faviconShape),
+                                .background(Color.White.copy(alpha = 0.92f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(faviconBitmap, contentDescription = null, modifier = Modifier.size(metrics.cardFaviconInnerSize))
@@ -669,7 +667,6 @@ internal fun TabModeSwitch(
             .height(metrics.modeSwitchHeight)
             .clip(outerShape)
             .background(colors.cardBackground)
-            .border(1.dp, colors.divider, outerShape)
             .padding(metrics.modeSwitchPadding),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -789,7 +786,6 @@ internal fun TabMenuBottomBar(
             onClick = onDeleteBrowsingData,
             shape = sideShape,
             color = colors.cardBackground,
-            border = BorderStroke(1.dp, colors.divider),
             modifier = Modifier.size(metrics.bottomSideButtonSize)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -824,7 +820,6 @@ internal fun TabMenuBottomBar(
             enabled = canCloseAll,
             shape = sideShape,
             color = colors.cardBackground,
-            border = BorderStroke(1.dp, colors.divider),
             modifier = Modifier.size(metrics.bottomSideButtonSize).alpha(if (canCloseAll) 1f else 0.42f)
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -1088,7 +1083,6 @@ internal fun CloseAllTabsDialog(
                 .widthIn(max = 360.dp),
             shape = RoundedCornerShape(28.dp),
             color = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.7f)),
             tonalElevation = 6.dp,
             shadowElevation = 12.dp
         ) {

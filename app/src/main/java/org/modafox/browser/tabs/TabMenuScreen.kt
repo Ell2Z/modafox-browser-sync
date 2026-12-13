@@ -40,9 +40,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -1205,7 +1203,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     .background(colors.background.copy(alpha = 0.96f))
                     .onGloballyPositioned { bottomBarHeightPx = it.size.height }
             ) {
-                HorizontalDivider(thickness = 0.5.dp, color = colors.divider.copy(alpha = 0.65f))
                 AnimatedContent(
                     targetState = uiState.selectionMode,
                     transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },

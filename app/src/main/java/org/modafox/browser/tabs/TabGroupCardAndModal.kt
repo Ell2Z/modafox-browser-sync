@@ -118,7 +118,6 @@ internal fun TabGroupCard(
     val inactiveCardBg = if (group.isIncognito) IncognitoGroupCardBg else colors.cardBackground
     val inactiveOnCard = if (group.isIncognito) IncognitoGroupOnCard else colors.onSurface
     val inactiveOnCardSecondary = if (group.isIncognito) IncognitoGroupOnCardSecondary else colors.secondaryText
-    val inactiveBorderColor = if (group.isIncognito) IncognitoGroupOnCardSecondary.copy(alpha = 0.22f) else colors.divider
 
     val cardBg by animateColorAsState(
         if (containsActive) accentColor else inactiveCardBg,
@@ -139,7 +138,7 @@ internal fun TabGroupCard(
         when {
             highlighted -> 2.5.dp
             allSelected || containsActive -> 2.dp
-            else -> 1.dp
+            else -> 0.dp
         },
         label = "groupCardBorderWidth"
     )
@@ -147,7 +146,7 @@ internal fun TabGroupCard(
         when {
             highlighted -> Color(group.color)
             allSelected || containsActive -> accentColor
-            else -> inactiveBorderColor
+            else -> Color.Transparent
         },
         tween(180),
         label = "groupCardBorderColor"
@@ -177,7 +176,7 @@ internal fun TabGroupCard(
             )
             .then(longPressDragModifier ?: Modifier),
         colors = CardDefaults.cardColors(containerColor = cardBg),
-        border = BorderStroke(borderWidth, borderColor),
+        border = if (borderWidth > 0.dp) BorderStroke(borderWidth, borderColor) else null,
         shape = RoundedCornerShape(18.dp)
     ) {
         Column(Modifier.fillMaxSize()) {
