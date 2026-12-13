@@ -198,20 +198,10 @@
     <string name="about">Tentang</string>
     <string name="about_summary">Versi %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
-    <string name="about_section_about">TENTANG</string>
     <string name="about_section_version">VERSI &amp; PERANGKAT</string>
     <string name="about_section_license">LISENSI</string>
     <string name="about_section_repository">KODE SUMBER</string>
-    <string name="about_created_by">Dibuat oleh</string>
-    <string name="about_description">ModaFox adalah browser open source berbasis Firefox dengan ADM (Advanced Download Manager) dan Perekam Media bawaan. Tujuan ModaFox adalah menjadi browser serba ada terbaik bagi Anda, sekaligus tetap nyaman digunakan dan bisa disesuaikan sepenuhnya. Di setiap pembaruan, ModaFox terus semakin dekat dengan tujuan itu.\n\nEkosistem ModaFox menyediakan hingga 500 kombinasi tema, sehingga Anda bisa menyesuaikan pengalaman menjelajah sesuai selera.\n\nPrivasi juga menjadi prioritas. ModaFox dikonfigurasi untuk menolak telemetri GeckoView dan Mozilla, sehingga data telemetri tidak dikirim ke Mozilla melalui layanan tersebut. ModaFox sendiri tidak mengumpulkan data pribadi Anda karena tidak memiliki backend, analitik, ataupun server pengumpul data. Semuanya dirancang untuk berjalan langsung di perangkat Anda.</string>
-    <string name="about_version_info">Versi: %1$s (build %2$d)\nArsitektur perangkat: %3$s</string>
-    <string name="about_license_text">Kode sumber proyek ini dilisensikan di bawah GNU General Public License v3.0 (GPLv3).\n\nNama \"ModaFox\" dan \"ModaFox\", logo, screenshot, serta semua aset merek terkait adalah merek dagang atau aset milik pembuatnya dan tidak dilisensikan di bawah GPL. Penggunaan aset tersebut memerlukan izin tertulis dari pembuatnya.</string>
-    <string name="about_license_link_label">Lihat lisensi GPL v3.0 ↗</string>
-    <string name="about_opensource_text">Seluruh kode sumber tersedia untuk umum di GitHub. Kontribusi, laporan bug, dan permintaan fitur sangat kami sambut.</string>
     <string name="about_github_url">github.com/abidhasansojib/modafox-browser \u2197</string>
-    <string name="about_section_keep_android_open">BIARKAN ANDROID TETAP TERBUKA</string>
-    <string name="about_keep_android_open_text">Google sedang menerapkan kewajiban verifikasi identitas developer yang mengancam sideload dan ekosistem aplikasi independen di Android, termasuk aplikasi seperti ini. Pelajari lebih lanjut dan sampaikan suara Anda.</string>
-    <string name="about_keep_android_open_url">keepandroidopen.org ↗</string>
     <string name="default_browser_title">Browser Default</string>
     <string name="default_browser_none">Tidak ada</string>
     <string name="pref_language_title">Bahasa</string>
@@ -356,38 +346,6 @@
     <string name="check_for_updates_summary">Periksa sekarang rilis stabil terbaru</string>
     <string name="view_changelog_title">Lihat Log Perubahan</string>
     <string name="view_changelog_summary">Lihat apa saja yang baru di setiap rilis</string>
-    <string name="about_section_contributors">KONTRIBUTOR</string>
-    <string name="about_contributors_text">Lihat daftar lengkap orang-orang yang telah berkontribusi untuk ModaFox.</string>
-    <string name="about_contributors_link">Contributors.md ↗</string>
-    <string name="about_section_libraries">LIBRARY YANG DIGUNAKAN</string>
-    <string name="about_library_geckoview_label">GeckoView oleh Mozilla</string>
-    <string name="about_library_geckoview_license">Mozilla Public License 2.0 ↗</string>
-    <string name="about_library_geckoview_usage">Mesin Firefox yang merender halaman web serta menjalankan ekstensi, pemutaran media, dan semua yang Anda jelajahi.</string>
-    <string name="about_library_androidx_label">AndroidX oleh Google</string>
-    <string name="about_library_androidx_license">Apache License 2.0 ↗</string>
-    <string name="about_library_androidx_usage">Komponen UI inti, setelan, preferensi, dan pengelolaan siklus hidup di seluruh aplikasi.</string>
-    <string name="about_library_markwon_label">Markwon oleh Noties</string>
-    <string name="about_library_markwon_license">Apache License 2.0 ↗</string>
-    <string name="about_library_markwon_usage">Merender konten Markdown dari GitHub untuk ditampilkan di aplikasi.</string>
-    <string name="about_library_material_label">Material Components oleh Google</string>
-    <string name="about_library_material_license">Apache License 2.0 ↗</string>
-    <string name="about_library_material_usage">Sheet bawah, kartu, dialog, dan elemen UI lain yang mengikuti Material Design.</string>
-    <string name="about_library_okhttp_label">OkHttp oleh Square</string>
-    <string name="about_library_okhttp_license">Apache License 2.0 ↗</string>
-    <string name="about_library_okhttp_usage">Menangani permintaan jaringan di seluruh aplikasi, termasuk pemeriksaan pembaruan, penampil dokumen, pemuatan gambar di browser, download, dan banyak lagi.</string>
-    <string name="about_library_simplemagic_label">SimpleMagic oleh j256</string>
-    <string name="about_library_simplemagic_license">ISC License ↗</string>
-    <string name="about_library_simplemagic_usage">Mendeteksi jenis MIME file dari isi file saat mendownload.</string>
-    <string name="about_library_androidsvg_label">AndroidSVG oleh BigBadaboom</string>
-    <string name="about_library_androidsvg_license">Apache License 2.0 ↗</string>
-    <string name="about_library_androidsvg_usage">Merender gambar SVG di seluruh aplikasi.</string>
-    <string name="about_library_coroutines_label">Kotlin Coroutines oleh JetBrains</string>
-    <string name="about_library_coroutines_license">Apache License 2.0 ↗</string>
-    <string name="about_library_coroutines_usage">Menjalankan proses asinkron dan latar belakang di seluruh aplikasi, seperti kompilasi daftar filter dan download.</string>
-    <string name="about_library_media3_label">AndroidX Media3</string>
-    <string name="about_library_media3_license">Apache License 2.0 ↗</string>
-    <string name="about_library_media3_usage">Digunakan untuk menggabungkan trek video dan audio yang didownload menjadi satu file.</string>
-    <string name="about_linktree_url">abidhasansojib \u2197</string>
     <string name="open_in_app_dialog_title">Buka di aplikasi?</string>
     <string name="open_in_app_dialog_message">%1$s ingin membuka %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Tetap di sini</string>
@@ -417,10 +375,8 @@
     <string name="download_icon_desc">Download</string>
     <string name="action_cancel">Batal</string>
     <string name="action_download">Download</string>
-    <string name="download_dialog_title">Download</string>
     <string name="download_dialog_section_link">LINK</string>
     <string name="download_dialog_section_file">FILE</string>
-    <string name="download_dialog_section_files">FILE</string>
     <string name="download_dialog_section_location">LOKASI PENYIMPANAN</string>
     <string name="download_dialog_section_options">OPSI</string>
     <string name="download_dialog_filename_hint">Nama file</string>
@@ -442,7 +398,6 @@
     <string name="download_schedule_invalid_title">Jadwal Tidak Valid</string>
     <string name="download_schedule_exact_alarm_title">Izinkan Penjadwalan Akurat</string>
     <string name="download_schedule_exact_alarm_message">Agar download ini dimulai tepat pada waktu yang Anda pilih, izinkan %1$s menjadwalkan alarm yang akurat. Tanpa izin ini, sistem bisa menunda mulainya download hingga beberapa menit.</string>
-    <string name="download_dialog_file_size_fetching">Ukuran File: Mengambil…</string>
     <string name="download_dialog_file_size_value">Ukuran File: %1$s</string>
     <string name="download_dialog_file_size_unknown">Ukuran File: Tidak diketahui</string>
     <string name="download_dialog_file_size_estimated">Ukuran File: ~%1$s (perkiraan)</string>
@@ -593,7 +548,6 @@
     <string name="update_download_dialog_title">Mendownload Pembaruan</string>
     <string name="update_download_preparing">Menyiapkan…</string>
     <string name="update_download_in_progress">Mendownload pembaruan…</string>
-    <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s terdownload</string>
     <string name="update_up_to_date_title">Aplikasi sudah versi terbaru</string>
     <string name="update_up_to_date_message">ModaFox yang Anda gunakan sudah versi terbaru.</string>
@@ -743,7 +697,6 @@
     <string name="bookmarks_search_hint">Cari bookmark…</string>
     <string name="bookmarks_selected_count">%d dipilih</string>
     <string name="bookmarks_delete_selected">Hapus</string>
-    <string name="bookmarks_delete_selected_desc">Hapus bookmark yang dipilih</string>
     <string name="bookmarks_delete_confirm_title">Hapus bookmark</string>
     <string name="bookmarks_delete_confirm_message">Hapus %d bookmark?</string>
     <string name="bookmarks_items_deleted">Bookmark dihapus</string>
@@ -822,15 +775,6 @@
     <string name="downloads_view_mode_list">Daftar</string>
     <string name="downloads_view_mode_list_compact">Daftar ringkas</string>
     <string name="downloads_view_mode_list_no_image">Daftar tanpa gambar</string>
-    <plurals name="downloads_pulse_active">
-        <item quantity="other">%1$d aktif</item>
-    </plurals>
-    <plurals name="downloads_pulse_queued">
-        <item quantity="other">%1$d dalam antrean</item>
-    </plurals>
-    <plurals name="downloads_setting_connections">
-        <item quantity="other">%1$d koneksi</item>
-    </plurals>
     <plurals name="downloads_library_summary">
         <item quantity="other">%1$d file · %2$s</item>
     </plurals>
@@ -857,7 +801,6 @@
     <string name="downloads_items_removed">Download dihapus</string>
 
     <string name="about_section_legal">HUKUM</string>
-    <string name="about_legal_view">Lihat</string>
 
     <string name="exit_confirmation_title">Konfirmasi Keluar</string>
     <string name="exit_confirmation_off">Nonaktif</string>
@@ -933,8 +876,6 @@
     <string name="accessibility_color_filter_black_white_desc">Hanya hitam dan putih untuk kontras paling tinggi</string>
     <string name="accessibility_color_filter_monochrome">Monokrom</string>
     <string name="accessibility_color_filter_monochrome_desc">Gradasi satu warna yang serasi dengan tema Anda</string>
-    <string name="about_webview_label">MESIN</string>
-    <string name="about_webview_info">%1$s\n%2$s\nv%3$s</string>
 
     <string name="suggestion_icon_desc">Saran penelusuran</string>
     <string name="suggestion_fill_desc">Isi ke kolom penelusuran</string>
@@ -1191,9 +1132,6 @@
 
     <string name="misc_section_app">APLIKASI</string>
 
-    <string name="about_section_attribution">ATRIBUSI</string>
-    <string name="about_attribution_text">Lihat daftar lengkap library pihak ketiga, ikon, dan ucapan terima kasih yang digunakan di aplikasi ini.</string>
-    <string name="document_viewer_attribution_title">Atribusi</string>
 
     <string name="backup_auth_title">Autentikasi Diperlukan</string>
     <string name="backup_auth_unavailable_title">Kunci Layar Diperlukan</string>
@@ -1298,7 +1236,6 @@
     <string name="home_folder_name_hint">Nama folder</string>
     <string name="home_folder_ungroup">Pisahkan</string>
     <string name="home_incognito_message">Halaman yang Anda kunjungi dalam mode Samaran tidak akan disimpan ke histori</string>
-    <string name="home_normal_mode">Biasa</string>
     <string name="settings_search">Cari setelan</string>
     <string name="settings_search_hint">Cari setelan…</string>
     <string name="settings_search_prompt">Cari di semua setelan</string>

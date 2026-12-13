@@ -202,20 +202,10 @@
     <string name="about">Tungkol</string>
     <string name="about_summary">Bersyon %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
-    <string name="about_section_about">TUNGKOL</string>
     <string name="about_section_version">BERSYON AT DEVICE</string>
     <string name="about_section_license">LISENSYA</string>
     <string name="about_section_repository">SOURCE CODE</string>
-    <string name="about_created_by">Ginawa ni</string>
-    <string name="about_description">Ang ModaFox ay isang open-source na browser na batay sa Firefox, na may built-in na ADM (Advanced Download Manager) at Media Capture. Layunin ng ModaFox na maging all-in-one mong browser habang nananatiling kaaya-aya gamitin at lubos na customizable. Sa bawat update, palapit nang palapit ang ModaFox sa layuning iyon.\n\nAng ModaFox ecosystem ay may hanggang 500 posibleng kombinasyon ng theme para maiayon mo ang iyong karanasan sa pagba-browse sa gusto mo.\n\nPrayoridad din ang privacy. Naka-opt out ang ModaFox sa telemetry ng GeckoView at Mozilla, kaya walang telemetry data na naipapadala sa Mozilla sa pamamagitan ng mga serbisyong iyon. Hindi kumokolekta ng personal mong data ang ModaFox dahil wala itong backend, analytics, o server para sa pangongolekta ng data. Idinisenyo ang lahat para gumana mismo sa iyong device.</string>
-    <string name="about_version_info">Bersyon: %1$s (build %2$d)\nDevice architecture: %3$s</string>
-    <string name="about_license_text">Ang source code ng proyektong ito ay lisensyado sa ilalim ng GNU General Public License v3.0 (GPLv3).\n\nAng mga pangalang \"ModaFox\" at \"ModaFox,\" ang logo, mga screenshot, at lahat ng kaugnay na branding asset ay mga trademark o proprietary asset ng may-akda at hindi sakop ng GPL license. Kailangan ng malinaw na pahintulot mula sa may-akda para magamit ang mga asset na ito.</string>
-    <string name="about_license_link_label">Tingnan ang GPL v3.0 license \u2197</string>
-    <string name="about_opensource_text">Nasa GitHub ang kumpletong source code. Welcome ang mga kontribusyon, bug report, at feature request.</string>
     <string name="about_github_url">github.com/abidhasansojib/modafox-browser \u2197</string>
-    <string name="about_section_keep_android_open">KEEP ANDROID OPEN</string>
-    <string name="about_keep_android_open_text">Ipinapatupad ng Google ang sapilitang pag-verify ng pagkakakilanlan ng mga developer, na banta sa sideloading at sa malayang app ecosystem ng Android, pati na sa mga app na tulad nito. Alamin ang higit pa at iparinig ang boses mo.</string>
-    <string name="about_keep_android_open_url">keepandroidopen.org \u2197</string>
     <string name="default_browser_title">Default na Browser</string>
     <string name="default_browser_none">Wala</string>
     <string name="pref_language_title">Wika</string>
@@ -360,38 +350,6 @@
     <string name="check_for_updates_summary">Tingnan ngayon kung may bagong stable release</string>
     <string name="view_changelog_title">Tingnan ang Changelog</string>
     <string name="view_changelog_summary">Tingnan kung ano ang bago sa bawat release</string>
-    <string name="about_section_contributors">MGA CONTRIBUTOR</string>
-    <string name="about_contributors_text">Tingnan ang kumpletong listahan ng mga taong nag-contribute sa ModaFox.</string>
-    <string name="about_contributors_link">Contributors.md \u2197</string>
-    <string name="about_section_libraries">MGA GINAMIT NA LIBRARY</string>
-    <string name="about_library_geckoview_label">GeckoView by Mozilla</string>
-    <string name="about_library_geckoview_license">Mozilla Public License 2.0 \u2197</string>
-    <string name="about_library_geckoview_usage">Ang Firefox engine na nagre-render ng mga web page at nagpapagana sa mga extension, media playback, at lahat ng iyong ibinabrowse.</string>
-    <string name="about_library_androidx_label">AndroidX by Google</string>
-    <string name="about_library_androidx_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_androidx_usage">Mga pangunahing UI component, settings, preferences, at lifecycle management sa buong app.</string>
-    <string name="about_library_markwon_label">Markwon by Noties</string>
-    <string name="about_library_markwon_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_markwon_usage">Nagre-render ng Markdown content mula sa GitHub para ipakita sa app.</string>
-    <string name="about_library_material_label">Material Components by Google</string>
-    <string name="about_library_material_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_material_usage">Mga bottom sheet, card, dialog, at iba pang UI element na sumusunod sa Material Design.</string>
-    <string name="about_library_okhttp_label">OkHttp by Square</string>
-    <string name="about_library_okhttp_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_okhttp_usage">Humahawak ng mga network request sa buong app, kasama ang pag-check ng update, document viewer, pag-load ng larawan sa browser, mga download, at marami pa.</string>
-    <string name="about_library_simplemagic_label">SimpleMagic by j256</string>
-    <string name="about_library_simplemagic_license">ISC License \u2197</string>
-    <string name="about_library_simplemagic_usage">Nakakakita ng MIME type ng file mula sa content bytes kapag nagda-download ng mga file.</string>
-    <string name="about_library_androidsvg_label">AndroidSVG by BigBadaboom</string>
-    <string name="about_library_androidsvg_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_androidsvg_usage">Nagre-render ng mga SVG image sa buong app.</string>
-    <string name="about_library_coroutines_label">Kotlin Coroutines by JetBrains</string>
-    <string name="about_library_coroutines_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_coroutines_usage">Nagpapatakbo ng asynchronous at background na gawain sa buong app, tulad ng pag-compile ng filter list at mga download.</string>
-    <string name="about_library_media3_label">AndroidX Media3</string>
-    <string name="about_library_media3_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_media3_usage">Ginagamit para pagsamahin ang na-download na video at audio track papunta sa iisang file.</string>
-    <string name="about_linktree_url">abidhasansojib \u2197</string>
     <string name="open_in_app_dialog_title">Buksan sa app?</string>
     <string name="open_in_app_dialog_message">Gustong buksan ng %1$s ang %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Manatili dito</string>
@@ -421,10 +379,8 @@
     <string name="download_icon_desc">Download</string>
     <string name="action_cancel">Kanselahin</string>
     <string name="action_download">I-download</string>
-    <string name="download_dialog_title">Download</string>
     <string name="download_dialog_section_link">LINK</string>
     <string name="download_dialog_section_file">FILE</string>
-    <string name="download_dialog_section_files">MGA FILE</string>
     <string name="download_dialog_section_location">LOKASYON NG PAG-SAVE</string>
     <string name="download_dialog_section_options">MGA OPSYON</string>
     <string name="download_dialog_filename_hint">Pangalan ng file</string>
@@ -446,7 +402,6 @@
     <string name="download_schedule_invalid_title">Hindi Wastong Schedule</string>
     <string name="download_schedule_exact_alarm_title">Payagan ang Precise Scheduling</string>
     <string name="download_schedule_exact_alarm_message">Para magsimula ang download na ito sa eksaktong oras na pinili mo, payagan ang %1$s na mag-schedule ng eksaktong alarm. Kung wala ito, maaaring iantala ng system ang pagsisimula nang ilang minuto.</string>
-    <string name="download_dialog_file_size_fetching">Laki ng File: Kinukuha\u2026</string>
     <string name="download_dialog_file_size_value">Laki ng File: %1$s</string>
     <string name="download_dialog_file_size_unknown">Laki ng File: Hindi Alam</string>
     <string name="download_dialog_file_size_estimated">Laki ng File: ~%1$s (tinatayang)</string>
@@ -597,7 +552,6 @@
     <string name="update_download_dialog_title">Dina-download ang Update</string>
     <string name="update_download_preparing">Naghahanda\u2026</string>
     <string name="update_download_in_progress">Dina-download ang update\u2026</string>
-    <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s na-download</string>
     <string name="update_up_to_date_title">Updated ka na</string>
     <string name="update_up_to_date_message">Pinakabagong bersyon na ng ModaFox ang gamit mo.</string>
@@ -747,7 +701,6 @@
     <string name="bookmarks_search_hint">Maghanap ng bookmark…</string>
     <string name="bookmarks_selected_count">%d napili</string>
     <string name="bookmarks_delete_selected">Burahin</string>
-    <string name="bookmarks_delete_selected_desc">Burahin ang mga piniling bookmark</string>
     <string name="bookmarks_delete_confirm_title">Burahin ang mga bookmark</string>
     <string name="bookmarks_delete_confirm_message">Burahin ang %d bookmark?</string>
     <string name="bookmarks_items_deleted">Nabura ang mga bookmark</string>
@@ -826,18 +779,6 @@
     <string name="downloads_view_mode_list">Listahan</string>
     <string name="downloads_view_mode_list_compact">Compact na listahan</string>
     <string name="downloads_view_mode_list_no_image">Listahan na walang larawan</string>
-    <plurals name="downloads_pulse_active">
-        <item quantity="one">%1$d aktibo</item>
-        <item quantity="other">%1$d aktibo</item>
-    </plurals>
-    <plurals name="downloads_pulse_queued">
-        <item quantity="one">%1$d nakapila</item>
-        <item quantity="other">%1$d nakapila</item>
-    </plurals>
-    <plurals name="downloads_setting_connections">
-        <item quantity="one">%1$d koneksyon</item>
-        <item quantity="other">%1$d koneksyon</item>
-    </plurals>
     <plurals name="downloads_library_summary">
         <item quantity="one">%1$d file · %2$s</item>
         <item quantity="other">%1$d file · %2$s</item>
@@ -866,7 +807,6 @@
     <string name="downloads_items_removed">Naalis ang mga download</string>
 
     <string name="about_section_legal">LEGAL</string>
-    <string name="about_legal_view">Tingnan</string>
 
     <string name="exit_confirmation_title">Kumpirmasyon sa Pag-exit</string>
     <string name="exit_confirmation_off">Off</string>
@@ -942,8 +882,6 @@
     <string name="accessibility_color_filter_black_white_desc">Itim at puti lang para sa pinakamatinding contrast</string>
     <string name="accessibility_color_filter_monochrome">Monochrome</string>
     <string name="accessibility_color_filter_monochrome_desc">Iba\'t ibang shade ng iisang kulay na bagay sa theme mo</string>
-    <string name="about_webview_label">ENGINE</string>
-    <string name="about_webview_info">%1$s\n%2$s\nv%3$s</string>
 
     <string name="suggestion_icon_desc">Search suggestion</string>
     <string name="suggestion_fill_desc">Ilagay sa search bar</string>
@@ -1205,9 +1143,6 @@
 
     <string name="misc_section_app">APP</string>
 
-    <string name="about_section_attribution">ATTRIBUTION</string>
-    <string name="about_attribution_text">Tingnan ang kumpletong listahan ng mga third-party library, icon, at acknowledgment na ginamit sa app na ito.</string>
-    <string name="document_viewer_attribution_title">Attribution</string>
 
     <!-- Filter list actions overflow menu -->
 
@@ -1337,7 +1272,6 @@
     <string name="home_folder_name_hint">Pangalan ng folder</string>
     <string name="home_folder_ungroup">Ilabas lahat sa folder</string>
     <string name="home_incognito_message">Hindi mase-save sa history mo ang mga pahinang bibisitahin mo sa Incognito</string>
-    <string name="home_normal_mode">Normal</string>
     <string name="settings_search">Maghanap sa mga setting</string>
     <string name="settings_search_hint">Maghanap sa mga setting…</string>
     <string name="settings_search_prompt">Maghanap sa lahat ng setting</string>

@@ -198,20 +198,10 @@
     <string name="about">Giới thiệu</string>
     <string name="about_summary">Phiên bản %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
-    <string name="about_section_about">GIỚI THIỆU</string>
     <string name="about_section_version">PHIÊN BẢN &amp; THIẾT BỊ</string>
     <string name="about_section_license">GIẤY PHÉP</string>
     <string name="about_section_repository">MÃ NGUỒN</string>
-    <string name="about_created_by">Tạo bởi</string>
-    <string name="about_description">ModaFox là trình duyệt mã nguồn mở dựa trên Firefox, tích hợp sẵn ADM (Advanced Download Manager – Trình quản lý tải xuống nâng cao) và Media Capture (Thu thập phương tiện). Mục tiêu của ModaFox là trở thành trình duyệt đa năng tốt nhất dành cho bạn, đồng thời vẫn dễ chịu khi sử dụng và có khả năng tùy biến cao. Sau mỗi bản cập nhật, ModaFox lại tiến gần hơn đến mục tiêu đó.\n\nHệ sinh thái ModaFox mang đến tới 500 tổ hợp giao diện, cho phép bạn cá nhân hóa trải nghiệm duyệt web theo đúng ý mình.\n\nQuyền riêng tư cũng là một ưu tiên. ModaFox được cấu hình để từ chối gửi dữ liệu đo từ xa của GeckoView và Mozilla, nên không có dữ liệu đo từ xa nào được gửi đến Mozilla qua các dịch vụ đó. Bản thân ModaFox không thu thập dữ liệu cá nhân của bạn vì không có máy chủ backend, phân tích hay thu thập dữ liệu. Mọi thứ đều được thiết kế để hoạt động trực tiếp trên thiết bị của bạn.</string>
-    <string name="about_version_info">Phiên bản: %1$s (bản dựng %2$d)\nKiến trúc thiết bị: %3$s</string>
-    <string name="about_license_text">Mã nguồn của dự án này được cấp phép theo Giấy phép Công cộng GNU phiên bản 3.0 (GPLv3).\n\nTên \"ModaFox\" và \"ModaFox\", logo, ảnh chụp màn hình và mọi tài sản thương hiệu liên quan là nhãn hiệu hoặc tài sản độc quyền của tác giả và không được cấp phép theo GPL. Việc sử dụng các tài sản này cần có sự cho phép rõ ràng từ tác giả.</string>
-    <string name="about_license_link_label">Xem giấy phép GPL v3.0 ↗</string>
-    <string name="about_opensource_text">Toàn bộ mã nguồn được công khai trên GitHub. Chúng tôi hoan nghênh đóng góp, báo cáo lỗi và đề xuất tính năng.</string>
     <string name="about_github_url">github.com/abidhasansojib/modafox-browser \u2197</string>
-    <string name="about_section_keep_android_open">HÃY GIỮ ANDROID MỞ</string>
-    <string name="about_keep_android_open_text">Google đang triển khai yêu cầu xác minh danh tính nhà phát triển bắt buộc, đe dọa việc cài ứng dụng ngoài kho (sideloading) và các hệ sinh thái ứng dụng độc lập trên Android, bao gồm cả những ứng dụng như thế này. Tìm hiểu thêm và lên tiếng cùng chúng tôi.</string>
-    <string name="about_keep_android_open_url">keepandroidopen.org \u2197</string>
     <string name="default_browser_title">Trình duyệt mặc định</string>
     <string name="default_browser_none">Không có</string>
     <string name="pref_language_title">Ngôn ngữ</string>
@@ -356,38 +346,6 @@
     <string name="check_for_updates_summary">Kiểm tra ngay bản phát hành ổn định mới nhất</string>
     <string name="view_changelog_title">Xem nhật ký thay đổi</string>
     <string name="view_changelog_summary">Xem những điểm mới trong từng bản phát hành</string>
-    <string name="about_section_contributors">NGƯỜI ĐÓNG GÓP</string>
-    <string name="about_contributors_text">Xem danh sách đầy đủ những người đã đóng góp cho ModaFox.</string>
-    <string name="about_contributors_link">Contributors.md \u2197</string>
-    <string name="about_section_libraries">THƯ VIỆN ĐƯỢC SỬ DỤNG</string>
-    <string name="about_library_geckoview_label">GeckoView của Mozilla</string>
-    <string name="about_library_geckoview_license">Mozilla Public License 2.0 \u2197</string>
-    <string name="about_library_geckoview_usage">Công cụ Firefox hiển thị các trang web và vận hành tiện ích mở rộng, phát phương tiện cũng như mọi thứ bạn duyệt.</string>
-    <string name="about_library_androidx_label">AndroidX của Google</string>
-    <string name="about_library_androidx_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_androidx_usage">Các thành phần giao diện cốt lõi, cài đặt, tùy chọn và quản lý vòng đời trong toàn bộ ứng dụng.</string>
-    <string name="about_library_markwon_label">Markwon của Noties</string>
-    <string name="about_library_markwon_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_markwon_usage">Hiển thị nội dung Markdown từ GitHub trong ứng dụng.</string>
-    <string name="about_library_material_label">Material Components của Google</string>
-    <string name="about_library_material_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_material_usage">Bảng dưới cùng, thẻ, hộp thoại và các thành phần giao diện khác theo Material Design.</string>
-    <string name="about_library_okhttp_label">OkHttp của Square</string>
-    <string name="about_library_okhttp_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_okhttp_usage">Xử lý các yêu cầu mạng trong toàn bộ ứng dụng, bao gồm kiểm tra cập nhật, trình xem tài liệu, tải hình ảnh trong trình duyệt, tải xuống và nhiều việc khác.</string>
-    <string name="about_library_simplemagic_label">SimpleMagic của j256</string>
-    <string name="about_library_simplemagic_license">ISC License \u2197</string>
-    <string name="about_library_simplemagic_usage">Nhận diện loại MIME của tệp từ nội dung byte khi tải tệp xuống.</string>
-    <string name="about_library_androidsvg_label">AndroidSVG của BigBadaboom</string>
-    <string name="about_library_androidsvg_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_androidsvg_usage">Hiển thị hình ảnh SVG trong toàn bộ ứng dụng.</string>
-    <string name="about_library_coroutines_label">Kotlin Coroutines của JetBrains</string>
-    <string name="about_library_coroutines_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_coroutines_usage">Vận hành các tác vụ bất đồng bộ và chạy nền trong toàn bộ ứng dụng, chẳng hạn biên dịch danh sách bộ lọc và tải xuống.</string>
-    <string name="about_library_media3_label">AndroidX Media3</string>
-    <string name="about_library_media3_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_media3_usage">Dùng để ghép các luồng video và âm thanh đã tải xuống thành một tệp duy nhất.</string>
-    <string name="about_linktree_url">abidhasansojib \u2197</string>
     <string name="open_in_app_dialog_title">Mở trong ứng dụng?</string>
     <string name="open_in_app_dialog_message">%1$s muốn mở %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Ở lại đây</string>
@@ -416,10 +374,8 @@
     <string name="download_icon_desc">Tải xuống</string>
     <string name="action_cancel">Hủy</string>
     <string name="action_download">Tải xuống</string>
-    <string name="download_dialog_title">Tải xuống</string>
     <string name="download_dialog_section_link">LIÊN KẾT</string>
     <string name="download_dialog_section_file">TỆP</string>
-    <string name="download_dialog_section_files">CÁC TỆP</string>
     <string name="download_dialog_section_location">VỊ TRÍ LƯU</string>
     <string name="download_dialog_section_options">TÙY CHỌN</string>
     <string name="download_dialog_filename_hint">Tên tệp</string>
@@ -441,7 +397,6 @@
     <string name="download_schedule_invalid_title">Lịch không hợp lệ</string>
     <string name="download_schedule_exact_alarm_title">Cho phép lên lịch chính xác</string>
     <string name="download_schedule_exact_alarm_message">Để bắt đầu lượt tải xuống này đúng vào thời điểm bạn chọn, hãy cho phép %1$s đặt báo thức chính xác. Nếu không, hệ thống có thể trì hoãn việc bắt đầu vài phút.</string>
-    <string name="download_dialog_file_size_fetching">Kích thước tệp: Đang lấy…</string>
     <string name="download_dialog_file_size_value">Kích thước tệp: %1$s</string>
     <string name="download_dialog_file_size_unknown">Kích thước tệp: Không rõ</string>
     <string name="download_dialog_file_size_estimated">Kích thước tệp: ~%1$s (ước tính)</string>
@@ -586,7 +541,6 @@
     <string name="update_download_dialog_title">Đang tải bản cập nhật</string>
     <string name="update_download_preparing">Đang chuẩn bị\u2026</string>
     <string name="update_download_in_progress">Đang tải bản cập nhật\u2026</string>
-    <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">Đã tải %1$s</string>
     <string name="update_up_to_date_title">Bạn đang dùng bản mới nhất</string>
     <string name="update_up_to_date_message">ModaFox đang chạy phiên bản mới nhất.</string>
@@ -731,7 +685,6 @@
     <string name="bookmarks_search_hint">Tìm dấu trang…</string>
     <string name="bookmarks_selected_count">Đã chọn %d</string>
     <string name="bookmarks_delete_selected">Xóa</string>
-    <string name="bookmarks_delete_selected_desc">Xóa các dấu trang đã chọn</string>
     <string name="bookmarks_delete_confirm_title">Xóa dấu trang</string>
     <string name="bookmarks_delete_confirm_message">Xóa %d dấu trang?</string>
     <string name="bookmarks_items_deleted">Đã xóa dấu trang</string>
@@ -809,15 +762,6 @@
     <string name="downloads_view_mode_list">Danh sách</string>
     <string name="downloads_view_mode_list_compact">Danh sách gọn</string>
     <string name="downloads_view_mode_list_no_image">Danh sách không hình ảnh</string>
-    <plurals name="downloads_pulse_active">
-        <item quantity="other">%1$d đang chạy</item>
-    </plurals>
-    <plurals name="downloads_pulse_queued">
-        <item quantity="other">%1$d đang chờ</item>
-    </plurals>
-    <plurals name="downloads_setting_connections">
-        <item quantity="other">%1$d kết nối</item>
-    </plurals>
     <plurals name="downloads_library_summary">
         <item quantity="other">%1$d tệp · %2$s</item>
     </plurals>
@@ -843,7 +787,6 @@
     <string name="downloads_deleting_progress">%1$d trên %2$d</string>
     <string name="downloads_items_removed">Đã gỡ các lượt tải xuống</string>
     <string name="about_section_legal">PHÁP LÝ</string>
-    <string name="about_legal_view">Xem</string>
     <string name="exit_confirmation_title">Xác nhận thoát</string>
     <string name="exit_confirmation_off">Tắt</string>
     <string name="exit_confirmation_off_desc">Thoát ngay khi không còn lịch sử</string>
@@ -914,8 +857,6 @@
     <string name="accessibility_color_filter_black_white_desc">Chỉ có đen và trắng để có độ tương phản cao nhất</string>
     <string name="accessibility_color_filter_monochrome">Đơn sắc</string>
     <string name="accessibility_color_filter_monochrome_desc">Các sắc độ của một màu duy nhất, hợp với giao diện của bạn</string>
-    <string name="about_webview_label">CÔNG CỤ</string>
-    <string name="about_webview_info">%1$s\n%2$s\nv%3$s</string>
     <string name="suggestion_icon_desc">Gợi ý tìm kiếm</string>
     <string name="suggestion_fill_desc">Điền vào thanh tìm kiếm</string>
     <string name="history_delete_desc">Xóa khỏi lịch sử</string>
@@ -1161,9 +1102,6 @@
     <string name="site_section_desktop_mode">CHẾ ĐỘ MÁY TÍNH</string>
     <string name="update_section_updates">CẬP NHẬT</string>
     <string name="misc_section_app">ỨNG DỤNG</string>
-    <string name="about_section_attribution">GHI CÔNG</string>
-    <string name="about_attribution_text">Xem danh sách đầy đủ các thư viện bên thứ ba, biểu tượng và lời cảm ơn được dùng trong ứng dụng này.</string>
-    <string name="document_viewer_attribution_title">Ghi công</string>
     <string name="backup_auth_title">Yêu cầu xác thực</string>
     <string name="backup_auth_unavailable_title">Cần khóa màn hình</string>
     <string name="menu_media_capture">Phương tiện</string>
@@ -1266,7 +1204,6 @@
     <string name="home_folder_name_hint">Tên thư mục</string>
     <string name="home_folder_ungroup">Bỏ nhóm</string>
     <string name="home_incognito_message">Các trang bạn truy cập ở chế độ Ẩn danh sẽ không được lưu vào lịch sử</string>
-    <string name="home_normal_mode">Thường</string>
     <string name="settings_search">Tìm cài đặt</string>
     <string name="settings_search_hint">Tìm cài đặt…</string>
     <string name="settings_search_prompt">Tìm trong tất cả cài đặt</string>

@@ -202,20 +202,10 @@
     <string name="about">जानकारी</string>
     <string name="about_summary">वर्शन %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
-    <string name="about_section_about">ऐप के बारे में</string>
     <string name="about_section_version">वर्शन और डिवाइस</string>
     <string name="about_section_license">लाइसेंस</string>
     <string name="about_section_repository">सोर्स कोड</string>
-    <string name="about_created_by">बनाने वाले</string>
-    <string name="about_description">ModaFox एक ओपन-सोर्स ब्राउज़र है, जो Firefox पर आधारित है. इसमें ADM (Advanced Download Manager) और मीडिया कैप्चर पहले से मौजूद हैं. ModaFox का मकसद है आपका सबसे बेहतरीन ऑल-इन-वन ब्राउज़र बनना, जो इस्तेमाल में आसान हो और जिसे अपनी पसंद के हिसाब से पूरी तरह बदला जा सके. हर अपडेट के साथ ModaFox इस मकसद के और करीब पहुंच रहा है.\n\nModaFox इकोसिस्टम में थीम के 500 तक कॉम्बिनेशन मिलते हैं, ताकि आप ब्राउज़िंग को अपनी पसंद के मुताबिक बना सकें.\n\nनिजता भी हमारी प्राथमिकता है. ModaFox को इस तरह सेट किया गया है कि वह GeckoView और Mozilla टेलीमेट्री से बाहर रहे, ताकि इन सेवाओं के ज़रिए कोई टेलीमेट्री डेटा Mozilla को न भेजा जाए. ModaFox खुद भी आपका निजी डेटा इकट्ठा नहीं करता, क्योंकि इसका कोई बैकएंड, एनालिटिक्स या डेटा इकट्ठा करने वाला सर्वर नहीं है. सब कुछ सीधे आपके डिवाइस पर काम करने के लिए बनाया गया है.</string>
-    <string name="about_version_info">वर्शन: %1$s (बिल्ड %2$d)\nडिवाइस आर्किटेक्चर: %3$s</string>
-    <string name="about_license_text">इस प्रोजेक्ट का सोर्स कोड GNU General Public License v3.0 (GPLv3) के तहत लाइसेंस किया गया है.\n\n\"ModaFox\" और \"ModaFox\" नाम, लोगो, स्क्रीनशॉट और इनसे जुड़ी सभी ब्रैंडिंग सामग्री लेखक के ट्रेडमार्क या मालिकाना संपत्ति हैं और ये GPL के तहत लाइसेंस नहीं की गई हैं. इनका इस्तेमाल करने के लिए लेखक की साफ़ अनुमति ज़रूरी है.</string>
-    <string name="about_license_link_label">GPL v3.0 लाइसेंस देखें ↗</string>
-    <string name="about_opensource_text">पूरा सोर्स कोड GitHub पर सबके लिए उपलब्ध है. योगदान, बग रिपोर्ट और नई सुविधाओं के सुझावों का स्वागत है.</string>
     <string name="about_github_url">github.com/abidhasansojib/modafox-browser \u2197</string>
-    <string name="about_section_keep_android_open">Android को खुला रखें</string>
-    <string name="about_keep_android_open_text">Google डेवलपर की पहचान की पुष्टि को अनिवार्य बना रहा है. इससे Android पर साइडलोडिंग और स्वतंत्र ऐप इकोसिस्टम खतरे में हैं, जिनमें इस जैसे ऐप भी शामिल हैं. ज़्यादा जानें और अपनी आवाज़ उठाएं.</string>
-    <string name="about_keep_android_open_url">keepandroidopen.org ↗</string>
     <string name="default_browser_title">डिफ़ॉल्ट ब्राउज़र</string>
     <string name="default_browser_none">कोई नहीं</string>
     <string name="pref_language_title">भाषा</string>
@@ -360,38 +350,6 @@
     <string name="check_for_updates_summary">नए स्टेबल वर्शन की अभी जांच करें</string>
     <string name="view_changelog_title">बदलावों की सूची देखें</string>
     <string name="view_changelog_summary">देखें कि हर वर्शन में क्या नया है</string>
-    <string name="about_section_contributors">योगदान देने वाले</string>
-    <string name="about_contributors_text">ModaFox में योगदान देने वाले सभी लोगों की पूरी सूची देखें.</string>
-    <string name="about_contributors_link">Contributors.md ↗</string>
-    <string name="about_section_libraries">इस्तेमाल की गई लाइब्रेरी</string>
-    <string name="about_library_geckoview_label">Mozilla की GeckoView</string>
-    <string name="about_library_geckoview_license">Mozilla Public License 2.0 ↗</string>
-    <string name="about_library_geckoview_usage">Firefox इंजन, जो वेब पेज दिखाता है और एक्सटेंशन, मीडिया प्लेबैक और आपकी पूरी ब्राउज़िंग को चलाता है.</string>
-    <string name="about_library_androidx_label">Google की AndroidX</string>
-    <string name="about_library_androidx_license">Apache License 2.0 ↗</string>
-    <string name="about_library_androidx_usage">पूरे ऐप में मुख्य UI कॉम्पोनेंट, सेटिंग, प्राथमिकताएं और लाइफ़साइकल मैनेजमेंट.</string>
-    <string name="about_library_markwon_label">Noties की Markwon</string>
-    <string name="about_library_markwon_license">Apache License 2.0 ↗</string>
-    <string name="about_library_markwon_usage">GitHub से आने वाले Markdown कॉन्टेंट को ऐप में दिखाती है.</string>
-    <string name="about_library_material_label">Google के Material Components</string>
-    <string name="about_library_material_license">Apache License 2.0 ↗</string>
-    <string name="about_library_material_usage">बॉटम शीट, कार्ड, डायलॉग और Material Design पर आधारित दूसरे UI एलिमेंट.</string>
-    <string name="about_library_okhttp_label">Square की OkHttp</string>
-    <string name="about_library_okhttp_license">Apache License 2.0 ↗</string>
-    <string name="about_library_okhttp_usage">पूरे ऐप में नेटवर्क अनुरोध संभालती है, जैसे अपडेट की जांच, दस्तावेज़ व्यूअर, ब्राउज़र में इमेज लोड करना, डाउनलोड और बहुत कुछ.</string>
-    <string name="about_library_simplemagic_label">j256 की SimpleMagic</string>
-    <string name="about_library_simplemagic_license">ISC License ↗</string>
-    <string name="about_library_simplemagic_usage">फ़ाइलें डाउनलोड करते समय उनके कॉन्टेंट से फ़ाइल का MIME टाइप पहचानती है.</string>
-    <string name="about_library_androidsvg_label">BigBadaboom की AndroidSVG</string>
-    <string name="about_library_androidsvg_license">Apache License 2.0 ↗</string>
-    <string name="about_library_androidsvg_usage">पूरे ऐप में SVG इमेज दिखाती है.</string>
-    <string name="about_library_coroutines_label">JetBrains की Kotlin Coroutines</string>
-    <string name="about_library_coroutines_license">Apache License 2.0 ↗</string>
-    <string name="about_library_coroutines_usage">पूरे ऐप में एसिंक्रोनस और बैकग्राउंड काम चलाती है, जैसे फ़िल्टर सूचियां कंपाइल करना और डाउनलोड.</string>
-    <string name="about_library_media3_label">AndroidX Media3</string>
-    <string name="about_library_media3_license">Apache License 2.0 ↗</string>
-    <string name="about_library_media3_usage">डाउनलोड किए गए वीडियो और ऑडियो ट्रैक को एक ही फ़ाइल में जोड़ने के लिए इस्तेमाल होती है.</string>
-    <string name="about_linktree_url">abidhasansojib \u2197</string>
     <string name="open_in_app_dialog_title">ऐप में खोलना है?</string>
     <string name="open_in_app_dialog_message">%1$s, %2$s खोलना चाहता है.</string>
     <string name="open_in_app_dialog_stay_here">यहीं रहें</string>
@@ -421,10 +379,8 @@
     <string name="download_icon_desc">डाउनलोड करें</string>
     <string name="action_cancel">रद्द करें</string>
     <string name="action_download">डाउनलोड करें</string>
-    <string name="download_dialog_title">डाउनलोड करें</string>
     <string name="download_dialog_section_link">लिंक</string>
     <string name="download_dialog_section_file">फ़ाइल</string>
-    <string name="download_dialog_section_files">फ़ाइलें</string>
     <string name="download_dialog_section_location">सेव करने की जगह</string>
     <string name="download_dialog_section_options">विकल्प</string>
     <string name="download_dialog_filename_hint">फ़ाइल का नाम</string>
@@ -446,7 +402,6 @@
     <string name="download_schedule_invalid_title">अमान्य शेड्यूल</string>
     <string name="download_schedule_exact_alarm_title">सटीक शेड्यूल की अनुमति दें</string>
     <string name="download_schedule_exact_alarm_message">यह डाउनलोड ठीक आपके चुने हुए समय पर शुरू हो, इसके लिए %1$s को सटीक अलार्म शेड्यूल करने की अनुमति दें. ऐसा न करने पर सिस्टम शुरू होने में कुछ मिनट की देरी कर सकता है.</string>
-    <string name="download_dialog_file_size_fetching">फ़ाइल का साइज़: पता लगाया जा रहा है…</string>
     <string name="download_dialog_file_size_value">फ़ाइल का साइज़: %1$s</string>
     <string name="download_dialog_file_size_unknown">फ़ाइल का साइज़: पता नहीं</string>
     <string name="download_dialog_file_size_estimated">फ़ाइल का साइज़: ~%1$s (अनुमानित)</string>
@@ -597,7 +552,6 @@
     <string name="update_download_dialog_title">अपडेट डाउनलोड हो रहा है</string>
     <string name="update_download_preparing">तैयारी हो रही है…</string>
     <string name="update_download_in_progress">अपडेट डाउनलोड हो रहा है…</string>
-    <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s डाउनलोड हुआ</string>
     <string name="update_up_to_date_title">आपका ऐप अप-टू-डेट है</string>
     <string name="update_up_to_date_message">ModaFox का सबसे नया वर्शन चल रहा है.</string>
@@ -747,7 +701,6 @@
     <string name="bookmarks_search_hint">बुकमार्क खोजें…</string>
     <string name="bookmarks_selected_count">%d चुने गए</string>
     <string name="bookmarks_delete_selected">मिटाएं</string>
-    <string name="bookmarks_delete_selected_desc">चुने गए बुकमार्क मिटाएं</string>
     <string name="bookmarks_delete_confirm_title">बुकमार्क मिटाएं</string>
     <string name="bookmarks_delete_confirm_message">%d बुकमार्क मिटाने हैं?</string>
     <string name="bookmarks_items_deleted">बुकमार्क मिटा दिए गए</string>
@@ -826,18 +779,6 @@
     <string name="downloads_view_mode_list">सूची</string>
     <string name="downloads_view_mode_list_compact">कॉम्पैक्ट सूची</string>
     <string name="downloads_view_mode_list_no_image">बिना इमेज वाली सूची</string>
-    <plurals name="downloads_pulse_active">
-        <item quantity="one">%1$d चालू</item>
-        <item quantity="other">%1$d चालू</item>
-    </plurals>
-    <plurals name="downloads_pulse_queued">
-        <item quantity="one">%1$d कतार में</item>
-        <item quantity="other">%1$d कतार में</item>
-    </plurals>
-    <plurals name="downloads_setting_connections">
-        <item quantity="one">%1$d कनेक्शन</item>
-        <item quantity="other">%1$d कनेक्शन</item>
-    </plurals>
     <plurals name="downloads_library_summary">
         <item quantity="one">%1$d फ़ाइल · %2$s</item>
         <item quantity="other">%1$d फ़ाइलें · %2$s</item>
@@ -866,7 +807,6 @@
     <string name="downloads_items_removed">डाउनलोड हटा दिए गए</string>
 
     <string name="about_section_legal">कानूनी जानकारी</string>
-    <string name="about_legal_view">देखें</string>
 
     <string name="exit_confirmation_title">बाहर निकलने की पुष्टि</string>
     <string name="exit_confirmation_off">बंद</string>
@@ -942,8 +882,6 @@
     <string name="accessibility_color_filter_black_white_desc">सबसे ज़्यादा कंट्रास्ट के लिए सिर्फ़ काला और सफ़ेद</string>
     <string name="accessibility_color_filter_monochrome">मोनोक्रोम</string>
     <string name="accessibility_color_filter_monochrome_desc">आपकी थीम से मेल खाते एक ही रंग के अलग-अलग शेड</string>
-    <string name="about_webview_label">इंजन</string>
-    <string name="about_webview_info">%1$s\n%2$s\nv%3$s</string>
 
     <string name="suggestion_icon_desc">सर्च सुझाव</string>
     <string name="suggestion_fill_desc">सर्च बार में भरें</string>
@@ -1210,9 +1148,6 @@
 
     <string name="misc_section_app">ऐप</string>
 
-    <string name="about_section_attribution">आभार</string>
-    <string name="about_attribution_text">इस ऐप में इस्तेमाल की गई तीसरे पक्ष की लाइब्रेरी, आइकॉन और आभार की पूरी सूची देखें.</string>
-    <string name="document_viewer_attribution_title">आभार</string>
 
     <string name="backup_auth_title">पुष्टि करना ज़रूरी है</string>
     <string name="backup_auth_unavailable_title">स्क्रीन लॉक ज़रूरी है</string>
@@ -1317,7 +1252,6 @@
     <string name="home_folder_name_hint">फ़ोल्डर का नाम</string>
     <string name="home_folder_ungroup">ग्रुप से अलग करें</string>
     <string name="home_incognito_message">गुप्त मोड में देखे गए पेज आपकी हिस्ट्री में सेव नहीं होंगे</string>
-    <string name="home_normal_mode">सामान्य</string>
     <string name="settings_search">सेटिंग खोजें</string>
     <string name="settings_search_hint">सेटिंग खोजें…</string>
     <string name="settings_search_prompt">सभी सेटिंग में खोजें</string>

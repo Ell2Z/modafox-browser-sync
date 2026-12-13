@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -298,60 +296,6 @@ fun CollapsibleSettingsSection(
             Column {
                 RowDivider(colors.divider)
                 content()
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun SettingsStatusBanner(
-    icon: ImageVector,
-    title: String,
-    pills: List<String>,
-    colors: ModaFoxColors = LocalModaFoxColors.current,
-    bottomSpacing: Dp = 18.dp
-) {
-    Card(
-        Modifier.fillMaxWidth().padding(bottom = bottomSpacing),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.primary.copy(alpha = 0.09f)),
-        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.22f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.primary.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
-            }
-            Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(title, color = colors.onSurface, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
-                if (pills.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(top = 8.dp)
-                    ) {
-                        pills.forEach { label ->
-                            Box(
-                                Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(colors.cardBackground)
-                                    .padding(horizontal = 8.dp, vertical = 3.dp)
-                            ) {
-                                Text(label, color = colors.onSurface, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
-                            }
-                        }
-                    }
-                }
             }
         }
     }

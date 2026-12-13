@@ -202,20 +202,10 @@
     <string name="about">Sobre</string>
     <string name="about_summary">Versão %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
-    <string name="about_section_about">SOBRE</string>
     <string name="about_section_version">VERSÃO E DISPOSITIVO</string>
     <string name="about_section_license">LICENÇA</string>
     <string name="about_section_repository">CÓDIGO-FONTE</string>
-    <string name="about_created_by">Criado por</string>
-    <string name="about_description">O ModaFox é um navegador de código aberto baseado no Firefox, com ADM (Advanced Download Manager) e captura de mídia integrados. O objetivo do ModaFox é ser o seu navegador completo definitivo, sem deixar de ser agradável de usar e altamente personalizável. A cada atualização, o ModaFox chega mais perto desse objetivo.\n\nO ecossistema ModaFox oferece até 500 combinações de tema possíveis, para você deixar a navegação do seu jeito.\n\nA privacidade também é prioridade. O ModaFox vem configurado para recusar a telemetria do GeckoView e da Mozilla, impedindo que dados de telemetria sejam enviados à Mozilla por esses serviços. O próprio ModaFox não coleta seus dados pessoais, porque não tem back-end, ferramentas de análise nem servidores de coleta de dados. Tudo foi pensado para funcionar diretamente no seu dispositivo.</string>
-    <string name="about_version_info">Versão: %1$s (build %2$d)\nArquitetura do dispositivo: %3$s</string>
-    <string name="about_license_text">O código-fonte deste projeto está licenciado sob a GNU General Public License v3.0 (GPLv3).\n\nOs nomes \"ModaFox\" e \"ModaFox\", o logotipo, as capturas de tela e todos os elementos de marca relacionados são marcas registradas ou ativos de propriedade do autor e não são licenciados sob a GPL. O uso desses elementos exige permissão expressa do autor.</string>
-    <string name="about_license_link_label">Ver licença GPL v3.0 ↗</string>
-    <string name="about_opensource_text">O código-fonte completo está disponível publicamente no GitHub. Contribuições, relatórios de bugs e pedidos de recursos são bem-vindos.</string>
     <string name="about_github_url">github.com/abidhasansojib/modafox-browser \u2197</string>
-    <string name="about_section_keep_android_open">MANTENHA O ANDROID ABERTO</string>
-    <string name="about_keep_android_open_text">O Google está implementando uma verificação obrigatória de identidade de desenvolvedores que ameaça o sideload e os ecossistemas de apps independentes no Android, incluindo apps como este. Saiba mais e faça sua voz ser ouvida.</string>
-    <string name="about_keep_android_open_url">keepandroidopen.org ↗</string>
     <string name="default_browser_title">Navegador padrão</string>
     <string name="default_browser_none">Nenhum</string>
     <string name="pref_language_title">Idioma</string>
@@ -360,38 +350,6 @@
     <string name="check_for_updates_summary">Verificar agora a versão estável mais recente</string>
     <string name="view_changelog_title">Ver novidades</string>
     <string name="view_changelog_summary">Veja o que há de novo em cada versão</string>
-    <string name="about_section_contributors">COLABORADORES</string>
-    <string name="about_contributors_text">Veja a lista completa de pessoas que contribuíram com o ModaFox.</string>
-    <string name="about_contributors_link">Contributors.md ↗</string>
-    <string name="about_section_libraries">BIBLIOTECAS USADAS</string>
-    <string name="about_library_geckoview_label">GeckoView, da Mozilla</string>
-    <string name="about_library_geckoview_license">Mozilla Public License 2.0 ↗</string>
-    <string name="about_library_geckoview_usage">O motor do Firefox que renderiza as páginas da web e dá vida às extensões, à reprodução de mídia e a tudo o que você navega.</string>
-    <string name="about_library_androidx_label">AndroidX, do Google</string>
-    <string name="about_library_androidx_license">Apache License 2.0 ↗</string>
-    <string name="about_library_androidx_usage">Componentes principais da interface, configurações, preferências e gerenciamento de ciclo de vida em todo o app.</string>
-    <string name="about_library_markwon_label">Markwon, da Noties</string>
-    <string name="about_library_markwon_license">Apache License 2.0 ↗</string>
-    <string name="about_library_markwon_usage">Renderiza o conteúdo em Markdown do GitHub para exibição no app.</string>
-    <string name="about_library_material_label">Material Components, do Google</string>
-    <string name="about_library_material_license">Apache License 2.0 ↗</string>
-    <string name="about_library_material_usage">Painéis inferiores, cards, caixas de diálogo e outros elementos de interface que seguem o Material Design.</string>
-    <string name="about_library_okhttp_label">OkHttp, da Square</string>
-    <string name="about_library_okhttp_license">Apache License 2.0 ↗</string>
-    <string name="about_library_okhttp_usage">Cuida das solicitações de rede em todo o app, incluindo verificação de atualizações, visualizadores de documentos, carregamento de imagens no navegador, downloads e muito mais.</string>
-    <string name="about_library_simplemagic_label">SimpleMagic, de j256</string>
-    <string name="about_library_simplemagic_license">ISC License ↗</string>
-    <string name="about_library_simplemagic_usage">Detecta o tipo MIME dos arquivos a partir do conteúdo durante os downloads.</string>
-    <string name="about_library_androidsvg_label">AndroidSVG, de BigBadaboom</string>
-    <string name="about_library_androidsvg_license">Apache License 2.0 ↗</string>
-    <string name="about_library_androidsvg_usage">Renderiza imagens SVG em todo o app.</string>
-    <string name="about_library_coroutines_label">Kotlin Coroutines, da JetBrains</string>
-    <string name="about_library_coroutines_license">Apache License 2.0 ↗</string>
-    <string name="about_library_coroutines_usage">Executa as tarefas assíncronas e em segundo plano do app, como a compilação de listas de filtros e os downloads.</string>
-    <string name="about_library_media3_label">AndroidX Media3</string>
-    <string name="about_library_media3_license">Apache License 2.0 ↗</string>
-    <string name="about_library_media3_usage">Usada para juntar as faixas de vídeo e áudio baixadas em um único arquivo.</string>
-    <string name="about_linktree_url">abidhasansojib \u2197</string>
     <string name="open_in_app_dialog_title">Abrir no app?</string>
     <string name="open_in_app_dialog_message">%1$s quer abrir %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Ficar aqui</string>
@@ -421,10 +379,8 @@
     <string name="download_icon_desc">Baixar</string>
     <string name="action_cancel">Cancelar</string>
     <string name="action_download">Baixar</string>
-    <string name="download_dialog_title">Baixar</string>
     <string name="download_dialog_section_link">LINK</string>
     <string name="download_dialog_section_file">ARQUIVO</string>
-    <string name="download_dialog_section_files">ARQUIVOS</string>
     <string name="download_dialog_section_location">LOCAL PARA SALVAR</string>
     <string name="download_dialog_section_options">OPÇÕES</string>
     <string name="download_dialog_filename_hint">Nome do arquivo</string>
@@ -446,7 +402,6 @@
     <string name="download_schedule_invalid_title">Agendamento inválido</string>
     <string name="download_schedule_exact_alarm_title">Permitir agendamento preciso</string>
     <string name="download_schedule_exact_alarm_message">Para que este download comece exatamente no horário escolhido, permita que o %1$s agende alarmes exatos. Sem isso, o sistema pode atrasar o início em alguns minutos.</string>
-    <string name="download_dialog_file_size_fetching">Tamanho do arquivo: buscando…</string>
     <string name="download_dialog_file_size_value">Tamanho do arquivo: %1$s</string>
     <string name="download_dialog_file_size_unknown">Tamanho do arquivo: desconhecido</string>
     <string name="download_dialog_file_size_estimated">Tamanho do arquivo: ~%1$s (estimado)</string>
@@ -597,7 +552,6 @@
     <string name="update_download_dialog_title">Baixando atualização</string>
     <string name="update_download_preparing">Preparando…</string>
     <string name="update_download_in_progress">Baixando atualização…</string>
-    <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s baixados</string>
     <string name="update_up_to_date_title">Tudo atualizado</string>
     <string name="update_up_to_date_message">Você está usando a versão mais recente do ModaFox.</string>
@@ -747,7 +701,6 @@
     <string name="bookmarks_search_hint">Pesquisar favoritos…</string>
     <string name="bookmarks_selected_count">%d selecionados</string>
     <string name="bookmarks_delete_selected">Excluir</string>
-    <string name="bookmarks_delete_selected_desc">Excluir favoritos selecionados</string>
     <string name="bookmarks_delete_confirm_title">Excluir favoritos</string>
     <string name="bookmarks_delete_confirm_message">Excluir %d favorito(s)?</string>
     <string name="bookmarks_items_deleted">Favoritos excluídos</string>
@@ -826,18 +779,6 @@
     <string name="downloads_view_mode_list">Lista</string>
     <string name="downloads_view_mode_list_compact">Lista compacta</string>
     <string name="downloads_view_mode_list_no_image">Lista sem imagens</string>
-    <plurals name="downloads_pulse_active">
-        <item quantity="one">%1$d ativo</item>
-        <item quantity="other">%1$d ativos</item>
-    </plurals>
-    <plurals name="downloads_pulse_queued">
-        <item quantity="one">%1$d na fila</item>
-        <item quantity="other">%1$d na fila</item>
-    </plurals>
-    <plurals name="downloads_setting_connections">
-        <item quantity="one">%1$d conexão</item>
-        <item quantity="other">%1$d conexões</item>
-    </plurals>
     <plurals name="downloads_library_summary">
         <item quantity="one">%1$d arquivo · %2$s</item>
         <item quantity="other">%1$d arquivos · %2$s</item>
@@ -866,7 +807,6 @@
     <string name="downloads_items_removed">Downloads removidos</string>
 
     <string name="about_section_legal">JURÍDICO</string>
-    <string name="about_legal_view">Ver</string>
 
     <string name="exit_confirmation_title">Confirmação de saída</string>
     <string name="exit_confirmation_off">Desativada</string>
@@ -942,8 +882,6 @@
     <string name="accessibility_color_filter_black_white_desc">Só preto e branco, para o máximo de contraste</string>
     <string name="accessibility_color_filter_monochrome">Monocromático</string>
     <string name="accessibility_color_filter_monochrome_desc">Tons de uma única cor que combina com seu tema</string>
-    <string name="about_webview_label">MOTOR</string>
-    <string name="about_webview_info">%1$s\n%2$s\nv%3$s</string>
 
     <string name="suggestion_icon_desc">Sugestão de pesquisa</string>
     <string name="suggestion_fill_desc">Preencher na barra de pesquisa</string>
@@ -1210,9 +1148,6 @@
 
     <string name="misc_section_app">APP</string>
 
-    <string name="about_section_attribution">ATRIBUIÇÕES</string>
-    <string name="about_attribution_text">Veja a lista completa de bibliotecas de terceiros, ícones e agradecimentos usados neste app.</string>
-    <string name="document_viewer_attribution_title">Atribuições</string>
 
     <string name="backup_auth_title">Autenticação necessária</string>
     <string name="backup_auth_unavailable_title">Bloqueio de tela necessário</string>
@@ -1317,7 +1252,6 @@
     <string name="home_folder_name_hint">Nome da pasta</string>
     <string name="home_folder_ungroup">Desagrupar</string>
     <string name="home_incognito_message">As páginas visitadas no modo anônimo não ficam salvas no seu histórico</string>
-    <string name="home_normal_mode">Normal</string>
     <string name="settings_search">Pesquisar configurações</string>
     <string name="settings_search_hint">Pesquisar configurações…</string>
     <string name="settings_search_prompt">Pesquise em todas as configurações</string>

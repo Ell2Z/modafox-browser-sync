@@ -212,20 +212,10 @@
     <string name="about_diagnostics_template">ModaFox %1$s (build %2$d)\nEngine: GeckoView %3$s\nABI: %4$s\nAndroid %5$s (API %6$d) · %7$s</string>
     <string name="about_summary">Version %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
-    <string name="about_section_about">ABOUT</string>
     <string name="about_section_version">Version &amp; device</string>
     <string name="about_section_license">License</string>
     <string name="about_section_repository">Source code</string>
-    <string name="about_created_by">Created by</string>
-    <string name="about_description">ModaFox is an open-source Firefox-based Android browser powered by GeckoView, featuring a built-in Advanced Download Manager (ADM), Media Capture, Firefox extension support, and deep Material 3 customization.\n\nPrivacy comes first. ModaFox opts out of GeckoView and Mozilla telemetry, has no backend servers, analytics, or tracking, and keeps your browsing data strictly on your device.\n\nModaFox is an independent hard fork of Clint Gecko, licensed under GPLv3.</string>
-    <string name="about_version_info">Version: %1$s (build %2$d)\nDevice architecture: %3$s</string>
-    <string name="about_license_text">The source code of ModaFox is licensed under the GNU General Public License v3.0 (GPLv3). ModaFox is a fork of Clint Gecko (GPLv3) with independent ModaFox branding and assets.</string>
-    <string name="about_license_link_label">View GPL v3.0 license \u2197</string>
-    <string name="about_opensource_text">The full source code is publicly available on GitHub. Contributions, bug reports, and feature requests are welcome.</string>
     <string name="about_github_url">github.com/abidhasansojib/modafox-browser \u2197</string>
-    <string name="about_section_keep_android_open">Keep Android Open</string>
-    <string name="about_keep_android_open_text">Google is rolling out a mandatory developer identity verification requirement that threatens sideloading and independent app ecosystems on Android, including apps like this one. Learn more and add your voice.</string>
-    <string name="about_keep_android_open_url">keepandroidopen.org \u2197</string>
     <string name="default_browser_title">Default Browser</string>
     <string name="default_browser_none">None</string>
     <string name="pref_language_title">Language</string>
@@ -375,38 +365,6 @@
     <string name="check_for_updates_summary">Check now for the latest stable release</string>
     <string name="view_changelog_title">View Changelog</string>
     <string name="view_changelog_summary">See what\u2019s new in each release</string>
-    <string name="about_section_contributors">Contributors</string>
-    <string name="about_contributors_text">View the full list of people who contributed to ModaFox.</string>
-    <string name="about_contributors_link">Contributors.md \u2197</string>
-    <string name="about_section_libraries">Open-source libraries</string>
-    <string name="about_library_geckoview_label">GeckoView by Mozilla</string>
-    <string name="about_library_geckoview_license">Mozilla Public License 2.0 \u2197</string>
-    <string name="about_library_geckoview_usage">The Firefox engine that renders web pages and powers extensions, media playback, and everything you browse.</string>
-    <string name="about_library_androidx_label">AndroidX by Google</string>
-    <string name="about_library_androidx_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_androidx_usage">Core UI components, settings, preferences, and lifecycle management throughout the app.</string>
-    <string name="about_library_markwon_label">Markwon by Noties</string>
-    <string name="about_library_markwon_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_markwon_usage">Renders Markdown content from GitHub to display in the app.</string>
-    <string name="about_library_material_label">Material Components by Google</string>
-    <string name="about_library_material_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_material_usage">Bottom sheets, cards, dialogs, and other UI elements that follow Material Design.</string>
-    <string name="about_library_okhttp_label">OkHttp by Square</string>
-    <string name="about_library_okhttp_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_okhttp_usage">Handles network requests throughout the app, including update checking, document viewers, browser image loading, and downloads, and much more.</string>
-    <string name="about_library_simplemagic_label">SimpleMagic by j256</string>
-    <string name="about_library_simplemagic_license">ISC License \u2197</string>
-    <string name="about_library_simplemagic_usage">Detects file MIME types from content bytes when downloading files.</string>
-    <string name="about_library_androidsvg_label">AndroidSVG by BigBadaboom</string>
-    <string name="about_library_androidsvg_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_androidsvg_usage">Renders SVG images throughout the app.</string>
-    <string name="about_library_coroutines_label">Kotlin Coroutines by JetBrains</string>
-    <string name="about_library_coroutines_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_coroutines_usage">Powers asynchronous and background work throughout the app, such as filter list compiling and downloads.</string>
-    <string name="about_library_media3_label">AndroidX Media3</string>
-    <string name="about_library_media3_license">Apache License 2.0 \u2197</string>
-    <string name="about_library_media3_usage">Used to remux downloaded video and audio tracks into a single file.</string>
-    <string name="about_linktree_url">abidhasansojib \u2197</string>
     <string name="open_in_app_dialog_title">Open in app?</string>
     <string name="open_in_app_dialog_message">%1$s wants to open %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Stay here</string>
@@ -459,7 +417,6 @@
     <string name="download_icon_desc">Download</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_download">Download</string>
-    <string name="download_dialog_title">Download</string>
     <string name="download_sheet_title">Download file</string>
     <string name="download_sheet_subtitle">Review file info or choose how to download</string>
     <string name="download_sheet_external_button">External Downloader</string>
@@ -473,7 +430,6 @@
     <string name="download_sheet_size_unknown">Unknown size</string>
     <string name="download_dialog_section_link">LINK</string>
     <string name="download_dialog_section_file">FILE</string>
-    <string name="download_dialog_section_files">FILES</string>
     <string name="download_dialog_section_location">SAVE LOCATION</string>
     <string name="download_dialog_section_options">OPTIONS</string>
     <string name="download_dialog_filename_hint">File name</string>
@@ -495,7 +451,6 @@
     <string name="download_schedule_invalid_title">Invalid Schedule</string>
     <string name="download_schedule_exact_alarm_title">Allow Precise Scheduling</string>
     <string name="download_schedule_exact_alarm_message">To start this download at exactly the time you pick, allow %1$s to schedule exact alarms. Without this, the system may delay the start by several minutes.</string>
-    <string name="download_dialog_file_size_fetching">File Size: Fetching\u2026</string>
     <string name="download_dialog_file_size_value">File Size: %1$s</string>
     <string name="download_dialog_file_size_unknown">File Size: Unknown</string>
     <string name="download_dialog_file_size_estimated">File Size: ~%1$s (estimated)</string>
@@ -658,7 +613,6 @@
     <string name="update_download_dialog_title">Downloading Update</string>
     <string name="update_download_preparing">Preparing\u2026</string>
     <string name="update_download_in_progress">Downloading update\u2026</string>
-    <string name="update_download_progress_size_known">%1$s / %2$s (%3$d%%)</string>
     <string name="update_download_progress_size_unknown">%1$s downloaded</string>
     <string name="update_up_to_date_title">You\'re up to date</string>
     <string name="update_up_to_date_message">ModaFox is running the latest version.</string>
@@ -869,7 +823,6 @@
     <string name="bookmarks_no_results">No bookmarks matching “%1$s”</string>
     <string name="bookmarks_selected_count">%d selected</string>
     <string name="bookmarks_delete_selected">Delete</string>
-    <string name="bookmarks_delete_selected_desc">Delete selected bookmarks</string>
     <string name="bookmarks_delete_confirm_title">Delete bookmarks</string>
     <string name="bookmarks_delete_confirm_message">Delete %d bookmark(s)?</string>
     <string name="bookmarks_items_deleted">Bookmarks deleted</string>
@@ -957,18 +910,6 @@
     <string name="downloads_view_mode_list">List</string>
     <string name="downloads_view_mode_list_compact">Compact list</string>
     <string name="downloads_view_mode_list_no_image">List without images</string>
-    <plurals name="downloads_pulse_active">
-        <item quantity="one">%1$d active</item>
-        <item quantity="other">%1$d active</item>
-    </plurals>
-    <plurals name="downloads_pulse_queued">
-        <item quantity="one">%1$d queued</item>
-        <item quantity="other">%1$d queued</item>
-    </plurals>
-    <plurals name="downloads_setting_connections">
-        <item quantity="one">%1$d connection</item>
-        <item quantity="other">%1$d connections</item>
-    </plurals>
     <plurals name="downloads_library_summary">
         <item quantity="one">%1$d file · %2$s</item>
         <item quantity="other">%1$d files · %2$s</item>
@@ -997,7 +938,6 @@
     <string name="downloads_items_removed">Downloads removed</string>
 
     <string name="about_section_legal">Legal</string>
-    <string name="about_legal_view">View</string>
 
     <string name="exit_confirmation_title">Exit Confirmation</string>
     <string name="exit_confirmation_off">Off</string>
@@ -1073,8 +1013,6 @@
     <string name="accessibility_color_filter_black_white_desc">Only black and white for the strongest contrast</string>
     <string name="accessibility_color_filter_monochrome">Monochrome</string>
     <string name="accessibility_color_filter_monochrome_desc">Shades of a single color that matches your theme</string>
-    <string name="about_webview_label">ENGINE</string>
-    <string name="about_webview_info">%1$s\n%2$s\nv%3$s</string>
 
     <string name="suggestion_icon_desc">Search suggestion</string>
     <string name="suggestion_fill_desc">Fill into search bar</string>
@@ -1376,10 +1314,6 @@
 
     <string name="misc_section_app">APP</string>
 
-    <string name="about_section_attribution">Attribution</string>
-    <string name="about_attribution_text">View the full list of third-party libraries, icons, and acknowledgments used in this app.</string>
-    <string name="about_upstream_attribution_label">Based on Clint Gecko (GPLv3)</string>
-    <string name="document_viewer_attribution_title">Attribution</string>
 
     <!-- Filter list actions overflow menu -->
 
@@ -1518,7 +1452,6 @@
     <string name="home_folder_name_hint">Folder name</string>
     <string name="home_folder_ungroup">Ungroup</string>
     <string name="home_incognito_message">Pages you visit in Incognito won\'t be saved to your history</string>
-    <string name="home_normal_mode">Normal</string>
     <string name="settings_search">Search settings</string>
     <string name="settings_search_hint">Search settings…</string>
     <string name="settings_search_prompt">Search across all settings</string>
