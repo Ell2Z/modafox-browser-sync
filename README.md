@@ -24,8 +24,8 @@ Signed APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) with SHA-256 che
 - **Download Manager** — Multi-part parallel downloads with pause/resume, speed limits, scheduling, custom folders, and APK installs.
 - **Media Capture** — Detects video, audio, HLS, and DASH streams for preview or download, with PiP and background playback.
 
-<details>
-<summary>Screenshots</summary>
+## Screenshots
+
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="135" alt="Home screen" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="135" alt="Web browsing" />
@@ -34,7 +34,6 @@ Signed APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) with SHA-256 che
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="135" alt="Firefox add-ons" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="135" alt="Downloads" />
 </p>
-</details>
 
 ## Build from Source
 
