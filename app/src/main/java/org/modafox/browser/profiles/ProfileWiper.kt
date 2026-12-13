@@ -2,6 +2,7 @@ package org.modafox.browser.profiles
 
 import android.content.Context
 import org.modafox.browser.bookmarks.BookmarkManager
+import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.extensions.ProfileExtensions
 import org.modafox.browser.history.SearchHistoryManager
@@ -16,7 +17,7 @@ object ProfileWiper {
         val app = context.applicationContext
         WebProfiles.clearData(profileId)
         if (synchronous) TabSessionManager.removeProfile(app, profileId)
-        val work = {
+        ModaFoxGecko.io.execute {
             if (!synchronous) TabSessionManager.removeProfile(app, profileId)
             ShortcutStore.clearProfile(app, profileId)
             BookmarkManager.removeProfile(app, profileId)
@@ -26,7 +27,6 @@ object ProfileWiper {
             if (keepDownloads) ModaFoxDownloadManager.reassignProfile(app, profileId)
             else ModaFoxDownloadManager.removeProfileDownloads(app, profileId)
         }
-        if (synchronous) work() else Thread { work() }.start()
     }
 
     fun purgeTemporary(context: Context, synchronous: Boolean) {

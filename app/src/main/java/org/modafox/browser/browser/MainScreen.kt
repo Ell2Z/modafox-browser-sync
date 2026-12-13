@@ -128,13 +128,15 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         state.statusBarInsetPx = effectiveStatusBarPx
         activity.updateMainContentInsets()
     }
+    LaunchedEffect(state.activeTabId) {
+        activity.applyWebContentLayout()
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(colors.surface)) {
 
         AndroidView(
             factory = { activity.swipeRefreshView },
-            modifier = Modifier.fillMaxSize(),
-            update = { activity.applyWebContentLayout() }
+            modifier = Modifier.fillMaxSize()
         )
 
         if (state.isHomePage && !state.isFullscreen) {

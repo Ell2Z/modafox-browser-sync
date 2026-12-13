@@ -64,6 +64,12 @@ class ModaFoxApplication : Application() {
         if (mainProcess) ModaFoxGecko.trimMemory(level)
     }
 
+    @Suppress("DEPRECATION")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        if (mainProcess) ModaFoxGecko.trimMemory(TRIM_MEMORY_COMPLETE)
+    }
+
     private fun isForegroundLaunch(): Boolean = runCatching {
         ActivityManager.RunningAppProcessInfo().also { ActivityManager.getMyMemoryState(it) }.importance ==
             ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND

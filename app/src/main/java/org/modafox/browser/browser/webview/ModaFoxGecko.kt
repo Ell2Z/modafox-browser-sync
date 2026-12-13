@@ -122,7 +122,7 @@ object ModaFoxGecko {
     val geckoVersion: String by lazy {
         runCatching {
             Class.forName("org.mozilla.geckoview.BuildConfig").getField("MOZ_APP_VERSION").get(null) as String
-        }.getOrDefault("159.0")
+        }.getOrDefault("162.0")
     }
 
     fun nativeUserAgent(): String {
@@ -356,9 +356,8 @@ object ModaFoxGecko {
 
     fun trimMemory(level: Int) {
         val rt = runtimeRef ?: return
-        val severe = level >= TRIM_MEMORY_MODERATE_LEVEL || level == RUNNING_CRITICAL ||
-            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && level >= TRIM_MEMORY_BACKGROUND_LEVEL)
         if (level >= TRIM_MEMORY_BACKGROUND_LEVEL) runtimeJs = null
+        val severe = level >= TRIM_MEMORY_MODERATE_LEVEL || level == RUNNING_CRITICAL
         if (!severe) return
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastTrimAt < TRIM_DEBOUNCE_MS) return
