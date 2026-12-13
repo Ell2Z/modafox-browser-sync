@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://abidhasansojib.github.io/modafox-browser/sitemap.xml
