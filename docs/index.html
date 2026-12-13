@@ -187,8 +187,58 @@
 
     /* Hero */
     .hero {
-      padding: 46px 0 36px;
+      padding: 42px 0 36px;
       text-align: center;
+    }
+
+    .hero-brand {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      margin: 0 auto 18px;
+      font-size: clamp(2.35rem, 5.2vw, 3.25rem);
+      line-height: 1;
+      letter-spacing: -0.025em;
+      user-select: none;
+    }
+
+    .hero-m-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: flex-end;
+      width: 0.94em;
+      height: 0.81em;
+      margin-right: 0.03em;
+      vertical-align: baseline;
+    }
+
+    .hero-m-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -14%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(249, 115, 22, 0.16), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-m-wrap svg {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hero-oda {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .hero-fox {
+      font-weight: 700;
+      background: linear-gradient(90deg, #fdba74 0%, #f97316 50%, #ea580c 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
 
     .meta-pill {
@@ -605,7 +655,38 @@
   <header class="header">
     <div class="container nav">
       <a class="brand" href="#top" aria-label="ModaFox Home">
-        <img src="assets/logo.svg" width="28" height="28" alt="ModaFox Logo" />
+        <svg width="26" height="26" viewBox="0 0 108 108" aria-hidden="true">
+          <defs>
+            <linearGradient id="mf-nav-bg" x1="54" y1="15" x2="54" y2="93" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#FB923C" />
+              <stop offset="0.45" stop-color="#F97316" />
+              <stop offset="1" stop-color="#EA580C" />
+            </linearGradient>
+            <linearGradient id="mf-nav-fore" x1="54" y1="28" x2="54" y2="70" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#EA580C" />
+              <stop offset="1" stop-color="#C2410C" />
+            </linearGradient>
+            <linearGradient id="mf-nav-cl" x1="17" y1="53" x2="54" y2="93" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#FFF7ED" />
+              <stop offset="1" stop-color="#FFEDD5" />
+            </linearGradient>
+            <linearGradient id="mf-nav-cr" x1="91" y1="53" x2="54" y2="93" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#FFEDD5" />
+              <stop offset="1" stop-color="#FED7AA" />
+            </linearGradient>
+          </defs>
+          <path fill="url(#mf-nav-bg)" d="M21,15 C29,18 35,25 40,30 C49,27 59,27 68,30 C73,25 79,18 87,15 C93,28 94,42 91,53 C88,66 72,81 54,93 C36,81 20,66 17,53 C14,42 15,28 21,15 Z" />
+          <path fill="#FDBA74" fill-opacity="0.25" d="M21,15 C29,18 35,25 40,30 L32,50 C24,49 19,51 17,53 C14,42 15,28 21,15 Z" />
+          <path fill="#FDBA74" fill-opacity="0.25" d="M87,15 C93,28 94,42 91,53 C89,51 84,49 76,50 L68,30 C73,25 79,18 87,15 Z" />
+          <path fill="#9A3412" d="M23,23 C29,26 34,31 36,36 C32,39 28,42 25,45 C22,38 22,30 23,23 Z" />
+          <path fill="#9A3412" d="M85,23 C86,30 86,38 83,45 C80,42 76,39 72,36 C74,31 79,26 85,23 Z" />
+          <path fill="url(#mf-nav-fore)" d="M40,30 C49,27 59,27 68,30 C64,46 59,60 54,70 C49,60 44,46 40,30 Z" />
+          <path fill="url(#mf-nav-cl)" d="M17,53 C26,50 38,55 44,64 C48,70 50,76 54,82 L54,93 C36,81 20,66 17,53 Z" />
+          <path fill="url(#mf-nav-cr)" d="M91,53 C88,66 72,81 54,93 L54,82 C58,76 60,70 64,64 C70,55 82,50 91,53 Z" />
+          <path fill="#18181B" d="M31,52 C36,51 41,54 44,58 C39,59 34,57 31,52 Z" />
+          <path fill="#18181B" d="M77,52 C74,57 69,59 64,58 C67,54 72,51 77,52 Z" />
+          <path fill="#18181B" d="M47,82 C51,80 57,80 61,82 C59,87 56,91 54,93 C52,91 49,87 47,82 Z" />
+        </svg>
         <span>Moda<span>Fox</span></span>
       </a>
       <nav class="nav-links" aria-label="Primary Navigation">
@@ -623,6 +704,43 @@
   <main id="top">
     <section class="hero">
       <div class="container">
+        <div class="hero-brand" aria-label="ModaFox">
+          <span class="hero-m-wrap" aria-hidden="true">
+            <svg viewBox="0 0 108 96">
+              <defs>
+                <linearGradient id="mf-m-bg" x1="54" y1="2" x2="54" y2="96" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#FB923C" />
+                  <stop offset="0.45" stop-color="#F97316" />
+                  <stop offset="1" stop-color="#EA580C" />
+                </linearGradient>
+                <linearGradient id="mf-m-fore" x1="54" y1="29" x2="54" y2="70" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#EA580C" />
+                  <stop offset="1" stop-color="#C2410C" />
+                </linearGradient>
+                <linearGradient id="mf-m-cl" x1="26" y1="48" x2="54" y2="86" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#FFF7ED" />
+                  <stop offset="1" stop-color="#FFEDD5" />
+                </linearGradient>
+                <linearGradient id="mf-m-cr" x1="82" y1="48" x2="54" y2="86" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#FFEDD5" />
+                  <stop offset="1" stop-color="#FED7AA" />
+                </linearGradient>
+              </defs>
+              <path fill="url(#mf-m-bg)" d="M10,2 C12,1 14,1 16,3 C29,17 42,32 54,48 C66,32 79,17 92,3 C94,1 96,1 98,2 C101,33 102,64 100,96 L83,96 L82,48 C73,63 63,76 54,86 C45,76 35,63 26,48 L25,96 L8,96 C6,64 7,33 10,2 Z" />
+              <path fill="#FDBA74" fill-opacity="0.19" d="M10,2 C12,1 14,1 16,3 C24,11 31,20 38,29 L26,48 L8,52 C7,35 8,18 10,2 Z" />
+              <path fill="#FDBA74" fill-opacity="0.19" d="M98,2 C100,18 101,35 100,52 L82,48 L70,29 C77,20 84,11 92,3 C94,1 96,1 98,2 Z" />
+              <path fill="#9A3412" d="M14,13 C20,19 26,25 30,31 C25,33 20,36 15,39 C13,30 13,21 14,13 Z" />
+              <path fill="#9A3412" d="M94,13 C95,21 95,30 93,39 C88,36 83,33 78,31 C82,25 88,19 94,13 Z" />
+              <path fill="url(#mf-m-fore)" d="M37,29 C43,35 49,42 54,48 C59,42 65,35 71,29 C66,46 60,60 54,70 C48,60 42,46 37,29 Z" />
+              <path fill="url(#mf-m-cl)" d="M26,48 C35,54 45,63 54,74 L54,86 C45,76 35,63 26,48 Z" />
+              <path fill="url(#mf-m-cr)" d="M82,48 C73,63 63,76 54,86 L54,74 C63,63 73,54 82,48 Z" />
+              <path fill="#18181B" d="M29,46 C35,46 40,49 43,54 C38,54 33,51 29,46 Z" />
+              <path fill="#18181B" d="M79,46 C75,51 70,54 65,54 C68,49 73,46 79,46 Z" />
+              <path fill="#18181B" d="M48,76 C52,74 56,74 60,76 C58,80 56,84 54,86 C52,84 50,80 48,76 Z" />
+            </svg>
+          </span><span class="hero-oda">oda</span><span class="hero-fox">Fox</span>
+        </div>
+
         <div class="meta-pill">
           <span class="dot" aria-hidden="true"></span>
           <span><strong id="version-badge">v1.3.2</strong> · GeckoView 162 · Android 8.0+ · GPLv3</span>
