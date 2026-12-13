@@ -1,9 +1,6 @@
 package org.modafox.browser.mediacapture
 
 import android.content.SharedPreferences
-import org.modafox.browser.util.DEFAULT_MEASUREMENT_SYSTEM
-import org.modafox.browser.util.MEASUREMENT_SYSTEM_DECIMAL
-import org.modafox.browser.util.PREF_MEASUREMENT_SYSTEM
 
 data class MediaCaptureSizeFilter(
     val enabled: Boolean = false,
@@ -31,8 +28,7 @@ fun writeMediaCaptureSizeFilter(prefs: SharedPreferences, filter: MediaCaptureSi
 
 fun mediaCaptureMinBytes(filter: MediaCaptureSizeFilter, prefs: SharedPreferences): Long {
     if (!filter.enabled) return 0L
-    val decimal = prefs.getString(PREF_MEASUREMENT_SYSTEM, DEFAULT_MEASUREMENT_SYSTEM) == MEASUREMENT_SYSTEM_DECIMAL
-    val kb = if (decimal) 1000L else 1024L
+    val kb = 1024L
     val multiplier = if (filter.unit == MEDIA_CAPTURE_MIN_SIZE_UNIT_MB) kb * kb else kb
     return filter.amount.toLong() * multiplier
 }

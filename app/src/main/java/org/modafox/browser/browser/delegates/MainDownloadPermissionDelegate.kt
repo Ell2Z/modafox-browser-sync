@@ -1,12 +1,9 @@
 package org.modafox.browser.browser.delegates
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
-import android.provider.Settings
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.preference.PreferenceManager
@@ -15,10 +12,21 @@ import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DownloadFileHelper
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
+import org.modafox.browser.setup.SetupActivity
 import org.modafox.browser.ui.showModaFoxSnackbar
 import java.io.File
 
-internal const val PREF_BATTERY_OPT_ASKED = "battery_opt_asked"
+private fun MainActivity.maybeRequestDownloadNotificationPermission() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+    if (prefs.getBoolean(SetupActivity.PREF_NOTIFICATIONS_ASKED, false)) return
+    if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+        prefs.edit().putBoolean(SetupActivity.PREF_NOTIFICATIONS_ASKED, true).apply()
+        return
+    }
+    prefs.edit().putBoolean(SetupActivity.PREF_NOTIFICATIONS_ASKED, true).apply()
+    notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+}
 
 internal fun MainActivity.initiateDownload(
     url: String,
@@ -52,62 +60,13 @@ internal fun MainActivity.initiateDownload(
             message = getString(R.string.download_metered_warning_message),
             positiveLabel = getString(R.string.action_yes),
             onPositive = {
-                proceedWithDownload(url, filename, userAgent, referer, cookies, retryEnabled, false, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled, scheduledStartAtMillis, onDismiss, onRename, onStarted, pageUrl, startPaused)
+                doEnqueueDownload(url, filename, userAgent, referer, cookies, retryEnabled, false, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled, scheduledStartAtMillis, onDismiss, onRename, onStarted, pageUrl, startPaused)
             },
             negativeLabel = getString(R.string.action_no),
             onNegative = {
-                proceedWithDownload(url, filename, userAgent, referer, cookies, retryEnabled, true, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled, scheduledStartAtMillis, onDismiss, onRename, onStarted, pageUrl, startPaused)
+                doEnqueueDownload(url, filename, userAgent, referer, cookies, retryEnabled, true, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled, scheduledStartAtMillis, onDismiss, onRename, onStarted, pageUrl, startPaused)
             },
             neutralLabel = getString(R.string.action_cancel)
-        )
-        return
-    }
-    proceedWithDownload(url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled, scheduledStartAtMillis, onDismiss, onRename, onStarted, pageUrl, startPaused)
-}
-
-private fun MainActivity.proceedWithDownload(
-    url: String,
-    filename: String,
-    userAgent: String,
-    referer: String,
-    cookies: String,
-    retryEnabled: Boolean,
-    unmeteredOnly: Boolean,
-    splitParts: Int,
-    multithreadingParts: Int,
-    speedLimitBytesPerSec: Long,
-    locationMode: String,
-    customLocationUri: String?,
-    categorizeEnabled: Boolean,
-    scheduledStartAtMillis: Long,
-    onDismiss: () -> Unit,
-    onRename: () -> Unit,
-    onStarted: () -> Unit,
-    pageUrl: String,
-    startPaused: Boolean
-) {
-    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val pm = getSystemService(PowerManager::class.java)
-    if (!prefs.getBoolean(PREF_BATTERY_OPT_ASKED, false) &&
-        !pm.isIgnoringBatteryOptimizations(packageName)
-    ) {
-        prefs.edit().putBoolean(PREF_BATTERY_OPT_ASKED, true).apply()
-        uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-            title = getString(R.string.battery_opt_rationale_title),
-            message = getString(R.string.battery_opt_rationale_message),
-            cancelable = false,
-            positiveLabel = getString(R.string.action_allow),
-            onPositive = {
-                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                    data = Uri.parse("package:$packageName")
-                }
-                startActivity(intent)
-                doEnqueueDownload(url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled, scheduledStartAtMillis, onDismiss, onRename, onStarted, pageUrl, startPaused)
-            },
-            negativeLabel = getString(R.string.action_not_now),
-            onNegative = {
-                doEnqueueDownload(url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled, scheduledStartAtMillis, onDismiss, onRename, onStarted, pageUrl, startPaused)
-            }
         )
         return
     }
@@ -149,20 +108,25 @@ private fun MainActivity.doEnqueueDownload(
 
     pendingDownload = MainActivity.PendingDownload(url, filename, userAgent, referer, cookies, pageUrl, startPaused)
 
-    uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-        title = getString(R.string.download_storage_permission_title),
-        message = getString(R.string.download_storage_permission_message),
-        positiveLabel = getString(R.string.action_allow),
-        onPositive = {
-            onDismiss()
-            storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-        },
-        negativeLabel = getString(R.string.action_cancel),
-        onNegative = {
-            pendingDownload = null
-            onDismiss()
-        }
-    )
+    if (shouldShowRequestPermissionRationale(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
+        uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
+            title = getString(R.string.download_storage_permission_title),
+            message = getString(R.string.download_storage_permission_message),
+            positiveLabel = getString(R.string.action_allow),
+            onPositive = {
+                onDismiss()
+                storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            },
+            negativeLabel = getString(R.string.action_cancel),
+            onNegative = {
+                pendingDownload = null
+                onDismiss()
+            }
+        )
+    } else {
+        onDismiss()
+        storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+    }
 }
 
 private fun MainActivity.checkConflictAndEnqueue(
@@ -238,6 +202,7 @@ private fun MainActivity.checkFilenameConflictAndEnqueue(
 
     if (!fileExists && pendingMatch == null) {
         onDismiss()
+        maybeRequestDownloadNotificationPermission()
         ModaFoxDownloadManager.enqueue(this, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused = startPaused)
         onStarted()
         return
@@ -247,6 +212,7 @@ private fun MainActivity.checkFilenameConflictAndEnqueue(
     uiState.conflictDialogRequest = org.modafox.browser.downloads.resolveDownloadConflict(this, existingFinished, org.modafox.browser.downloads.DownloadConflictDialogRequest(
         onAddDuplicate = {
             onDismiss()
+            maybeRequestDownloadNotificationPermission()
             ModaFoxDownloadManager.enqueue(this, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused = startPaused)
             onStarted()
         },
@@ -254,6 +220,7 @@ private fun MainActivity.checkFilenameConflictAndEnqueue(
             if (pendingMatch != null) ModaFoxDownloadManager.remove(this, pendingMatch.id, deleteFile = true)
             else deleteExistingDownload(filename, locationMode, customLocationUri)
             onDismiss()
+            maybeRequestDownloadNotificationPermission()
             ModaFoxDownloadManager.enqueue(this, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused = startPaused)
             onStarted()
         },

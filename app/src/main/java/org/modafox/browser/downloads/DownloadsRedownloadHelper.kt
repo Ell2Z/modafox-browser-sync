@@ -38,10 +38,12 @@ internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
                 initialCategorizeEnabled = item.categorizeEnabled,
                 initialRetryEnabled = item.retryEnabled,
                 initialUnmeteredOnly = item.unmeteredOnly,
-                initialSplitParts = item.splitParts,
-                initialMultithreadingParts = item.multithreadingParts,
                 initialSpeedLimitAmount = initialSpeedLimitAmount,
                 initialSpeedLimitUnit = initialSpeedLimitUnit,
+                allowExternalDownloader = !item.isStream && item.mega == null,
+                externalUserAgent = item.userAgent,
+                externalReferer = item.referer,
+                externalCookies = item.cookies,
                 fragmentManager = supportFragmentManager,
                 onLaunchFolderPicker = { onPicked -> launchManualFolderPicker(onPicked) },
                 onDismiss = dismiss,
@@ -51,8 +53,6 @@ internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
                         filename = submission.filename,
                         retryEnabled = submission.retryEnabled,
                         unmeteredOnly = submission.unmeteredOnly,
-                        splitParts = submission.splitParts,
-                        multithreadingParts = submission.multithreadingParts,
                         speedLimitBytesPerSec = submission.speedLimitBytesPerSec,
                         locationMode = submission.locationMode,
                         customLocationUri = submission.customLocationUri,
@@ -91,8 +91,6 @@ private fun DownloadsActivity.performRedownload(
     filename: String,
     retryEnabled: Boolean,
     unmeteredOnly: Boolean,
-    splitParts: Int,
-    multithreadingParts: Int,
     speedLimitBytesPerSec: Long,
     locationMode: String,
     customLocationUri: String?,
@@ -110,12 +108,12 @@ private fun DownloadsActivity.performRedownload(
         if (mega != null) {
             ModaFoxDownloadManager.enqueueMega(
                 this, listOf(MegaDownloadEntry(mega, filename, item.totalBytes, item.url)), item.userAgent,
-                retryEnabled, effectiveUnmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec,
+                retryEnabled, effectiveUnmeteredOnly, DownloadAutoTuner.AUTO, DownloadAutoTuner.AUTO, speedLimitBytesPerSec,
                 locationMode, customLocationUri, categorizeEnabled = categorizeEnabled, startPaused = startPaused
             )
             return
         }
-        ModaFoxDownloadManager.enqueue(this, item.url, filename, item.userAgent, item.referer, item.cookies, retryEnabled, effectiveUnmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled = categorizeEnabled, pageUrl = item.pageUrl, startPaused = startPaused)
+        ModaFoxDownloadManager.enqueue(this, item.url, filename, item.userAgent, item.referer, item.cookies, retryEnabled, effectiveUnmeteredOnly, DownloadAutoTuner.AUTO, DownloadAutoTuner.AUTO, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled = categorizeEnabled, pageUrl = item.pageUrl, startPaused = startPaused)
     }
     if (startPaused) {
         startRedownload(unmeteredOnly)

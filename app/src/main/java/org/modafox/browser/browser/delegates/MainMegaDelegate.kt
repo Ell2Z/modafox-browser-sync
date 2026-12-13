@@ -8,6 +8,7 @@ import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DEFAULT_SPEED_LIMIT_UNIT
+import org.modafox.browser.downloads.DownloadAutoTuner
 import org.modafox.browser.downloads.DownloadCategories
 import org.modafox.browser.downloads.DownloadFileHelper
 import org.modafox.browser.downloads.DownloadsActivity
@@ -27,10 +28,8 @@ internal fun MainActivity.maybeOfferMegaDownload(webView: ModaFoxWebView, url: S
     val tabId = tabManager.tabs.firstOrNull { it.webView === webView }?.id ?: return
     val link = MegaLink.parse(url)
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val manager = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_MANAGER, DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER)
     if (link == null ||
-        !prefs.getBoolean(DownloadSettingsKeys.PREF_DETECT_MEGA_LINKS, DownloadSettingsKeys.DEFAULT_DETECT_MEGA_LINKS) ||
-        (manager != null && manager != DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER)
+        !prefs.getBoolean(DownloadSettingsKeys.PREF_DETECT_MEGA_LINKS, DownloadSettingsKeys.DEFAULT_DETECT_MEGA_LINKS)
     ) {
         uiState.megaOffers.remove(tabId)
         return
@@ -99,8 +98,6 @@ private fun MainActivity.showMegaFileDialog(link: MegaLink.File, info: MegaFileI
         initialCustomUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) },
         initialRetryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
         initialUnmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY),
-        initialSplitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-        initialMultithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
         initialSpeedLimitAmount = prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT),
         initialSpeedLimitUnit = prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, DEFAULT_SPEED_LIMIT_UNIT) ?: DEFAULT_SPEED_LIMIT_UNIT,
         onSubmit = { submission, dismiss, _ ->
@@ -109,7 +106,7 @@ private fun MainActivity.showMegaFileDialog(link: MegaLink.File, info: MegaFileI
                 this,
                 listOf(MegaDownloadEntry(MegaSource(link.url, link.handle, link.key), submission.filename, info.size, info.downloadUrl)),
                 userAgent,
-                submission.retryEnabled, submission.unmeteredOnly, submission.splitParts, submission.multithreadingParts,
+                submission.retryEnabled, submission.unmeteredOnly, DownloadAutoTuner.AUTO, DownloadAutoTuner.AUTO,
                 submission.speedLimitBytesPerSec, submission.locationMode, submission.customLocationUri,
                 submission.scheduledStartAtMillis, submission.categorizeEnabled,
                 startPaused = submission.startPaused
@@ -130,8 +127,8 @@ private fun MainActivity.startMegaFolderDownload(submission: MegaFolderSubmissio
         this, submission.entries, userAgent,
         retryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
         unmeteredOnly = submission.unmeteredOnly,
-        splitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-        multithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
+        splitParts = DownloadAutoTuner.AUTO,
+        multithreadingParts = DownloadAutoTuner.AUTO,
         speedLimitBytesPerSec = resolveSpeedLimitBytesPerSec(
             this,
             prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT),

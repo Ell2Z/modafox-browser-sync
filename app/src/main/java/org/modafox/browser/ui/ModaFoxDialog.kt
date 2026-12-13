@@ -134,7 +134,6 @@ fun ModaFoxDialog(
     cancelable: Boolean = true,
     footer: @Composable () -> Unit = { ModaFoxDialogCancelFooter(onDismiss) },
     scrollState: ScrollState = rememberScrollState(),
-    compact: Boolean = false,
     titleAlign: TextAlign = TextAlign.Start,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -151,23 +150,17 @@ fun ModaFoxDialog(
         BoxWithConstraints {
             val maxContentHeight = (maxHeight - ModaFoxDialogChromeHeight)
                 .coerceIn(0.dp, ModaFoxDialogContentMaxHeight)
-            Surface(shape = RoundedCornerShape(if (compact) 20.dp else 24.dp), color = colors.popupBackground) {
+            Surface(shape = RoundedCornerShape(24.dp), color = colors.popupBackground) {
                 Column {
                     Text(
                         title,
                         color = colors.onSurface,
-                        fontSize = if (compact) 16.sp else 18.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Medium,
                         textAlign = titleAlign,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .then(
-                                if (compact) {
-                                    Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp)
-                                } else {
-                                    Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp)
-                                }
-                            )
+                            .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp)
                     )
                     Column(
                         Modifier

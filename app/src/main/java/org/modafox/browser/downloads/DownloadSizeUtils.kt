@@ -6,12 +6,8 @@ import android.os.Environment
 import android.os.StatFs
 import android.os.storage.StorageManager
 import android.widget.TextView
-import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.util.DEFAULT_MEASUREMENT_SYSTEM
-import org.modafox.browser.util.MEASUREMENT_SYSTEM_DECIMAL
-import org.modafox.browser.util.PREF_MEASUREMENT_SYSTEM
 import org.modafox.browser.util.formatStorageBytes
 import java.io.File
 import java.util.Locale
@@ -22,18 +18,14 @@ internal const val DEFAULT_SPEED_LIMIT_UNIT = SPEED_LIMIT_UNIT_KB
 
 internal fun resolveSpeedLimitBytesPerSec(context: Context, amount: Int, unit: String): Long {
     if (amount <= 0) return 0L
-    val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-    val isDecimal = prefs.getString(PREF_MEASUREMENT_SYSTEM, DEFAULT_MEASUREMENT_SYSTEM) == MEASUREMENT_SYSTEM_DECIMAL
-    val kb = if (isDecimal) 1000L else 1024L
+    val kb = 1024L
     val multiplier = if (unit == SPEED_LIMIT_UNIT_MB) kb * kb else kb
     return amount.toLong() * multiplier
 }
 
 internal fun speedLimitBytesToAmountAndUnit(context: Context, bytesPerSec: Long): Pair<Int, String> {
     if (bytesPerSec <= 0L) return 0 to DEFAULT_SPEED_LIMIT_UNIT
-    val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-    val isDecimal = prefs.getString(PREF_MEASUREMENT_SYSTEM, DEFAULT_MEASUREMENT_SYSTEM) == MEASUREMENT_SYSTEM_DECIMAL
-    val kb = if (isDecimal) 1000L else 1024L
+    val kb = 1024L
     val mb = kb * kb
     return if (bytesPerSec % mb == 0L) {
         (bytesPerSec / mb).toInt() to SPEED_LIMIT_UNIT_MB

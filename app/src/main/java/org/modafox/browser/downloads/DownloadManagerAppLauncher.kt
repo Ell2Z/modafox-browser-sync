@@ -1,198 +1,211 @@
 package org.modafox.browser.downloads
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
-import androidx.preference.PreferenceManager
-import org.modafox.browser.settings.downloads.DownloadSettingsKeys
+import android.os.Bundle
 
-object DownloadManagerAppIds {
-    const val MODAFOX = "modafox"
-    const val ONEDM = "1dm"
-    const val ONEDM_PLUS = "1dm_plus"
-    const val ONEDM_LITE = "1dm_lite"
-    const val ADM = "adm"
-    const val CUSTOM = "custom"
-}
-
-data class ExternalDownloadManagerApp(val packageName: String, val label: String, val icon: Drawable?)
-
-private const val CUSTOM_PROBE_URL = "https://example.com/file.bin"
-private val CUSTOM_PROBE_MIME_TYPES = listOf("application/octet-stream", "application/zip")
+data class ExternalDownloaderOption(
+    val packageName: String,
+    val label: String,
+    val icon: Drawable?
+)
 
 private const val PKG_1DM = "idm.internet.download.manager"
 private const val PKG_1DM_PLUS = "idm.internet.download.manager.plus"
 private const val PKG_1DM_LITE = "idm.internet.download.manager.adm.lite"
+private const val PKG_1DM_LITE_ALT = "idm.internet.download.manager.lite"
 private const val PKG_ADM = "com.dv.adm"
+private const val PKG_ADM_PRO = "com.dv.adm.pay"
+private const val PKG_FDM = "org.freedownloadmanager.fdm"
+private const val PKG_DOWNLOAD_NAVI = "com.tachibana.downloader"
+private const val PKG_ARIA2 = "com.gianlu.aria2app"
 
-private const val ONEDM_COMPONENT_CLASS = "idm.internet.download.manager.Downloader"
-private const val ADM_COMPONENT_CLASS = "com.dv.adm.AEditor"
+private val KNOWN_EXTERNAL_DOWNLOADERS = listOf(
+    PKG_1DM_PLUS,
+    PKG_1DM,
+    PKG_1DM_LITE,
+    PKG_1DM_LITE_ALT,
+    PKG_ADM_PRO,
+    PKG_ADM,
+    PKG_FDM,
+    PKG_DOWNLOAD_NAVI,
+    PKG_ARIA2
+)
 
-private fun packageNameFor(context: Context, appId: String): String? = when (appId) {
-    DownloadManagerAppIds.ONEDM -> PKG_1DM
-    DownloadManagerAppIds.ONEDM_PLUS -> PKG_1DM_PLUS
-    DownloadManagerAppIds.ONEDM_LITE -> PKG_1DM_LITE
-    DownloadManagerAppIds.ADM -> PKG_ADM
-    DownloadManagerAppIds.CUSTOM -> customDownloadManagerPackage(context) ?: ""
-    else -> null
-}
+private val KNOWN_BROWSER_PACKAGES = setOf(
+    "org.modafox.browser",
+    "org.modafox.browser.debug",
+    "com.android.browser",
+    "com.android.chrome",
+    "com.chrome.beta",
+    "com.chrome.dev",
+    "com.chrome.canary",
+    "org.mozilla.firefox",
+    "org.mozilla.firefox_beta",
+    "org.mozilla.fenix",
+    "org.mozilla.focus",
+    "com.microsoft.emmx",
+    "com.opera.browser",
+    "com.opera.mini.native",
+    "com.sec.android.app.sbrowser",
+    "com.brave.browser",
+    "com.duckduckgo.mobile.android",
+    "com.kiwibrowser.browser",
+    "com.vivaldi.browser",
+    "com.mi.globalbrowser",
+    "com.heytap.browser",
+    "com.coloros.browser",
+    "com.vivo.browser",
+    "com.yandex.browser"
+)
 
-fun customDownloadManagerPackage(context: Context): String? =
-    PreferenceManager.getDefaultSharedPreferences(context)
-        .getString(DownloadSettingsKeys.PREF_CUSTOM_DOWNLOAD_MANAGER_PACKAGE, null)
-        ?.takeIf { it.isNotBlank() }
-
-fun isDownloadManagerAppInstalled(context: Context, appId: String): Boolean {
-    val packageName = packageNameFor(context, appId) ?: return true
-    if (packageName.isEmpty()) return appId == DownloadManagerAppIds.CUSTOM
-    return isPackageInstalled(context, packageName)
-}
-
-private fun isPackageInstalled(context: Context, packageName: String): Boolean = try {
+private fun queryIntentActivitiesCompat(pm: PackageManager, intent: Intent) = runCatching {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        context.packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+        pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong()))
     } else {
         @Suppress("DEPRECATION")
-        context.packageManager.getPackageInfo(packageName, 0)
+        pm.queryIntentActivities(intent, PackageManager.MATCH_ALL)
     }
-    true
-} catch (e: PackageManager.NameNotFoundException) {
-    false
+}.getOrDefault(emptyList())
+
+private fun installedBrowserPackages(context: Context, pm: PackageManager): Set<String> {
+    val browsers = HashSet<String>(KNOWN_BROWSER_PACKAGES)
+    browsers.add(context.packageName)
+    val webBrowseIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).apply {
+        addCategory(Intent.CATEGORY_BROWSABLE)
+    }
+    queryIntentActivitiesCompat(pm, webBrowseIntent).forEach { info ->
+        info.activityInfo?.packageName?.let { browsers.add(it) }
+    }
+    return browsers
 }
 
-fun customDownloadManagerLabel(context: Context, packageName: String): String? = try {
+fun findInstalledExternalDownloaders(
+    context: Context,
+    url: String,
+    mimeType: String = ""
+): List<ExternalDownloaderOption> {
     val pm = context.packageManager
-    val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        pm.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0))
-    } else {
-        @Suppress("DEPRECATION")
-        pm.getApplicationInfo(packageName, 0)
-    }
-    pm.getApplicationLabel(info).toString()
-} catch (e: PackageManager.NameNotFoundException) {
-    null
-}
+    val seen = LinkedHashMap<String, ExternalDownloaderOption>()
+    val browserPackages = installedBrowserPackages(context, pm)
 
-fun queryExternalDownloadManagerApps(context: Context): List<ExternalDownloadManagerApp> {
-    val pm = context.packageManager
-    val seen = LinkedHashMap<String, ExternalDownloadManagerApp>()
-    CUSTOM_PROBE_MIME_TYPES.forEach { mimeType ->
-        val probe = Intent(Intent.ACTION_VIEW).apply { setDataAndType(Uri.parse(CUSTOM_PROBE_URL), mimeType) }
-        val matches = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.queryIntentActivities(probe, PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL.toLong()))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.queryIntentActivities(probe, PackageManager.MATCH_ALL)
+    KNOWN_EXTERNAL_DOWNLOADERS.forEach { packageName ->
+        if (seen.containsKey(packageName)) return@forEach
+        val appInfo = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.getApplicationInfo(packageName, PackageManager.ApplicationInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.getApplicationInfo(packageName, 0)
+            }
+        }.getOrNull() ?: return@forEach
+        seen[packageName] = ExternalDownloaderOption(
+            packageName = packageName,
+            label = pm.getApplicationLabel(appInfo).toString().ifBlank { packageName },
+            icon = runCatching { pm.getApplicationIcon(appInfo) }.getOrNull()
+        )
+    }
+
+    if (url.isNotBlank() && !url.startsWith("blob:", ignoreCase = true) && !url.startsWith("data:", ignoreCase = true)) {
+        val probe = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(Uri.parse(url), mimeType.ifBlank { "*/*" })
         }
-        matches.forEach { info ->
+        queryIntentActivitiesCompat(pm, probe).forEach { info ->
             val packageName = info.activityInfo?.packageName ?: return@forEach
-            if (packageName == context.packageName || seen.containsKey(packageName)) return@forEach
-            seen[packageName] = ExternalDownloadManagerApp(
+            if (packageName in browserPackages || seen.containsKey(packageName)) return@forEach
+            seen[packageName] = ExternalDownloaderOption(
                 packageName = packageName,
-                label = info.loadLabel(pm).toString(),
+                label = info.loadLabel(pm).toString().ifBlank { packageName },
                 icon = runCatching { info.loadIcon(pm) }.getOrNull()
             )
         }
     }
-    return seen.values.sortedBy { it.label.lowercase() }
+
+    return seen.values.toList()
 }
 
-fun sendToExternalDownloadManager(
+fun launchExternalDownloader(
     context: Context,
-    appId: String,
+    option: ExternalDownloaderOption,
     url: String,
     filename: String,
-    userAgent: String,
-    referer: String,
-    cookies: String
-): Boolean {
-    val packageName = packageNameFor(context, appId)?.takeIf { it.isNotEmpty() } ?: return false
-    if (!isPackageInstalled(context, packageName)) return false
-    if (appId == DownloadManagerAppIds.CUSTOM) {
-        return sendToCustomDownloadManager(context, packageName, url, filename, userAgent, referer, cookies)
-    }
-
-    val intent = when (appId) {
-        DownloadManagerAppIds.ONEDM, DownloadManagerAppIds.ONEDM_PLUS, DownloadManagerAppIds.ONEDM_LITE ->
-            Intent(Intent.ACTION_VIEW).apply {
-                setClassName(packageName, ONEDM_COMPONENT_CLASS)
-                data = Uri.parse(url)
-                putExtra("extra_filename", filename)
-                putOneDmSessionExtras(userAgent, referer, cookies)
-            }
-        DownloadManagerAppIds.ADM ->
-            Intent(Intent.ACTION_MAIN).apply {
-                setClassName(packageName, ADM_COMPONENT_CLASS)
-                putExtra("android.intent.extra.TEXT", url)
-                putExtra("com.android.extra.filename", filename)
-                putAdmSessionExtras(userAgent, referer, cookies)
-            }
-        else -> return false
-    }
-
-    return try {
-        context.startActivity(intent)
-        true
-    } catch (e: ActivityNotFoundException) {
-        false
-    } catch (e: SecurityException) {
-        false
-    }
-}
-
-private fun Intent.putOneDmSessionExtras(userAgent: String, referer: String, cookies: String) {
-    if (cookies.isNotEmpty()) putExtra("extra_cookies", cookies)
-    if (referer.isNotEmpty()) putExtra("extra_referer", referer)
-    if (userAgent.isNotEmpty()) putExtra("extra_useragent", userAgent)
-}
-
-private fun Intent.putAdmSessionExtras(userAgent: String, referer: String, cookies: String) {
-    if (cookies.isNotEmpty()) putExtra("Cookie", cookies)
-    if (userAgent.isNotEmpty()) putExtra("User-Agent", userAgent)
-    if (referer.isNotEmpty()) putExtra("Referer", referer)
-}
-
-private fun Intent.putHeaderBundleExtra(userAgent: String, referer: String, cookies: String) {
-    val headers = android.os.Bundle().apply {
-        if (cookies.isNotEmpty()) putString("Cookie", cookies)
-        if (userAgent.isNotEmpty()) putString("User-Agent", userAgent)
-        if (referer.isNotEmpty()) putString("Referer", referer)
-    }
-    if (!headers.isEmpty) putExtra("headers", headers)
-}
-
-private fun sendToCustomDownloadManager(
-    context: Context,
-    packageName: String,
-    url: String,
-    filename: String,
+    mimeType: String,
     userAgent: String,
     referer: String,
     cookies: String
 ): Boolean {
     val uri = Uri.parse(url)
-    fun Intent.withSession(): Intent = apply {
-        if (filename.isNotEmpty()) {
+    val resolvedMime = mimeType.ifBlank { "*/*" }
+    val headersBundle = Bundle().apply {
+        if (cookies.isNotBlank()) {
+            putString("Cookie", cookies)
+            putString("cookie", cookies)
+        }
+        if (userAgent.isNotBlank()) {
+            putString("User-Agent", userAgent)
+            putString("user-agent", userAgent)
+        }
+        if (referer.isNotBlank()) {
+            putString("Referer", referer)
+            putString("referer", referer)
+        }
+    }
+
+    fun Intent.withDownloadExtras(): Intent = apply {
+        setPackage(option.packageName)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (!headersBundle.isEmpty) {
+            putExtra("android.provider.Browser.EXTRA_HEADERS", headersBundle)
+            putExtra("headers", headersBundle)
+        }
+        if (filename.isNotBlank()) {
             putExtra(Intent.EXTRA_TITLE, filename)
+            putExtra("title", filename)
+            putExtra("filename", filename)
             putExtra("extra_filename", filename)
             putExtra("com.android.extra.filename", filename)
+            putExtra("com.dv.adm.extra.EXTRA_FILENAME", filename)
+            putExtra("com.dv.adm.extra.EXTRA_NAME", filename)
         }
-        putOneDmSessionExtras(userAgent, referer, cookies)
-        putAdmSessionExtras(userAgent, referer, cookies)
-        putHeaderBundleExtra(userAgent, referer, cookies)
+        putExtra("mimetype", resolvedMime)
+        putExtra("extra_mimetype", resolvedMime)
+        putExtra("com.dv.adm.extra.EXTRA_MIME_TYPE", resolvedMime)
+        putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(resolvedMime))
+        if (cookies.isNotBlank()) {
+            putExtra("Cookie", cookies)
+            putExtra("cookies", cookies)
+            putExtra("extra_cookie", cookies)
+            putExtra("extra_cookies", cookies)
+            putExtra("com.dv.adm.extra.EXTRA_COOKIES", cookies)
+        }
+        if (userAgent.isNotBlank()) {
+            putExtra("User-Agent", userAgent)
+            putExtra("user_agent", userAgent)
+            putExtra("extra_useragent", userAgent)
+            putExtra("extra_user_agent", userAgent)
+            putExtra("com.dv.adm.extra.EXTRA_USER_AGENT", userAgent)
+        }
+        if (referer.isNotBlank()) {
+            putExtra("Referer", referer)
+            putExtra("referer", referer)
+            putExtra("extra_referer", referer)
+            putExtra("com.dv.adm.extra.EXTRA_REFERER", referer)
+        }
     }
+
     val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-        setPackage(packageName)
-        setDataAndType(uri, CUSTOM_PROBE_MIME_TYPES.first())
-    }.withSession()
+        setDataAndType(uri, resolvedMime)
+    }.withDownloadExtras()
     val sendIntent = Intent(Intent.ACTION_SEND).apply {
-        setPackage(packageName)
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, url)
-    }.withSession()
-    return listOf(viewIntent, sendIntent).any { intent -> runCatching { context.startActivity(intent) }.isSuccess }
+    }.withDownloadExtras()
+
+    return listOf(viewIntent, sendIntent).any { intent ->
+        runCatching { context.startActivity(intent) }.isSuccess
+    }
 }

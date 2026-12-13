@@ -56,16 +56,8 @@ import org.modafox.browser.ui.ModaFoxTimePickerDialog
 import org.modafox.browser.ui.DocumentViewer
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
-import org.modafox.browser.util.DEFAULT_MEASUREMENT_SYSTEM
 import org.modafox.browser.util.LocaleHelper
-import org.modafox.browser.util.MEASUREMENT_SYSTEM_BINARY
-import org.modafox.browser.util.MEASUREMENT_SYSTEM_DECIMAL
-import org.modafox.browser.util.PREF_MEASUREMENT_SYSTEM
-import org.modafox.browser.util.setMeasurementSystemDecimal
 import kotlinx.coroutines.launch
-
-private const val PREF_DO_NOT_TRACK = "do_not_track"
-private const val DEFAULT_DO_NOT_TRACK = true
 
 private const val PREF_CUSTOM_USER_AGENT = "custom_user_agent"
 private const val PREF_HTTPS_ONLY = "https_only"
@@ -851,41 +843,29 @@ fun DownloadSettingsPane(
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     val uiState = remember {
         DownloadSettingsUiState(
-            initialDownloadManagerApp = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_MANAGER, DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER) ?: DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER,
-            initialCustomDownloadManagerPackage = prefs.getString(DownloadSettingsKeys.PREF_CUSTOM_DOWNLOAD_MANAGER_PACKAGE, null),
             initialLocationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT,
             initialCustomUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) },
             initialSavedLocations = DownloadSavedLocations.list(activity),
             initialCategorizeDownloads = prefs.getBoolean(DownloadSettingsKeys.PREF_CATEGORIZE_DOWNLOADS, DownloadSettingsKeys.DEFAULT_CATEGORIZE_DOWNLOADS),
-            initialDialogUi = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_DIALOG_UI, DownloadSettingsKeys.DEFAULT_DOWNLOAD_DIALOG_UI) ?: DownloadSettingsKeys.DEFAULT_DOWNLOAD_DIALOG_UI,
             initialDuplicateHandling = prefs.getString(DownloadSettingsKeys.PREF_DUPLICATE_HANDLING, DownloadSettingsKeys.DEFAULT_DUPLICATE_HANDLING) ?: DownloadSettingsKeys.DEFAULT_DUPLICATE_HANDLING,
-            initialMeasurementSystemDecimal = prefs.getString(PREF_MEASUREMENT_SYSTEM, DEFAULT_MEASUREMENT_SYSTEM) == MEASUREMENT_SYSTEM_DECIMAL,
             initialUnmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY),
             initialScheduleEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_SCHEDULE_ENABLED, DownloadSettingsKeys.DEFAULT_SCHEDULE_ENABLED),
             initialScheduleStartMinutes = prefs.getInt(DownloadSettingsKeys.PREF_SCHEDULE_START_MINUTES, DownloadSettingsKeys.DEFAULT_SCHEDULE_START_MINUTES),
             initialScheduleEndMinutes = prefs.getInt(DownloadSettingsKeys.PREF_SCHEDULE_END_MINUTES, DownloadSettingsKeys.DEFAULT_SCHEDULE_END_MINUTES),
             initialConcurrentDownloads = prefs.getInt(DownloadSettingsKeys.PREF_CONCURRENT_DOWNLOADS, DownloadSettingsKeys.DEFAULT_CONCURRENT_DOWNLOADS),
-            initialSplitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-            initialMultithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
-            initialConcurrentSegments = prefs.getInt(DownloadSettingsKeys.PREF_STREAM_CONCURRENT_SEGMENTS, DownloadSettingsKeys.DEFAULT_STREAM_CONCURRENT_SEGMENTS),
             initialSpeedLimitAmount = prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT),
             initialSpeedLimitUnit = prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, DEFAULT_SPEED_LIMIT_UNIT) ?: DEFAULT_SPEED_LIMIT_UNIT,
             initialTotalSpeedLimitAmount = prefs.getInt(DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_TOTAL_SPEED_LIMIT_AMOUNT),
             initialTotalSpeedLimitUnit = prefs.getString(DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_UNIT, DEFAULT_SPEED_LIMIT_UNIT) ?: DEFAULT_SPEED_LIMIT_UNIT,
             initialRetryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
-            initialRetryUnrecoverable = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_UNRECOVERABLE, DownloadSettingsKeys.DEFAULT_RETRY_UNRECOVERABLE),
-            initialRetryCount = prefs.getInt(DownloadSettingsKeys.PREF_RETRY_COUNT, DownloadSettingsKeys.DEFAULT_RETRY_COUNT),
-            initialRetryInterval = prefs.getInt(DownloadSettingsKeys.PREF_RETRY_INTERVAL, DownloadSettingsKeys.DEFAULT_RETRY_INTERVAL),
             initialIgnoringBatteryOptimizations = isIgnoringBatteryOptimizations(activity),
             initialShowGrantAllFilesAccessRow = showGrantAllFilesAccessRow(),
             initialAllFilesAccessGranted = isAllFilesAccessGranted(),
-            initialHistoryNormal = prefs.getBoolean(DownloadSettingsKeys.PREF_HISTORY_NORMAL, DownloadSettingsKeys.DEFAULT_HISTORY_NORMAL),
             initialHistoryIncognito = prefs.getBoolean(DownloadSettingsKeys.PREF_HISTORY_INCOGNITO, DownloadSettingsKeys.DEFAULT_HISTORY_INCOGNITO),
             initialKeepScreenOn = prefs.getBoolean(DownloadSettingsKeys.PREF_KEEP_SCREEN_ON, DownloadSettingsKeys.DEFAULT_KEEP_SCREEN_ON),
             initialQuickDownload = prefs.getBoolean(DownloadSettingsKeys.PREF_QUICK_DOWNLOAD, DownloadSettingsKeys.DEFAULT_QUICK_DOWNLOAD),
             initialQuickDownloadImages = prefs.getBoolean(DownloadSettingsKeys.PREF_QUICK_DOWNLOAD_IMAGES, DownloadSettingsKeys.DEFAULT_QUICK_DOWNLOAD_IMAGES),
             initialDetectMegaLinks = prefs.getBoolean(DownloadSettingsKeys.PREF_DETECT_MEGA_LINKS, DownloadSettingsKeys.DEFAULT_DETECT_MEGA_LINKS),
-            initialPushNotifications = prefs.getBoolean(DownloadSettingsKeys.PREF_PUSH_NOTIFICATIONS, DownloadSettingsKeys.DEFAULT_PUSH_NOTIFICATIONS),
             initialHideStatusBar = prefs.getBoolean("hide_status_bar", false),
             initialHideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
         )
@@ -956,20 +936,6 @@ fun DownloadSettingsPane(
 
     DownloadSettingsScreen(
         state = uiState,
-        onDownloadManagerSelected = { appId ->
-            prefs.edit().putString(DownloadSettingsKeys.PREF_DOWNLOAD_MANAGER, appId).apply()
-            uiState.downloadManagerApp = appId
-            uiState.openDialog = null
-        },
-        onCustomDownloadManagerSelected = { packageName ->
-            prefs.edit()
-                .putString(DownloadSettingsKeys.PREF_CUSTOM_DOWNLOAD_MANAGER_PACKAGE, packageName)
-                .putString(DownloadSettingsKeys.PREF_DOWNLOAD_MANAGER, org.modafox.browser.downloads.DownloadManagerAppIds.CUSTOM)
-                .apply()
-            uiState.customDownloadManagerPackage = packageName
-            uiState.downloadManagerApp = org.modafox.browser.downloads.DownloadManagerAppIds.CUSTOM
-            uiState.openDialog = null
-        },
         onLocationModeSelected = { newMode ->
             prefs.edit().putString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, newMode).apply()
             uiState.locationMode = newMode
@@ -996,30 +962,13 @@ fun DownloadSettingsPane(
             prefs.edit().putBoolean(DownloadSettingsKeys.PREF_CATEGORIZE_DOWNLOADS, newValue).apply()
             uiState.categorizeDownloads = newValue
         },
-        onDialogUiSelected = { value ->
-            prefs.edit().putString(DownloadSettingsKeys.PREF_DOWNLOAD_DIALOG_UI, value).apply()
-            uiState.dialogUi = value
-            uiState.openDialog = null
-        },
         onDuplicateHandlingSelected = { value ->
             prefs.edit().putString(DownloadSettingsKeys.PREF_DUPLICATE_HANDLING, value).apply()
             uiState.duplicateHandling = value
             uiState.openDialog = null
         },
-        onPushNotificationsClick = {
-            val newValue = !uiState.pushNotifications
-            prefs.edit().putBoolean(DownloadSettingsKeys.PREF_PUSH_NOTIFICATIONS, newValue).apply()
-            uiState.pushNotifications = newValue
-        },
         showEngineOnly = showEngineOnly,
         onEngineClick = onEngineClick,
-        onMeasurementSystemSelected = { decimal ->
-            val value = if (decimal) MEASUREMENT_SYSTEM_DECIMAL else MEASUREMENT_SYSTEM_BINARY
-            prefs.edit().putString(PREF_MEASUREMENT_SYSTEM, value).apply()
-            setMeasurementSystemDecimal(decimal)
-            uiState.measurementSystemDecimal = decimal
-            uiState.openDialog = null
-        },
         onUnmeteredOnlyClick = {
             val newValue = !uiState.unmeteredOnly
             prefs.edit().putBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, newValue).apply()
@@ -1041,18 +990,6 @@ fun DownloadSettingsPane(
                 ModaFoxDownloadManager.applyConcurrentLimit(activity)
             }
         },
-        onSplitPartsChange = { value ->
-            prefs.edit().putInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, value).apply()
-            uiState.splitParts = value
-        },
-        onMultithreadingPartsChange = { value ->
-            prefs.edit().putInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, value).apply()
-            uiState.multithreadingParts = value
-        },
-        onConcurrentSegmentsChange = { value ->
-            prefs.edit().putInt(DownloadSettingsKeys.PREF_STREAM_CONCURRENT_SEGMENTS, value).apply()
-            uiState.concurrentSegments = value
-        },
         onTotalSpeedLimitConfirm = { amount, unit ->
             prefs.edit().putInt(DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_AMOUNT, amount).putString(DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_UNIT, unit).apply()
             uiState.totalSpeedLimitAmount = amount
@@ -1070,21 +1007,6 @@ fun DownloadSettingsPane(
             prefs.edit().putBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, newValue).apply()
             uiState.retryEnabled = newValue
         },
-        onRetryUnrecoverableClick = {
-            val newValue = !uiState.retryUnrecoverable
-            prefs.edit().putBoolean(DownloadSettingsKeys.PREF_RETRY_UNRECOVERABLE, newValue).apply()
-            uiState.retryUnrecoverable = newValue
-        },
-        onRetryCountConfirm = { value ->
-            prefs.edit().putInt(DownloadSettingsKeys.PREF_RETRY_COUNT, value).apply()
-            uiState.retryCount = value
-            uiState.openDialog = null
-        },
-        onRetryIntervalConfirm = { value ->
-            prefs.edit().putInt(DownloadSettingsKeys.PREF_RETRY_INTERVAL, value).apply()
-            uiState.retryInterval = value
-            uiState.openDialog = null
-        },
         onIgnoreBatteryOptClick = {
             val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                 data = Uri.parse("package:${activity.packageName}")
@@ -1096,11 +1018,6 @@ fun DownloadSettingsPane(
                 data = Uri.parse("package:${activity.packageName}")
             }
             activity.startActivity(intent)
-        },
-        onHistoryNormalClick = {
-            val newValue = !uiState.historyNormal
-            prefs.edit().putBoolean(DownloadSettingsKeys.PREF_HISTORY_NORMAL, newValue).apply()
-            uiState.historyNormal = newValue
         },
         onHistoryIncognitoClick = {
             val newValue = !uiState.historyIncognito

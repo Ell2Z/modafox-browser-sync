@@ -1,29 +1,54 @@
 package org.modafox.browser.downloads
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.PlayArrow
-
-import org.modafox.browser.R
 
 import android.net.Uri
+import android.webkit.MimeTypeMap
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.PauseCircleOutline
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,52 +59,53 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.drawable.toBitmap
 import androidx.fragment.app.FragmentManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.modafox.browser.R
 import org.modafox.browser.settings.common.dialogSectionBackground
-import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.ModaFoxDialog
-import org.modafox.browser.ui.ModaFoxScheduleDateTimeRows
+import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
-import org.modafox.browser.ui.ModaFoxSlider
+import org.modafox.browser.ui.ModaFoxScheduleDateTimeRows
 import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.listscreen.PopupShape
+import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.util.Calendar
 
 data class DownloadRequestSubmission(
     val filename: String,
     val retryEnabled: Boolean,
     val unmeteredOnly: Boolean,
-    val splitParts: Int,
-    val multithreadingParts: Int,
     val speedLimitBytesPerSec: Long,
     val locationMode: String,
     val customLocationUri: String?,
     val categorizeEnabled: Boolean,
     val scheduledStartAtMillis: Long,
-    val concurrentSegments: Int,
     val startPaused: Boolean = false
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadRequestDialog(
     hideStatusBar: Boolean, hideSystemNavigation: Boolean,
@@ -94,21 +120,20 @@ fun DownloadRequestDialog(
     showOptions: Boolean,
     showSchedule: Boolean = showOptions,
     showStorageInfo: Boolean = showOptions,
-    showSplitAndMultithreading: Boolean = showOptions,
-    showConcurrentSegments: Boolean = false,
-    initialConcurrentSegments: Int = 12,
     initialLocationMode: String,
     initialCustomUri: Uri?,
     initialCategorizeEnabled: Boolean? = null,
     initialRetryEnabled: Boolean = false,
     initialUnmeteredOnly: Boolean = false,
-    initialSplitParts: Int = 1,
-    initialMultithreadingParts: Int = 1,
     initialSpeedLimitAmount: Int = 0,
     initialSpeedLimitUnit: String = DEFAULT_SPEED_LIMIT_UNIT,
     showAddButton: Boolean = true,
     batchCount: Int = 0,
     largestFileBytes: Long = -1L,
+    allowExternalDownloader: Boolean = false,
+    externalUserAgent: String = fetchUserAgent,
+    externalReferer: String = "",
+    externalCookies: String = "",
     onPlay: ((filename: String) -> Unit)? = null,
     fragmentManager: FragmentManager,
     onLaunchFolderPicker: (onPicked: (Uri) -> Unit) -> Unit,
@@ -117,9 +142,9 @@ fun DownloadRequestDialog(
 ) {
     val context = LocalContext.current
     val colors = LocalModaFoxColors.current
-    val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
     val keyboardController = LocalSoftwareKeyboardController.current
     val filenameFocusRequester = remember { FocusRequester() }
+    val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
 
     val dot = initialFilename.lastIndexOf('.')
     var filename by remember { mutableStateOf(if (dot > 0) initialFilename.substring(0, dot) else initialFilename) }
@@ -127,28 +152,37 @@ fun DownloadRequestDialog(
     var nameEdited by remember { mutableStateOf(false) }
 
     var effectiveContentLength by remember { mutableStateOf(contentLengthBytes) }
-    var fileSizeText by remember {
-        mutableStateOf(
-            fileSizeDisplayOverride
-                ?: if (fetchUrl != null) context.getString(R.string.download_dialog_file_size_fetching)
-                else if (contentLengthBytes > 0L) context.getString(R.string.download_dialog_file_size_value, formatFileSize(contentLengthBytes))
-                else context.getString(R.string.download_dialog_file_size_unknown)
-        )
-    }
+    var probedContentType by remember { mutableStateOf<String?>(null) }
+    var isProbing by remember { mutableStateOf(fetchUrl != null) }
 
     LaunchedEffect(fetchUrl) {
         if (fetchUrl == null) return@LaunchedEffect
         val ua = fetchUserAgent.ifEmpty { "Mozilla/5.0" }
         val probe = withContext(Dispatchers.IO) { probeDownload(fetchUrl, ua, initialFilename) }
-        val result = probe.size
         if (!nameEdited && probe.filename != initialFilename) {
             val refinedDot = probe.filename.lastIndexOf('.')
             filename = if (refinedDot > 0) probe.filename.substring(0, refinedDot) else probe.filename
             extension = if (refinedDot > 0) probe.filename.substring(refinedDot + 1) else ""
         }
-        effectiveContentLength = result
-        fileSizeText = if (result > 0L) context.getString(R.string.download_dialog_file_size_value, formatFileSize(result))
-            else context.getString(R.string.download_dialog_file_size_unknown)
+        effectiveContentLength = probe.size
+        probedContentType = probe.mimeType
+        isProbing = false
+    }
+
+    val sizePillText = remember(fileSizeDisplayOverride, isProbing, effectiveContentLength) {
+        when {
+            fileSizeDisplayOverride != null -> fileSizeDisplayOverride
+            isProbing -> context.getString(R.string.download_sheet_size_checking)
+            effectiveContentLength > 0L -> formatFileSize(effectiveContentLength)
+            else -> context.getString(R.string.download_sheet_size_unknown)
+        }
+    }
+    val resolvedMimeType = remember(extension, probedContentType) {
+        probedContentType?.substringBefore(';')?.trim()?.takeIf { it.isNotBlank() }
+            ?: extension.trim().lowercase().takeIf { it.isNotEmpty() }?.let { ext ->
+                MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+            }
+            ?: "application/octet-stream"
     }
 
     var locationMode by remember { mutableStateOf(initialLocationMode) }
@@ -157,19 +191,25 @@ fun DownloadRequestDialog(
     val storageInfoText = remember(locationMode, customUri) {
         if (showStorageInfo) resolveStorageInfoText(context, locationMode, customUri) else ""
     }
-    var categorizeEnabled by remember { mutableStateOf(initialCategorizeEnabled ?: DownloadCategories.isEnabled(context)) }
+    val categorizeEnabled = remember(initialCategorizeEnabled) { initialCategorizeEnabled ?: DownloadCategories.isEnabled(context) }
     val destinationPreviewText = remember(locationMode, customUri, filename, extension, categorizeEnabled) {
         if (!categorizeEnabled || batchCount > 0) return@remember null
         val resolvedFilename = if (extension.isNotBlank()) "$filename.$extension" else filename
         val basePath = if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) customUri?.let { uriToDisplayPath(it) } else DEFAULT_DOWNLOAD_PATH
         basePath?.let { it.trimEnd('/') + "/" + DownloadCategories.categorySubpathDisplay(categorizeEnabled, resolvedFilename) + resolvedFilename }
     }
+    val savePathSummary = remember(locationMode, customUri, categorizeEnabled) {
+        val basePath = if (locationMode == DownloadSettingsKeys.MODE_CUSTOM && customUri != null) {
+            uriToDisplayPath(customUri!!)
+        } else {
+            DEFAULT_DOWNLOAD_PATH
+        }
+        if (categorizeEnabled) "$basePath (${context.getString(R.string.download_categorize_title)})" else basePath
+    }
 
     var retryEnabled by remember { mutableStateOf(initialRetryEnabled) }
     var unmeteredOnly by remember { mutableStateOf(initialUnmeteredOnly) }
-    var splitParts by remember { mutableStateOf(initialSplitParts.coerceIn(0, 32)) }
-    var multithreadingParts by remember { mutableStateOf(initialMultithreadingParts.coerceIn(0, 8)) }
-    var concurrentSegments by remember { mutableStateOf(initialConcurrentSegments.coerceIn(0, 24)) }
+    var optionsExpanded by remember { mutableStateOf(false) }
 
     var speedLimitText by remember { mutableStateOf(if (initialSpeedLimitAmount > 0) initialSpeedLimitAmount.toString() else "") }
     val kbLabel = stringResource(R.string.speed_limit_unit_kb)
@@ -180,13 +220,7 @@ fun DownloadRequestDialog(
     var scheduleEnabled by remember { mutableStateOf(false) }
     var scheduledMillis by remember { mutableStateOf(0L) }
     var blockingError by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
-
-    val compact = remember {
-        prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_DIALOG_UI, DownloadSettingsKeys.DEFAULT_DOWNLOAD_DIALOG_UI) == DownloadSettingsKeys.DIALOG_UI_COMPACT
-    }
-    val footerButtonModifier = if (compact) Modifier.height(36.dp) else Modifier
-    val footerButtonPadding = if (compact) PaddingValues(horizontal = 12.dp, vertical = 0.dp) else ButtonDefaults.TextButtonContentPadding
-    val footerTextSize = if (compact) 13.sp else androidx.compose.ui.unit.TextUnit.Unspecified
+    var externalPickerOptions by remember { mutableStateOf<List<ExternalDownloaderOption>?>(null) }
 
     fun pickCustomFolder() {
         onLaunchFolderPicker { uri ->
@@ -195,8 +229,10 @@ fun DownloadRequestDialog(
         }
     }
 
+    fun resolvedFullFilename(): String = if (extension.isNotBlank()) "$filename.$extension" else filename
+
     fun submitRequest(startPaused: Boolean = false) {
-        val resolvedFilename = if (extension.isNotBlank()) "$filename.$extension" else filename
+        val resolvedFilename = resolvedFullFilename()
         if (checkStorage) {
             val storageError = checkStorageAvailable(context, effectiveContentLength, locationMode, customUri)
             if (storageError != null) {
@@ -233,14 +269,11 @@ fun DownloadRequestDialog(
             filename = resolvedFilename,
             retryEnabled = retryEnabled,
             unmeteredOnly = unmeteredOnly,
-            splitParts = splitParts,
-            multithreadingParts = multithreadingParts,
             speedLimitBytesPerSec = speedLimitBytesPerSec,
             locationMode = locationMode,
             customLocationUri = customUri?.toString(),
             categorizeEnabled = categorizeEnabled,
             scheduledStartAtMillis = if (startPaused) 0L else effectiveScheduledMillis,
-            concurrentSegments = concurrentSegments,
             startPaused = startPaused
         )
         onSubmit(submission, onDismiss) {
@@ -251,372 +284,745 @@ fun DownloadRequestDialog(
         }
     }
 
-    val canPlay = onPlay != null && batchCount == 0 && isStreamableWebUrl(url) && isPlayableVideoExtension(extension)
-    fun playVideo() {
-        onPlay?.invoke(if (extension.isNotBlank()) "$filename.$extension" else filename)
-    }
-
-    fun toggleSchedule() {
-        scheduleEnabled = !scheduleEnabled
-        if (scheduleEnabled) {
-            scheduledMillis = Calendar.getInstance().apply { add(Calendar.MINUTE, 1) }.timeInMillis
-            if (needsExactAlarmPermissionRationale(context)) blockingError = exactAlarmPermissionDialogConfig(context)
+    fun launchWithOption(option: ExternalDownloaderOption) {
+        val launched = launchExternalDownloader(
+            context = context,
+            option = option,
+            url = url,
+            filename = resolvedFullFilename(),
+            mimeType = resolvedMimeType,
+            userAgent = externalUserAgent,
+            referer = externalReferer,
+            cookies = externalCookies
+        )
+        if (launched) {
+            Toast.makeText(context, context.getString(R.string.download_sheet_external_opening, option.label), Toast.LENGTH_SHORT).show()
+            externalPickerOptions = null
+            onDismiss()
+        } else {
+            Toast.makeText(context, context.getString(R.string.download_sheet_external_failed, option.label), Toast.LENGTH_SHORT).show()
         }
     }
 
-    fun selectLocationMode(mode: String) {
-        locationMode = mode
-        if (mode == DownloadSettingsKeys.MODE_CUSTOM && customUri == null) pickCustomFolder()
+    val canPlay = onPlay != null && batchCount == 0 && isStreamableWebUrl(url) && isPlayableVideoExtension(extension)
+    val isExternalEligible = allowExternalDownloader &&
+        batchCount == 0 &&
+        !url.startsWith("blob:", ignoreCase = true) &&
+        !url.startsWith("data:", ignoreCase = true)
+    val externalDownloaders = remember(isExternalEligible, url, resolvedMimeType) {
+        if (isExternalEligible) findInstalledExternalDownloaders(context, url, resolvedMimeType) else emptyList()
     }
 
-    ModaFoxDialog(
-        title = stringResource(R.string.download_dialog_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-        onDismiss = onDismiss,
-        compact = compact,
-        footer = {
+    fun openExternalDownloaderFlow() {
+        when {
+            externalDownloaders.size == 1 -> launchWithOption(externalDownloaders.first())
+            externalDownloaders.size > 1 -> externalPickerOptions = externalDownloaders
+        }
+    }
+
+    val sourceHost = remember(url) {
+        runCatching { Uri.parse(url).host?.takeIf { it.isNotBlank() } }.getOrNull() ?: url
+    }
+    val extBadgeLabel = extension.trim().uppercase().take(5).ifBlank { "FILE" }
+    val cardBorder = BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f))
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.popupBackground,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+    ) {
+        ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+        ) {
+            // Header
             Row(
-                Modifier.fillMaxWidth().padding(
-                    start = if (showAddButton) (if (compact) 8.dp else 12.dp) else 0.dp,
-                    end = if (compact) 8.dp else 12.dp,
-                    bottom = if (compact) 0.dp else 4.dp
-                ),
-                horizontalArrangement = Arrangement.End
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 12.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (showAddButton) {
-                    val addEnabled = !(showSchedule && scheduleEnabled)
-                    TextButton(onClick = { submitRequest(startPaused = true) }, enabled = addEnabled, modifier = footerButtonModifier, contentPadding = footerButtonPadding) {
-                        Text(
-                            stringResource(R.string.action_add),
-                            color = if (addEnabled) colors.primary else colors.secondaryText,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = footerTextSize
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(colors.primary.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Download,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
-                TextButton(onClick = onDismiss, modifier = footerButtonModifier, contentPadding = footerButtonPadding) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium, fontSize = footerTextSize)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 12.dp, end = 8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.download_sheet_title),
+                        color = colors.onSurface,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (batchCount > 0) {
+                            stringResource(R.string.media_capture_selected_count, batchCount)
+                        } else {
+                            stringResource(R.string.download_sheet_subtitle)
+                        },
+                        color = colors.secondaryText,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-                TextButton(onClick = { submitRequest() }, modifier = footerButtonModifier, contentPadding = footerButtonPadding) {
-                    Text(stringResource(R.string.action_download), color = colors.primary, fontWeight = FontWeight.Medium, fontSize = footerTextSize)
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.action_cancel),
+                        tint = colors.secondaryText
+                    )
                 }
             }
-        }
-    ) {
-        if (compact) {
-            CompactDownloadRequestContent(
-                batchCount = batchCount,
-                url = url, onCopyLink = onCopyLink,
-                filename = filename, onFilenameChange = { filename = it; nameEdited = true },
-                extension = extension, onExtensionChange = { extension = it; nameEdited = true },
-                filenameFocusRequester = filenameFocusRequester,
-                fileSizeText = fileSizeText,
-                canPlay = canPlay, onPlay = { playVideo() },
-                locationMode = locationMode, onLocationModeSelected = { selectLocationMode(it) },
-                customUri = customUri, onPickFolder = { pickCustomFolder() }, onSelectFolder = { customUri = it },
-                showStorageInfo = showStorageInfo, storageInfoText = storageInfoText,
-                categorizeEnabled = categorizeEnabled, onCategorizeToggle = { categorizeEnabled = !categorizeEnabled },
-                destinationPreviewText = destinationPreviewText,
-                showOptions = showOptions,
-                retryEnabled = retryEnabled, onRetryToggle = { retryEnabled = !retryEnabled },
-                unmeteredOnly = unmeteredOnly, onUnmeteredToggle = { unmeteredOnly = !unmeteredOnly },
-                showSplitAndMultithreading = showSplitAndMultithreading,
-                splitParts = splitParts, onSplitPartsChange = { splitParts = it },
-                multithreadingParts = multithreadingParts, onMultithreadingPartsChange = { multithreadingParts = it },
-                showConcurrentSegments = showConcurrentSegments,
-                concurrentSegments = concurrentSegments, onConcurrentSegmentsChange = { concurrentSegments = it },
-                speedLimitText = speedLimitText, onSpeedLimitTextChange = { speedLimitText = it },
-                speedUnitLabel = speedUnitLabel, kbLabel = kbLabel, mbLabel = mbLabel, onSpeedUnitChange = { speedUnitLabel = it },
-                showSchedule = showSchedule,
-                scheduleEnabled = scheduleEnabled, onScheduleToggle = { toggleSchedule() },
-                scheduledMillis = scheduledMillis, onScheduledMillisChange = { scheduledMillis = it },
-                hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation
-            )
-        } else {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 2.dp)) {
-                if (batchCount > 0) {
-                    DialogSectionLabel(stringResource(R.string.download_dialog_section_files))
-                    SettingsSection(colors.dialogSectionBackground, bottomSpacing = 8.dp) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(
-                                stringResource(R.string.media_capture_selected_count, batchCount),
-                                color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium
-                            )
-                            Text(fileSizeText, color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-                        }
-                    }
-                } else {
-                    DialogSectionLabel(stringResource(R.string.download_dialog_section_link))
-                    SettingsSection(colors.dialogSectionBackground, bottomSpacing = 8.dp) {
-                        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                androidx.compose.material.icons.Icons.Filled.Link,
-                                contentDescription = stringResource(R.string.download_dialog_link_clip_label),
-                                tint = colors.iconTint,
-                                modifier = Modifier.size(18.dp).clickable { onCopyLink() }.padding(2.dp)
-                            )
-                            Text(
-                                url, color = colors.onSurface, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f).padding(start = 10.dp)
-                            )
-                        }
-                    }
 
-                    DialogSectionLabel(stringResource(R.string.download_dialog_section_file))
-                    SettingsSection(colors.dialogSectionBackground, bottomSpacing = 8.dp) {
-                        Column(Modifier.padding(12.dp)) {
-                            Row(Modifier.fillMaxWidth()) {
-                                ModaFoxOutlinedTextField(
-                                    value = filename, onValueChange = { filename = it; nameEdited = true },
-                                    modifier = Modifier.weight(1f).focusRequester(filenameFocusRequester),
-                                    label = { Text(stringResource(R.string.download_dialog_filename_hint)) }, singleLine = true
-                                )
-                                ModaFoxOutlinedTextField(
-                                    value = extension, onValueChange = { extension = it; nameEdited = true },
-                                    modifier = Modifier.width(96.dp).padding(start = 8.dp),
-                                    label = { Text(stringResource(R.string.download_dialog_extension_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true
-                                )
+            // Scrollable Info & Options Content
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Card 1: File Details
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.dialogSectionBackground,
+                    border = cardBorder,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (batchCount > 0) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text(
+                                text = stringResource(R.string.media_capture_selected_count, batchCount),
+                                color = colors.onSurface,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = sizePillText,
+                                color = colors.secondaryText,
+                                fontSize = 13.sp,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                    } else {
+                        Column(Modifier.padding(14.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(colors.primary.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = extBadgeLabel,
+                                        color = colors.primary,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(start = 12.dp)
+                                ) {
+                                    ModaFoxOutlinedTextField(
+                                        value = filename,
+                                        onValueChange = { filename = it; nameEdited = true },
+                                        modifier = Modifier.weight(1f).focusRequester(filenameFocusRequester),
+                                        label = { Text(stringResource(R.string.download_dialog_filename_hint)) },
+                                        singleLine = true
+                                    )
+                                    ModaFoxOutlinedTextField(
+                                        value = extension,
+                                        onValueChange = { extension = it; nameEdited = true },
+                                        modifier = Modifier.width(84.dp).padding(start = 8.dp),
+                                        label = {
+                                            Text(
+                                                stringResource(R.string.download_dialog_extension_hint),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        singleLine = true
+                                    )
+                                }
                             }
-                            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(fileSizeText, color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                                if (canPlay) DownloadPlayButton(compact = false, onClick = { playVideo() })
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = colors.surfaceVariant
+                                ) {
+                                    Text(
+                                        text = sizePillText,
+                                        color = colors.onSurface,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                                Text(
+                                    text = resolvedMimeType,
+                                    color = colors.secondaryText,
+                                    fontSize = 12.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(start = 10.dp)
+                                )
+                                if (canPlay) {
+                                    DownloadPlayButton(onClick = { onPlay.invoke(resolvedFullFilename()) })
+                                }
                             }
                         }
                     }
                 }
 
-                DialogSectionLabel(stringResource(R.string.download_dialog_section_location))
-                SettingsSection(colors.dialogSectionBackground, bottomSpacing = 8.dp) {
-                    Column(Modifier.padding(12.dp)) {
-                        var locationAnchorWidthPx by remember { mutableStateOf(0) }
-                        val density = LocalDensity.current
-                        Box(Modifier.onGloballyPositioned { coordinates -> locationAnchorWidthPx = coordinates.size.width }) {
+                // Card 2: Website / Source Info
+                if (batchCount == 0) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.dialogSectionBackground,
+                        border = cardBorder,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(14.dp)) {
                             Row(
-                                Modifier.fillMaxWidth().clickable { locationMenuOpen = true }.padding(vertical = 8.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.download_location_label), color = colors.secondaryText, fontSize = 11.sp)
-                                    Text(
-                                        if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) stringResource(R.string.download_location_option_custom) else stringResource(R.string.download_location_option_default),
-                                        color = colors.onSurface, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp)
+                                Icon(
+                                    imageVector = Icons.Filled.Public,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = sourceHost,
+                                    color = colors.onSurface,
+                                    fontSize = 14.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                                )
+                                IconButton(
+                                    onClick = onCopyLink,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.ContentCopy,
+                                        contentDescription = stringResource(R.string.download_dialog_link_clip_label),
+                                        tint = colors.secondaryText,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
-                                Icon(androidx.compose.material.icons.Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint)
                             }
-                            DropdownMenu(
-                                expanded = locationMenuOpen, onDismissRequest = { locationMenuOpen = false },
-                                modifier = Modifier.width(with(density) { locationAnchorWidthPx.toDp() }),
-                                shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke)
-                            ) {
-                                DropdownMenuItem(text = { Text(stringResource(R.string.download_location_option_default), color = colors.onSurface) }, onClick = {
-                                    locationMode = DownloadSettingsKeys.MODE_DEFAULT; locationMenuOpen = false
-                                })
-                                DropdownMenuItem(text = { Text(stringResource(R.string.download_location_option_custom), color = colors.onSurface) }, onClick = {
-                                    locationMenuOpen = false
-                                    selectLocationMode(DownloadSettingsKeys.MODE_CUSTOM)
-                                })
-                            }
-                        }
-                        if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) {
-                            SavedLocationFolderRow(
-                                customUri = customUri, compact = false,
-                                onSelect = { customUri = it }, onAddNew = { pickCustomFolder() }
+                            Text(
+                                text = url,
+                                color = colors.secondaryText,
+                                fontSize = 12.sp,
+                                fontFamily = FontFamily.Monospace,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 4.dp)
                             )
                         }
-                        if (showStorageInfo && storageInfoText.isNotEmpty()) {
-                            Text(storageInfoText, color = colors.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-                        }
+                    }
+                }
+
+                // Card 3: Collapsible Save Location & Download Options
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = colors.dialogSectionBackground,
+                    border = cardBorder,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        val chevronRotation by animateFloatAsState(if (optionsExpanded) 180f else 0f, label = "optionsChevron")
                         Row(
-                            Modifier.fillMaxWidth().clickable {
-                                categorizeEnabled = !categorizeEnabled
-                            }.padding(top = 8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { optionsExpanded = !optionsExpanded }
+                                .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(stringResource(R.string.download_categorize_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                Text(stringResource(R.string.download_categorize_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                            Icon(
+                                imageVector = Icons.Filled.Folder,
+                                contentDescription = null,
+                                tint = colors.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                                Text(
+                                    text = stringResource(R.string.download_sheet_more_options),
+                                    color = colors.onSurface,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = savePathSummary,
+                                    color = colors.secondaryText,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.MiddleEllipsis,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
                             }
-                            ModaFoxSwitch(checked = categorizeEnabled)
-                        }
-                        destinationPreviewText?.let {
-                            Text(
-                                it, color = colors.secondaryText, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)
+                            Icon(
+                                imageVector = Icons.Filled.ExpandMore,
+                                contentDescription = null,
+                                tint = colors.secondaryText,
+                                modifier = Modifier.size(20.dp).rotate(chevronRotation)
                             )
                         }
-                    }
-                }
 
-                if (showOptions) {
-                    DialogSectionLabel(stringResource(R.string.download_dialog_section_options))
-                    SettingsSection(colors.dialogSectionBackground, bottomSpacing = 8.dp) {
-                        Column(Modifier.padding(12.dp)) {
-                            Row(
-                                Modifier.fillMaxWidth().clickable { retryEnabled = !retryEnabled }.padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                        AnimatedVisibility(visible = optionsExpanded) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
                             ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.download_retry_enabled_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                    Text(stringResource(R.string.download_retry_enabled_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-                                }
-                                ModaFoxSwitch(checked = retryEnabled)
-                            }
-                            Row(
-                                Modifier.fillMaxWidth().clickable { unmeteredOnly = !unmeteredOnly }.padding(vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.download_unmetered_only_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                    Text(stringResource(R.string.download_dialog_unmetered_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-                                }
-                                ModaFoxSwitch(checked = unmeteredOnly)
-                            }
+                                HorizontalDivider(color = colors.divider.copy(alpha = 0.5f), modifier = Modifier.padding(bottom = 10.dp))
 
-                            if (showSplitAndMultithreading) {
-                                Text(
-                                    stringResource(R.string.download_split_parts_title), color = colors.onSurface,
-                                    fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp)
-                                )
-                                Text(
-                                    autoOrCountLabel(splitParts, R.plurals.download_split_parts_value),
-                                    color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
-                                )
-                                ModaFoxSlider(
-                                    value = autoSliderPosition(splitParts, 32).toFloat(),
-                                    onValueChange = { splitParts = autoSliderValue(it.toInt(), 32) },
-                                    valueRange = 1f..33f, steps = 31
-                                )
-
-                                Text(
-                                    stringResource(R.string.download_multithreading_title), color = colors.onSurface,
-                                    fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp)
-                                )
-                                Text(
-                                    autoOrCountLabel(multithreadingParts, R.plurals.download_multithreading_value),
-                                    color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
-                                )
-                                ModaFoxSlider(
-                                    value = autoSliderPosition(multithreadingParts, 8).toFloat(),
-                                    onValueChange = { multithreadingParts = autoSliderValue(it.toInt(), 8) },
-                                    valueRange = 1f..9f, steps = 7
-                                )
-                            }
-
-                            if (showConcurrentSegments) {
-                                Text(
-                                    stringResource(R.string.download_concurrent_segments_title), color = colors.onSurface,
-                                    fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp)
-                                )
-                                Text(
-                                    autoOrCountLabel(concurrentSegments, R.plurals.download_concurrent_segments_value),
-                                    color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
-                                )
-                                ModaFoxSlider(
-                                    value = autoSliderPosition(concurrentSegments, 24).toFloat(),
-                                    onValueChange = { concurrentSegments = autoSliderValue(it.toInt(), 24) },
-                                    valueRange = 1f..25f, steps = 23
-                                )
-                            }
-
-                            Text(
-                                stringResource(R.string.download_dialog_speed_limit_title), color = colors.onSurface,
-                                fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp)
-                            )
-                            Text(
-                                stringResource(R.string.download_dialog_speed_limit_desc), color = colors.secondaryText,
-                                fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp)
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                ModaFoxOutlinedTextField(
-                                    value = speedLimitText,
-                                    onValueChange = { speedLimitText = it.filter { c -> c.isDigit() } },
-                                    modifier = Modifier.weight(1f),
-                                    label = { Text(stringResource(R.string.download_dialog_speed_limit_hint)) },
-                                    singleLine = true
-                                )
-                                Box(Modifier.padding(start = 8.dp)) {
+                                var locationAnchorWidthPx by remember { mutableStateOf(0) }
+                                val density = LocalDensity.current
+                                Box(Modifier.onGloballyPositioned { coordinates -> locationAnchorWidthPx = coordinates.size.width }) {
                                     Row(
-                                        Modifier.clickable { speedUnitMenuOpen = true }.padding(horizontal = 12.dp, vertical = 14.dp),
+                                        Modifier.fillMaxWidth().clickable { locationMenuOpen = true }.padding(vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(speedUnitLabel, color = colors.onSurface, fontSize = 14.sp)
-                                        Icon(androidx.compose.material.icons.Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(stringResource(R.string.download_location_label), color = colors.secondaryText, fontSize = 11.sp)
+                                            Text(
+                                                if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) {
+                                                    stringResource(R.string.download_location_option_custom)
+                                                } else {
+                                                    stringResource(R.string.download_location_option_default)
+                                                },
+                                                color = colors.onSurface,
+                                                fontSize = 14.sp,
+                                                modifier = Modifier.padding(top = 2.dp)
+                                            )
+                                        }
+                                        Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint)
                                     }
                                     DropdownMenu(
-                                        expanded = speedUnitMenuOpen, onDismissRequest = { speedUnitMenuOpen = false },
-                                        shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke),
-                                        modifier = Modifier.width(120.dp)
+                                        expanded = locationMenuOpen,
+                                        onDismissRequest = { locationMenuOpen = false },
+                                        modifier = Modifier.width(with(density) { locationAnchorWidthPx.toDp() }),
+                                        shape = PopupShape,
+                                        containerColor = colors.popupBackground,
+                                        border = BorderStroke(1.dp, colors.popupStroke)
                                     ) {
-                                        DropdownMenuItem(text = { Text(kbLabel, color = colors.onSurface) }, onClick = { speedUnitLabel = kbLabel; speedUnitMenuOpen = false })
-                                        DropdownMenuItem(text = { Text(mbLabel, color = colors.onSurface) }, onClick = { speedUnitLabel = mbLabel; speedUnitMenuOpen = false })
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.download_location_option_default), color = colors.onSurface) },
+                                            onClick = { locationMode = DownloadSettingsKeys.MODE_DEFAULT; locationMenuOpen = false }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.download_location_option_custom), color = colors.onSurface) },
+                                            onClick = {
+                                                locationMenuOpen = false
+                                                locationMode = DownloadSettingsKeys.MODE_CUSTOM
+                                                if (customUri == null) pickCustomFolder()
+                                            }
+                                        )
                                     }
                                 }
-                            }
 
-                            if (showSchedule) {
-                                Row(
-                                    Modifier.fillMaxWidth().clickable { toggleSchedule() }.padding(vertical = 6.dp).padding(top = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(stringResource(R.string.download_schedule_this_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                        Text(stringResource(R.string.download_schedule_this_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-                                    }
-                                    ModaFoxSwitch(checked = scheduleEnabled)
-                                }
-                                if (scheduleEnabled) {
-                                    ModaFoxScheduleDateTimeRows(
-                                        scheduledMillis = scheduledMillis,
-                                        onScheduledMillisChange = { scheduledMillis = it },
-                                        hideStatusBar = hideStatusBar,
-                                        hideSystemNavigation = hideSystemNavigation
+                                if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) {
+                                    SavedLocationFolderRow(
+                                        customUri = customUri,
+                                        onSelect = { customUri = it },
+                                        onAddNew = { pickCustomFolder() }
                                     )
+                                }
+                                if (showStorageInfo && storageInfoText.isNotEmpty()) {
+                                    Text(storageInfoText, color = colors.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                                }
+                                destinationPreviewText?.let {
+                                    Text(
+                                        it, color = colors.secondaryText, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp)
+                                    )
+                                }
+
+                                if (showOptions) {
+                                    Row(
+                                        Modifier.fillMaxWidth().clickable { retryEnabled = !retryEnabled }.padding(vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(stringResource(R.string.download_retry_enabled_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                            Text(stringResource(R.string.download_retry_enabled_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                                        }
+                                        ModaFoxSwitch(checked = retryEnabled)
+                                    }
+                                    Row(
+                                        Modifier.fillMaxWidth().clickable { unmeteredOnly = !unmeteredOnly }.padding(vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(stringResource(R.string.download_unmetered_only_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                            Text(stringResource(R.string.download_dialog_unmetered_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                                        }
+                                        ModaFoxSwitch(checked = unmeteredOnly)
+                                    }
+
+                                    Text(
+                                        stringResource(R.string.download_dialog_speed_limit_title), color = colors.onSurface,
+                                        fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp)
+                                    )
+                                    Text(
+                                        stringResource(R.string.download_dialog_speed_limit_desc), color = colors.secondaryText,
+                                        fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp)
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        ModaFoxOutlinedTextField(
+                                            value = speedLimitText,
+                                            onValueChange = { speedLimitText = it.filter { c -> c.isDigit() } },
+                                            modifier = Modifier.weight(1f),
+                                            label = { Text(stringResource(R.string.download_dialog_speed_limit_hint)) },
+                                            singleLine = true
+                                        )
+                                        Box(Modifier.padding(start = 8.dp)) {
+                                            Row(
+                                                Modifier.clickable { speedUnitMenuOpen = true }.padding(horizontal = 12.dp, vertical = 14.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(speedUnitLabel, color = colors.onSurface, fontSize = 14.sp)
+                                                Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
+                                            }
+                                            DropdownMenu(
+                                                expanded = speedUnitMenuOpen, onDismissRequest = { speedUnitMenuOpen = false },
+                                                shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke),
+                                                modifier = Modifier.width(120.dp)
+                                            ) {
+                                                DropdownMenuItem(text = { Text(kbLabel, color = colors.onSurface) }, onClick = { speedUnitLabel = kbLabel; speedUnitMenuOpen = false })
+                                                DropdownMenuItem(text = { Text(mbLabel, color = colors.onSurface) }, onClick = { speedUnitLabel = mbLabel; speedUnitMenuOpen = false })
+                                            }
+                                        }
+                                    }
+
+                                    if (showSchedule) {
+                                        Row(
+                                            Modifier.fillMaxWidth().clickable {
+                                                scheduleEnabled = !scheduleEnabled
+                                                if (scheduleEnabled) {
+                                                    scheduledMillis = Calendar.getInstance().apply { add(Calendar.MINUTE, 1) }.timeInMillis
+                                                    if (needsExactAlarmPermissionRationale(context)) blockingError = exactAlarmPermissionDialogConfig(context)
+                                                }
+                                            }.padding(vertical = 6.dp).padding(top = 6.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(stringResource(R.string.download_schedule_this_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                                Text(stringResource(R.string.download_schedule_this_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+                                            }
+                                            ModaFoxSwitch(checked = scheduleEnabled)
+                                        }
+                                        if (scheduleEnabled) {
+                                            ModaFoxScheduleDateTimeRows(
+                                                scheduledMillis = scheduledMillis,
+                                                onScheduledMillisChange = { scheduledMillis = it },
+                                                hideStatusBar = hideStatusBar,
+                                                hideSystemNavigation = hideSystemNavigation
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (showAddButton && !(showSchedule && scheduleEnabled)) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { submitRequest(startPaused = true) }
+                                            .padding(vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.PauseCircleOutline,
+                                            contentDescription = null,
+                                            tint = colors.primary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.download_sheet_add_paused),
+                                            color = colors.primary,
+                                            fontSize = 13.5.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.padding(start = 8.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+
+            // Bottom Action Buttons: Download, External Downloader, Cancel
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 14.dp)
+            ) {
+                Button(
+                    onClick = { submitRequest() },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Download,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_download),
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                if (externalDownloaders.isNotEmpty()) {
+                    OutlinedButton(
+                        onClick = { openExternalDownloaderFlow() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, colors.divider),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                            contentDescription = null,
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.download_sheet_external_button),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .height(42.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_cancel),
+                        color = colors.secondaryText,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
         }
+    }
+
+    externalPickerOptions?.let { options ->
+        ExternalDownloaderPickerSheet(
+            options = options,
+            hideStatusBar = hideStatusBar,
+            hideSystemNavigation = hideSystemNavigation,
+            onSelect = ::launchWithOption,
+            onDismiss = { externalPickerOptions = null }
+        )
     }
 
     ConfirmDialogHost(blockingError, hideStatusBar, hideSystemNavigation) { blockingError = null }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DownloadPlayButton(compact: Boolean, onClick: () -> Unit) {
+private fun ExternalDownloaderPickerSheet(
+    options: List<ExternalDownloaderOption>,
+    hideStatusBar: Boolean,
+    hideSystemNavigation: Boolean,
+    onSelect: (ExternalDownloaderOption) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
+    val iconSizePx = with(LocalDensity.current) { 40.dp.roundToPx() }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = colors.popupBackground,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+    ) {
+        ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.download_sheet_external_picker_title),
+                        color = colors.onSurface,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(R.string.download_sheet_external_picker_subtitle),
+                        color = colors.secondaryText,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.action_cancel),
+                        tint = colors.secondaryText
+                    )
+                }
+            }
+            HorizontalDivider(color = colors.divider.copy(alpha = 0.6f), modifier = Modifier.padding(bottom = 12.dp))
+
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                options.forEach { option ->
+                    val bitmap = remember(option.packageName, option.icon) {
+                        option.icon?.let { runCatching { it.toBitmap(iconSizePx, iconSizePx).asImageBitmap() }.getOrNull() }
+                    }
+                    Surface(
+                        onClick = { onSelect(option) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.dialogSectionBackground,
+                        border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (bitmap != null) {
+                                Image(
+                                    bitmap = bitmap,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.surfaceVariant),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Download,
+                                        contentDescription = null,
+                                        tint = colors.primary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                                Text(
+                                    text = option.label,
+                                    color = colors.onSurface,
+                                    fontSize = 15.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = option.packageName,
+                                    color = colors.secondaryText,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = null,
+                                tint = colors.secondaryText,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DownloadPlayButton(onClick: () -> Unit) {
     val colors = LocalModaFoxColors.current
     TextButton(
         onClick = onClick,
-        modifier = if (compact) Modifier.height(32.dp) else Modifier,
-        contentPadding = PaddingValues(horizontal = if (compact) 8.dp else 12.dp, vertical = 0.dp)
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
     ) {
         Icon(
-            androidx.compose.material.icons.Icons.Filled.PlayArrow,
+            imageVector = Icons.Filled.PlayArrow,
             contentDescription = null,
             tint = colors.primary,
-            modifier = Modifier.size(if (compact) 16.dp else 20.dp)
+            modifier = Modifier.size(18.dp)
         )
         Text(
-            stringResource(R.string.action_play),
+            text = stringResource(R.string.action_play),
             color = colors.primary,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
-            fontSize = if (compact) 13.sp else androidx.compose.ui.unit.TextUnit.Unspecified,
             modifier = Modifier.padding(start = 4.dp)
         )
     }
 }
 
-@Composable
-private fun DialogSectionLabel(text: String) {
-    val colors = LocalModaFoxColors.current
-    Text(text, color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
-}
-
-private class DownloadProbeResult(val size: Long, val filename: String)
+private class DownloadProbeResult(val size: Long, val filename: String, val mimeType: String?)
 
 private fun probeDownload(url: String, userAgent: String, initialFilename: String): DownloadProbeResult {
     var size = -1L
@@ -638,7 +1044,7 @@ private fun probeDownload(url: String, userAgent: String, initialFilename: Strin
         contentType,
         null
     )
-    if (size > 0L && !DownloadFilenameResolver.needsSniffing(filename)) return DownloadProbeResult(size, filename)
+    if (size > 0L && !DownloadFilenameResolver.needsSniffing(filename)) return DownloadProbeResult(size, filename, contentType)
     try {
         val request = okhttp3.Request.Builder().url(url).get()
             .header("User-Agent", userAgent)
@@ -650,15 +1056,16 @@ private fun probeDownload(url: String, userAgent: String, initialFilename: Strin
                     size = response.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()
                         ?: response.header("Content-Length")?.toLongOrNull()?.takeIf { response.code == 200 } ?: -1L
                 }
+                contentType = contentType ?: response.header("Content-Type")
                 val head = runCatching { DownloadFilenameResolver.readHead(response.body.byteStream()) }.getOrNull()
                 filename = DownloadFilenameResolver.refine(
                     DownloadFilenameResolver.applyContentDisposition(filename, contentDisposition ?: response.header("Content-Disposition")),
-                    contentType ?: response.header("Content-Type"),
+                    contentType,
                     head
                 )
             }
         }
     } catch (_: Throwable) {
     }
-    return DownloadProbeResult(size, filename)
+    return DownloadProbeResult(size, filename, contentType)
 }

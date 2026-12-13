@@ -332,20 +332,6 @@
     <string name="pref_updates_title">Updates</string>
     <string name="download_settings_title">Downloads</string>
     <string name="download_settings_summary">Download manager, location, scheduling, speed limits, and retries</string>
-    <string name="download_manager_title">Download Manager</string>
-    <string name="download_manager_dialog_title">Choose download manager</string>
-    <string name="download_manager_option_modafox">ModaFox (Default)</string>
-    <string name="download_manager_option_1dm">1DM</string>
-    <string name="download_manager_option_1dm_plus">1DM+</string>
-    <string name="download_manager_option_1dm_lite">1DM Lite</string>
-    <string name="download_manager_option_adm">ADM</string>
-    <string name="download_manager_not_installed">Not installed</string>
-    <string name="download_manager_option_custom">Custom app</string>
-    <string name="download_manager_custom_choose">Choose any installed download manager</string>
-    <string name="download_manager_custom_picker_title">Choose an app</string>
-    <string name="download_manager_custom_empty">No compatible download manager apps found</string>
-    <string name="download_manager_warning_title">Your login is shared with these apps</string>
-    <string name="download_manager_custom_note">Third-party download managers receive this site\'s cookies, User-Agent, and referrer so downloads that need your login keep working. Cookies can give full access to your account on that site, so only pick a download manager you trust. Apps that don\'t support these details only get the link, and those downloads may fail.</string>
     <string name="download_location_label">Download Location</string>
     <string name="download_location_option_default">Download</string>
     <string name="download_location_option_custom">Custom</string>
@@ -357,14 +343,6 @@
     <string name="download_section_location">DOWNLOAD LOCATION</string>
     <string name="download_categorize_title">Categorize Downloads</string>
     <string name="download_categorize_summary">Sort downloads into folders like Videos, Images, Audio, and Documents</string>
-    <string name="measurement_system_title">Measurement System</string>
-    <string name="measurement_system_summary_binary">Binary System</string>
-    <string name="measurement_system_summary_decimal">Decimal System</string>
-    <string name="measurement_system_dialog_title">Choose your measurement system</string>
-    <string name="measurement_system_binary">Binary System</string>
-    <string name="measurement_system_binary_desc">1 GB = 1024 MB</string>
-    <string name="measurement_system_decimal">Decimal System</string>
-    <string name="measurement_system_decimal_desc">1 GB = 1000 MB</string>
     <string name="download_section_network">NETWORK</string>
     <string name="download_unmetered_only_title">Unmetered only</string>
     <string name="download_unmetered_only_summary">Only download on Wi-Fi or other unmetered connections. Downloads will pause automatically on mobile data.</string>
@@ -381,19 +359,6 @@
     <string name="download_section_retry">RETRY</string>
     <string name="download_retry_enabled_title">Retry</string>
     <string name="download_retry_enabled_summary">Retry on download error</string>
-    <string name="download_retry_unrecoverable_title">Always retry download even if the server error is unrecoverable</string>
-    <string name="download_retry_unrecoverable_summary">Enabling this option will result in too much data wastage and high battery usage so be cautious</string>
-    <string name="download_retry_count_title">Retry count (0 for unlimited)</string>
-    <string name="download_retry_count_unlimited">Unlimited retries</string>
-    <string name="download_retry_count_value">%1$d retries</string>
-    <string name="download_retry_interval_title">Retry interval (seconds)</string>
-    <string name="download_retry_interval_value">%1$d seconds</string>
-    <string name="download_retry_count_dialog_title">Retry count</string>
-    <string name="download_retry_interval_dialog_title">Retry interval (seconds)</string>
-    <string name="download_retry_count_dialog_hint">Count</string>
-    <string name="download_retry_interval_dialog_hint">Seconds</string>
-    <string name="download_retry_count_dialog_message">Enter 0 for unlimited retries</string>
-    <string name="download_retry_interval_dialog_message">Minimum: 1 second</string>
     <string name="download_section_permissions">PERMISSIONS</string>
     <string name="download_ignore_battery_opt_title">Ignore Battery Optimization</string>
     <string name="download_ignore_battery_opt_summary">Allow downloads to continue running in the background without being throttled by the system</string>
@@ -401,19 +366,10 @@
     <string name="download_grant_all_files_access_title">Grant All Files Access</string>
     <string name="download_grant_all_files_access_summary">Allows the app to write directly to storage without using the Storage Access Framework (SAF) when possible.</string>
     <string name="download_grant_all_files_access_granted">Permission already granted</string>
-    <string name="download_push_notifications_title">Push notifications</string>
-    <string name="download_push_notifications_summary">Get alerted when a download completes, fails, or starts retrying</string>
     <string name="download_section_history">HISTORY</string>
-    <string name="download_history_normal_title">Save download history</string>
-    <string name="download_history_normal_summary">Keep finished downloads in your Downloads list. The files stay either way</string>
     <string name="download_history_incognito_title">Save Incognito download history</string>
     <string name="download_history_incognito_summary">Keep finished downloads from Incognito tabs in your Downloads list. The files stay either way</string>
     <string name="download_section_general">GENERAL</string>
-    <string name="download_dialog_ui_title">UI</string>
-    <string name="download_dialog_ui_standard">Standard</string>
-    <string name="download_dialog_ui_standard_desc">Roomy layout with section headings and descriptions</string>
-    <string name="download_dialog_ui_compact">Compact</string>
-    <string name="download_dialog_ui_compact_desc">Tighter layout with smaller controls and less scrolling</string>
     <string name="download_duplicate_handling_title">Duplicate file handling</string>
     <string name="download_duplicate_handling_ask">Always ask</string>
     <string name="download_duplicate_handling_ask_desc">Choose what to do each time a file with the same name already exists</string>
@@ -529,6 +485,17 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_download">Download</string>
     <string name="download_dialog_title">Download</string>
+    <string name="download_sheet_title">Download file</string>
+    <string name="download_sheet_subtitle">Review file info or choose how to download</string>
+    <string name="download_sheet_external_button">External Downloader</string>
+    <string name="download_sheet_external_picker_title">Select External Downloader</string>
+    <string name="download_sheet_external_picker_subtitle">Choose an installed app to handle this download</string>
+    <string name="download_sheet_external_opening">Opening in %1$s</string>
+    <string name="download_sheet_external_failed">Could not open %1$s</string>
+    <string name="download_sheet_more_options">Save location &amp; options</string>
+    <string name="download_sheet_add_paused">Add paused to queue</string>
+    <string name="download_sheet_size_checking">Checking\u2026</string>
+    <string name="download_sheet_size_unknown">Unknown size</string>
     <string name="download_dialog_section_link">LINK</string>
     <string name="download_dialog_section_file">FILE</string>
     <string name="download_dialog_section_files">FILES</string>
@@ -797,14 +764,6 @@
     <string name="download_status_queued">Queued</string>
     <string name="downloads_queue_position">#%1$d in queue</string>
     <string name="download_section_concurrent">CONCURRENT</string>
-    <string name="download_split_parts_title">Split Download Parts</string>
-    <string name="download_split_parts_desc">Maximum number of parts a file can be divided into. The actual count may be lower for small files to avoid unnecessary overhead.</string>
-    <string name="download_multithreading_title">Max Simultaneous Parts</string>
-    <string name="download_multithreading_desc">Maximum number of parts that can download at the same time. The engine adjusts this automatically based on speed, up to this limit.</string>
-    <string name="download_concurrent_segments_title">Concurrent Segments</string>
-    <string name="download_concurrent_segments_desc">Maximum number of video/audio segments downloaded at the same time when capturing HLS or DASH streams. The engine adjusts this automatically based on speed, up to this limit.</string>
-    <string name="download_setting_auto">Auto</string>
-    <string name="download_setting_auto_hint">Slide all the way to the right for Auto, and ModaFox will adjust this on its own while downloading.</string>
     <string name="download_section_speed_limit">SPEED LIMIT</string>
     <string name="download_speed_limit_title">Speed Limit</string>
     <string name="download_speed_limit_unlimited">Unlimited</string>
@@ -1276,8 +1235,6 @@
     <string name="site_info_cookies_desc">View, export, import or delete this site\'s cookies</string>
     <string name="site_info_site_settings_desc">Manage permissions for all websites</string>
 
-    <string name="battery_opt_rationale_title">Allow background downloads</string>
-    <string name="battery_opt_rationale_message">For downloads to keep running when you switch to another app, allow ModaFox to ignore battery optimization. Without this, the system may pause or cancel active downloads while the app is in the background.</string>
     <string name="download_metered_warning_title">Metered network detected</string>
     <string name="download_metered_warning_message">Unmetered Only is enabled, but you\'re connected to a metered network. Do you want to use metered network to download this file?</string>
     <string name="action_download_anyway">Download anyway</string>
@@ -1297,18 +1254,6 @@
     <plurals name="download_concurrent_value">
         <item quantity="one">%1$d simultaneous download</item>
         <item quantity="other">%1$d simultaneous downloads</item>
-    </plurals>
-    <plurals name="download_split_parts_value">
-        <item quantity="one">%1$d part</item>
-        <item quantity="other">%1$d parts</item>
-    </plurals>
-    <plurals name="download_multithreading_value">
-        <item quantity="one">up to %1$d part at a time</item>
-        <item quantity="other">up to %1$d parts at a time</item>
-    </plurals>
-    <plurals name="download_concurrent_segments_value">
-        <item quantity="one">up to %1$d segment at a time</item>
-        <item quantity="other">up to %1$d segments at a time</item>
     </plurals>
     <plurals name="tab_menu_tab_count">
         <item quantity="one">%1$d tab</item>

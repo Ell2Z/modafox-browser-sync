@@ -12,7 +12,6 @@ import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.media.MediaPlaybackController
 import org.modafox.browser.util.LocaleHelper
 import org.modafox.browser.ui.theme.SystemDarkState
-import org.modafox.browser.util.loadMeasurementSystemPreference
 import java.lang.ref.WeakReference
 
 class ModaFoxApplication : Application() {
@@ -31,7 +30,6 @@ class ModaFoxApplication : Application() {
         if (!mainProcess) return
         applyNightMode()
         SystemDarkState.install(this)
-        loadMeasurementSystemPreference(this)
         org.modafox.browser.privacy.PrivacyGuard.install(this)
         MediaPlaybackController.init(this)
         if (isForegroundLaunch() && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("setup_complete", false)) {

@@ -14,9 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallSplit
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Speed
@@ -37,7 +34,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -85,10 +81,8 @@ import org.modafox.browser.mediacapture.download.TrackKind
 import org.modafox.browser.settings.common.dialogSectionBackground
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxScheduleDateTimeRows
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
-import org.modafox.browser.ui.ModaFoxSlider
 import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
@@ -105,8 +99,6 @@ data class ManualDownloadSubmission(
     val filename: String,
     val retryEnabled: Boolean,
     val unmeteredOnly: Boolean,
-    val splitParts: Int,
-    val multithreadingParts: Int,
     val speedLimitBytesPerSec: Long,
     val locationMode: String,
     val customLocationUri: String?,
@@ -122,7 +114,6 @@ data class ManualDownloadSubmission(
     val streamAudioBandwidth: Long? = null,
     val streamPrimaryIsAudio: Boolean = false,
     val estimatedTotalBytes: Long = 0L,
-    val concurrentSegments: Int = DownloadAutoTuner.AUTO,
     val convertTsToMp4: Boolean = false,
     val startPaused: Boolean = false,
     val userAgent: String = "",
@@ -304,9 +295,6 @@ fun DownloadManualDialog(
     var fileSizeText by remember { mutableStateOf<String?>(null) }
     var fetchedContentLength by remember { mutableStateOf(-1L) }
     var streamPlan by remember { mutableStateOf<ManualStreamPlan?>(null) }
-    var concurrentSegments by remember {
-        mutableStateOf(prefs.getInt(DownloadSettingsKeys.PREF_STREAM_CONCURRENT_SEGMENTS, DownloadSettingsKeys.DEFAULT_STREAM_CONCURRENT_SEGMENTS).coerceIn(0, 24))
-    }
 
     var locationMode by remember {
         mutableStateOf(prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT)
@@ -315,7 +303,7 @@ fun DownloadManualDialog(
         mutableStateOf(prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) })
     }
     var locationMenuOpen by remember { mutableStateOf(false) }
-    var categorizeEnabled by remember { mutableStateOf(DownloadCategories.isEnabled(context)) }
+    val categorizeEnabled = remember { DownloadCategories.isEnabled(context) }
     val destinationPreviewText = remember(locationMode, customUri, filename, extension, categorizeEnabled) {
         if (!categorizeEnabled) return@remember null
         val resolvedFilename = if (extension.isNotBlank()) "$filename.$extension" else filename
@@ -325,8 +313,6 @@ fun DownloadManualDialog(
 
     var retryEnabled by remember { mutableStateOf(prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED)) }
     var unmeteredOnly by remember { mutableStateOf(prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY)) }
-    var splitParts by remember { mutableStateOf(prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS).coerceIn(0, 32)) }
-    var multithreadingParts by remember { mutableStateOf(prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS).coerceIn(0, 8)) }
 
     val initSpeedLimitAmount = remember { prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT) }
     val initSpeedLimitUnit = remember { prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, DEFAULT_SPEED_LIMIT_UNIT) ?: DEFAULT_SPEED_LIMIT_UNIT }
@@ -433,13 +419,6 @@ fun DownloadManualDialog(
         if (!prefillUrl.isNullOrBlank()) doFetch()
     }
 
-    val compact = remember {
-        prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_DIALOG_UI, DownloadSettingsKeys.DEFAULT_DOWNLOAD_DIALOG_UI) == DownloadSettingsKeys.DIALOG_UI_COMPACT
-    }
-    val footerButtonModifier = if (compact) Modifier.height(36.dp) else Modifier
-    val footerButtonPadding = if (compact) PaddingValues(horizontal = 12.dp, vertical = 0.dp) else ButtonDefaults.TextButtonContentPadding
-    val footerTextSize = if (compact) 13.sp else androidx.compose.ui.unit.TextUnit.Unspecified
-
     fun submitManual(startPaused: Boolean) {
         val resolvedFilename = if (extension.isNotBlank()) "$filename.$extension" else filename
         val storageError = checkStorageAvailable(context, fetchedContentLength, locationMode, customUri)
@@ -478,8 +457,6 @@ fun DownloadManualDialog(
             filename = resolvedFilename,
             retryEnabled = retryEnabled,
             unmeteredOnly = unmeteredOnly,
-            splitParts = splitParts,
-            multithreadingParts = multithreadingParts,
             speedLimitBytesPerSec = speedLimitBytesPerSec,
             locationMode = locationMode,
             customLocationUri = customUri?.toString(),
@@ -495,7 +472,6 @@ fun DownloadManualDialog(
             streamAudioBandwidth = plan?.audioBandwidth,
             streamPrimaryIsAudio = plan?.primaryIsAudio ?: false,
             estimatedTotalBytes = plan?.estimatedTotalBytes ?: 0L,
-            concurrentSegments = concurrentSegments,
             convertTsToMp4 = plan?.convertTsToMp4 ?: false,
             startPaused = startPaused,
             userAgent = fetchedUserAgent,
@@ -515,99 +491,12 @@ fun DownloadManualDialog(
     val onPrimary = { if (!isFetched) doFetch() else submitManual(startPaused = false) }
     val onAddPaused = { submitManual(startPaused = true) }
 
-    if (compact) {
-        ModaFoxDialog(
-            title = stringResource(R.string.download_dialog_title),
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-            onDismiss = onDismiss,
-            compact = true,
-        footer = {
-            Row(
-                Modifier.fillMaxWidth().padding(
-                    start = if (compact) 8.dp else 12.dp,
-                    end = if (compact) 8.dp else 12.dp,
-                    bottom = if (compact) 0.dp else 4.dp
-                ),
-                horizontalArrangement = Arrangement.End
-            ) {
-                val addEnabled = isFetched && !isFetching && url.isNotBlank() && !scheduleEnabled
-                TextButton(onClick = { submitManual(startPaused = true) }, enabled = addEnabled, modifier = footerButtonModifier, contentPadding = footerButtonPadding) {
-                    Text(
-                        stringResource(R.string.action_add),
-                        color = if (addEnabled) colors.primary else colors.secondaryText,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = footerTextSize
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onDismiss, modifier = footerButtonModifier, contentPadding = footerButtonPadding) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium, fontSize = footerTextSize)
-                }
-                TextButton(
-                    modifier = footerButtonModifier,
-                    contentPadding = footerButtonPadding,
-                    onClick = {
-                        if (!isFetched) doFetch() else submitManual(startPaused = false)
-                    },
-                    enabled = url.isNotBlank() && !isFetching
-                ) {
-                    Text(
-                        if (isFetching) stringResource(R.string.download_manual_fetching)
-                        else if (isFetched) stringResource(R.string.action_download)
-                        else stringResource(R.string.download_manual_fetch),
-                        color = colors.primary, fontWeight = FontWeight.Medium, fontSize = footerTextSize
-                    )
-                }
-            }
-        }
-        ) {
-            fun pickFolder() {
-                activity.launchManualFolderPicker { uri ->
-                    DownloadSavedLocations.add(context, uri)
-                    customUri = uri
-                }
-            }
-            CompactManualDownloadContent(
-                url = url, onUrlChange = { url = it; urlError = null; resetFetchState() },
-                urlError = urlError, isFetching = isFetching,
-                filename = filename, onFilenameChange = { filename = it },
-                extension = extension, onExtensionChange = { extension = it },
-                fileSizeText = fileSizeText,
-                locationMode = locationMode,
-                onLocationModeSelected = {
-                    locationMode = it
-                    if (it == DownloadSettingsKeys.MODE_CUSTOM && customUri == null) pickFolder()
-                },
-                customUri = customUri, onPickFolder = { pickFolder() }, onSelectFolder = { customUri = it },
-                categorizeEnabled = categorizeEnabled, onCategorizeToggle = { categorizeEnabled = !categorizeEnabled },
-                destinationPreviewText = destinationPreviewText,
-                retryEnabled = retryEnabled, onRetryToggle = { retryEnabled = !retryEnabled },
-                unmeteredOnly = unmeteredOnly, onUnmeteredToggle = { unmeteredOnly = !unmeteredOnly },
-                isStream = streamPlan != null,
-                splitParts = splitParts, onSplitPartsChange = { splitParts = it },
-                multithreadingParts = multithreadingParts, onMultithreadingPartsChange = { multithreadingParts = it },
-                concurrentSegments = concurrentSegments, onConcurrentSegmentsChange = { concurrentSegments = it },
-                speedLimitText = speedLimitText, onSpeedLimitTextChange = { speedLimitText = it },
-                speedUnitLabel = speedUnitLabel, kbLabel = kbLabel, mbLabel = mbLabel, onSpeedUnitChange = { speedUnitLabel = it },
-                scheduleEnabled = scheduleEnabled,
-                onScheduleToggle = {
-                    scheduleEnabled = !scheduleEnabled
-                    if (scheduleEnabled) {
-                        scheduledMillis = Calendar.getInstance().apply { add(Calendar.MINUTE, 1) }.timeInMillis
-                        if (needsExactAlarmPermissionRationale(context)) blockingError = exactAlarmPermissionDialogConfig(context)
-                    }
-                },
-                scheduledMillis = scheduledMillis, onScheduledMillisChange = { scheduledMillis = it },
-                hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation
-            )
-        }
-    } else {
-        ManualDownloadSheet(
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-            onDismiss = onDismiss,
-            addEnabled = addEnabled, onAddPaused = onAddPaused,
-            primaryEnabled = primaryEnabled, primaryLabel = primaryLabel, onPrimary = onPrimary
-        ) {
+    ManualDownloadSheet(
+        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+        onDismiss = onDismiss,
+        addEnabled = addEnabled, onAddPaused = onAddPaused,
+        primaryEnabled = primaryEnabled, primaryLabel = primaryLabel, onPrimary = onPrimary
+    ) {
             ManualSection(stringResource(R.string.download_dialog_section_link)) {
                 ModaFoxOutlinedTextField(
                     value = url,
@@ -688,7 +577,7 @@ fun DownloadManualDialog(
                 }
                 if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) {
                     SavedLocationFolderRow(
-                        customUri = customUri, compact = false,
+                        customUri = customUri,
                         onSelect = { customUri = it },
                         onAddNew = {
                             activity.launchManualFolderPicker { uri ->
@@ -698,12 +587,6 @@ fun DownloadManualDialog(
                         }
                     )
                 }
-                ManualRow(
-                    icon = Icons.Filled.Category,
-                    title = stringResource(R.string.download_categorize_title),
-                    summary = stringResource(R.string.download_categorize_summary),
-                    onClick = { categorizeEnabled = !categorizeEnabled }
-                ) { ModaFoxSwitch(checked = categorizeEnabled) }
                 destinationPreviewText?.let {
                     Text(
                         it, color = colors.secondaryText, fontSize = 11.sp, fontFamily = FontFamily.Monospace,
@@ -726,34 +609,6 @@ fun DownloadManualDialog(
                     summary = stringResource(R.string.download_dialog_unmetered_summary),
                     onClick = { unmeteredOnly = !unmeteredOnly }
                 ) { ModaFoxSwitch(checked = unmeteredOnly) }
-
-                if (streamPlan == null) {
-                    ManualSlider(
-                        icon = Icons.AutoMirrored.Filled.CallSplit,
-                        title = stringResource(R.string.download_split_parts_title),
-                        valueText = autoOrCountLabel(splitParts, R.plurals.download_split_parts_value),
-                        value = autoSliderPosition(splitParts, 32).toFloat(),
-                        onValueChange = { splitParts = autoSliderValue(it.toInt(), 32) },
-                        valueRange = 1f..33f, steps = 31
-                    )
-                    ManualSlider(
-                        icon = Icons.Filled.Layers,
-                        title = stringResource(R.string.download_multithreading_title),
-                        valueText = autoOrCountLabel(multithreadingParts, R.plurals.download_multithreading_value),
-                        value = autoSliderPosition(multithreadingParts, 8).toFloat(),
-                        onValueChange = { multithreadingParts = autoSliderValue(it.toInt(), 8) },
-                        valueRange = 1f..9f, steps = 7
-                    )
-                } else {
-                    ManualSlider(
-                        icon = Icons.Filled.Layers,
-                        title = stringResource(R.string.download_concurrent_segments_title),
-                        valueText = autoOrCountLabel(concurrentSegments, R.plurals.download_concurrent_segments_value),
-                        value = autoSliderPosition(concurrentSegments, 24).toFloat(),
-                        onValueChange = { concurrentSegments = autoSliderValue(it.toInt(), 24) },
-                        valueRange = 1f..25f, steps = 23
-                    )
-                }
 
                 ManualRow(
                     icon = Icons.Filled.Speed,
@@ -808,7 +663,6 @@ fun DownloadManualDialog(
                     )
                 }
             }
-        }
     }
 
     ConfirmDialogHost(blockingError, hideStatusBar, hideSystemNavigation) { blockingError = null }
@@ -905,26 +759,5 @@ private fun ManualRow(
             if (summary != null) Text(summary, color = colors.secondaryText, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp))
         }
         trailing()
-    }
-}
-
-@Composable
-private fun ManualSlider(
-    icon: ImageVector,
-    title: String,
-    valueText: String,
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    valueRange: ClosedFloatingPointRange<Float>,
-    steps: Int
-) {
-    val colors = LocalModaFoxColors.current
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        ManualRow(icon = icon, title = title, summary = null) {
-            Text(valueText, color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Box(Modifier.padding(start = 40.dp)) {
-            ModaFoxSlider(value = value, onValueChange = onValueChange, valueRange = valueRange, steps = steps)
-        }
     }
 }

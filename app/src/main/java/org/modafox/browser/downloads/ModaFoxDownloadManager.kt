@@ -232,12 +232,9 @@ object ModaFoxDownloadManager {
     }
 
     fun recordsHistory(context: Context, isIncognito: Boolean): Boolean {
+        if (!isIncognito) return true
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return if (isIncognito) {
-            prefs.getBoolean(DownloadSettingsKeys.PREF_HISTORY_INCOGNITO, DownloadSettingsKeys.DEFAULT_HISTORY_INCOGNITO)
-        } else {
-            prefs.getBoolean(DownloadSettingsKeys.PREF_HISTORY_NORMAL, DownloadSettingsKeys.DEFAULT_HISTORY_NORMAL)
-        }
+        return prefs.getBoolean(DownloadSettingsKeys.PREF_HISTORY_INCOGNITO, DownloadSettingsKeys.DEFAULT_HISTORY_INCOGNITO)
     }
 
     fun findItem(id: Int): DownloadItem? = downloadsFlow.value.find { it.id == id } ?: unrecordedItems[id]
@@ -415,9 +412,9 @@ object ModaFoxDownloadManager {
             DownloadNotificationHelper.createNotificationChannel(appCtx)
             refreshGlobalSpeedLimit(appCtx)
             val limitListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-                if (key == DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_AMOUNT || key == DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_UNIT ||
-                    key == org.modafox.browser.util.PREF_MEASUREMENT_SYSTEM
-                ) refreshGlobalSpeedLimit(appCtx)
+                if (key == DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_AMOUNT || key == DownloadSettingsKeys.PREF_TOTAL_SPEED_LIMIT_UNIT) {
+                    refreshGlobalSpeedLimit(appCtx)
+                }
             }
             globalLimitListener = limitListener
             PreferenceManager.getDefaultSharedPreferences(appCtx).registerOnSharedPreferenceChangeListener(limitListener)
@@ -850,17 +847,22 @@ object ModaFoxDownloadManager {
         if (!DownloadFileHelper.needsLegacyStoragePermission(context)) return false
         val activity = context as? org.modafox.browser.base.ModaFoxActivity ?: return false
         val dialogHost = context as? org.modafox.browser.ui.ConfirmDialogHostActivity ?: return false
-        dialogHost.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-            title = context.getString(R.string.download_storage_permission_title),
-            message = context.getString(R.string.download_storage_permission_message),
-            positiveLabel = context.getString(R.string.action_allow),
-            onPositive = {
-                activity.requestLegacyStoragePermission { granted ->
-                    if (granted) onGranted() else showStoragePermissionDenied(activity, dialogHost)
-                }
-            },
-            negativeLabel = context.getString(R.string.action_cancel)
-        )
+        val launchRequest = {
+            activity.requestLegacyStoragePermission { granted ->
+                if (granted) onGranted() else showStoragePermissionDenied(activity, dialogHost)
+            }
+        }
+        if (activity.shouldShowRequestPermissionRationale(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
+            dialogHost.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
+                title = context.getString(R.string.download_storage_permission_title),
+                message = context.getString(R.string.download_storage_permission_message),
+                positiveLabel = context.getString(R.string.action_allow),
+                onPositive = launchRequest,
+                negativeLabel = context.getString(R.string.action_cancel)
+            )
+        } else {
+            launchRequest()
+        }
         return true
     }
 

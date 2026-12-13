@@ -16,7 +16,6 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -455,8 +454,6 @@ internal object DownloadNotificationHelper {
 
         nm.cancel(item.id)
 
-        if (!isPushEnabled(context)) return
-
         val openIntent = Intent(context, DownloadsActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(DownloadsActivity.EXTRA_OPEN_ID, item.id)
@@ -497,10 +494,6 @@ internal object DownloadNotificationHelper {
     fun showFailedNotification(context: Context, item: DownloadItem) {
         lastProgressPostAt.remove(item.id)
         val nm = context.getSystemService(NotificationManager::class.java)
-        if (!isPushEnabled(context)) {
-            nm.cancel(item.id)
-            return
-        }
         val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
@@ -524,7 +517,6 @@ internal object DownloadNotificationHelper {
         lastProgressPostAt.remove(item.id)
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.cancel(item.id)
-        if (!isPushEnabled(context)) return
         val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
@@ -625,10 +617,6 @@ internal object DownloadNotificationHelper {
 
     private fun appearance(context: Context): DownloadAppearance =
         DownloadAppearance.read(PreferenceManager.getDefaultSharedPreferences(context))
-
-    private fun isPushEnabled(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context)
-            .getBoolean(DownloadSettingsKeys.PREF_PUSH_NOTIFICATIONS, DownloadSettingsKeys.DEFAULT_PUSH_NOTIFICATIONS)
 
     private fun pausePendingIntent(context: Context, id: Int): PendingIntent =
         PendingIntent.getBroadcast(

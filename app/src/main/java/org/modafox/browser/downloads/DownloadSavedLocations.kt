@@ -109,7 +109,6 @@ object DownloadSavedLocations {
 @Composable
 internal fun SavedLocationFolderRow(
     customUri: Uri?,
-    compact: Boolean,
     onSelect: (Uri) -> Unit,
     onAddNew: () -> Unit,
     modifier: Modifier = Modifier
@@ -120,27 +119,26 @@ internal fun SavedLocationFolderRow(
     var menuOpen by remember { mutableStateOf(false) }
     var anchorWidthPx by remember { mutableStateOf(0) }
     val saved = remember(menuOpen, customUri) { DownloadSavedLocations.list(context) }
-    val iconSize = if (compact) 16.dp else 20.dp
 
     Box(modifier.fillMaxWidth().onGloballyPositioned { coordinates -> anchorWidthPx = coordinates.size.width }) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .clickable { if (saved.isEmpty()) onAddNew() else menuOpen = true }
-                .padding(vertical = if (compact) 4.dp else 6.dp),
+                .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(iconSize))
+            Icon(Icons.Filled.Folder, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
             Text(
                 customUri?.let { uriToDisplayPath(it) } ?: stringResource(R.string.download_location_tap_to_choose),
-                color = colors.onSurface, fontSize = if (compact) 12.sp else 13.sp,
+                color = colors.onSurface, fontSize = 13.sp,
                 maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
-                modifier = Modifier.weight(1f).padding(start = if (compact) 8.dp else 10.dp)
+                modifier = Modifier.weight(1f).padding(start = 10.dp)
             )
             if (saved.isNotEmpty()) {
                 Icon(
                     Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint,
-                    modifier = Modifier.padding(start = 4.dp).size(iconSize)
+                    modifier = Modifier.padding(start = 4.dp).size(20.dp)
                 )
             }
         }

@@ -1,11 +1,8 @@
 package org.modafox.browser.downloads
 
-import android.content.Intent
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.browser.delegates.PREF_BATTERY_OPT_ASKED
 import org.modafox.browser.mediacapture.download.StreamContainerFormat
 import org.modafox.browser.mediacapture.download.StreamDownloadRequest
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
@@ -22,29 +19,6 @@ internal fun DownloadsActivity.performManualDownload(
 ) {
     if (submission.startPaused) {
         checkConflictAndEnqueueManual(submission, userAgent, onDismiss, onRename)
-        return
-    }
-    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val pm = getSystemService(android.os.PowerManager::class.java)
-    if (!prefs.getBoolean(PREF_BATTERY_OPT_ASKED, false) && !pm.isIgnoringBatteryOptimizations(packageName)) {
-        prefs.edit().putBoolean(PREF_BATTERY_OPT_ASKED, true).apply()
-        uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-            title = getString(R.string.battery_opt_rationale_title),
-            message = getString(R.string.battery_opt_rationale_message),
-            cancelable = false,
-            positiveLabel = getString(R.string.action_allow),
-            onPositive = {
-                val intent = Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                    data = Uri.parse("package:$packageName")
-                }
-                startActivity(intent)
-                continueManualDownload(submission, userAgent, onDismiss, onRename)
-            },
-            negativeLabel = getString(R.string.action_not_now),
-            onNegative = {
-                continueManualDownload(submission, userAgent, onDismiss, onRename)
-            }
-        )
         return
     }
     continueManualDownload(submission, userAgent, onDismiss, onRename)
@@ -123,7 +97,6 @@ private fun DownloadsActivity.enqueueManualDownload(
             filename = submission.filename,
             estimatedTotalBytes = submission.estimatedTotalBytes,
             speedLimitBytesPerSec = submission.speedLimitBytesPerSec,
-            concurrentSegments = submission.concurrentSegments,
             convertTsToMp4 = submission.convertTsToMp4
         )
         ModaFoxDownloadManager.enqueueStream(
@@ -143,7 +116,7 @@ private fun DownloadsActivity.enqueueManualDownload(
     }
     ModaFoxDownloadManager.enqueue(
         this, submission.url, submission.filename, userAgent, submission.referer, submission.cookies,
-        submission.retryEnabled, submission.unmeteredOnly, submission.splitParts, submission.multithreadingParts,
+        submission.retryEnabled, submission.unmeteredOnly, DownloadAutoTuner.AUTO, DownloadAutoTuner.AUTO,
         submission.speedLimitBytesPerSec, submission.locationMode, submission.customLocationUri, submission.scheduledStartAtMillis,
         submission.categorizeEnabled, startPaused = submission.startPaused
     )

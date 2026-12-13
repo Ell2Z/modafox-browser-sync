@@ -4,7 +4,6 @@ import android.app.NotificationManager
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.downloads.mega.MegaApi
 import org.modafox.browser.downloads.mega.MegaCtrDecryptor
@@ -13,7 +12,6 @@ import org.modafox.browser.downloads.mega.MegaException
 import org.modafox.browser.downloads.mega.MegaPaths
 import org.modafox.browser.downloads.mega.MegaRanges
 import org.modafox.browser.util.formatFileSize
-import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -979,17 +977,9 @@ internal object DownloadWorker {
             return
         }
 
-        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
         val retryEnabled = ModaFoxDownloadManager.withLiveSettings(item).retryEnabled
-        val retryUnrecoverable = prefs.getBoolean(
-            DownloadSettingsKeys.PREF_RETRY_UNRECOVERABLE, DownloadSettingsKeys.DEFAULT_RETRY_UNRECOVERABLE
-        )
-        val retryCount = prefs.getInt(
-            DownloadSettingsKeys.PREF_RETRY_COUNT, DownloadSettingsKeys.DEFAULT_RETRY_COUNT
-        )
-        val retryInterval = prefs.getInt(
-            DownloadSettingsKeys.PREF_RETRY_INTERVAL, DownloadSettingsKeys.DEFAULT_RETRY_INTERVAL
-        ).toLong()
+        val retryCount = 10
+        val retryInterval = 5L
 
         val serverError = failureKind == FailureKind.SERVER_REJECTED
         val diskFull = failureKind == FailureKind.DISK_FULL
@@ -999,14 +989,14 @@ internal object DownloadWorker {
             !needsUserAction &&
             item.generation != 0L &&
             retryEnabled &&
-            (retryUnrecoverable || (!serverError && !diskFull)) &&
+            !serverError && !diskFull &&
             item.id !in ModaFoxDownloadManager.removedIds &&
-            (retryCount == 0 || item.retryAttempt < retryCount)
+            item.retryAttempt < retryCount
         val delaySeconds = if (canRetry) backoffSeconds(retryInterval, item.retryAttempt + 1) else 0L
 
         DownloadLog.i(item.id, "RETRY") {
             "Error \"$msg\" \u00B7 ${failureKind.name.lowercase()} \u00B7 retry enabled $retryEnabled \u00B7 " +
-                "attempt ${item.retryAttempt + 1}/${if (retryCount == 0) "\u221E" else retryCount} \u00B7 " +
+                "attempt ${item.retryAttempt + 1}/$retryCount \u00B7 " +
                 if (canRetry) "retrying in ${delaySeconds}s" else "giving up"
         }
         if (canRetry) {

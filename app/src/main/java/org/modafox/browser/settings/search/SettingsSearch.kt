@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Workspaces
@@ -92,14 +91,12 @@ import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.TouchApp
@@ -115,8 +112,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Splitscreen
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.Translate
@@ -124,11 +119,8 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.VerticalAlignCenter
-import androidx.compose.material.icons.filled.VideoSettings
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.ViewCompact
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WebAsset
 import androidx.compose.material.icons.filled.Wifi
@@ -472,9 +464,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.download_categorize_title, R.string.download_categorize_summary, R.string.download_section_location, icon = Icons.Filled.Category)
         item(R.string.download_quick_download_title, R.string.download_quick_download_summary, R.string.download_section_general, icon = Icons.Filled.FlashOn)
         item(R.string.download_quick_download_images_title, R.string.download_quick_download_images_summary, R.string.download_section_general, icon = Icons.Filled.Image)
-        item(R.string.download_push_notifications_title, R.string.download_push_notifications_summary, R.string.download_section_general, icon = Icons.Filled.Notifications)
-        item(R.string.download_manager_title, section = R.string.download_section_general, icon = Icons.Filled.Apps)
-        item(R.string.download_history_normal_title, R.string.download_history_normal_summary, R.string.download_section_history, icon = Icons.Filled.History)
         item(R.string.download_history_incognito_title, R.string.download_history_incognito_summary, R.string.download_section_history, icon = org.modafox.browser.ui.IncognitoIcon)
     }
 
@@ -484,19 +473,11 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.download_schedule_start_title, section = R.string.download_section_scheduling, icon = Icons.Filled.HourglassEmpty)
         item(R.string.download_schedule_end_title, section = R.string.download_section_scheduling, icon = Icons.Filled.HourglassEmpty)
         item(R.string.download_concurrent_title, R.string.download_concurrent_desc, R.string.download_section_concurrent, icon = Icons.Filled.HourglassBottom)
-        item(R.string.download_split_parts_title, R.string.download_split_parts_desc, R.string.download_section_concurrent, icon = Icons.Filled.Splitscreen)
-        item(R.string.download_multithreading_title, R.string.download_multithreading_desc, R.string.download_section_concurrent, icon = Icons.Filled.KeyboardDoubleArrowDown)
-        item(R.string.download_concurrent_segments_title, R.string.download_concurrent_segments_desc, R.string.download_section_concurrent, icon = Icons.Filled.VideoSettings)
         item(R.string.download_speed_limit_title, section = R.string.download_section_speed_limit, icon = Icons.Filled.Speed)
         item(R.string.download_retry_enabled_title, R.string.download_retry_enabled_summary, R.string.download_section_retry, icon = Icons.Filled.RestartAlt)
-        item(R.string.download_retry_unrecoverable_title, R.string.download_retry_unrecoverable_summary, R.string.download_section_retry, icon = Icons.Filled.Storage)
-        item(R.string.download_retry_count_title, section = R.string.download_section_retry, icon = Icons.Filled.Numbers)
-        item(R.string.download_retry_interval_title, section = R.string.download_section_retry, icon = Icons.Filled.HourglassEmpty)
         item(R.string.download_duplicate_handling_title, section = R.string.download_section_general, icon = Icons.Filled.FileCopy)
-        item(R.string.download_dialog_ui_title, section = R.string.download_section_general, icon = Icons.Filled.ViewCompact)
         item(R.string.download_detect_mega_title, R.string.download_detect_mega_summary, R.string.download_section_general, icon = Icons.Filled.CloudDownload)
         item(R.string.download_keep_screen_on_title, R.string.download_keep_screen_on_summary, R.string.download_section_general, icon = Icons.Filled.Visibility)
-        item(R.string.measurement_system_title, section = R.string.download_section_general, icon = Icons.Filled.FormatSize)
         item(R.string.download_ignore_battery_opt_title, R.string.download_ignore_battery_opt_summary, R.string.download_section_permissions, icon = Icons.Filled.BatterySaver)
         if (!BuildConfig.IS_FOSS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             item(R.string.download_grant_all_files_access_title, R.string.download_grant_all_files_access_summary, R.string.download_section_permissions, icon = Icons.Filled.Folder)

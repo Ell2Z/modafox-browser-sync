@@ -16,6 +16,7 @@ import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.dialogs.RefreshLinkDialogRequest
 import org.modafox.browser.downloads.ModaFoxDownloadManager
+import org.modafox.browser.downloads.DownloadAutoTuner
 import org.modafox.browser.downloads.DownloadConflictDialogRequest
 import org.modafox.browser.downloads.DownloadFileHelper
 import org.modafox.browser.downloads.DownloadItem
@@ -269,15 +270,10 @@ private fun MainActivity.showMediaCaptureBatchDialog(
         checkStorage = true,
         showOptions = true,
         showStorageInfo = true,
-        showSplitAndMultithreading = hasFileJobs,
-        showConcurrentSegments = hasManifestJobs,
-        initialConcurrentSegments = prefs.getInt(DownloadSettingsKeys.PREF_STREAM_CONCURRENT_SEGMENTS, DownloadSettingsKeys.DEFAULT_STREAM_CONCURRENT_SEGMENTS),
         initialLocationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT,
         initialCustomUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) },
         initialRetryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
         initialUnmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY),
-        initialSplitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-        initialMultithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
         initialSpeedLimitAmount = prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT),
         initialSpeedLimitUnit = prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, org.modafox.browser.downloads.DEFAULT_SPEED_LIMIT_UNIT) ?: org.modafox.browser.downloads.DEFAULT_SPEED_LIMIT_UNIT,
         batchCount = entries.size,
@@ -517,17 +513,16 @@ private fun MainActivity.showMediaCaptureDownloadDialogReady(
         checkStorage = true,
         showOptions = true,
         showStorageInfo = true,
-        showSplitAndMultithreading = !isStreamJob,
-        showConcurrentSegments = isManifestBased,
-        initialConcurrentSegments = prefs.getInt(DownloadSettingsKeys.PREF_STREAM_CONCURRENT_SEGMENTS, DownloadSettingsKeys.DEFAULT_STREAM_CONCURRENT_SEGMENTS),
         initialLocationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT,
         initialCustomUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) },
         initialRetryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
         initialUnmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY),
-        initialSplitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-        initialMultithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
         initialSpeedLimitAmount = prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT),
         initialSpeedLimitUnit = prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, org.modafox.browser.downloads.DEFAULT_SPEED_LIMIT_UNIT) ?: org.modafox.browser.downloads.DEFAULT_SPEED_LIMIT_UNIT,
+        allowExternalDownloader = !isStreamJob,
+        externalUserAgent = mediaCaptureRequestHeader(media, "User-Agent") ?: userAgent,
+        externalReferer = mediaCaptureRequestHeader(media, "Referer") ?: pageUrl,
+        externalCookies = mediaCaptureCookies(media),
         onSubmit = { submission, dismissDialog, onRename ->
             var finished = false
             val dismiss = {
@@ -599,7 +594,7 @@ private fun MainActivity.submitMediaCaptureDownload(
                 mediaCaptureRequestHeader(media, "User-Agent") ?: userAgent,
                 mediaCaptureRequestHeader(media, "Referer") ?: pageUrl,
                 mediaCaptureCookies(media),
-                submission.retryEnabled, submission.unmeteredOnly, submission.splitParts, submission.multithreadingParts, submission.speedLimitBytesPerSec,
+                submission.retryEnabled, submission.unmeteredOnly, DownloadAutoTuner.AUTO, DownloadAutoTuner.AUTO, submission.speedLimitBytesPerSec,
                 submission.locationMode, submission.customLocationUri, submission.categorizeEnabled, submission.scheduledStartAtMillis,
                 onDismiss = dismiss,
                 onRename = onRename,
@@ -680,7 +675,6 @@ private fun MainActivity.enqueueMediaCaptureStream(
         headers = headers,
         estimatedTotalBytes = estimatedTotalBytes,
         speedLimitBytesPerSec = submission.speedLimitBytesPerSec,
-        concurrentSegments = submission.concurrentSegments,
         noAudio = !isAudioPrimary && media.hasAudio == false && audio == null,
         isLive = media.isLive,
         convertTsToMp4 = convertTsToMp4
@@ -722,7 +716,6 @@ private fun MainActivity.enqueueMediaCaptureHlsSubtitle(
         filename = submission.filename,
         headers = media.requestHeaders,
         speedLimitBytesPerSec = submission.speedLimitBytesPerSec,
-        concurrentSegments = submission.concurrentSegments,
         subtitleOnly = true
     )
     ModaFoxDownloadManager.enqueueStream(

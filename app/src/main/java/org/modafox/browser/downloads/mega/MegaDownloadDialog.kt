@@ -299,7 +299,7 @@ internal fun MegaDownloadDialog(
                                             }
                                             if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) {
                                                 SavedLocationFolderRow(
-                                                    customUri = customUri, compact = false,
+                                                    customUri = customUri,
                                                     onSelect = { customUri = it }, onAddNew = { pickCustomFolder() }
                                                 )
                                             }

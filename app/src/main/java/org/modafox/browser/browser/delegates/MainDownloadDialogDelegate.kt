@@ -9,6 +9,7 @@ import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.downloads.DEFAULT_SPEED_LIMIT_UNIT
+import org.modafox.browser.downloads.DownloadAutoTuner
 import org.modafox.browser.downloads.DownloadRequestDialog
 import org.modafox.browser.downloads.DownloadCategories
 import org.modafox.browser.downloads.DownloadRequestSubmission
@@ -32,12 +33,6 @@ internal fun MainActivity.showDownloadDialog(
     pageUrl: String = referer
 ) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val downloadManagerApp = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_MANAGER, DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER) ?: DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER
-    if (downloadManagerApp != DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER &&
-        org.modafox.browser.downloads.sendToExternalDownloadManager(this, downloadManagerApp, url, filename, userAgent, referer, cookies)
-    ) {
-        return
-    }
     org.modafox.browser.downloads.mega.MegaLink.parse(url)?.let { link ->
         showMegaDownload(link, userAgent)
         return
@@ -56,15 +51,17 @@ internal fun MainActivity.showDownloadDialog(
         initialCustomUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) },
         initialRetryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
         initialUnmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY),
-        initialSplitParts = prefs.getInt(DownloadSettingsKeys.PREF_SPLIT_PARTS, DownloadSettingsKeys.DEFAULT_SPLIT_PARTS),
-        initialMultithreadingParts = prefs.getInt(DownloadSettingsKeys.PREF_MULTITHREADING_PARTS, DownloadSettingsKeys.DEFAULT_MULTITHREADING_PARTS),
         initialSpeedLimitAmount = prefs.getInt(DownloadSettingsKeys.PREF_SPEED_LIMIT_AMOUNT, DownloadSettingsKeys.DEFAULT_SPEED_LIMIT_AMOUNT),
         initialSpeedLimitUnit = prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, DEFAULT_SPEED_LIMIT_UNIT) ?: DEFAULT_SPEED_LIMIT_UNIT,
+        allowExternalDownloader = true,
+        externalUserAgent = userAgent,
+        externalReferer = referer,
+        externalCookies = cookies,
         onPlay = { name -> VideoPreviewActivity.startDirect(this, url, name, userAgent, referer, cookies) },
         onSubmit = { submission, dismiss, onRename ->
             initiateDownload(
                 url, submission.filename, userAgent, referer, cookies,
-                submission.retryEnabled, submission.unmeteredOnly, submission.splitParts, submission.multithreadingParts, submission.speedLimitBytesPerSec,
+                submission.retryEnabled, submission.unmeteredOnly, DownloadAutoTuner.AUTO, DownloadAutoTuner.AUTO, submission.speedLimitBytesPerSec,
                 submission.locationMode, submission.customLocationUri, submission.categorizeEnabled, submission.scheduledStartAtMillis,
                 onDismiss = dismiss,
                 onRename = onRename,
@@ -159,20 +156,19 @@ internal fun MainActivity.mountDownloadRequestDialog(
     checkStorage: Boolean,
     showOptions: Boolean,
     showStorageInfo: Boolean = showOptions,
-    showSplitAndMultithreading: Boolean = showOptions,
-    showConcurrentSegments: Boolean = false,
-    initialConcurrentSegments: Int = 12,
     initialLocationMode: String,
     initialCustomUri: Uri?,
     initialRetryEnabled: Boolean = false,
     initialUnmeteredOnly: Boolean = false,
-    initialSplitParts: Int = 1,
-    initialMultithreadingParts: Int = 1,
     initialSpeedLimitAmount: Int = 0,
     initialSpeedLimitUnit: String = DEFAULT_SPEED_LIMIT_UNIT,
     showAddButton: Boolean = true,
     batchCount: Int = 0,
     largestFileBytes: Long = -1L,
+    allowExternalDownloader: Boolean = false,
+    externalUserAgent: String = fetchUserAgent,
+    externalReferer: String = "",
+    externalCookies: String = "",
     onPlay: ((filename: String) -> Unit)? = null,
     onSubmit: (DownloadRequestSubmission, dismiss: () -> Unit, onRename: () -> Unit) -> Unit
 ) {
@@ -197,20 +193,19 @@ internal fun MainActivity.mountDownloadRequestDialog(
                 checkStorage = checkStorage,
                 showOptions = showOptions,
                 showStorageInfo = showStorageInfo,
-                showSplitAndMultithreading = showSplitAndMultithreading,
-                showConcurrentSegments = showConcurrentSegments,
-                initialConcurrentSegments = initialConcurrentSegments,
                 initialLocationMode = initialLocationMode,
                 initialCustomUri = initialCustomUri,
                 initialRetryEnabled = initialRetryEnabled,
                 initialUnmeteredOnly = initialUnmeteredOnly,
-                initialSplitParts = initialSplitParts,
-                initialMultithreadingParts = initialMultithreadingParts,
                 initialSpeedLimitAmount = initialSpeedLimitAmount,
                 initialSpeedLimitUnit = initialSpeedLimitUnit,
                 showAddButton = showAddButton,
                 batchCount = batchCount,
                 largestFileBytes = largestFileBytes,
+                allowExternalDownloader = allowExternalDownloader,
+                externalUserAgent = externalUserAgent,
+                externalReferer = externalReferer,
+                externalCookies = externalCookies,
                 onPlay = onPlay,
                 fragmentManager = supportFragmentManager,
                 onLaunchFolderPicker = { onPicked ->
@@ -237,14 +232,11 @@ internal fun MainActivity.mountDownloadRequestDialog(
                 filename = initialFilename,
                 retryEnabled = initialRetryEnabled,
                 unmeteredOnly = initialUnmeteredOnly,
-                splitParts = initialSplitParts,
-                multithreadingParts = initialMultithreadingParts,
                 speedLimitBytesPerSec = resolveSpeedLimitBytesPerSec(this, initialSpeedLimitAmount, initialSpeedLimitUnit),
                 locationMode = initialLocationMode,
                 customLocationUri = initialCustomUri?.toString(),
                 categorizeEnabled = DownloadCategories.isEnabled(this),
-                scheduledStartAtMillis = 0L,
-                concurrentSegments = initialConcurrentSegments
+                scheduledStartAtMillis = 0L
             )
             onSubmit(submission, dismiss) { mountFull() }
             return

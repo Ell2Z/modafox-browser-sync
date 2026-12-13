@@ -1,27 +1,17 @@
 package org.modafox.browser.settings.downloads
-import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.KeyboardDoubleArrowDown
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Splitscreen
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.VideoSettings
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.FileCopy
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.ViewCompact
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Wifi
 
@@ -61,54 +51,34 @@ import org.modafox.browser.ui.theme.LocalModaFoxColors
 @Composable
 fun DownloadSettingsScreen(
     state: DownloadSettingsUiState,
-    onDownloadManagerSelected: (String) -> Unit,
-    onCustomDownloadManagerSelected: (String) -> Unit,
     onLocationModeSelected: (String) -> Unit,
     onFolderRowClick: () -> Unit,
     onSavedLocationSelected: (android.net.Uri) -> Unit,
     onSavedLocationRemoved: (android.net.Uri) -> Unit,
     onCategorizeDownloadsClick: () -> Unit,
-    onMeasurementSystemSelected: (Boolean) -> Unit,
     onUnmeteredOnlyClick: () -> Unit,
     onScheduleEnabledClick: () -> Unit,
     onScheduleStartClick: () -> Unit,
     onScheduleEndClick: () -> Unit,
     onConcurrentDownloadsChange: (Int) -> Unit,
-    onSplitPartsChange: (Int) -> Unit,
-    onMultithreadingPartsChange: (Int) -> Unit,
-    onConcurrentSegmentsChange: (Int) -> Unit,
     onSpeedLimitConfirm: (amount: Int, unit: String) -> Unit,
     onTotalSpeedLimitConfirm: (amount: Int, unit: String) -> Unit,
     onRetryEnabledClick: () -> Unit,
-    onRetryUnrecoverableClick: () -> Unit,
-    onRetryCountConfirm: (Int) -> Unit,
-    onRetryIntervalConfirm: (Int) -> Unit,
     onIgnoreBatteryOptClick: () -> Unit,
     onGrantAllFilesAccessClick: () -> Unit,
-    onHistoryNormalClick: () -> Unit,
     onHistoryIncognitoClick: () -> Unit,
     onKeepScreenOnClick: () -> Unit,
     onQuickDownloadClick: () -> Unit,
     onQuickDownloadImagesClick: () -> Unit,
     onDetectMegaLinksClick: () -> Unit,
-    onDialogUiSelected: (String) -> Unit,
     onDuplicateHandlingSelected: (String) -> Unit,
-    onPushNotificationsClick: () -> Unit,
     showEngineOnly: Boolean = false,
     onEngineClick: () -> Unit = {}
 ) {
     val colors = LocalModaFoxColors.current
     val context = LocalContext.current
 
-    val customDownloadManagerName = remember(state.customDownloadManagerPackage) {
-        state.customDownloadManagerPackage?.let { org.modafox.browser.downloads.customDownloadManagerLabel(context, it) }
-    }
-    val downloadManagerSummary = if (state.downloadManagerApp == org.modafox.browser.downloads.DownloadManagerAppIds.CUSTOM) {
-        customDownloadManagerName ?: stringResource(R.string.download_manager_option_custom)
-    } else {
-        stringResource(downloadManagerOptionLabelRes(state.downloadManagerApp))
-    }
-    val storageInfoText = remember(state.locationMode, state.customUri, state.measurementSystemDecimal) {
+    val storageInfoText = remember(state.locationMode, state.customUri) {
         resolveStorageInfoText(context, state.locationMode, state.customUri)
     }
     val activeLocationPath = if (state.locationMode == DownloadSettingsKeys.MODE_CUSTOM && state.customUri != null) {
@@ -135,18 +105,6 @@ fun DownloadSettingsScreen(
                     onAddFolder = onFolderRowClick,
                     onDismiss = { state.openDialog = null }
                 )
-                DownloadSettingsDialog.MEASUREMENT_SYSTEM -> MeasurementSystemDialog(
-                    current = state.measurementSystemDecimal, hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
-                    onSelect = onMeasurementSystemSelected, onDismiss = { state.openDialog = null }
-                )
-                DownloadSettingsDialog.RETRY_COUNT -> RetryCountDialog(
-                    current = state.retryCount, hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
-                    onConfirm = onRetryCountConfirm, onDismiss = { state.openDialog = null }
-                )
-                DownloadSettingsDialog.RETRY_INTERVAL -> RetryIntervalDialog(
-                    current = state.retryInterval, hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
-                    onConfirm = onRetryIntervalConfirm, onDismiss = { state.openDialog = null }
-                )
                 DownloadSettingsDialog.SPEED_LIMIT -> SpeedLimitDialog(
                     currentAmount = state.speedLimitAmount, currentUnit = state.speedLimitUnit, hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
                     onConfirm = onSpeedLimitConfirm, onDismiss = { state.openDialog = null }
@@ -154,16 +112,6 @@ fun DownloadSettingsScreen(
                 DownloadSettingsDialog.TOTAL_SPEED_LIMIT -> SpeedLimitDialog(
                     currentAmount = state.totalSpeedLimitAmount, currentUnit = state.totalSpeedLimitUnit, hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
                     onConfirm = onTotalSpeedLimitConfirm, onDismiss = { state.openDialog = null }
-                )
-                DownloadSettingsDialog.DOWNLOAD_MANAGER -> DownloadManagerDialog(
-                    current = state.downloadManagerApp, customPackage = state.customDownloadManagerPackage,
-                    hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
-                    onSelect = onDownloadManagerSelected, onSelectCustom = onCustomDownloadManagerSelected,
-                    onDismiss = { state.openDialog = null }
-                )
-                DownloadSettingsDialog.DIALOG_UI -> DownloadDialogUiDialog(
-                    current = state.dialogUi, hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
-                    onSelect = onDialogUiSelected, onDismiss = { state.openDialog = null }
                 )
                 DownloadSettingsDialog.DUPLICATE_HANDLING -> DuplicateHandlingDialog(
                     current = state.duplicateHandling, hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
@@ -214,36 +162,10 @@ fun DownloadSettingsScreen(
                     onClick = { if (!state.quickDownload) onQuickDownloadImagesClick() },
                     trailing = { ModaFoxSwitch(checked = state.quickDownloadImages && !state.quickDownload) }
                 )
-                RowDivider(colors.divider)
-                SettingsRow(
-                    icon = androidx.compose.material.icons.Icons.Filled.Notifications,
-                    title = stringResource(R.string.download_push_notifications_title),
-                    summary = stringResource(R.string.download_push_notifications_summary),
-                    colors = colors,
-                    onClick = onPushNotificationsClick,
-                    trailing = { ModaFoxSwitch(checked = state.pushNotifications) }
-                )
-                RowDivider(colors.divider)
-                SettingsRow(
-                    icon = androidx.compose.material.icons.Icons.Filled.Apps,
-                    title = stringResource(R.string.download_manager_title),
-                    summary = downloadManagerSummary,
-                    colors = colors,
-                    onClick = { state.openDialog = DownloadSettingsDialog.DOWNLOAD_MANAGER }
-                )
             }
 
             SettingsSectionLabel(stringResource(R.string.download_section_history))
             SettingsSection(colors.cardBackground) {
-                SettingsRow(
-                    icon = androidx.compose.material.icons.Icons.Filled.History,
-                    title = stringResource(R.string.download_history_normal_title),
-                    summary = stringResource(R.string.download_history_normal_summary),
-                    colors = colors,
-                    onClick = onHistoryNormalClick,
-                    trailing = { ModaFoxSwitch(checked = state.historyNormal) }
-                )
-                RowDivider(colors.divider)
                 SettingsRow(
                     icon = org.modafox.browser.ui.IncognitoIcon,
                     title = stringResource(R.string.download_history_incognito_title),
@@ -323,39 +245,6 @@ fun DownloadSettingsScreen(
                 colors = colors,
                 onValueChange = onConcurrentDownloadsChange
             )
-            RowDivider(colors.divider)
-            SliderSettingsCard(
-                icon = androidx.compose.material.icons.Icons.Filled.Splitscreen,
-                title = stringResource(R.string.download_split_parts_title),
-                description = stringResource(R.string.download_split_parts_desc) + "\n" + stringResource(R.string.download_setting_auto_hint),
-                value = org.modafox.browser.downloads.autoSliderPosition(state.splitParts, 32),
-                valueRange = 1..33,
-                summary = org.modafox.browser.downloads.autoOrCountLabel(state.splitParts, R.plurals.download_split_parts_value),
-                colors = colors,
-                onValueChange = { onSplitPartsChange(org.modafox.browser.downloads.autoSliderValue(it, 32)) }
-            )
-            RowDivider(colors.divider)
-            SliderSettingsCard(
-                icon = androidx.compose.material.icons.Icons.Filled.KeyboardDoubleArrowDown,
-                title = stringResource(R.string.download_multithreading_title),
-                description = stringResource(R.string.download_multithreading_desc) + "\n" + stringResource(R.string.download_setting_auto_hint),
-                value = org.modafox.browser.downloads.autoSliderPosition(state.multithreadingParts, 8),
-                valueRange = 1..9,
-                summary = org.modafox.browser.downloads.autoOrCountLabel(state.multithreadingParts, R.plurals.download_multithreading_value),
-                colors = colors,
-                onValueChange = { onMultithreadingPartsChange(org.modafox.browser.downloads.autoSliderValue(it, 8)) }
-            )
-            RowDivider(colors.divider)
-            SliderSettingsCard(
-                icon = androidx.compose.material.icons.Icons.Filled.VideoSettings,
-                title = stringResource(R.string.download_concurrent_segments_title),
-                description = stringResource(R.string.download_concurrent_segments_desc) + "\n" + stringResource(R.string.download_setting_auto_hint),
-                value = org.modafox.browser.downloads.autoSliderPosition(state.concurrentSegments, 24),
-                valueRange = 1..25,
-                summary = org.modafox.browser.downloads.autoOrCountLabel(state.concurrentSegments, R.plurals.download_concurrent_segments_value),
-                colors = colors,
-                onValueChange = { onConcurrentSegmentsChange(org.modafox.browser.downloads.autoSliderValue(it, 24)) }
-            )
         }
 
         SettingsSectionLabel(stringResource(R.string.download_section_speed_limit))
@@ -397,37 +286,6 @@ fun DownloadSettingsScreen(
                 onClick = onRetryEnabledClick,
                 trailing = { ModaFoxSwitch(checked = state.retryEnabled) }
             )
-            if (state.retryEnabled) {
-                RowDivider(colors.divider)
-                SettingsRow(
-                    icon = androidx.compose.material.icons.Icons.Filled.Storage,
-                    title = stringResource(R.string.download_retry_unrecoverable_title),
-                    summary = stringResource(R.string.download_retry_unrecoverable_summary),
-                    colors = colors,
-                    onClick = onRetryUnrecoverableClick,
-                    trailing = { ModaFoxSwitch(checked = state.retryUnrecoverable) }
-                )
-                RowDivider(colors.divider)
-                SettingsRow(
-                    icon = androidx.compose.material.icons.Icons.Filled.Numbers,
-                    title = stringResource(R.string.download_retry_count_title),
-                    summary = if (state.retryCount == 0) {
-                        stringResource(R.string.download_retry_count_unlimited)
-                    } else {
-                        stringResource(R.string.download_retry_count_value, state.retryCount)
-                    },
-                    colors = colors,
-                    onClick = { state.openDialog = DownloadSettingsDialog.RETRY_COUNT }
-                )
-                RowDivider(colors.divider)
-                SettingsRow(
-                    icon = androidx.compose.material.icons.Icons.Filled.HourglassEmpty,
-                    title = stringResource(R.string.download_retry_interval_title),
-                    summary = stringResource(R.string.download_retry_interval_value, state.retryInterval),
-                    colors = colors,
-                    onClick = { state.openDialog = DownloadSettingsDialog.RETRY_INTERVAL }
-                )
-            }
         }
 
         SettingsSectionLabel(stringResource(R.string.download_section_general))
@@ -438,14 +296,6 @@ fun DownloadSettingsScreen(
                 summary = stringResource(duplicateHandlingLabelRes(state.duplicateHandling)),
                 colors = colors,
                 onClick = { state.openDialog = DownloadSettingsDialog.DUPLICATE_HANDLING }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.ViewCompact,
-                title = stringResource(R.string.download_dialog_ui_title),
-                summary = stringResource(if (state.dialogUi == DownloadSettingsKeys.DIALOG_UI_COMPACT) R.string.download_dialog_ui_compact else R.string.download_dialog_ui_standard),
-                colors = colors,
-                onClick = { state.openDialog = DownloadSettingsDialog.DIALOG_UI }
             )
             RowDivider(colors.divider)
             SettingsRow(
@@ -464,14 +314,6 @@ fun DownloadSettingsScreen(
                 colors = colors,
                 onClick = onKeepScreenOnClick,
                 trailing = { ModaFoxSwitch(checked = state.keepScreenOn) }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.FormatSize,
-                title = stringResource(R.string.measurement_system_title),
-                summary = stringResource(if (state.measurementSystemDecimal) R.string.measurement_system_summary_decimal else R.string.measurement_system_summary_binary),
-                colors = colors,
-                onClick = { state.openDialog = DownloadSettingsDialog.MEASUREMENT_SYSTEM }
             )
         }
 
@@ -528,14 +370,6 @@ private fun SliderSettingsCard(
         )
         Text(summary, color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(bottom = 4.dp))
     }
-}
-
-private fun downloadManagerOptionLabelRes(appId: String): Int = when (appId) {
-    org.modafox.browser.downloads.DownloadManagerAppIds.ONEDM -> R.string.download_manager_option_1dm
-    org.modafox.browser.downloads.DownloadManagerAppIds.ONEDM_PLUS -> R.string.download_manager_option_1dm_plus
-    org.modafox.browser.downloads.DownloadManagerAppIds.ONEDM_LITE -> R.string.download_manager_option_1dm_lite
-    org.modafox.browser.downloads.DownloadManagerAppIds.ADM -> R.string.download_manager_option_adm
-    else -> R.string.download_manager_option_modafox
 }
 
 private fun formatMinutesOfDay(context: android.content.Context, minutes: Int): String {
