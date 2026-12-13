@@ -77,6 +77,44 @@ internal object PopularSitesProvider {
             .toList()
     }
 
+    suspend fun findByUrl(context: Context, urlOrHost: String): PopularShortcutSite? {
+        val targetHost = normalizeHost(urlOrHost)
+        if (targetHost.isEmpty()) return null
+        val all = cached ?: withContext(Dispatchers.IO) { loadAll(context.applicationContext) }
+        return all.firstOrNull { it.host == targetHost }
+    }
+
+    suspend fun search(
+        context: Context,
+        query: String,
+        limit: Int = 4
+    ): List<PopularShortcutSite> {
+        val clean = query.trim()
+            .lowercase()
+            .removePrefix("https://")
+            .removePrefix("http://")
+            .removePrefix("www.")
+            .substringBefore('/')
+            .trim()
+        if (clean.length < 2) return emptyList()
+        val all = cached ?: withContext(Dispatchers.IO) { loadAll(context.applicationContext) }
+        val prefix = ArrayList<PopularShortcutSite>(limit)
+        val contains = ArrayList<PopularShortcutSite>(limit)
+        for (site in all) {
+            if (site.host == clean) continue
+            val hostMatch = site.host.startsWith(clean)
+            val titleMatch = site.title.lowercase().startsWith(clean)
+            if (hostMatch || titleMatch) {
+                prefix.add(site)
+                if (prefix.size >= limit) break
+            } else if (contains.size < limit && (site.host.contains(clean) || site.title.lowercase().contains(clean))) {
+                contains.add(site)
+            }
+        }
+        if (prefix.size >= limit) return prefix
+        return (prefix + contains).take(limit)
+    }
+
     private fun loadAll(context: Context): List<PopularShortcutSite> {
         cached?.let { return it }
         synchronized(lock) {

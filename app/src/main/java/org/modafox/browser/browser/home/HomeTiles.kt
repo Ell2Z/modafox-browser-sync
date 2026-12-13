@@ -342,16 +342,19 @@ internal object HomeTileIconFetcher {
     private const val MIN_SIDE = 96
     private const val MAX_SIDE = 256
     private const val PAGE_LIMIT = 512 * 1024
+    private const val TITLE_LIMIT = 48 * 1024
     private const val MANIFEST_LIMIT = 128 * 1024
     private const val IMAGE_LIMIT = 2 * 1024 * 1024
     private const val FALLBACK_MIN_SIDE = 48
     private const val MAX_ATTEMPTS = 6
     private const val MISS_RETRY_MS = 10 * 60 * 1000L
-    private const val USER_AGENT = "Mozilla/5.0 (Android 14; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0"
 
     private val memory = LruCache<String, Bitmap>(64)
+    private val titleCache = LruCache<String, String>(64)
     private val misses = Collections.synchronizedMap(HashMap<String, Long>())
     private val linkTag = Regex("<link\\b[^>]*>", RegexOption.IGNORE_CASE)
+    private val metaTag = Regex("<meta\\b[^>]*>", RegexOption.IGNORE_CASE)
+    private val titleTag = Regex("<title\\b[^>]*>(.*?)</title>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
     private val whitespace = Regex("\\s+")
 
     private class Candidate(val url: String, val size: Int, val vector: Boolean = false)
@@ -403,12 +406,64 @@ internal object HomeTileIconFetcher {
         bitmap
     }
 
+    suspend fun loadPreview(
+        context: Context,
+        pageUrl: String,
+        needTitle: Boolean
+    ): Pair<Bitmap?, String?> = withContext(Dispatchers.IO) {
+        val icon = load(context, pageUrl)
+        if (!needTitle) return@withContext icon to null
+        val cachedTitle = titleCache.get(pageUrl) ?: originOf(pageUrl)?.let { titleCache.get(it) }
+        if (cachedTitle != null) return@withContext icon to cachedTitle
+        val fetchedTitle = runCatching {
+            val (html, _) = readText(pageUrl, TITLE_LIMIT) ?: return@runCatching null
+            val headEnd = html.indexOf("</head>", ignoreCase = true)
+            val head = if (headEnd > 0) html.substring(0, headEnd) else html
+            extractSiteTitle(head)?.also { title ->
+                titleCache.put(pageUrl, title)
+                originOf(pageUrl)?.let { titleCache.put(it, title) }
+            }
+        }.getOrNull()
+        icon to fetchedTitle
+    }
+
+    private fun extractSiteTitle(head: String): String? {
+        var ogSiteName: String? = null
+        var appName: String? = null
+        metaTag.findAll(head).forEach { match ->
+            val tag = match.value
+            val prop = attr(tag, "property")?.lowercase()
+            val name = attr(tag, "name")?.lowercase()
+            val content = attr(tag, "content")?.takeIf { it.isNotBlank() } ?: return@forEach
+            if (prop == "og:site_name" && ogSiteName == null) ogSiteName = decodeHtmlText(content)
+            if (name == "application-name" && appName == null) appName = decodeHtmlText(content)
+        }
+        val preferred = (ogSiteName ?: appName)?.takeIf { it.length in 1..40 }
+        if (preferred != null) return preferred
+
+        val rawTitle = titleTag.find(head)?.groupValues?.getOrNull(1)?.let(::decodeHtmlText)
+            ?.takeIf { it.isNotBlank() } ?: return null
+        if (rawTitle.length <= 28) return rawTitle
+        val separators = listOf(" | ", " - ", " — ", " – ", " · ", " : ")
+        for (sep in separators) {
+            val idx = rawTitle.indexOf(sep)
+            if (idx in 2..28) return rawTitle.substring(0, idx).trim()
+        }
+        return rawTitle.take(40).trim()
+    }
+
+    private fun decodeHtmlText(raw: String): String =
+        androidx.core.text.HtmlCompat.fromHtml(raw, androidx.core.text.HtmlCompat.FROM_HTML_MODE_LEGACY)
+            .toString()
+            .replace(whitespace, " ")
+            .trim()
+
     private fun open(url: String): HttpURLConnection? = runCatching {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 6000
         conn.readTimeout = 6000
         conn.instanceFollowRedirects = true
-        conn.setRequestProperty("User-Agent", USER_AGENT)
+        conn.setRequestProperty("User-Agent", org.modafox.browser.browser.webview.ModaFoxGecko.genericUserAgent())
         conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/manifest+json,image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5")
         conn.setRequestProperty("Accept-Language", java.util.Locale.getDefault().toLanguageTag())
         if (conn.responseCode !in 200..299) {
@@ -469,6 +524,10 @@ internal object HomeTileIconFetcher {
             val (html, base) = page
             val headEnd = html.indexOf("</head>", ignoreCase = true)
             val head = if (headEnd > 0) html.substring(0, headEnd) else html
+            extractSiteTitle(head)?.let { title ->
+                titleCache.put(pageUrl, title)
+                titleCache.put(origin, title)
+            }
             var manifestUrl: String? = null
             linkTag.findAll(head).forEach { match ->
                 val tag = match.value

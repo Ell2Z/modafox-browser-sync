@@ -1437,6 +1437,7 @@
     <string name="home_favorites_empty">Pin the sites you visit most. Tap here to add one</string>
     <string name="home_tile_add_title">Add site</string>
     <string name="home_tile_edit_title">Edit site</string>
+    <string name="home_tile_fetching">Fetching site info…</string>
     <string name="home_tile_name_hint">Name</string>
     <string name="home_tile_url_hint">Website address</string>
     <string name="home_tile_url_invalid">Enter a valid website address, like example.com</string>
