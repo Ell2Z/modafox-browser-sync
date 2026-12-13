@@ -1260,8 +1260,6 @@
     <string name="homepage_custom_url_error">Masukkan alamat web yang valid</string>
     <string name="choose_homepage">Pilih halaman beranda</string>
     <string name="pref_category_homepage">Halaman Beranda</string>
-    <string name="homepage_design_title">Desain Beranda</string>
-    <string name="choose_homepage_design">Pilih desain beranda</string>
     <string name="homepage_show_favorites_title">Tampilkan Favorit</string>
     <string name="homepage_show_favorites_summary">Tampilkan situs dan folder yang Anda sematkan di beranda ModaFox</string>
     <string name="homepage_show_recent_title">Tampilkan Baru Dikunjungi</string>
@@ -1280,9 +1278,6 @@
     <string name="homepage_preview_hint">Menampilkan beranda Anda dengan pengaturan ini. Ketuk panah untuk memperbesar.</string>
     <string name="homepage_preview_unavailable">Tidak tersedia saat beranda diatur ke situs web.</string>
     <string name="homepage_preview_expand">Perbesar pratinjau</string>
-    <string name="home_greeting_morning">Selamat pagi</string>
-    <string name="home_greeting_afternoon">Selamat siang</string>
-    <string name="home_greeting_evening">Selamat malam</string>
     <string name="home_favorites">Favorit</string>
     <string name="home_recent">Baru dikunjungi</string>
     <string name="home_favorites_empty">Sematkan situs yang paling sering Anda kunjungi. Ketuk di sini untuk menambahkannya</string>

@@ -1299,8 +1299,6 @@
     <string name="homepage_custom_url_error">Maglagay ng valid na web address</string>
     <string name="choose_homepage">Pumili ng homepage</string>
     <string name="pref_category_homepage">Homepage</string>
-    <string name="homepage_design_title">Disenyo ng Homepage</string>
-    <string name="choose_homepage_design">Pumili ng disenyo ng homepage</string>
     <string name="homepage_show_favorites_title">Ipakita ang mga paborito</string>
     <string name="homepage_show_favorites_summary">Ipakita ang mga naka-pin mong site at folder sa homepage ng ModaFox</string>
     <string name="homepage_show_recent_title">Ipakita ang kamakailang binisita</string>
@@ -1319,9 +1317,6 @@
     <string name="homepage_preview_hint">Ipinapakita ang iyong homepage ayon sa mga setting na ito. I-tap ang mga arrow para palakihin.</string>
     <string name="homepage_preview_unavailable">Hindi available habang website ang naka-set na homepage.</string>
     <string name="homepage_preview_expand">Palakihin ang preview</string>
-    <string name="home_greeting_morning">Magandang umaga</string>
-    <string name="home_greeting_afternoon">Magandang hapon</string>
-    <string name="home_greeting_evening">Magandang gabi</string>
     <string name="home_favorites">Mga paborito</string>
     <string name="home_recent">Kamakailang binisita</string>
     <string name="home_favorites_empty">I-pin ang mga site na madalas mong puntahan. Pindutin dito para magdagdag</string>

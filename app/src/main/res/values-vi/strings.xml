@@ -1228,8 +1228,6 @@
     <string name="homepage_custom_url_error">Nhập địa chỉ web hợp lệ</string>
     <string name="choose_homepage">Chọn trang chủ</string>
     <string name="pref_category_homepage">Trang chủ</string>
-    <string name="homepage_design_title">Thiết kế trang chủ</string>
-    <string name="choose_homepage_design">Chọn thiết kế trang chủ</string>
     <string name="homepage_show_favorites_title">Hiện mục yêu thích</string>
     <string name="homepage_show_favorites_summary">Hiển thị các trang web và thư mục đã ghim trên trang chủ ModaFox</string>
     <string name="homepage_show_recent_title">Hiện trang đã truy cập gần đây</string>
@@ -1248,9 +1246,6 @@
     <string name="homepage_preview_hint">Hiển thị trang chủ của bạn với các cài đặt này. Chạm vào mũi tên để phóng to.</string>
     <string name="homepage_preview_unavailable">Không khả dụng khi trang chủ được đặt là một trang web.</string>
     <string name="homepage_preview_expand">Phóng to bản xem trước</string>
-    <string name="home_greeting_morning">Chào buổi sáng</string>
-    <string name="home_greeting_afternoon">Chào buổi chiều</string>
-    <string name="home_greeting_evening">Chào buổi tối</string>
     <string name="home_favorites">Yêu thích</string>
     <string name="home_recent">Đã truy cập gần đây</string>
     <string name="home_favorites_empty">Hãy ghim những trang web bạn truy cập nhiều nhất. Chạm vào đây để thêm</string>

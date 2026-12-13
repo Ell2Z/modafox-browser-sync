@@ -1475,12 +1475,6 @@
     <string name="homepage_custom_url_error">Enter a valid web address</string>
     <string name="choose_homepage">Choose homepage</string>
     <string name="pref_category_homepage">Homepage</string>
-    <string name="homepage_design_title">Homepage Design</string>
-    <string name="choose_homepage_design">Choose homepage design</string>
-    <string name="homepage_design_simple">Simple</string>
-    <string name="homepage_design_simple_desc">Clean layout with the ModaFox wordmark and shortcut grid</string>
-    <string name="homepage_design_extended">Extended</string>
-    <string name="homepage_design_extended_desc">Spacious layout with greeting, search bar, and card tiles</string>
     <string name="homepage_show_favorites_title">Show Favorites</string>
     <string name="homepage_show_favorites_summary">Display your pinned sites and folders on the ModaFox homepage</string>
     <string name="homepage_show_recent_title">Show Recently Visited</string>
@@ -1499,9 +1493,6 @@
     <string name="homepage_preview_hint">Shows your homepage with these settings. Tap the arrows to enlarge.</string>
     <string name="homepage_preview_unavailable">Not available while the homepage is set to a website.</string>
     <string name="homepage_preview_expand">Enlarge preview</string>
-    <string name="home_greeting_morning">Good morning</string>
-    <string name="home_greeting_afternoon">Good afternoon</string>
-    <string name="home_greeting_evening">Good evening</string>
     <string name="home_favorites">Favorites</string>
     <string name="home_add_shortcut">Add shortcut</string>
     <string name="home_add_to_homepage">Add to homepage</string>

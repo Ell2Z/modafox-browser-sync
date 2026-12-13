@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Bookmarks
-import androidx.compose.material.icons.filled.Gradient
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
@@ -50,12 +49,10 @@ import org.modafox.browser.R
 import org.modafox.browser.browser.home.HOMEPAGE_MODAFOX
 import org.modafox.browser.browser.home.HOMEPAGE_COLUMN_CHOICES
 import org.modafox.browser.browser.home.HOMEPAGE_CUSTOM
-import org.modafox.browser.browser.home.HOMEPAGE_DESIGN_EXTENDED
 import org.modafox.browser.browser.home.HOMEPAGE_SEARCH_ENGINE
 import org.modafox.browser.browser.home.PREF_HOMEPAGE
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_COLUMNS
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_CUSTOM_URL
-import org.modafox.browser.browser.home.PREF_HOMEPAGE_DESIGN
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_SEPARATE_TILES
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_SHOW_FAVORITES
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_SHOW_RECENT
@@ -186,13 +183,12 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
     var homepage by remember { mutableStateOf(prefs.getString(PREF_HOMEPAGE, HOMEPAGE_MODAFOX) ?: HOMEPAGE_MODAFOX) }
     var customUrl by remember { mutableStateOf(prefs.getString(PREF_HOMEPAGE_CUSTOM_URL, "") ?: "") }
     var homepageDialogOpen by remember { mutableStateOf(false) }
-    var designDialogOpen by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<String?>(null) }
     var previewExpanded by remember { mutableStateOf(false) }
     var version by remember { mutableIntStateOf(0) }
     var scopeId by remember { mutableStateOf<String?>(null) }
     val profiles = remember { runCatching { ProfileRepository.all(activity) }.getOrElse { emptyList() } }
-    val layout = remember(scopeId, version) { readHomepageLayout(activity, prefs, scopeId) }
+    val layout = remember(scopeId, version) { readHomepageLayout(prefs, scopeId) }
     val optionsEnabled = homepage != HOMEPAGE_SEARCH_ENGINE && homepage != HOMEPAGE_CUSTOM
     val defaultProfileName = stringResource(R.string.profiles_default_name)
     val scopeName = profiles.firstOrNull { it.id == scopeId }?.name ?: defaultProfileName
@@ -235,17 +231,6 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
                         homepageDialogOpen = false
                     },
                     onDismiss = { homepageDialogOpen = false }
-                )
-            }
-            if (designDialogOpen) {
-                HomepageDesignDialog(
-                    current = layout.design,
-                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-                    onConfirm = { selected ->
-                        designDialogOpen = false
-                        save { putString(key(PREF_HOMEPAGE_DESIGN), selected) }
-                    },
-                    onDismiss = { designDialogOpen = false }
                 )
             }
             val dismiss = { dialog = null }
@@ -293,9 +278,9 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
             }
         }
 
-        SettingsSectionLabel(stringResource(R.string.pref_category_homepage))
-        SettingsSection(colors.cardBackground) {
-            if (scopeId == null) {
+        if (scopeId == null) {
+            SettingsSectionLabel(stringResource(R.string.pref_category_homepage))
+            SettingsSection(colors.cardBackground) {
                 SettingsRow(
                     icon = Icons.Filled.Home,
                     title = stringResource(R.string.homepage_title),
@@ -304,10 +289,6 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
                     onClick = { homepageDialogOpen = true }
                 )
             }
-            HomepageValueRow(
-                Icons.Filled.Gradient, stringResource(R.string.homepage_design_title),
-                homepageDesignSummaryText(layout.design), optionsEnabled
-            ) { designDialogOpen = true }
         }
 
         SettingsSectionLabel(stringResource(R.string.homepage_section_content))
@@ -333,10 +314,4 @@ private fun homepageSummaryText(homepage: String, customUrl: String): String = w
     HOMEPAGE_SEARCH_ENGINE -> stringResource(R.string.homepage_search_engine)
     HOMEPAGE_CUSTOM -> customUrl.ifBlank { stringResource(R.string.homepage_custom) }
     else -> stringResource(R.string.homepage_modafox)
-}
-
-@Composable
-private fun homepageDesignSummaryText(design: String): String = when (design) {
-    HOMEPAGE_DESIGN_EXTENDED -> stringResource(R.string.homepage_design_extended)
-    else -> stringResource(R.string.homepage_design_simple)
 }

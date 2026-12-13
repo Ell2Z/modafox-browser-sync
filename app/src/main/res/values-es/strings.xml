@@ -1313,8 +1313,6 @@
     <string name="homepage_custom_url_error">Introduce una dirección web válida</string>
     <string name="choose_homepage">Elegir página de inicio</string>
     <string name="pref_category_homepage">Página de inicio</string>
-    <string name="homepage_design_title">Diseño de la página de inicio</string>
-    <string name="choose_homepage_design">Elegir diseño de la página de inicio</string>
     <string name="homepage_show_favorites_title">Mostrar favoritos</string>
     <string name="homepage_show_favorites_summary">Muestra tus sitios fijados y carpetas en la página de inicio de ModaFox</string>
     <string name="homepage_show_recent_title">Mostrar visitados recientemente</string>
@@ -1333,9 +1331,6 @@
     <string name="homepage_preview_hint">Muestra tu página de inicio con estos ajustes. Toca las flechas para ampliar.</string>
     <string name="homepage_preview_unavailable">No disponible mientras la página de inicio sea un sitio web.</string>
     <string name="homepage_preview_expand">Ampliar vista previa</string>
-    <string name="home_greeting_morning">Buenos días</string>
-    <string name="home_greeting_afternoon">Buenas tardes</string>
-    <string name="home_greeting_evening">Buenas noches</string>
     <string name="home_favorites">Favoritos</string>
     <string name="home_recent">Visitados recientemente</string>
     <string name="home_favorites_empty">Fija los sitios que más visitas. Toca aquí para añadir uno</string>

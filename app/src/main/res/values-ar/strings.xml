@@ -1323,8 +1323,6 @@
     <string name="homepage_custom_url_error">أدخل عنوان ويب صالحًا</string>
     <string name="choose_homepage">اختيار الصفحة الرئيسية</string>
     <string name="pref_category_homepage">الصفحة الرئيسية</string>
-    <string name="homepage_design_title">تصميم الصفحة الرئيسية</string>
-    <string name="choose_homepage_design">اختيار تصميم الصفحة الرئيسية</string>
     <string name="homepage_show_favorites_title">إظهار المفضلة</string>
     <string name="homepage_show_favorites_summary">عرض مواقعك ومجلداتك المثبّتة في الصفحة الرئيسية لـ ModaFox</string>
     <string name="homepage_show_recent_title">إظهار المواقع المزارة مؤخرًا</string>
@@ -1343,9 +1341,6 @@
     <string name="homepage_preview_hint">تعرض صفحتك الرئيسية بهذه الإعدادات. انقر على الأسهم للتكبير.</string>
     <string name="homepage_preview_unavailable">غير متاحة أثناء ضبط الصفحة الرئيسية على موقع ويب.</string>
     <string name="homepage_preview_expand">تكبير المعاينة</string>
-    <string name="home_greeting_morning">صباح الخير</string>
-    <string name="home_greeting_afternoon">طاب يومك</string>
-    <string name="home_greeting_evening">مساء الخير</string>
     <string name="home_favorites">المفضلة</string>
     <string name="home_recent">المزارة مؤخرًا</string>
     <string name="home_favorites_empty">ثبّت المواقع التي تزورها أكثر. انقر هنا لإضافة موقع</string>

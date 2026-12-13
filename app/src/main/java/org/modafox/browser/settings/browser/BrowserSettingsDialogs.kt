@@ -8,9 +8,6 @@ import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import org.modafox.browser.browser.home.HOMEPAGE_DESIGN_EXTENDED
-import org.modafox.browser.browser.home.HOMEPAGE_DESIGN_SIMPLE
-import org.modafox.browser.browser.home.defaultHomepageDesign
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -325,55 +322,6 @@ fun SuspendInactiveTabsDialog(
                     Text(stringResource(option.titleRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 }
                 if (option.key == org.modafox.browser.tabs.TabSuspendPolicy.DEFAULT) DefaultChip(stringResource(R.string.default_label), colors.primary)
-            }
-        }
-    }
-}
-
-@Composable
-fun HomepageDesignDialog(
-    current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val colors = LocalModaFoxColors.current
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val defaultDesign = remember(context) { defaultHomepageDesign(context) }
-    var selected by remember(current) { mutableStateOf(current) }
-
-    ModaFoxDialog(
-        title = stringResource(R.string.choose_homepage_design),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-        onDismiss = onDismiss,
-        footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = { onConfirm(selected) }) {
-                    Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-            }
-        }
-    ) {
-        data class DesignOption(val key: String, val titleRes: Int, val descRes: Int)
-        listOf(
-            DesignOption(HOMEPAGE_DESIGN_SIMPLE, R.string.homepage_design_simple, R.string.homepage_design_simple_desc),
-            DesignOption(HOMEPAGE_DESIGN_EXTENDED, R.string.homepage_design_extended, R.string.homepage_design_extended_desc)
-        ).forEach { option ->
-            val sel = selected == option.key
-            SelectableCard(
-                selected = sel, onClick = { selected = option.key },
-                cardBackground = colors.surfaceVariant, primary = colors.primary,
-                contentPadding = SettingsPickerOptionContentPadding, bottomSpacing = SettingsPickerOptionBottomSpacing
-            ) {
-                ModaFoxRadioButton(selected = sel)
-                Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
-                    Text(stringResource(option.titleRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    Text(stringResource(option.descRes), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-                }
-                if (option.key == defaultDesign) DefaultChip(stringResource(R.string.default_label), colors.primary)
             }
         }
     }

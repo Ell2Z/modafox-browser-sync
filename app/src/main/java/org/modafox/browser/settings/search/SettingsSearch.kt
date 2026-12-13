@@ -366,10 +366,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
             R.string.homepage_title, section = R.string.pref_category_homepage,
             extras = listOf(R.string.homepage_modafox, R.string.homepage_search_engine)
         )
-        item(
-            R.string.homepage_design_title, section = R.string.pref_category_homepage,
-            extras = listOf(R.string.homepage_design_simple, R.string.homepage_design_extended)
-        )
         item(R.string.homepage_show_favorites_title, R.string.homepage_show_favorites_summary, R.string.homepage_section_content, icon = Icons.Filled.Bookmark)
         item(R.string.homepage_show_recent_title, R.string.homepage_show_recent_summary, R.string.homepage_section_content, icon = Icons.Filled.History)
         item(R.string.homepage_columns_title, section = R.string.homepage_section_content, icon = androidx.compose.material.icons.Icons.Filled.GridView)

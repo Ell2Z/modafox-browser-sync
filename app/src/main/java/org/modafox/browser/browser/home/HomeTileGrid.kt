@@ -76,7 +76,6 @@ private const val REORDER_DELAY_MS = 180L
 internal fun HomeTileGrid(
     tiles: List<HomeTile>,
     columns: Int,
-    desktop: Boolean,
     iconVersion: Int,
     allowMerge: Boolean,
     showAdd: Boolean,
@@ -98,7 +97,6 @@ internal fun HomeTileGrid(
     val currentTiles by rememberUpdatedState(tiles)
     val currentAllowMerge by rememberUpdatedState(allowMerge)
     val currentOnDrop by rememberUpdatedState(onDrop)
-    val gap = if (desktop) 12.dp else 0.dp
 
     fun slotAt(position: Offset, count: Int): Int? =
         (0 until minOf(count, slots.size)).firstOrNull { slots[it].contains(position) }
@@ -216,7 +214,6 @@ internal fun HomeTileGrid(
                     ) {
                         HomeTileCell(
                             tile = tile,
-                            desktop = desktop,
                             iconVersion = iconVersion,
                             highlighted = tile.id == mergeId,
                             onClick = { onOpen(tile) },
@@ -228,29 +225,28 @@ internal fun HomeTileGrid(
                 }
             }
             if (showAdd && dragId == null) {
-                HomeAddCell(desktop = desktop, onClick = onAdd)
+                HomeAddCell(onClick = onAdd)
             }
         }
     ) { measurables, constraints ->
-        val gapPx = gap.roundToPx()
         val width = constraints.maxWidth
-        val cell = ((width - gapPx * (columns - 1)) / columns).coerceAtLeast(0)
+        val cell = (width / columns).coerceAtLeast(0)
         val placeables = measurables.map { it.measure(Constraints.fixedWidth(cell)) }
         val rows = placeables.chunked(columns)
         val rowHeights = rows.map { row -> row.maxOf { it.height } }
-        val height = rowHeights.sum() + gapPx * (rows.size - 1).coerceAtLeast(0)
+        val height = rowHeights.sum()
         val rtl = layoutDirection == LayoutDirection.Rtl
         layout(width, height) {
             slots.clear()
             var y = 0
             rows.forEachIndexed { rowIndex, row ->
                 row.forEachIndexed { column, placeable ->
-                    val start = column * (cell + gapPx)
+                    val start = column * cell
                     val x = if (rtl) width - start - cell else start
                     slots.add(Rect(x.toFloat(), y.toFloat(), (x + cell).toFloat(), (y + rowHeights[rowIndex]).toFloat()))
                     placeable.place(x, y)
                 }
-                y += rowHeights[rowIndex] + gapPx
+                y += rowHeights[rowIndex]
             }
         }
     }
@@ -279,7 +275,6 @@ private fun Modifier.animatePlacement(enabled: Boolean): Modifier = composed {
 @Composable
 internal fun HomeTileCell(
     tile: HomeTile,
-    desktop: Boolean,
     iconVersion: Int,
     highlighted: Boolean,
     onClick: () -> Unit,
@@ -297,57 +292,29 @@ internal fun HomeTileCell(
         scaleX = scale
         scaleY = scale
     }
-    if (desktop) {
-        val size = 52.dp
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.cardBackground)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(horizontal = 8.dp, vertical = 16.dp)
-        ) {
-            Box {
-                HomeTileVisual(tile, size, size * 0.32f, colors.surfaceVariant, iconVersion, highlighted, iconModifier)
-                menuSlot()
-            }
-            Text(
-                text = label,
-                color = colors.onSurface,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 10.dp)
-            )
+    val size = 58.dp
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(vertical = 8.dp)
+    ) {
+        Box {
+            HomeTileVisual(tile, size, size * 0.32f, colors.cardBackground, iconVersion, highlighted, iconModifier)
+            menuSlot()
         }
-    } else {
-        val size = 58.dp
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(vertical = 8.dp)
-        ) {
-            Box {
-                HomeTileVisual(tile, size, size * 0.32f, colors.cardBackground, iconVersion, highlighted, iconModifier)
-                menuSlot()
-            }
-            Text(
-                text = label,
-                color = colors.onSurface.copy(alpha = 0.92f),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 7.dp, start = 4.dp, end = 4.dp)
-            )
-        }
+        Text(
+            text = label,
+            color = colors.onSurface.copy(alpha = 0.92f),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 7.dp, start = 4.dp, end = 4.dp)
+        )
     }
 }
 
@@ -442,17 +409,17 @@ private fun HomeSiteIcon(site: HomeSiteTile, size: Dp, iconVersion: Int) {
 }
 
 @Composable
-private fun HomeAddCell(desktop: Boolean, onClick: () -> Unit) {
+private fun HomeAddCell(onClick: () -> Unit) {
     val colors = LocalModaFoxColors.current
-    val iconSize = if (desktop) 52.dp else 58.dp
+    val iconSize = 58.dp
     val shape = RoundedCornerShape(iconSize * 0.32f)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(if (desktop) 20.dp else 16.dp))
+            .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = if (desktop) 16.dp else 8.dp, horizontal = if (desktop) 8.dp else 0.dp)
+            .padding(vertical = 8.dp)
     ) {
         Box(
             modifier = Modifier
@@ -478,12 +445,12 @@ private fun HomeAddCell(desktop: Boolean, onClick: () -> Unit) {
         Text(
             text = stringResource(R.string.home_add_shortcut),
             color = colors.onSurface.copy(alpha = 0.90f),
-            fontSize = if (desktop) 13.sp else 12.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = if (desktop) 10.dp else 7.dp, start = 2.dp, end = 2.dp)
+            modifier = Modifier.padding(top = 7.dp, start = 2.dp, end = 2.dp)
         )
     }
 }

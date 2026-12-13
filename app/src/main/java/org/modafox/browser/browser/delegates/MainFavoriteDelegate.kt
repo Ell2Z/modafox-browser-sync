@@ -23,7 +23,7 @@ internal fun MainActivity.openCreateFavorite() {
 
 internal fun MainActivity.saveFavorite(url: String, title: String, icon: Bitmap?) {
     val profileId = uiState.activeTabId?.let { WebProfiles.profileOfTab(it) } ?: WebProfiles.DEFAULT_ID
-    val tileProfile = if (readHomepageLayout(this, prefs, profileId).separateTiles) profileId else null
+    val tileProfile = if (readHomepageLayout(prefs, profileId).separateTiles) profileId else null
     val appContext = applicationContext
     val site = HomeSiteTile(newHomeTileId(), url, title, icon != null)
     ModaFoxGecko.io.execute {

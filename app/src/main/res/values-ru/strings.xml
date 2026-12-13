@@ -1342,8 +1342,6 @@
     <string name="homepage_custom_url_error">Введите корректный веб-адрес</string>
     <string name="choose_homepage">Выбор домашней страницы</string>
     <string name="pref_category_homepage">Домашняя страница</string>
-    <string name="homepage_design_title">Оформление домашней страницы</string>
-    <string name="choose_homepage_design">Выбор оформления домашней страницы</string>
     <string name="homepage_show_favorites_title">Показывать избранное</string>
     <string name="homepage_show_favorites_summary">Закреплённые сайты и папки на домашней странице ModaFox</string>
     <string name="homepage_show_recent_title">Показывать недавно посещённые</string>
@@ -1362,9 +1360,6 @@
     <string name="homepage_preview_hint">Так будет выглядеть ваша главная страница с этими настройками. Нажмите на стрелки, чтобы увеличить.</string>
     <string name="homepage_preview_unavailable">Недоступно, пока главная страница задана как сайт.</string>
     <string name="homepage_preview_expand">Увеличить предпросмотр</string>
-    <string name="home_greeting_morning">Доброе утро</string>
-    <string name="home_greeting_afternoon">Добрый день</string>
-    <string name="home_greeting_evening">Добрый вечер</string>
     <string name="home_favorites">Избранное</string>
     <string name="home_recent">Недавно посещённые</string>
     <string name="home_favorites_empty">Закрепите сайты, которые посещаете чаще всего. Нажмите, чтобы добавить</string>

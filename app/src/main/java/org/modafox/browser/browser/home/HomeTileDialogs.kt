@@ -256,7 +256,6 @@ internal fun HomeFolderDialog(
             HomeTileGrid(
                 tiles = folder.sites,
                 columns = columns,
-                desktop = false,
                 iconVersion = iconVersion,
                 allowMerge = false,
                 showAdd = false,

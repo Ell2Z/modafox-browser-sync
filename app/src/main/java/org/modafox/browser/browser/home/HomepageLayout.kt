@@ -21,9 +21,6 @@ import java.io.File
 const val PREF_HOMEPAGE_COLUMNS = "homepage_columns"
 const val PREF_HOMEPAGE_SEPARATE_TILES = "homepage_separate_tiles"
 
-const val HOMEPAGE_DESIGN_SIMPLE = "simple"
-const val HOMEPAGE_DESIGN_EXTENDED = "extended"
-
 const val HOMEPAGE_ACTION_BOOKMARKS = "bookmarks"
 const val HOMEPAGE_ACTION_HISTORY = "history"
 const val HOMEPAGE_ACTION_DOWNLOADS = "downloads"
@@ -55,20 +52,6 @@ private const val HOMEPAGE_IMAGE_DIR_NAME = "homepage"
 
 fun homepageImageDir(context: Context): File = File(context.filesDir, HOMEPAGE_IMAGE_DIR_NAME)
 
-fun isTabletDisplay(context: Context): Boolean =
-    context.resources.configuration.smallestScreenWidthDp >= 600
-
-fun defaultHomepageDesign(context: Context): String =
-    if (isTabletDisplay(context)) HOMEPAGE_DESIGN_EXTENDED else HOMEPAGE_DESIGN_SIMPLE
-
-fun readHomepageDesign(context: Context, prefs: SharedPreferences, profileId: String? = null): String {
-    val raw = prefs.getString(homepageResolvedKey(prefs, PREF_HOMEPAGE_DESIGN, profileId), null)
-    return when (raw) {
-        HOMEPAGE_DESIGN_SIMPLE, HOMEPAGE_DESIGN_EXTENDED -> raw
-        else -> defaultHomepageDesign(context)
-    }
-}
-
 /** Places centered homepage content at an optical vertical bias (~34% slack above) so it sits comfortably around the screen's visual center without sinking too low under a top toolbar. */
 internal val HomepageOpticalCenterArrangement = object : Arrangement.Vertical {
     override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
@@ -82,7 +65,6 @@ internal val HomepageOpticalCenterArrangement = object : Arrangement.Vertical {
 }
 
 data class HomepageLayout(
-    val design: String = HOMEPAGE_DESIGN_SIMPLE,
     val showFavorites: Boolean = true,
     val showRecent: Boolean = false,
     val columns: Int = 0,
@@ -111,10 +93,9 @@ private class HomeScope(val prefs: SharedPreferences, val profileId: String?) {
         prefs.getInt(homepageResolvedKey(prefs, base, profileId), default)
 }
 
-fun readHomepageLayout(context: Context, prefs: SharedPreferences, profileId: String? = null): HomepageLayout {
+fun readHomepageLayout(prefs: SharedPreferences, profileId: String? = null): HomepageLayout {
     val scope = HomeScope(prefs, profileId)
     return HomepageLayout(
-        design = readHomepageDesign(context, prefs, profileId),
         showFavorites = scope.bool(PREF_HOMEPAGE_SHOW_FAVORITES, true),
         showRecent = scope.bool(PREF_HOMEPAGE_SHOW_RECENT, false),
         columns = scope.int(PREF_HOMEPAGE_COLUMNS, 4).coerceIn(0, 6),

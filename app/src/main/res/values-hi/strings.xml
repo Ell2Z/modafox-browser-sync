@@ -1279,8 +1279,6 @@
     <string name="homepage_custom_url_error">सही वेब पता डालें</string>
     <string name="choose_homepage">होमपेज चुनें</string>
     <string name="pref_category_homepage">होमपेज</string>
-    <string name="homepage_design_title">होमपेज का डिज़ाइन</string>
-    <string name="choose_homepage_design">होमपेज का डिज़ाइन चुनें</string>
     <string name="homepage_show_favorites_title">पसंदीदा दिखाएं</string>
     <string name="homepage_show_favorites_summary">ModaFox होमपेज पर आपकी पिन की गई साइटें और फ़ोल्डर दिखाएं</string>
     <string name="homepage_show_recent_title">हाल ही में देखी गई साइटें दिखाएं</string>
@@ -1299,9 +1297,6 @@
     <string name="homepage_preview_hint">इन सेटिंग के साथ आपका होमपेज कैसा दिखेगा, यह यहाँ दिखता है. बड़ा करने के लिए तीर पर टैप करें.</string>
     <string name="homepage_preview_unavailable">होमपेज किसी वेबसाइट पर सेट होने पर यह उपलब्ध नहीं है.</string>
     <string name="homepage_preview_expand">प्रीव्यू बड़ा करें</string>
-    <string name="home_greeting_morning">सुप्रभात</string>
-    <string name="home_greeting_afternoon">नमस्ते</string>
-    <string name="home_greeting_evening">शुभ संध्या</string>
     <string name="home_favorites">पसंदीदा</string>
     <string name="home_recent">हाल ही में देखी गई</string>
     <string name="home_favorites_empty">जिन साइटों पर आप सबसे ज़्यादा जाते हैं, उन्हें पिन करें. जोड़ने के लिए यहां टैप करें</string>

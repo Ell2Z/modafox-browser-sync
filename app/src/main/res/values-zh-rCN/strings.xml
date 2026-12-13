@@ -1228,8 +1228,6 @@
     <string name="homepage_custom_url_error">请输入有效的网址</string>
     <string name="choose_homepage">选择主页</string>
     <string name="pref_category_homepage">主页</string>
-    <string name="homepage_design_title">主页样式</string>
-    <string name="choose_homepage_design">选择主页样式</string>
     <string name="homepage_show_favorites_title">显示常用网站</string>
     <string name="homepage_show_favorites_summary">在 ModaFox主页上显示固定的网站和文件夹</string>
     <string name="homepage_show_recent_title">显示最近访问</string>
@@ -1248,9 +1246,6 @@
     <string name="homepage_preview_hint">按当前设置预览主页。点按箭头可放大。</string>
     <string name="homepage_preview_unavailable">主页设为网站时无法预览。</string>
     <string name="homepage_preview_expand">放大预览</string>
-    <string name="home_greeting_morning">早上好</string>
-    <string name="home_greeting_afternoon">下午好</string>
-    <string name="home_greeting_evening">晚上好</string>
     <string name="home_favorites">收藏</string>
     <string name="home_recent">最近访问</string>
     <string name="home_favorites_empty">固定您最常访问的网站。点击此处添加</string>
