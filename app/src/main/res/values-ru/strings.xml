@@ -1529,7 +1529,6 @@
     <string name="ext_unpin_search_bar">Открепить от строки поиска</string>
     <string name="ext_pin_button_search_bar">Закрепить кнопку расширений в строке поиска</string>
     <string name="ext_unpin_button_search_bar">Открепить кнопку расширений от строки поиска</string>
-    <string name="ext_toast_installing">Установка расширения…</string>
     <string name="ext_toast_installed">Добавлено: %1$s</string>
     <string name="ext_toast_removed">Удалено: %1$s</string>
     <string name="ext_toast_updated">«%1$s» обновлено до %2$s</string>

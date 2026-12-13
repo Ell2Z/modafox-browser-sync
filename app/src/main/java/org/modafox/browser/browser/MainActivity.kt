@@ -408,9 +408,9 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             ModaFoxComposeTheme(theme = startTheme) {
                 MainScreen(activity = this, state = uiState)
                 overlayContent?.invoke()
-                org.modafox.browser.extensions.ExtensionHost()
                 val density = LocalDensity.current
                 val snackbarBottomOffset = with(density) { maxOf(uiState.contentPaddingBottomPx, uiState.imeInsetPx).toDp() } + 12.dp
+                org.modafox.browser.extensions.ExtensionHost(bottomOffset = snackbarBottomOffset)
                 ModaFoxSnackbarHost(hostState = snackbarHostState, bottomOffset = snackbarBottomOffset)
             }
         }

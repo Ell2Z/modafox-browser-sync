@@ -21,12 +21,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Request
 import org.json.JSONObject
 import org.modafox.browser.R
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.extensions.ModaFoxExtensions
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 
 class SetupAddon(
     val id: String,
@@ -77,29 +77,22 @@ internal object AddonIconCache {
         bitmap
     }.getOrNull()
 
-    private fun open(url: String): HttpURLConnection =
-        (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10_000
-            readTimeout = 10_000
-            instanceFollowRedirects = true
-        }
-
     private fun httpText(url: String): String {
-        val connection = open(url)
-        connection.setRequestProperty("Accept", "application/json")
-        return try {
-            connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "application/json")
+            .build()
+        return ModaFoxDownloadManager.httpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("HTTP ${response.code}")
+            response.body.string()
         }
     }
 
     private fun httpBitmap(url: String): Bitmap? {
-        val connection = open(url)
-        return try {
-            connection.inputStream.use { BitmapFactory.decodeStream(it) }
-        } finally {
-            connection.disconnect()
+        val request = Request.Builder().url(url).build()
+        return ModaFoxDownloadManager.httpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return@use null
+            response.body.byteStream().use { BitmapFactory.decodeStream(it) }
         }
     }
 }

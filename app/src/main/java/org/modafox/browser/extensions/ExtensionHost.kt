@@ -4,6 +4,12 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,14 +22,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -60,7 +69,7 @@ import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.mozilla.geckoview.GeckoView
 
 @Composable
-fun ExtensionHost() {
+fun ExtensionHost(bottomOffset: Dp? = null) {
     val token = remember { Any() }
     DisposableEffect(token) {
         ModaFoxExtensions.registerHost(token)
@@ -88,7 +97,68 @@ fun ExtensionHost() {
     ModaFoxExtensions.popupDialog?.let { request ->
         JsDialog(request, hideStatusBar, hideSystemNavigation) { ModaFoxExtensions.dismissPopupDialog(request) }
     }
+    ExtensionInstallingIndicator(
+        visible = ModaFoxExtensions.isInstallingIndicatorVisible,
+        name = ModaFoxExtensions.installingName,
+        bottomOffset = bottomOffset
+    )
     ExtensionFilePicker()
+}
+
+@Composable
+private fun ExtensionInstallingIndicator(visible: Boolean, name: String?, bottomOffset: Dp?) {
+    val colors = LocalModaFoxColors.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (bottomOffset != null) {
+                    Modifier.padding(start = 16.dp, end = 16.dp, bottom = bottomOffset)
+                } else {
+                    Modifier
+                        .navigationBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 20.dp)
+                }
+            ),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 }
+        ) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = colors.popupBackground,
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, colors.popupStroke)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.primary
+                    )
+                    Text(
+                        text = if (name != null) {
+                            stringResource(R.string.ext_progress_installing_named, name)
+                        } else {
+                            stringResource(R.string.ext_progress_preparing)
+                        },
+                        color = colors.onSurface,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

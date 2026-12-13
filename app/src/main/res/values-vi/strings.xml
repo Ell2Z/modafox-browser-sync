@@ -1415,7 +1415,6 @@
     <string name="ext_unpin_search_bar">Bỏ ghim khỏi thanh tìm kiếm</string>
     <string name="ext_pin_button_search_bar">Ghim nút Tiện ích mở rộng vào thanh tìm kiếm</string>
     <string name="ext_unpin_button_search_bar">Bỏ ghim nút Tiện ích mở rộng khỏi thanh tìm kiếm</string>
-    <string name="ext_toast_installing">Đang cài đặt tiện ích mở rộng…</string>
     <string name="ext_toast_installed">Đã thêm %1$s</string>
     <string name="ext_toast_removed">Đã gỡ %1$s</string>
     <string name="ext_toast_updated">Đã cập nhật %1$s lên %2$s</string>

@@ -1466,7 +1466,6 @@
     <string name="ext_unpin_search_bar">सर्च बार से हटाएँ</string>
     <string name="ext_pin_button_search_bar">एक्सटेंशन बटन को सर्च बार में पिन करें</string>
     <string name="ext_unpin_button_search_bar">एक्सटेंशन बटन को सर्च बार से हटाएँ</string>
-    <string name="ext_toast_installing">एक्सटेंशन इंस्टॉल हो रहा है…</string>
     <string name="ext_toast_installed">%1$s जोड़ा गया</string>
     <string name="ext_toast_removed">%1$s हटाया गया</string>
     <string name="ext_toast_updated">%1$s को %2$s पर अपडेट किया गया</string>

@@ -1066,13 +1066,13 @@ class ModaFoxWebView(
                 }
                 return
             }
-            runCatching { response.body?.close() }
             if (org.modafox.browser.extensions.ModaFoxExtensions.isXpiMime(
                     header("Content-Type")?.substringBefore(';')?.trim(),
                     header("Content-Disposition"),
                     response.uri
-                ) && org.modafox.browser.extensions.ModaFoxExtensions.installFromWeb(response.uri)
+                ) && org.modafox.browser.extensions.ModaFoxExtensions.installFromWebResponse(response)
             ) return
+            runCatching { response.body?.close() }
             downloadListener?.onDownloadStart(
                 response.uri,
                 settings.userAgentString,

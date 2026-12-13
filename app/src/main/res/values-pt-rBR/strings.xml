@@ -1466,7 +1466,6 @@
     <string name="ext_unpin_search_bar">Desafixar da barra de pesquisa</string>
     <string name="ext_pin_button_search_bar">Fixar o botão de extensões na barra de pesquisa</string>
     <string name="ext_unpin_button_search_bar">Desafixar o botão de extensões da barra de pesquisa</string>
-    <string name="ext_toast_installing">Instalando extensão…</string>
     <string name="ext_toast_installed">%1$s adicionada</string>
     <string name="ext_toast_removed">%1$s removida</string>
     <string name="ext_toast_updated">%1$s atualizada para %2$s</string>

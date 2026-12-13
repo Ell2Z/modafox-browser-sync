@@ -1415,7 +1415,6 @@
     <string name="ext_unpin_search_bar">从搜索栏取消固定</string>
     <string name="ext_pin_button_search_bar">将“扩展”按钮固定到搜索栏</string>
     <string name="ext_unpin_button_search_bar">将“扩展”按钮从搜索栏取消固定</string>
-    <string name="ext_toast_installing">正在安装扩展…</string>
     <string name="ext_toast_installed">已添加“%1$s”</string>
     <string name="ext_toast_removed">已移除“%1$s”</string>
     <string name="ext_toast_updated">“%1$s”已更新到 %2$s</string>

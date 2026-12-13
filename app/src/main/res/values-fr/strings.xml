@@ -1434,7 +1434,6 @@
     <string name="ext_unpin_search_bar">Désépingler de la barre de recherche</string>
     <string name="ext_pin_button_search_bar">Épingler le bouton Extensions à la barre de recherche</string>
     <string name="ext_unpin_button_search_bar">Désépingler le bouton Extensions de la barre de recherche</string>
-    <string name="ext_toast_installing">Installation de l\'extension…</string>
     <string name="ext_toast_installed">%1$s ajoutée</string>
     <string name="ext_toast_removed">%1$s retirée</string>
     <string name="ext_toast_updated">%1$s mise à jour vers %2$s</string>

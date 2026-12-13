@@ -1500,7 +1500,6 @@
     <string name="ext_unpin_search_bar">Quitar de la barra de búsqueda</string>
     <string name="ext_pin_button_search_bar">Fijar el botón de extensiones en la barra de búsqueda</string>
     <string name="ext_unpin_button_search_bar">Quitar el botón de extensiones de la barra de búsqueda</string>
-    <string name="ext_toast_installing">Instalando extensión…</string>
     <string name="ext_toast_installed">Se añadió %1$s</string>
     <string name="ext_toast_removed">Se eliminó %1$s</string>
     <string name="ext_toast_updated">%1$s se actualizó a la versión %2$s</string>

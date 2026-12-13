@@ -1447,7 +1447,6 @@
     <string name="ext_unpin_search_bar">Lepas sematan dari bilah penelusuran</string>
     <string name="ext_pin_button_search_bar">Sematkan tombol Ekstensi ke bilah penelusuran</string>
     <string name="ext_unpin_button_search_bar">Lepas tombol Ekstensi dari bilah penelusuran</string>
-    <string name="ext_toast_installing">Menginstal ekstensi…</string>
     <string name="ext_toast_installed">%1$s ditambahkan</string>
     <string name="ext_toast_removed">%1$s dihapus</string>
     <string name="ext_toast_updated">%1$s diperbarui ke %2$s</string>

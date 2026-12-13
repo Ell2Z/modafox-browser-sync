@@ -1434,7 +1434,6 @@
     <string name="ext_unpin_search_bar">Von der Suchleiste lösen</string>
     <string name="ext_pin_button_search_bar">Erweiterungen-Schaltfläche an die Suchleiste anheften</string>
     <string name="ext_unpin_button_search_bar">Erweiterungen-Schaltfläche von der Suchleiste lösen</string>
-    <string name="ext_toast_installing">Erweiterung wird installiert…</string>
     <string name="ext_toast_installed">%1$s hinzugefügt</string>
     <string name="ext_toast_removed">%1$s entfernt</string>
     <string name="ext_toast_updated">%1$s auf %2$s aktualisiert</string>

@@ -1486,7 +1486,6 @@
     <string name="ext_unpin_search_bar">Alisin sa search bar</string>
     <string name="ext_pin_button_search_bar">I-pin ang Extensions button sa search bar</string>
     <string name="ext_unpin_button_search_bar">Alisin ang Extensions button sa search bar</string>
-    <string name="ext_toast_installing">Ini-install ang extension…</string>
     <string name="ext_toast_installed">Naidagdag ang %1$s</string>
     <string name="ext_toast_removed">Naalis ang %1$s</string>
     <string name="ext_toast_updated">Na-update ang %1$s sa %2$s</string>

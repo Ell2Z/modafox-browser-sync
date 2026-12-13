@@ -1671,7 +1671,8 @@
     <string name="ext_unpin_search_bar">Unpin from search bar</string>
     <string name="ext_pin_button_search_bar">Pin Extensions button to search bar</string>
     <string name="ext_unpin_button_search_bar">Unpin Extensions button from search bar</string>
-    <string name="ext_toast_installing">Installing extension…</string>
+    <string name="ext_progress_preparing">Downloading &amp; verifying extension…</string>
+    <string name="ext_progress_installing_named">Installing %1$s…</string>
     <string name="ext_toast_installed">%1$s added</string>
     <string name="ext_toast_removed">%1$s removed</string>
     <string name="ext_toast_updated">%1$s updated to %2$s</string>

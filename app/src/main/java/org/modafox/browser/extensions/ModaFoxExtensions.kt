@@ -43,6 +43,8 @@ object ModaFoxExtensions {
     const val STORE_URL = "https://addons.mozilla.org/android/"
     private const val UNSIGNED_PREFS = "modafox_unsigned_extensions"
     private const val MAX_UNSIGNED_BYTES = 256L * 1024L * 1024L
+    private const val MAX_PARALLEL_UPDATES = 4
+    private const val TEMP_XPI_STALE_MS = 10L * 60L * 1000L
     private const val PINNED_PREF = "pinned_extensions"
     private const val BUTTON_PINNED_PREF = "extensions_button_pinned"
 
@@ -82,6 +84,10 @@ object ModaFoxExtensions {
     private var actionVersion by mutableIntStateOf(0)
     var installsInFlight by mutableIntStateOf(0)
         private set
+    var installingName by mutableStateOf<String?>(null)
+        private set
+    val isInstallingIndicatorVisible: Boolean
+        get() = prompt == null && unsignedRequest == null && (installsInFlight > 0 || installingName != null)
     private var unsignedPromptAt = 0L
     private var unsignedRestored = false
 
@@ -185,6 +191,62 @@ object ModaFoxExtensions {
     fun installFromWeb(url: String): Boolean {
         if (controller == null) return false
         install(url, WebExtensionController.INSTALLATION_METHOD_MANAGER)
+        return true
+    }
+
+    fun installFromWebResponse(response: WebResponse): Boolean {
+        if (controller == null) {
+            runCatching { response.body?.close() }
+            return false
+        }
+        val body = response.body
+        if (body == null) {
+            install(response.uri, WebExtensionController.INSTALLATION_METHOD_MANAGER)
+            return true
+        }
+        val appCtx = appContext
+        val fallbackUri = response.uri
+        installsInFlight++
+        Thread {
+            val staged = runCatching {
+                val dir = java.io.File(appCtx.cacheDir, "extensions").apply { mkdirs() }
+                val cutoff = System.currentTimeMillis() - TEMP_XPI_STALE_MS
+                dir.listFiles()?.forEach { existing ->
+                    if (existing.lastModified() < cutoff) existing.delete()
+                }
+                val file = java.io.File(dir, "web-${System.currentTimeMillis()}-${java.util.UUID.randomUUID()}.xpi")
+                var total = 0L
+                val ok = body.use { input ->
+                    file.outputStream().use { out ->
+                        val buffer = ByteArray(16 * 1024)
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            total += read
+                            if (total > MAX_UNSIGNED_BYTES) return@use false
+                            out.write(buffer, 0, read)
+                        }
+                        true
+                    }
+                }
+                if (ok && total > 0L) file else {
+                    file.delete()
+                    null
+                }
+            }.getOrNull()
+            main.post {
+                installsInFlight = (installsInFlight - 1).coerceAtLeast(0)
+                if (staged != null) {
+                    install(
+                        uri = Uri.fromFile(staged).toString(),
+                        method = WebExtensionController.INSTALLATION_METHOD_MANAGER,
+                        tempFileToClean = staged
+                    )
+                } else {
+                    install(fallbackUri, WebExtensionController.INSTALLATION_METHOD_MANAGER)
+                }
+            }
+        }.start()
         return true
     }
 
@@ -338,13 +400,18 @@ object ModaFoxExtensions {
         busyIds = if (busy) busyIds + id else busyIds - id
     }
 
-    fun install(uri: String, method: String? = WebExtensionController.INSTALLATION_METHOD_MANAGER) {
+    fun install(
+        uri: String,
+        method: String? = WebExtensionController.INSTALLATION_METHOD_MANAGER,
+        tempFileToClean: java.io.File? = null
+    ) {
         val c = controller ?: return
-        toastOnce("installing", R.string.ext_toast_installing)
         installsInFlight++
         c.install(uri, method).accept(
             { ext ->
                 installsInFlight = (installsInFlight - 1).coerceAtLeast(0)
+                if (installsInFlight == 0) installingName = null
+                tempFileToClean?.let { runCatching { it.delete() } }
                 if (ext != null) {
                     register(ext)
                     ProfileExtensions.set(appContext, activeProfileId(), ext.id, true, liveEnabledIds())
@@ -354,10 +421,12 @@ object ModaFoxExtensions {
             },
             { error ->
                 installsInFlight = (installsInFlight - 1).coerceAtLeast(0)
+                if (installsInFlight == 0) installingName = null
                 refresh()
                 if ((error as? WebExtension.InstallException)?.code == ErrorCodes.ERROR_SIGNEDSTATE_REQUIRED) {
                     offerUnsigned(uri)
                 } else {
+                    tempFileToClean?.let { runCatching { it.delete() } }
                     reportFailure(error, null)
                 }
             }
@@ -372,15 +441,19 @@ object ModaFoxExtensions {
     fun answerUnsigned(request: UnsignedInstallRequest, allow: Boolean) {
         if (unsignedRequest === request) unsignedRequest = null
         if (!allow) return
-        toastOnce("installing", R.string.ext_toast_installing)
+        installsInFlight++
         val appCtx = appContext
         Thread {
             val staged = runCatching { stageUnsigned(appCtx, request.uri) }.getOrNull()
             main.post {
                 if (staged == null) {
+                    installsInFlight = (installsInFlight - 1).coerceAtLeast(0)
                     toast(R.string.ext_unsigned_failed)
                 } else {
-                    ModaFoxGecko.installUnsignedAsync(staged.absolutePath) { res -> onUnsignedInstalled(staged, res) }
+                    ModaFoxGecko.installUnsignedAsync(staged.absolutePath) { res ->
+                        installsInFlight = (installsInFlight - 1).coerceAtLeast(0)
+                        onUnsignedInstalled(staged, res)
+                    }
                 }
             }
         }.start()
@@ -498,21 +571,30 @@ object ModaFoxExtensions {
 
     fun installFromFile(context: Context, source: Uri) {
         val appCtx = context.applicationContext
+        installsInFlight++
         Thread {
             val target = runCatching {
                 val dir = java.io.File(appCtx.cacheDir, "extensions").apply { mkdirs() }
-                dir.listFiles()?.forEach { it.delete() }
-                val file = java.io.File(dir, "install-${System.currentTimeMillis()}.xpi")
+                val cutoff = System.currentTimeMillis() - TEMP_XPI_STALE_MS
+                dir.listFiles()?.forEach { existing ->
+                    if (existing.lastModified() < cutoff) existing.delete()
+                }
+                val file = java.io.File(dir, "install-${System.currentTimeMillis()}-${java.util.UUID.randomUUID()}.xpi")
                 appCtx.contentResolver.openInputStream(source)!!.use { input ->
                     file.outputStream().use { out -> input.copyTo(out) }
                 }
                 file
             }.getOrNull()
             main.post {
+                installsInFlight = (installsInFlight - 1).coerceAtLeast(0)
                 if (target == null) {
                     toast(R.string.ext_toast_file_failed)
                 } else {
-                    install(Uri.fromFile(target).toString(), WebExtensionController.INSTALLATION_METHOD_FROM_FILE)
+                    install(
+                        uri = Uri.fromFile(target).toString(),
+                        method = WebExtensionController.INSTALLATION_METHOD_FROM_FILE,
+                        tempFileToClean = target
+                    )
                 }
             }
         }.start()
@@ -707,35 +789,45 @@ object ModaFoxExtensions {
                 return@post
             }
             backgroundUpdateActive = true
+            var nextIndex = 0
+            var active = 0
             var anyUpdated = false
-            fun next(index: Int) {
-                if (index >= targets.size) {
+            fun finishIfDone() {
+                if (active == 0 && nextIndex >= targets.size && backgroundUpdateActive) {
                     backgroundUpdateActive = false
                     if (anyUpdated) refresh()
                     onDone?.invoke()
-                    return
                 }
-                val info = targets[index]
-                val ctrl = controller
-                if (ctrl == null) {
-                    backgroundUpdateActive = false
-                    onDone?.invoke()
-                    return
-                }
-                ctrl.update(info.raw).accept(
-                    { ext ->
-                        if (ext != null) {
-                            register(ext)
-                            if (ext.metaData.version != info.version) anyUpdated = true
-                        }
-                        next(index + 1)
-                    },
-                    {
-                        next(index + 1)
-                    }
-                )
             }
-            next(0)
+            fun pump() {
+                while (active < MAX_PARALLEL_UPDATES && nextIndex < targets.size) {
+                    val info = targets[nextIndex++]
+                    val ctrl = controller
+                    if (ctrl == null) {
+                        nextIndex = targets.size
+                        break
+                    }
+                    active++
+                    ctrl.update(info.raw).accept(
+                        { ext ->
+                            if (ext != null) {
+                                register(ext)
+                                if (ext.metaData.version != info.version) anyUpdated = true
+                            }
+                            active--
+                            pump()
+                            finishIfDone()
+                        },
+                        {
+                            active--
+                            pump()
+                            finishIfDone()
+                        }
+                    )
+                }
+                finishIfDone()
+            }
+            pump()
         }
     }
 
@@ -747,37 +839,48 @@ object ModaFoxExtensions {
             return
         }
         checkingAll = true
+        var nextIndex = 0
+        var active = 0
         var updated = 0
-        fun next(index: Int) {
-            if (index >= targets.size) {
+        fun finishIfDone() {
+            if (active == 0 && nextIndex >= targets.size && checkingAll) {
                 checkingAll = false
                 toast(R.string.ext_toast_all_checked, targets.size, updated)
-                return
+                refresh()
             }
-            val info = targets[index]
-            val c = controller
-            if (c == null) {
-                checkingAll = false
-                return
-            }
-            setBusy(info.id, true)
-            c.update(info.raw).accept(
-                { ext ->
-                    setBusy(info.id, false)
-                    if (ext != null) {
-                        register(ext)
-                        if (ext.metaData.version != info.version) updated++
-                    }
-                    next(index + 1)
-                },
-                {
-                    setBusy(info.id, false)
-                    next(index + 1)
-                }
-            )
         }
-        next(0)
-        refresh()
+        fun pump() {
+            while (active < MAX_PARALLEL_UPDATES && nextIndex < targets.size) {
+                val info = targets[nextIndex++]
+                val c = controller
+                if (c == null) {
+                    nextIndex = targets.size
+                    break
+                }
+                active++
+                setBusy(info.id, true)
+                c.update(info.raw).accept(
+                    { ext ->
+                        setBusy(info.id, false)
+                        if (ext != null) {
+                            register(ext)
+                            if (ext.metaData.version != info.version) updated++
+                        }
+                        active--
+                        pump()
+                        finishIfDone()
+                    },
+                    {
+                        setBusy(info.id, false)
+                        active--
+                        pump()
+                        finishIfDone()
+                    }
+                )
+            }
+            finishIfDone()
+        }
+        pump()
     }
 
     private fun reportFailure(error: Throwable?, name: String?) {
@@ -810,6 +913,7 @@ object ModaFoxExtensions {
     }
 
     fun answerInstall(p: ExtensionPrompt.Install, allow: Boolean, allowPrivate: Boolean) {
+        if (allow) installingName = p.name
         p.result.complete(WebExtension.PermissionPromptResponse(allow, allow && allowPrivate, allow))
         advancePrompt()
     }
@@ -819,7 +923,10 @@ object ModaFoxExtensions {
         when (p) {
             is ExtensionPrompt.Update -> p.result.complete(decision)
             is ExtensionPrompt.Optional -> p.result.complete(decision)
-            is ExtensionPrompt.Install -> p.result.complete(WebExtension.PermissionPromptResponse(allow, false, allow))
+            is ExtensionPrompt.Install -> {
+                if (allow) installingName = p.name
+                p.result.complete(WebExtension.PermissionPromptResponse(allow, false, allow))
+            }
         }
         advancePrompt()
     }
@@ -872,8 +979,14 @@ object ModaFoxExtensions {
     }
 
     private val addonDelegate = object : WebExtensionController.AddonManagerDelegate {
+        override fun onInstalling(extension: WebExtension) {
+            if (isBuiltIn(extension)) return
+            installingName = extension.metaData.name?.takeIf { it.isNotBlank() } ?: extension.id
+        }
+
         override fun onInstalled(extension: WebExtension) {
             if (isBuiltIn(extension)) return
+            installingName = null
             pendingUpdatePrompts.remove(extension.id)
             register(extension)
             toastOnce("installed:${extension.id}", R.string.ext_toast_installed, extension.metaData.name ?: extension.id)
@@ -906,6 +1019,7 @@ object ModaFoxExtensions {
         }
 
         override fun onInstallationFailed(extension: WebExtension?, installException: WebExtension.InstallException) {
+            installingName = null
             reportFailure(installException, extension?.metaData?.name)
         }
     }
