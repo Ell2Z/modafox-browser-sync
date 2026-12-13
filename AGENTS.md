@@ -7,7 +7,7 @@ For architecture, features, roadmap, and local setup, see [docs/README.md](docs/
 
 - **App / Package:** `ModaFox` (`org.modafox.browser`, debug: `org.modafox.browser.debug`)
 - **Repository:** `abidhasansojib/modafox-browser` (`main` = active development)
-- **Stack:** Kotlin `2.5.0`, AGP `9.5.3`, Compose BOM `2026.12.00`, GeckoView `161`, JDK `17`, `compileSdk 37.2`, `minSdk 26`, 0 XML layouts, no NDK/C++.
+- **Stack:** Kotlin `2.5.0`, AGP `9.5.3`, Compose BOM `2026.12.00`, GeckoView `162`, JDK `17`, `compileSdk 37.2`, `minSdk 26`, 0 XML layouts, no NDK/C++.
 - **License:** GPLv3. Preserve `LICENSE`, `Attribution.md`, and upstream copyright headers; do not reintroduce Clint Gecko branding or donation links.
 
 ## Workflow Rules

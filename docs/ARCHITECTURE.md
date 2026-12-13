@@ -6,7 +6,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 
 - **Language / Tooling:** Kotlin `2.5.0`, JVM `17`, AGP `9.5.3`, `compileSdk 37.2`, `targetSdk 37`, `minSdk 26`.
 - **UI:** Jetpack Compose BOM `2026.12.00` + Material 3 (`0` XML layouts).
-- **Engine:** Mozilla GeckoView `161.0.20261130185826` (telemetry, studies, and captive portal probes disabled).
+- **Engine:** Mozilla GeckoView `162.0.20261204170453` (telemetry, studies, and captive portal probes disabled).
 - **Key Libraries:** Media3 `1.11.1` (ExoPlayer/HLS/DASH/Muxer), OkHttp `5.5.1`, Coroutines `1.11.0`, WorkManager `2.12.0`, ProfileInstaller `1.4.1`, Biometric `1.4.0`, Markwon `4.6.2`, AndroidSVG `1.4`, SimpleMagic `1.17`.
 - **No Native Build:** Pure Kotlin/Java + GeckoView + JS assets (no NDK or CMake).
 

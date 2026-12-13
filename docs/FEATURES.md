@@ -5,7 +5,7 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 ## Implemented Features
 
 ### Browsing & Web Platform
-- **GeckoView Engine:** Mozilla GeckoView `161.x` with telemetry, studies, and captive portal checks disabled.
+- **GeckoView Engine:** Mozilla GeckoView `162.x` with telemetry, studies, and captive portal checks disabled.
 - **Address Bar & Search:** Top or Bottom bar placement with a quick New Tab (`+`) toolbar button; horizontal tab-swipe with threshold haptics and adjacent-tab preview; Brave Search default with custom engines; Search Suggestions auto-matched to the active engine; Search Overlay with clean input + clickable current-page quick card (`Share`/`Copy`/`Edit URL`), quick Home button, cached IME position, and a privacy-safe clipboard card (`Link you copied` / `Text you copied`) with preview reveal and search-bar fill actions.
 - **Homepage:** Single clean responsive homepage with Fox-M hero branding, customizable shortcut grid (with folders & drag-reorder), and optional Recently Visited card.
 - **Error Pages (`ModaFoxErrorPage`):** Material-themed error pages with `ConnectivityManager` auto-retry when back online and web-search fallback on DNS/connection failures.
