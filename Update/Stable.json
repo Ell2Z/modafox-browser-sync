@@ -1,17 +1,17 @@
 {
-  "version": "1.2.0",
-  "changelog": "### Features\n\n- **bookmarks:** Redesign UI, add item menus, edit dialog, and folder search\n\n### Bug Fixes\n\n- **update:** Invoke onFinished on busy check, respect inline mode, and remove beta strings\n\n### Performance\n\n- **translation:** Cache metadata, warm up engine, and parallelize UI checks",
+  "version": "1.3.2",
+  "changelog": "### Features\n\n- **home:** Polish add/edit site dialog with live preview fetch and suggestions\n- **tabs:** Persist and restore GeckoView SessionState across app restarts\n- **permissions:** Redesign web permission bottom sheet, add queue, and streamline runtime prompts\n- **downloads:** Redesign add-download bottom sheet and simplify download settings\n- **toolbar:** Add New Tab (+) button before tab counter\n\n### Bug Fixes\n\n- **downloads:** Harden download sheet probing, validation, IO work, and UI polish\n\n### Performance\n\n- **browser:** Optimize startup profile wipes, trimMemory caching, and layout updates\n- **extensions:** Avoid XPI double-download, parallelize updates, and show install progress",
   "downloads": {
-    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.2.0/ModaFox-1.2.0-arm64-v8a.apk",
-    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.2.0/ModaFox-1.2.0-armeabi-v7a.apk",
-    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.2.0/ModaFox-1.2.0-x86_64.apk",
-    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.2.0/ModaFox-1.2.0-universal.apk"
+    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.3.2/ModaFox-1.3.2-arm64-v8a.apk",
+    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.3.2/ModaFox-1.3.2-armeabi-v7a.apk",
+    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.3.2/ModaFox-1.3.2-x86_64.apk",
+    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.3.2/ModaFox-1.3.2-universal.apk"
   },
-  "versionCode": 1020099,
+  "versionCode": 1030299,
   "sha256": {
-    "arm64-v8a": "36547e207f78419a004d4d58078be9c23445521b7e11070e5bcdd0228f3ac7e1",
-    "armeabi-v7a": "7865331e89d5563f05291f9f4636e1cf31089f8fac71635a033aad5550e7ce58",
-    "x86_64": "da114e038d9b4f08f7fb449e81fa5a6944f6b7f2b0bbe94cc33e4ed4d7ba9e08",
-    "universal": "de85b304564181413c419b48eabff1d3a8b0f9082afdadef6af30b09a6182444"
+    "arm64-v8a": "26f67e78aa71d7d21648babde3a5b1ec678ca5dc7c561fe16497b5ab04334807",
+    "armeabi-v7a": "c109f3a2d774527d161c8d71e82d620ed7b1bbb9588c9e20ea8276a55f6e23c6",
+    "x86_64": "20d9ebcf19d27073860609c4beb4ebdf758b4cb4ad006b5556cbee5e29acdd30",
+    "universal": "276520d0300b585c9d959069255745864a8583a0640dd3aded8acef4ede3fda6"
   }
 }

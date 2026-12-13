@@ -2,6 +2,25 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.3.2
+
+### Features
+
+- **home:** Polish add/edit site dialog with live preview fetch and suggestions
+- **tabs:** Persist and restore GeckoView SessionState across app restarts
+- **permissions:** Redesign web permission bottom sheet, add queue, and streamline runtime prompts
+- **downloads:** Redesign add-download bottom sheet and simplify download settings
+- **toolbar:** Add New Tab (+) button before tab counter
+
+### Bug Fixes
+
+- **downloads:** Harden download sheet probing, validation, IO work, and UI polish
+
+### Performance
+
+- **browser:** Optimize startup profile wipes, trimMemory caching, and layout updates
+- **extensions:** Avoid XPI double-download, parallelize updates, and show install progress
+
 # v1.2.0
 
 ### Features
