@@ -540,21 +540,6 @@ private fun MainActivity.hideKeyboardOnly() {
 }
 
 internal fun MainActivity.handleVoiceSearchTap() {
-    if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
-        == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-        launchVoiceSearch()
-    } else {
-        uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-            title = getString(R.string.voice_search_permission_title),
-            message = getString(R.string.voice_search_permission_message),
-            positiveLabel = getString(android.R.string.ok),
-            onPositive = { microphonePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
-            negativeLabel = getString(android.R.string.cancel)
-        )
-    }
-}
-
-internal fun MainActivity.launchVoiceSearch() {
     val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
         putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
             android.speech.RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)

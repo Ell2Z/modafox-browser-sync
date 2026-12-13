@@ -1,66 +1,73 @@
 package org.modafox.browser.browser.delegates
 
-import android.net.Uri
-import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.webview.ModaFoxWebView
-import org.modafox.browser.settings.sitepermissions.SitePermissionActivity
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
 import org.modafox.browser.settings.sitepermissions.SitePermissionManager
 import org.modafox.browser.ui.WebPermissionDialogRequest
+import org.modafox.browser.ui.WebPermissionKind
 
 internal fun MainActivity.showWebClipboardPermission(
     webView: ModaFoxWebView,
     uri: String,
     onResult: (Boolean) -> Unit
 ) {
-    if (webView.isPrivate || tabManager.activeTab?.webView !== webView) {
+    val activeTab = tabManager.activeTab
+    if (webView.isPrivate || activeTab?.webView !== webView) {
         onResult(false)
         return
     }
-    val origin = Uri.parse(uri).host ?: uri
-    when (SitePermissionManager.getState(this, origin, SitePermissionDatabase.TYPE_CLIPBOARD)) {
-        SitePermissionDatabase.STATE_ALLOW -> {
+    val origin = originFromUriString(uri)
+    when (resolveSitePermissionDecision(origin, SitePermissionDatabase.TYPE_CLIPBOARD, isIncognito = false)) {
+        SiteRuleDecision.ALLOW -> {
             onResult(true)
             return
         }
-        SitePermissionDatabase.STATE_DENY -> {
+        SiteRuleDecision.DENY -> {
             onResult(false)
             return
         }
+        SiteRuleDecision.ASK -> {}
     }
-    val globalDefault = PreferenceManager.getDefaultSharedPreferences(this)
-        .getString("site_perm_default_${SitePermissionDatabase.TYPE_CLIPBOARD}", SitePermissionActivity.PREF_VALUE_ASK)
-        ?: SitePermissionActivity.PREF_VALUE_ASK
-    when (globalDefault) {
-        SitePermissionActivity.PREF_VALUE_ALLOW -> {
-            onResult(true)
-            return
-        }
-        SitePermissionActivity.PREF_VALUE_DENY -> {
-            onResult(false)
-            return
-        }
-    }
+
     val displayOrigin = origin.ifEmpty { getString(R.string.clipboard_web_request_origin_unknown) }
-    uiState.webPermissionDialogRequest = WebPermissionDialogRequest(
-        title = getString(R.string.clipboard_web_request_title),
-        message = getString(R.string.clipboard_web_request_message, displayOrigin),
-        isIncognito = false,
-        onAllow = { remember ->
-            if (remember) SitePermissionManager.setState(this, origin, SitePermissionDatabase.TYPE_CLIPBOARD, SitePermissionDatabase.STATE_ALLOW)
-            onResult(true)
-        },
-        onDeny = { remember ->
-            if (remember) SitePermissionManager.setState(this, origin, SitePermissionDatabase.TYPE_CLIPBOARD, SitePermissionDatabase.STATE_DENY)
-            onResult(false)
-        }
+    enqueueWebPermissionDialog(
+        WebPermissionDialogRequest(
+            kind = WebPermissionKind.CLIPBOARD,
+            title = getString(R.string.clipboard_web_request_title),
+            host = displayOrigin,
+            message = getString(R.string.clipboard_web_request_message, displayOrigin),
+            isIncognito = false,
+            isSecure = isSecureOriginString(uri),
+            canRemember = true,
+            tabId = activeTab.id,
+            onAllow = { remember ->
+                if (remember) {
+                    SitePermissionManager.setState(
+                        this,
+                        origin,
+                        SitePermissionDatabase.TYPE_CLIPBOARD,
+                        SitePermissionDatabase.STATE_ALLOW
+                    )
+                }
+                onResult(true)
+            },
+            onDeny = { remember ->
+                if (remember) {
+                    SitePermissionManager.setState(
+                        this,
+                        origin,
+                        SitePermissionDatabase.TYPE_CLIPBOARD,
+                        SitePermissionDatabase.STATE_DENY
+                    )
+                }
+                onResult(false)
+            }
+        )
     )
 }
 
 internal fun MainActivity.dismissWebClipboardPermission() {
-    if (uiState.webPermissionDialogRequest?.title == getString(R.string.clipboard_web_request_title)) {
-        uiState.webPermissionDialogRequest = null
-    }
+    dismissWebPermissionByKind(WebPermissionKind.CLIPBOARD)
 }

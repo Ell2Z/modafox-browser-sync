@@ -1,16 +1,16 @@
 package org.modafox.browser.browser.delegates
-import org.modafox.browser.browser.MainActivity
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
-import org.modafox.browser.browser.webview.ModaFoxWebView
 import androidx.core.app.NotificationCompat
-import androidx.preference.PreferenceManager
 import org.modafox.browser.R
+import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
 import org.modafox.browser.settings.sitepermissions.SitePermissionManager
-import org.modafox.browser.settings.sitepermissions.SitePermissionActivity
+import org.modafox.browser.ui.WebPermissionDialogRequest
+import org.modafox.browser.ui.WebPermissionKind
 
 internal const val WEB_NOTIFICATION_CHANNEL_ID = "modafox_web_notifications"
 
@@ -27,59 +27,26 @@ internal fun MainActivity.createWebNotificationChannel() {
     }
 }
 
-internal fun MainActivity.showWebNotificationPermissionFromBridge(
-    webView: ModaFoxWebView,
-    callbackId: String,
-    rawOrigin: String,
-    isIncognito: Boolean = false
-) {
-    val safeId = callbackId.replace("'", "")
-
-    if (!isIncognito) {
-        val stored = SitePermissionManager.getState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION)
-        if (stored == SitePermissionDatabase.STATE_ALLOW) {
-            webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','granted')", null)
-            return
-        }
-        if (stored == SitePermissionDatabase.STATE_DENY) {
-            webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
-            return
-        }
-
-        val globalDefault = PreferenceManager.getDefaultSharedPreferences(this)
-            .getString("site_perm_default_${SitePermissionDatabase.TYPE_NOTIFICATION}", SitePermissionActivity.PREF_VALUE_ASK) ?: SitePermissionActivity.PREF_VALUE_ASK
-        when (globalDefault) {
-            SitePermissionActivity.PREF_VALUE_ALLOW -> {
-                webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','granted')", null)
-                return
-            }
-            SitePermissionActivity.PREF_VALUE_DENY -> {
-                webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
-                return
-            }
-            else -> {}
-        }
+private fun MainActivity.ensureSystemNotificationPermission(onResult: (Boolean) -> Unit) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        !isSystemPermissionGranted(Manifest.permission.POST_NOTIFICATIONS)
+    ) {
+        requestAndroidPermissionsWithRationale(
+            permissions = arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+            rationaleTitleRes = R.string.notification_permission_title,
+            rationaleMessageRes = R.string.notification_permission_message,
+            onResult = onResult
+        )
+    } else {
+        onResult(true)
     }
-
-    val displayOrigin = rawOrigin.ifEmpty { getString(R.string.notification_web_request_origin_unknown) }
-    uiState.webPermissionDialogRequest = org.modafox.browser.ui.WebPermissionDialogRequest(
-        title = getString(R.string.notification_web_request_title),
-        message = getString(R.string.notification_web_request_message, displayOrigin),
-        isIncognito = isIncognito,
-        onAllow = { remember ->
-            if (remember && !isIncognito) SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION, SitePermissionDatabase.STATE_ALLOW)
-            webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','granted')", null)
-        },
-        onDeny = { remember ->
-            if (remember && !isIncognito) SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION, SitePermissionDatabase.STATE_DENY)
-            webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
-        }
-    )
 }
 
 internal fun MainActivity.requestNativeWebNotificationPermission(
     rawOrigin: String,
     isIncognito: Boolean,
+    isSecure: Boolean = true,
+    tabId: String? = null,
     onResult: (Boolean) -> Unit
 ) {
     var answered = false
@@ -89,63 +56,55 @@ internal fun MainActivity.requestNativeWebNotificationPermission(
         onResult(granted)
     }
 
-    fun proceedWithSitePrompt() {
-        if (!isIncognito) {
-            val stored = SitePermissionManager.getState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION)
-            if (stored == SitePermissionDatabase.STATE_ALLOW) {
-                finish(true)
-                return
-            }
-            if (stored == SitePermissionDatabase.STATE_DENY) {
-                finish(false)
-                return
-            }
-            val globalDefault = PreferenceManager.getDefaultSharedPreferences(this)
-                .getString("site_perm_default_${SitePermissionDatabase.TYPE_NOTIFICATION}", SitePermissionActivity.PREF_VALUE_ASK)
-                ?: SitePermissionActivity.PREF_VALUE_ASK
-            when (globalDefault) {
-                SitePermissionActivity.PREF_VALUE_ALLOW -> {
-                    finish(true)
-                    return
-                }
-                SitePermissionActivity.PREF_VALUE_DENY -> {
-                    finish(false)
-                    return
-                }
-                else -> {}
-            }
+    when (resolveSitePermissionDecision(rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION, isIncognito)) {
+        SiteRuleDecision.ALLOW -> {
+            ensureSystemNotificationPermission { granted -> finish(granted) }
+            return
         }
+        SiteRuleDecision.DENY -> {
+            finish(false)
+            return
+        }
+        SiteRuleDecision.ASK -> {}
+    }
 
-        val displayOrigin = rawOrigin.ifEmpty { getString(R.string.notification_web_request_origin_unknown) }
-        uiState.webPermissionDialogRequest = org.modafox.browser.ui.WebPermissionDialogRequest(
+    val displayOrigin = rawOrigin.ifEmpty { getString(R.string.notification_web_request_origin_unknown) }
+    enqueueWebPermissionDialog(
+        WebPermissionDialogRequest(
+            kind = WebPermissionKind.NOTIFICATIONS,
             title = getString(R.string.notification_web_request_title),
+            host = displayOrigin,
             message = getString(R.string.notification_web_request_message, displayOrigin),
             isIncognito = isIncognito,
+            isSecure = isSecure,
+            canRemember = true,
+            tabId = tabId,
             onAllow = { remember ->
-                if (remember && !isIncognito) {
-                    SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION, SitePermissionDatabase.STATE_ALLOW)
+                ensureSystemNotificationPermission { granted ->
+                    if (granted && remember && !isIncognito) {
+                        SitePermissionManager.setState(
+                            this,
+                            rawOrigin,
+                            SitePermissionDatabase.TYPE_NOTIFICATION,
+                            SitePermissionDatabase.STATE_ALLOW
+                        )
+                    }
+                    finish(granted)
                 }
-                finish(true)
             },
             onDeny = { remember ->
                 if (remember && !isIncognito) {
-                    SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION, SitePermissionDatabase.STATE_DENY)
+                    SitePermissionManager.setState(
+                        this,
+                        rawOrigin,
+                        SitePermissionDatabase.TYPE_NOTIFICATION,
+                        SitePermissionDatabase.STATE_DENY
+                    )
                 }
                 finish(false)
             }
         )
-    }
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) !=
-        android.content.pm.PackageManager.PERMISSION_GRANTED
-    ) {
-        requestGeckoAndroidPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS)) { granted ->
-            if (granted) proceedWithSitePrompt() else finish(false)
-        }
-    } else {
-        proceedWithSitePrompt()
-    }
+    )
 }
 
 internal fun MainActivity.postWebNotification(title: String, body: String, tag: String, origin: String) {

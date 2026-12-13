@@ -352,7 +352,9 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             org.modafox.browser.downloads.DownloadConflictDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.conflictDialogRequest = null }
         }
         state.webPermissionDialogRequest?.let { req ->
-            org.modafox.browser.ui.WebPermissionDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.webPermissionDialogRequest = null }
+            org.modafox.browser.ui.WebPermissionDialog(req, hideStatusBarPref, hideSystemNavigationPref) {
+                activity.advanceWebPermissionDialog(req)
+            }
         }
         state.selectPickerRequest?.let { req ->
             org.modafox.browser.browser.dialogs.SelectPickerDialog(req, hideStatusBarPref, hideSystemNavigationPref) {

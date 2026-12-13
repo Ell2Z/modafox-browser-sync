@@ -140,13 +140,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
     internal var pendingDownload: PendingDownload? = null
     internal var downloadDialogFolderPickerCallback: ((android.net.Uri) -> Unit)? = null
-    internal var pendingWebPermissionRequest: org.modafox.browser.browser.webview.ModaFoxPermissionRequest? = null
-    internal var pendingWebMicPermissionRequest: org.modafox.browser.browser.webview.ModaFoxPermissionRequest? = null
-    internal var pendingWebGeoOrigin: String? = null
-    internal var pendingWebGeoCallback: org.modafox.browser.browser.webview.GeolocationCallback? = null
-    internal var pendingBridgeNotifCallbackId: String? = null
-    internal var pendingBridgeNotifOrigin: String? = null
-    internal var pendingBridgeNotifWebView: org.modafox.browser.browser.webview.ModaFoxWebView? = null
+    internal val webPermissionQueue = ArrayDeque<org.modafox.browser.ui.WebPermissionDialogRequest>()
 
     internal val storagePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -182,65 +176,6 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         pendingFileChooserCallback = null
         pendingFileChooserParams = null
         if (cb != null && params != null && !launchFileChooser(cb, params)) cb.onReceiveValue(null)
-    }
-
-    internal val microphonePermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) launchVoiceSearch()
-    }
-
-    internal val webCameraPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        val request = pendingWebPermissionRequest
-        pendingWebPermissionRequest = null
-        if (granted && request != null) {
-            showWebCameraDialog(request)
-        } else {
-            request?.deny()
-        }
-    }
-
-    internal val webMicrophonePermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        val request = pendingWebMicPermissionRequest
-        pendingWebMicPermissionRequest = null
-        if (granted && request != null) {
-            showWebMicDialog(request)
-        } else {
-            request?.deny()
-        }
-    }
-
-    internal val webLocationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        val origin = pendingWebGeoOrigin
-        val callback = pendingWebGeoCallback
-        pendingWebGeoOrigin = null
-        pendingWebGeoCallback = null
-        val granted = results.values.any { it }
-        callback?.invoke(origin ?: "", granted && origin != null, false)
-    }
-
-    internal val webNotificationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        val callbackId = pendingBridgeNotifCallbackId
-        val origin = pendingBridgeNotifOrigin
-        val wv = pendingBridgeNotifWebView
-        pendingBridgeNotifCallbackId = null
-        pendingBridgeNotifOrigin = null
-        pendingBridgeNotifWebView = null
-        if (wv == null || callbackId == null) return@registerForActivityResult
-        val safeId = callbackId.replace("'", "")
-        if (granted && origin != null) {
-            showWebNotificationPermissionFromBridge(wv, safeId, origin)
-        } else {
-            wv.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
-        }
     }
 
     internal val voiceSearchLauncher = registerForActivityResult(
@@ -302,18 +237,43 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     }
 
     private var pendingGeckoAndroidPermCallback: ((Boolean) -> Unit)? = null
+    private val pendingAndroidPermQueue = ArrayDeque<Pair<Array<String>, (Boolean) -> Unit>>()
 
     private val geckoAndroidPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         val cb = pendingGeckoAndroidPermCallback
         pendingGeckoAndroidPermCallback = null
-        if (cb == null) return@registerForActivityResult
         val isLocationPair = results.keys.contains(Manifest.permission.ACCESS_FINE_LOCATION) &&
             results.keys.contains(Manifest.permission.ACCESS_COARSE_LOCATION) &&
             results.size == 2
         val granted = results.isNotEmpty() && if (isLocationPair) results.values.any { it } else results.values.all { it }
-        cb(granted)
+        cb?.invoke(granted)
+        drainPendingAndroidPermissions()
+    }
+
+    private fun drainPendingAndroidPermissions() {
+        while (pendingGeckoAndroidPermCallback == null && pendingAndroidPermQueue.isNotEmpty()) {
+            val (permissions, onResult) = pendingAndroidPermQueue.removeFirst()
+            if (isFinishing || isDestroyed || permissions.isEmpty()) {
+                onResult(false)
+                continue
+            }
+            val missing = permissions.filter {
+                ContextCompat.checkSelfPermission(this, it) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            }.toTypedArray()
+            if (missing.isEmpty()) {
+                onResult(true)
+                continue
+            }
+            pendingGeckoAndroidPermCallback = onResult
+            try {
+                geckoAndroidPermissionLauncher.launch(missing)
+            } catch (_: Exception) {
+                if (pendingGeckoAndroidPermCallback === onResult) pendingGeckoAndroidPermCallback = null
+                onResult(false)
+            }
+        }
     }
 
     internal fun requestGeckoAndroidPermissions(permissions: Array<String>, onResult: (Boolean) -> Unit) {
@@ -329,14 +289,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 onResult(true)
                 return@runOnUiThread
             }
-            pendingGeckoAndroidPermCallback?.invoke(false)
-            pendingGeckoAndroidPermCallback = onResult
-            try {
-                geckoAndroidPermissionLauncher.launch(missing)
-            } catch (_: Exception) {
-                if (pendingGeckoAndroidPermCallback === onResult) pendingGeckoAndroidPermCallback = null
-                onResult(false)
-            }
+            pendingAndroidPermQueue.addLast(missing to onResult)
+            drainPendingAndroidPermissions()
         }
     }
 
@@ -477,13 +431,6 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             ModaFoxDownloadManager.init(this)
             createWebNotificationChannel()
             org.modafox.browser.shortcuts.ShortcutPinner.migrateLaunchIntents(this)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                !prefs.getBoolean(org.modafox.browser.setup.SetupActivity.PREF_NOTIFICATIONS_ASKED, false) &&
-                ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
-                    != android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
-                notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-            }
             if (!BuildConfig.IS_FOSS && prefs.getBoolean("check_update_on_launch", true)) {
                 val skipOnMetered = prefs.getBoolean("skip_update_on_metered", true)
                 if (!skipOnMetered || !isNetworkMetered()) {
@@ -741,8 +688,12 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         teardownTranslations()
         prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         org.modafox.browser.browser.webview.ModaFoxGecko.clearActivityDelegate(geckoActivityDelegate)
+        dismissWebPermissionsForTab(exceptTabId = null)
         pendingGeckoAndroidPermCallback?.invoke(false)
         pendingGeckoAndroidPermCallback = null
+        while (pendingAndroidPermQueue.isNotEmpty()) {
+            pendingAndroidPermQueue.removeFirst().second(false)
+        }
         pendingWebAuthnResult?.completeExceptionally(IllegalStateException("Activity destroyed"))
         pendingWebAuthnResult = null
         if (org.modafox.browser.browser.webview.ModaFoxGecko.configProvider === requestConfigProvider) {
@@ -1148,60 +1099,22 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             runOnUiThread {
                 val tab = tabManager.tabs.find { it.webView == webView }
                 val safeId = callbackId.replace("'", "")
-                if (tab?.isIncognito == true) {
+                if (tab == null || tab.isIncognito || tabManager.activeTab?.webView !== webView) {
                     webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
                     return@runOnUiThread
                 }
                 val rawOrigin = origin.trim()
-                val stored = org.modafox.browser.settings.sitepermissions.SitePermissionManager.getState(
-                    this@MainActivity, rawOrigin,
-                    org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_NOTIFICATION
-                )
-                when (stored) {
-                    org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_ALLOW -> {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-                            !isSystemPermissionGranted(android.Manifest.permission.POST_NOTIFICATIONS)
-                        ) {
-                            pendingBridgeNotifCallbackId = safeId
-                            pendingBridgeNotifOrigin = rawOrigin
-                            pendingBridgeNotifWebView = webView
-                            webNotificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','granted')", null)
-                        }
-                    }
-                    org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_DENY -> {
-                        webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
-                    }
-                    else -> {
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-                            !isSystemPermissionGranted(android.Manifest.permission.POST_NOTIFICATIONS)
-                        ) {
-                            pendingBridgeNotifCallbackId = safeId
-                            pendingBridgeNotifOrigin = rawOrigin
-                            pendingBridgeNotifWebView = webView
-                            val needsRationale = shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)
-                            if (needsRationale) {
-                                uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-                                    title = getString(R.string.notification_permission_title),
-                                    message = getString(R.string.notification_permission_message),
-                                    positiveLabel = getString(R.string.action_allow),
-                                    onPositive = { webNotificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) },
-                                    negativeLabel = getString(R.string.action_deny),
-                                    onNegative = {
-                                        pendingBridgeNotifCallbackId = null
-                                        pendingBridgeNotifOrigin = null
-                                        pendingBridgeNotifWebView = null
-                                        webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
-                                    }
-                                )
-                            } else {
-                                webNotificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        } else {
-                            showWebNotificationPermissionFromBridge(webView, safeId, rawOrigin)
-                        }
-                    }
+                val isSecure = webView.url?.startsWith("https://", ignoreCase = true) != false
+                requestNativeWebNotificationPermission(
+                    rawOrigin = rawOrigin,
+                    isIncognito = false,
+                    isSecure = isSecure,
+                    tabId = tab.id
+                ) { granted ->
+                    webView.evaluateJavascript(
+                        "window._ModaFoxResolvePermission('$safeId','${if (granted) "granted" else "denied"}')",
+                        null
+                    )
                 }
             }
         }

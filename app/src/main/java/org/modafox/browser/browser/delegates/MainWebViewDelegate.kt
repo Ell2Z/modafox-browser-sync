@@ -40,46 +40,62 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
         }
     }
     webView.desktopNotificationPermissionHandler = { uri, isPrivate, onResult ->
-        if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {
+        val activeTab = tabManager.activeTab
+        if (activeTab?.webView !== webView || isFinishing || isDestroyed) {
             onResult(false)
         } else {
-            val origin = runCatching { android.net.Uri.parse(uri).host }.getOrNull()?.ifBlank { uri } ?: uri
-            requestNativeWebNotificationPermission(origin, isPrivate || isIncognito, onResult)
+            val origin = originFromUriString(uri)
+            requestNativeWebNotificationPermission(
+                rawOrigin = origin,
+                isIncognito = isPrivate || isIncognito,
+                isSecure = isSecureOriginString(uri),
+                tabId = activeTab.id,
+                onResult = onResult
+            )
         }
     }
-    webView.contentPermissionPromptHandler = { permission, uri, thirdPartyOrigin, _, onResult ->
-        if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {
+    webView.contentPermissionPromptHandler = { permission, uri, thirdPartyOrigin, isPrivate, onResult ->
+        val activeTab = tabManager.activeTab
+        if (activeTab?.webView !== webView || isFinishing || isDestroyed) {
             onResult(false)
         } else {
-            val siteHost = runCatching { android.net.Uri.parse(uri).host }.getOrNull()?.ifBlank { uri } ?: uri
-            val embeddedHost = runCatching { android.net.Uri.parse(thirdPartyOrigin).host }.getOrNull()?.ifBlank { thirdPartyOrigin } ?: siteHost
-            val promptCopy = when (permission) {
-                org.mozilla.geckoview.GeckoSession.PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS ->
-                    org.modafox.browser.R.string.perm_local_network_title to getString(org.modafox.browser.R.string.perm_local_network_message, siteHost)
-                org.mozilla.geckoview.GeckoSession.PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS ->
-                    org.modafox.browser.R.string.perm_local_device_title to getString(org.modafox.browser.R.string.perm_local_device_message, siteHost)
-                org.mozilla.geckoview.GeckoSession.PermissionDelegate.PERMISSION_STORAGE_ACCESS ->
-                    org.modafox.browser.R.string.perm_storage_access_title to getString(org.modafox.browser.R.string.perm_storage_access_message, embeddedHost, siteHost)
+            val siteHost = originFromUriString(uri)
+            val embeddedHost = originFromUriString(thirdPartyOrigin).ifBlank { siteHost }
+            val promptSpec = when (permission) {
+                org.mozilla.geckoview.GeckoSession.PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS -> Triple(
+                    org.modafox.browser.ui.WebPermissionKind.LOCAL_NETWORK,
+                    getString(org.modafox.browser.R.string.perm_local_network_title),
+                    getString(org.modafox.browser.R.string.perm_local_network_message, siteHost)
+                )
+                org.mozilla.geckoview.GeckoSession.PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS -> Triple(
+                    org.modafox.browser.ui.WebPermissionKind.LOCAL_DEVICE,
+                    getString(org.modafox.browser.R.string.perm_local_device_title),
+                    getString(org.modafox.browser.R.string.perm_local_device_message, siteHost)
+                )
+                org.mozilla.geckoview.GeckoSession.PermissionDelegate.PERMISSION_STORAGE_ACCESS -> Triple(
+                    org.modafox.browser.ui.WebPermissionKind.STORAGE_ACCESS,
+                    getString(org.modafox.browser.R.string.perm_storage_access_title),
+                    getString(org.modafox.browser.R.string.perm_storage_access_message, embeddedHost, siteHost)
+                )
                 else -> null
             }
-            if (promptCopy == null) {
+            if (promptSpec == null) {
                 onResult(false)
             } else {
-                val (titleRes, message) = promptCopy
-                var answered = false
-                fun finish(allow: Boolean) {
-                    if (answered) return
-                    answered = true
-                    onResult(allow)
-                }
-                uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-                    title = getString(titleRes),
-                    message = message,
-                    positiveLabel = getString(org.modafox.browser.R.string.action_allow),
-                    onPositive = { finish(true) },
-                    negativeLabel = getString(org.modafox.browser.R.string.action_deny),
-                    onNegative = { finish(false) },
-                    cancelable = false
+                val (kind, title, message) = promptSpec
+                enqueueWebPermissionDialog(
+                    org.modafox.browser.ui.WebPermissionDialogRequest(
+                        kind = kind,
+                        title = title,
+                        host = if (kind == org.modafox.browser.ui.WebPermissionKind.STORAGE_ACCESS) embeddedHost else siteHost,
+                        message = message,
+                        isIncognito = isPrivate || isIncognito,
+                        isSecure = isSecureOriginString(uri),
+                        canRemember = false,
+                        tabId = activeTab.id,
+                        onAllow = { onResult(true) },
+                        onDeny = { onResult(false) }
+                    )
                 )
             }
         }

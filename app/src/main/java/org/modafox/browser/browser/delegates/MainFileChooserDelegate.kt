@@ -8,33 +8,40 @@ internal fun MainActivity.onShowFileChooser(
     filePathCallback?.onReceiveValue(null)
     filePathCallback = null
 
-    val hasCameraPermission = androidx.core.content.ContextCompat.checkSelfPermission(
-        this, android.Manifest.permission.CAMERA
-    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    val accept = params.acceptTypes?.joinToString(",")?.lowercase().orEmpty()
+    val wantsCameraCapture = params.isCaptureEnabled && (
+        accept.isEmpty() || accept.contains("*/*") || accept.contains("image") || accept.contains("video")
+    )
 
-    if (!hasCameraPermission) {
-        pendingFileChooserCallback = callback
-        pendingFileChooserParams = params
-        if (shouldShowRequestPermissionRationale(android.Manifest.permission.CAMERA)) {
-            uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-                title = getString(org.modafox.browser.R.string.camera_permission_title),
-                message = getString(org.modafox.browser.R.string.camera_permission_message),
-                cancelable = false,
-                positiveLabel = getString(org.modafox.browser.R.string.action_allow),
-                onPositive = { cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA) },
-                negativeLabel = getString(org.modafox.browser.R.string.action_not_now),
-                onNegative = {
-                    val cb = pendingFileChooserCallback
-                    val pending = pendingFileChooserParams
-                    pendingFileChooserCallback = null
-                    pendingFileChooserParams = null
-                    if (cb != null && pending != null && !launchFileChooser(cb, pending)) cb.onReceiveValue(null)
-                }
-            )
-        } else {
-            cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+    if (wantsCameraCapture) {
+        val hasCameraPermission = androidx.core.content.ContextCompat.checkSelfPermission(
+            this, android.Manifest.permission.CAMERA
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+        if (!hasCameraPermission) {
+            pendingFileChooserCallback = callback
+            pendingFileChooserParams = params
+            if (shouldShowRequestPermissionRationale(android.Manifest.permission.CAMERA)) {
+                uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
+                    title = getString(org.modafox.browser.R.string.camera_permission_title),
+                    message = getString(org.modafox.browser.R.string.camera_permission_message),
+                    cancelable = false,
+                    positiveLabel = getString(org.modafox.browser.R.string.action_allow),
+                    onPositive = { cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA) },
+                    negativeLabel = getString(org.modafox.browser.R.string.action_not_now),
+                    onNegative = {
+                        val cb = pendingFileChooserCallback
+                        val pending = pendingFileChooserParams
+                        pendingFileChooserCallback = null
+                        pendingFileChooserParams = null
+                        if (cb != null && pending != null && !launchFileChooser(cb, pending)) cb.onReceiveValue(null)
+                    }
+                )
+            } else {
+                cameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+            }
+            return true
         }
-        return true
     }
 
     return launchFileChooser(callback, params)
@@ -46,9 +53,13 @@ internal fun MainActivity.launchFileChooser(
 ): Boolean {
     filePathCallback = callback
 
-    val accept = params.acceptTypes?.joinToString(",") ?: "*/*"
-    val isImageOnly = accept.contains("image") && !accept.contains("video") && !accept.contains("audio") && !accept.contains("*/*")
-    val isVideoOnly = accept.contains("video") && !accept.contains("image") && !accept.contains("*/*")
+    val accept = params.acceptTypes?.joinToString(",")?.lowercase()?.ifBlank { "*/*" } ?: "*/*"
+    val allowsAll = accept.contains("*/*")
+    val allowsImage = allowsAll || accept.contains("image")
+    val allowsVideo = allowsAll || accept.contains("video")
+    val allowsAudio = allowsAll || accept.contains("audio")
+    val isImageOnly = accept.contains("image") && !accept.contains("video") && !accept.contains("audio") && !allowsAll
+    val isVideoOnly = accept.contains("video") && !accept.contains("image") && !allowsAll
     val allowMultiple = params.mode == org.modafox.browser.browser.webview.FileChooserParams.MODE_OPEN_MULTIPLE
 
     val extraIntents = mutableListOf<android.content.Intent>()
@@ -57,7 +68,7 @@ internal fun MainActivity.launchFileChooser(
         this, android.Manifest.permission.CAMERA
     ) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
-    if (!isVideoOnly && canUseCamera) {
+    if (allowsImage && canUseCamera) {
         try {
             val values = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.Images.Media.TITLE, "modafox_capture_${System.currentTimeMillis()}")
@@ -73,9 +84,11 @@ internal fun MainActivity.launchFileChooser(
         } catch (_: Exception) {}
     }
 
-    if (!isImageOnly) {
+    if (allowsAudio) {
         try { extraIntents.add(android.content.Intent(android.provider.MediaStore.Audio.Media.RECORD_SOUND_ACTION)) } catch (_: Exception) {}
-        if (canUseCamera) extraIntents.add(android.content.Intent(android.provider.MediaStore.ACTION_VIDEO_CAPTURE))
+    }
+    if (allowsVideo && canUseCamera) {
+        extraIntents.add(android.content.Intent(android.provider.MediaStore.ACTION_VIDEO_CAPTURE))
     }
 
     val mimeType = when {

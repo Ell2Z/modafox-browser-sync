@@ -638,9 +638,20 @@
 
     <string name="camera_permission_title">Camera access</string>
     <string name="camera_permission_message">Camera access is needed so you can take photos or record videos to upload directly from this page.</string>
+    <string name="mic_permission_title">Microphone access</string>
+    <string name="mic_permission_message">Microphone access is needed so this website can record audio.</string>
+    <string name="camera_mic_permission_title">Camera &amp; microphone access</string>
+    <string name="camera_mic_permission_message">Camera and microphone access are needed so this website can use them.</string>
     <string name="camera_web_request_title">Camera access requested</string>
     <string name="camera_web_request_message">%s wants to use your camera.</string>
-    <string name="camera_web_request_remember">Don\'t ask me again</string>
+    <string name="camera_mic_web_request_title">Camera &amp; microphone requested</string>
+    <string name="camera_mic_web_request_message">%s wants to use your camera and microphone.</string>
+    <string name="perm_action_allow_once">Allow this time</string>
+    <string name="perm_action_always_allow">Always allow</string>
+    <string name="perm_action_block">Always block</string>
+    <string name="perm_sheet_incognito_hint">Private session \u2014 this choice won\'t be saved.</string>
+    <string name="perm_sheet_manage_hint">You can change this anytime in Site Info or Site Settings.</string>
+    <string name="perm_sheet_session_hint">This applies only to your current visit.</string>
     <string name="mic_web_request_title">Microphone access requested</string>
     <string name="mic_web_request_message">%s wants to use your microphone.</string>
     <string name="mic_web_request_origin_unknown">This website</string>
@@ -661,8 +672,6 @@
     <string name="download_storage_permission_title">Storage access</string>
     <string name="download_storage_permission_message">Storage access is needed to save downloaded files to your Downloads folder.</string>
     <string name="voice_search">Voice search</string>
-    <string name="voice_search_permission_title">Microphone access</string>
-    <string name="voice_search_permission_message">ModaFox needs microphone access to use voice search.</string>
     <string name="voice_search_not_available">Voice search is not available on this device</string>
 
     <string name="toast_downloading">Downloading %1$s</string>

@@ -48,10 +48,18 @@ class ModaFoxWebChromeClient(
         onFileChooser(filePathCallback, params)
 
     fun onPermissionRequest(request: ModaFoxPermissionRequest) {
+        if (!isActive()) {
+            request.deny()
+            return
+        }
         onWebPermissionRequest(request)
     }
 
     fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationCallback) {
+        if (!isActive()) {
+            callback.invoke(origin, false, false)
+            return
+        }
         onGeolocationRequest(origin, callback)
     }
 
