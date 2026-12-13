@@ -85,11 +85,19 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.browser.AddressBarPosition
@@ -514,11 +522,20 @@ internal fun ModaFoxHomeScreen(
                             alpha = reveal
                             translationY = (1f - reveal) * 18.dp.toPx()
                         },
-                    verticalArrangement = if (centered) Arrangement.Center else Arrangement.Top,
+                    verticalArrangement = if (centered) HomepageOpticalCenterArrangement else Arrangement.Top,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (centered) Spacer(Modifier.height(12.dp))
-                    if (!centered) Spacer(Modifier.height(if (isDesktop) (if (compact) 16.dp else 56.dp) else (if (compact) 10.dp else 28.dp)))
+                    if (centered) {
+                        Spacer(Modifier.height(12.dp))
+                    } else {
+                        val topSpacing = when {
+                            isDesktop -> if (compact) 16.dp else 56.dp
+                            compact -> if (isBottomBar) 20.dp else 14.dp
+                            isBottomBar -> 44.dp
+                            else -> 32.dp
+                        }
+                        Spacer(Modifier.height(topSpacing))
+                    }
                     if (showHero) {
                         if (isDesktop) {
                             HomeDesktopHero(
@@ -540,7 +557,7 @@ internal fun ModaFoxHomeScreen(
                                 style = heroStyle,
                                 title = heroTitle
                             )
-                            Spacer(Modifier.height(if (compact) 16.dp else 28.dp))
+                            Spacer(Modifier.height(if (compact) 24.dp else 52.dp))
                         }
                     }
                     var blockIndex = 0
@@ -718,50 +735,112 @@ internal fun HomeHero(isIncognito: Boolean, showGlow: Boolean, compact: Boolean,
                 )
             }
         } else {
-            // Firefox-inspired horizontal logo + wordmark paired with Onyx's clean tagline
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (showLogo) {
-                    Box(contentAlignment = Alignment.Center) {
-                        if (showGlow) {
+            // Combined Fox-'M' monogram + wordmark lockup where the sculpted fox forms the 'M' of ModaFox
+            val brandFoxBrush = Brush.linearGradient(
+                listOf(Color(0xFFFDBA74), Color(0xFFF97316), Color(0xFFEA580C))
+            )
+            val wordmarkSize = if (compact) 34.sp else 42.sp
+            val defaultName = stringResource(R.string.app_name)
+            val useCombinedLockup = showLogo && showText && title.equals(defaultName, ignoreCase = true)
+            if (useCombinedLockup) {
+                val inlineContent = mapOf(
+                    "foxM" to InlineTextContent(
+                        Placeholder(
+                            width = 0.94.em,
+                            height = 0.81.em,
+                            placeholderVerticalAlign = PlaceholderVerticalAlign.AboveBaseline
+                        )
+                    ) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().padding(end = 1.dp),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(if (compact) 52.dp else 64.dp)
+                                    .matchParentSize()
                                     .background(
-                                        Brush.radialGradient(listOf(colors.primary.copy(alpha = 0.25f), Color.Transparent)),
+                                        Brush.radialGradient(
+                                            listOf(
+                                                Color(0xFFF97316).copy(alpha = if (showGlow) 0.24f else 0.12f),
+                                                Color.Transparent
+                                            )
+                                        ),
                                         CircleShape
                                     )
                             )
+                            Image(
+                                painter = painterResource(R.drawable.ic_modafox_m_logo),
+                                contentDescription = defaultName,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize()
+                            )
                         }
-                        Image(
-                            painter = painterResource(R.drawable.ic_modafox_logo),
-                            contentDescription = null,
-                            modifier = Modifier.size(if (compact) 38.dp else 46.dp)
-                        )
+                    }
+                )
+                Text(
+                    text = buildAnnotatedString {
+                        appendInlineContent("foxM", "M")
+                        withStyle(SpanStyle(color = colors.onSurface, fontWeight = FontWeight.SemiBold)) {
+                            append("oda")
+                        }
+                        withStyle(SpanStyle(brush = brandFoxBrush, fontWeight = FontWeight.Bold)) {
+                            append("Fox")
+                        }
+                    },
+                    inlineContent = inlineContent,
+                    fontSize = wordmarkSize,
+                    letterSpacing = (-0.4).sp
+                )
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    if (showLogo) {
+                        Box(contentAlignment = Alignment.Center) {
+                            if (showGlow) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (compact) 52.dp else 64.dp)
+                                        .background(
+                                            Brush.radialGradient(listOf(Color(0xFFF97316).copy(alpha = 0.25f), Color.Transparent)),
+                                            CircleShape
+                                        )
+                                )
+                            }
+                            Image(
+                                painter = painterResource(R.drawable.ic_modafox_logo),
+                                contentDescription = null,
+                                modifier = Modifier.size(if (compact) 40.dp else 48.dp)
+                            )
+                        }
+                    }
+                    if (showLogo && showText) Spacer(Modifier.width(8.dp))
+                    if (showText) {
+                        if (title.equals(defaultName, ignoreCase = true)) {
+                            Text(
+                                text = buildAnnotatedString {
+                                    withStyle(SpanStyle(color = colors.onSurface, fontWeight = FontWeight.Bold)) {
+                                        append("Moda")
+                                    }
+                                    withStyle(SpanStyle(brush = brandFoxBrush, fontWeight = FontWeight.ExtraBold)) {
+                                        append("Fox")
+                                    }
+                                },
+                                fontSize = wordmarkSize,
+                                letterSpacing = (-0.8).sp
+                            )
+                        } else {
+                            Text(
+                                text = title,
+                                color = colors.onSurface,
+                                fontSize = wordmarkSize,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.6).sp
+                            )
+                        }
                     }
                 }
-                if (showLogo && showText) Spacer(Modifier.width(10.dp))
-                if (showText) {
-                    Text(
-                        text = title,
-                        color = colors.onSurface,
-                        fontSize = if (compact) 26.sp else 31.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.4).sp
-                    )
-                }
-            }
-            if (showText) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.home_tagline),
-                    color = colors.secondaryText,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Normal,
-                    letterSpacing = 0.2.sp
-                )
             }
         }
     }

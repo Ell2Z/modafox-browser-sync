@@ -191,7 +191,7 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = if (layout.centerContent) Arrangement.Center else Arrangement.Top
+                verticalArrangement = if (layout.centerContent) HomepageOpticalCenterArrangement else Arrangement.Top
             ) {
                 if (!layout.centerContent) Spacer(Modifier.height(40.dp))
                 if (layout.heroStyle != HOMEPAGE_HERO_NONE) {

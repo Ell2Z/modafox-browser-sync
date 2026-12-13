@@ -9,9 +9,11 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.modafox.browser.R
@@ -117,6 +119,18 @@ internal data class HomeTileStyle(
 internal val LocalHomeTileStyle = compositionLocalOf { HomeTileStyle() }
 internal val LocalHomeCardCorner = compositionLocalOf { 20.dp }
 
+/** Places centered homepage content at an optical vertical bias (~34% slack above) so it sits comfortably around the screen's visual center without sinking too low under a top toolbar. */
+internal val HomepageOpticalCenterArrangement = object : Arrangement.Vertical {
+    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
+        val contentHeight = sizes.sum()
+        var y = ((totalSize - contentHeight) * 0.34f).toInt().coerceAtLeast(0)
+        for (i in sizes.indices) {
+            outPositions[i] = y
+            y += sizes[i]
+        }
+    }
+}
+
 internal fun homeTileCorner(shape: String, size: Dp): Dp = when (shape) {
     HOMEPAGE_TILE_CIRCLE -> size * 0.5f
     HOMEPAGE_TILE_SQUARE -> size * 0.1f
@@ -128,7 +142,7 @@ data class HomepageLayout(
     val imageVersion: Long = 0L,
     val showFavorites: Boolean = true,
     val showQuickActions: Boolean = true,
-    val showRecent: Boolean = true,
+    val showRecent: Boolean = false,
     val centerContent: Boolean = true,
     val fullBrightness: Boolean = false,
     val heroStyle: String = HOMEPAGE_HERO_FULL,
@@ -212,7 +226,7 @@ fun readHomepageLayout(context: Context, prefs: SharedPreferences, profileId: St
         imageVersion = scope.long(PREF_HOMEPAGE_IMAGE_VERSION, 0L),
         showFavorites = scope.bool(PREF_HOMEPAGE_SHOW_FAVORITES, true),
         showQuickActions = scope.bool(PREF_HOMEPAGE_SHOW_QUICK_ACTIONS, true),
-        showRecent = scope.bool(PREF_HOMEPAGE_SHOW_RECENT, true),
+        showRecent = scope.bool(PREF_HOMEPAGE_SHOW_RECENT, false),
         centerContent = scope.bool(PREF_HOMEPAGE_CENTER_CONTENT, true),
         fullBrightness = legacyFullBrightness,
         heroStyle = scope.string(PREF_HOMEPAGE_HERO_STYLE, HOMEPAGE_HERO_FULL),
