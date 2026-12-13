@@ -917,9 +917,7 @@ class ModaFoxWebView(
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
             val chrome = webChromeClient ?: return GeckoResult.fromValue(null)
             if (destroyed || !chrome.acceptsNewWindow(uri)) return GeckoResult.fromValue(null)
-            val extensionsFirst = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean("popup_extensions_first", true)
-            val trusted = extensionsFirst && org.modafox.browser.extensions.ModaFoxExtensions.hasRequestBlocker(isPrivate)
+            val trusted = org.modafox.browser.extensions.ModaFoxExtensions.hasRequestBlocker(isPrivate)
             val (popup, result) = createPopupWindow(uri, skipPrompt = trusted)
             chrome.onPopupWindow(popup)
             return result

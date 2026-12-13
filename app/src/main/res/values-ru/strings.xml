@@ -176,12 +176,6 @@
     <string name="suggestions_show_history_summary">Предлагать сайты и запросы из истории в адресной строке</string>
     <string name="suggestions_show_bookmarks_title">Показывать закладки в подсказках</string>
     <string name="suggestions_show_bookmarks_summary">Предлагать сохранённые закладки в адресной строке</string>
-    <string name="suggestions_style_title">Вид подсказок</string>
-    <string name="suggestions_style_compact">Компактный</string>
-    <string name="suggestions_style_compact_desc">Аккуратный список с маленькими значками и без рамок</string>
-    <string name="suggestions_style_cards">Карточки</string>
-    <string name="suggestions_style_cards_desc">Сгруппированные карточки с крупными значками и разделителями</string>
-    <string name="suggestions_history_limit_title">Подсказки из истории</string>
     <string name="pref_category_suggestions">Подсказки</string>
     <string name="suggestions_order_title">Порядок разделов</string>
     <string name="suggestions_order_bookmarks">Сначала закладки</string>
@@ -189,22 +183,6 @@
     <string name="suggestions_order_web">Сначала подсказки из сети</string>
     <string name="suggestions_order_mixed">Вперемешку</string>
     <string name="suggestions_order_mixed_desc">Один список, самые точные совпадения сверху</string>
-    <string name="suggestions_text_size_title">Размер текста</string>
-    <string name="suggestions_text_size_small">Мелкий</string>
-    <string name="suggestions_text_size_default">Обычный</string>
-    <string name="suggestions_text_size_large">Крупный</string>
-    <string name="suggestions_url_mode_title">Адреса сайтов</string>
-    <string name="suggestions_url_domain">Только домен</string>
-    <string name="suggestions_url_domain_desc">example.com</string>
-    <string name="suggestions_url_full">Полный адрес</string>
-    <string name="suggestions_url_full_desc">example.com/news/article</string>
-    <string name="suggestions_url_off">Скрыты</string>
-    <string name="suggestions_show_headers_title">Заголовки разделов</string>
-    <string name="suggestions_show_headers_summary">Подписывать группы, например «Закладки» и «История»</string>
-    <string name="suggestions_show_fill_title">Стрелка подстановки</string>
-    <string name="suggestions_show_fill_summary">Показывать стрелку, которая переносит подсказку в строку поиска. То же самое можно сделать долгим нажатием.</string>
-    <string name="suggestions_bookmark_limit_title">Подсказки из закладок</string>
-    <string name="suggestions_limit_value">Не больше %d</string>
     <string name="suggestions_show_tabs_title">Открытые вкладки</string>
     <string name="suggestions_show_tabs_summary">Предлагать перейти на уже открытую вкладку</string>
     <string name="suggestions_show_favorites_title">Избранное</string>
@@ -278,8 +256,6 @@
     <string name="hide_system_navigation_summary">Скрывать системную панель навигации для более полного погружения при просмотре</string>
     <string name="pref_show_home_button_title">Кнопка «Главная»</string>
     <string name="pref_show_home_button_summary">Показывать кнопку перехода на главную страницу рядом с адресной строкой</string>
-    <string name="pref_strip_url_scheme_title">Скрывать HTTP/HTTPS/WWW в адресах</string>
-    <string name="pref_strip_url_scheme_summary">Убирает http://, https:// и www. из адресов в адресной строке и списке вкладок</string>
     <string name="pref_tab_strip_title">Панель вкладок</string>
     <string name="pref_tab_strip_summary">Показывать открытые вкладки над адресной строкой, как в браузере для компьютера</string>
     <string name="tab_strip_close_others">Закрыть другие вкладки</string>
@@ -305,7 +281,6 @@
     <string name="menu_customization_reset_confirm_title">Сбросить меню?</string>
     <string name="menu_customization_reset_confirm_message">Это восстановит разделы, порядок, макет и кнопки навигации по умолчанию.</string>
     <string name="menu_customization_reset_action">Сбросить</string>
-    <string name="menu_customize">Настроить</string>
     <string name="menu_customization_preview_hint">Так будет выглядеть ваше меню с этими настройками. Нажмите на стрелки, чтобы увеличить.</string>
     <string name="menu_customization_nav_bar">Панель навигации</string>
     <string name="menu_customization_nav_bar_desc">Нажмите на кнопку, чтобы заменить её другой</string>
@@ -325,20 +300,6 @@
     <string name="pref_updates_title">Обновления</string>
     <string name="download_settings_title">Загрузки</string>
     <string name="download_settings_summary">Менеджер загрузок, место сохранения, расписание, ограничение скорости и повторы</string>
-    <string name="download_manager_title">Менеджер загрузок</string>
-    <string name="download_manager_dialog_title">Выберите менеджер загрузок</string>
-    <string name="download_manager_option_modafox">ModaFox (по умолчанию)</string>
-    <string name="download_manager_option_1dm">1DM</string>
-    <string name="download_manager_option_1dm_plus">1DM+</string>
-    <string name="download_manager_option_1dm_lite">1DM Lite</string>
-    <string name="download_manager_option_adm">ADM</string>
-    <string name="download_manager_not_installed">Не установлено</string>
-    <string name="download_manager_option_custom">Другое приложение</string>
-    <string name="download_manager_custom_choose">Выберите любой установленный менеджер загрузок</string>
-    <string name="download_manager_custom_picker_title">Выберите приложение</string>
-    <string name="download_manager_custom_empty">Подходящих менеджеров загрузок не найдено</string>
-    <string name="download_manager_warning_title">Эти приложения получат доступ к вашему входу</string>
-    <string name="download_manager_custom_note">Сторонние менеджеры загрузок получают cookie, User-Agent и реферер сайта, чтобы загрузки, требующие входа в аккаунт, продолжали работать. С этими cookie можно получить полный доступ к вашему аккаунту на этом сайте, поэтому выбирайте только менеджер загрузок, которому доверяете. Приложения, которые не поддерживают эти данные, получат только ссылку, и такие загрузки могут не сработать.</string>
     <string name="download_location_label">Место сохранения загрузок</string>
     <string name="download_location_option_default">Загрузки</string>
     <string name="download_location_option_custom">Другое</string>
@@ -350,14 +311,6 @@
     <string name="download_section_location">МЕСТО СОХРАНЕНИЯ</string>
     <string name="download_categorize_title">Сортировать загрузки</string>
     <string name="download_categorize_summary">Распределять загрузки по папкам: видео, изображения, аудио и документы</string>
-    <string name="measurement_system_title">Система измерения</string>
-    <string name="measurement_system_summary_binary">Двоичная система</string>
-    <string name="measurement_system_summary_decimal">Десятичная система</string>
-    <string name="measurement_system_dialog_title">Выберите систему измерения</string>
-    <string name="measurement_system_binary">Двоичная система</string>
-    <string name="measurement_system_binary_desc">1 ГБ = 1024 МБ</string>
-    <string name="measurement_system_decimal">Десятичная система</string>
-    <string name="measurement_system_decimal_desc">1 ГБ = 1000 МБ</string>
     <string name="download_section_network">СЕТЬ</string>
     <string name="download_unmetered_only_title">Только безлимитная сеть</string>
     <string name="download_unmetered_only_summary">Загружать только через Wi-Fi или другие безлимитные соединения. Загрузки будут автоматически приостанавливаться при использовании мобильного интернета.</string>
@@ -374,19 +327,6 @@
     <string name="download_section_retry">ПОВТОР</string>
     <string name="download_retry_enabled_title">Повторять попытку</string>
     <string name="download_retry_enabled_summary">Повторять попытку при ошибке загрузки</string>
-    <string name="download_retry_unrecoverable_title">Всегда повторять загрузку, даже если ошибка сервера неисправима</string>
-    <string name="download_retry_unrecoverable_summary">Включение этой опции приведёт к избыточному расходу трафика и заряда батареи, будьте осторожны</string>
-    <string name="download_retry_count_title">Количество попыток (0 — без ограничений)</string>
-    <string name="download_retry_count_unlimited">Неограниченное число попыток</string>
-    <string name="download_retry_count_value">%1$d попыток</string>
-    <string name="download_retry_interval_title">Интервал между попытками (в секундах)</string>
-    <string name="download_retry_interval_value">%1$d сек.</string>
-    <string name="download_retry_count_dialog_title">Количество попыток</string>
-    <string name="download_retry_interval_dialog_title">Интервал между попытками (в секундах)</string>
-    <string name="download_retry_count_dialog_hint">Количество</string>
-    <string name="download_retry_interval_dialog_hint">Секунды</string>
-    <string name="download_retry_count_dialog_message">Введите 0 для неограниченного числа попыток</string>
-    <string name="download_retry_interval_dialog_message">Минимум: 1 секунда</string>
     <string name="download_section_permissions">РАЗРЕШЕНИЯ</string>
     <string name="download_ignore_battery_opt_title">Игнорировать оптимизацию батареи</string>
     <string name="download_ignore_battery_opt_summary">Разрешить загрузкам продолжаться в фоновом режиме без ограничений со стороны системы</string>
@@ -394,19 +334,10 @@
     <string name="download_grant_all_files_access_title">Предоставить доступ ко всем файлам</string>
     <string name="download_grant_all_files_access_summary">Позволяет приложению записывать данные напрямую в хранилище, минуя Storage Access Framework (SAF), когда это возможно.</string>
     <string name="download_grant_all_files_access_granted">Разрешение уже предоставлено</string>
-    <string name="download_push_notifications_title">Push-уведомления</string>
-    <string name="download_push_notifications_summary">Получать уведомление о завершении, ошибке или повторной попытке загрузки</string>
     <string name="download_section_history">ИСТОРИЯ</string>
-    <string name="download_history_normal_title">Сохранять историю загрузок</string>
-    <string name="download_history_normal_summary">Оставлять завершённые загрузки в списке. Сами файлы никуда не денутся</string>
     <string name="download_history_incognito_title">Сохранять историю загрузок в режиме инкогнито</string>
     <string name="download_history_incognito_summary">Оставлять в списке загрузки из вкладок инкогнито. Сами файлы никуда не денутся</string>
     <string name="download_section_general">ОБЩИЕ</string>
-    <string name="download_dialog_ui_title">Интерфейс</string>
-    <string name="download_dialog_ui_standard">Стандартный</string>
-    <string name="download_dialog_ui_standard_desc">Просторная компоновка с заголовками разделов и описаниями</string>
-    <string name="download_dialog_ui_compact">Компактный</string>
-    <string name="download_dialog_ui_compact_desc">Более плотная компоновка с мелкими элементами и меньшей прокруткой</string>
     <string name="download_duplicate_handling_title">Повторяющиеся файлы</string>
     <string name="download_duplicate_handling_ask">Всегда спрашивать</string>
     <string name="download_duplicate_handling_ask_desc">Выбирать действие каждый раз, когда файл с таким именем уже есть</string>
@@ -617,17 +548,7 @@
     <string name="download_more_desc">Дополнительные параметры</string>
     <string name="action_no">Нет</string>
     <string name="action_yes">Да</string>
-    <string name="popup_alert_title">Всплывающее окно!</string>
-    <string name="popup_alert_message">Страница &lt;b&gt;%1$s&lt;/b&gt; пытается открыть новое окно. Хотите открыть его?</string>
     <string name="popup_alert_source_unknown">эта страница</string>
-    <string name="popup_alert_opens_label">Открывает</string>
-    <string name="pref_popup_alert_style_title">Стиль уведомления о всплывающем окне</string>
-    <string name="popup_alert_style_dialog">Диалог</string>
-    <string name="popup_alert_style_dialog_desc">Показывает запрос с адресом перехода и кнопками «Да» и «Нет»</string>
-    <string name="popup_alert_style_snackbar">Нижняя панель</string>
-    <string name="popup_alert_style_snackbar_desc">Показывает компактную панель внизу с адресом перехода и одной кнопкой «Открыть»</string>
-    <string name="pref_popup_extensions_first_title">Доверить всплывающие окна расширениям</string>
-    <string name="pref_popup_extensions_first_summary">Если установлен блокировщик вроде uBlock Origin, он сам решает, какие всплывающие окна блокировать, а остальные открываются без вопросов</string>
     <string name="popup_alert_snackbar_message">%1$s хочет открыть новое окно</string>
     <string name="popup_alert_snackbar_action">Открыть</string>
     <string name="action_deny">Запретить</string>
@@ -643,7 +564,6 @@
     <string name="camera_permission_message">Доступ к камере нужен, чтобы вы могли делать фото или снимать видео для загрузки прямо с этой страницы.</string>
     <string name="camera_web_request_title">Запрошен доступ к камере</string>
     <string name="camera_web_request_message">%s хочет использовать вашу камеру.</string>
-    <string name="camera_web_request_remember">Больше не спрашивать</string>
     <string name="mic_web_request_title">Запрошен доступ к микрофону</string>
     <string name="mic_web_request_message">%s хочет использовать ваш микрофон.</string>
     <string name="mic_web_request_origin_unknown">Этот сайт</string>
@@ -664,8 +584,6 @@
     <string name="download_storage_permission_title">Доступ к хранилищу</string>
     <string name="download_storage_permission_message">Доступ к хранилищу нужен для сохранения загруженных файлов в папку «Загрузки».</string>
     <string name="voice_search">Голосовой поиск</string>
-    <string name="voice_search_permission_title">Доступ к микрофону</string>
-    <string name="voice_search_permission_message">ModaFox требуется доступ к микрофону для использования голосового поиска.</string>
     <string name="voice_search_not_available">Голосовой поиск недоступен на этом устройстве</string>
 
     <string name="toast_downloading">Загрузка %1$s</string>
@@ -745,14 +663,6 @@
     <string name="download_status_queued">В очереди</string>
     <string name="downloads_queue_position">%1$d-й в очереди</string>
     <string name="download_section_concurrent">ОДНОВРЕМЕННЫЕ ЗАГРУЗКИ</string>
-    <string name="download_split_parts_title">Части разбиения загрузки</string>
-    <string name="download_split_parts_desc">Максимальное число частей, на которые может быть разбит файл. Для небольших файлов фактическое число может быть меньше, чтобы избежать лишних затрат.</string>
-    <string name="download_multithreading_title">Макс. одновременных частей</string>
-    <string name="download_multithreading_desc">Максимальное число частей, загружаемых одновременно. Движок автоматически подстраивает это значение в зависимости от скорости, не превышая указанный предел.</string>
-    <string name="download_concurrent_segments_title">Одновременные сегменты</string>
-    <string name="download_concurrent_segments_desc">Максимальное число видео- и аудиосегментов, загружаемых одновременно при захвате потоков HLS или DASH. Движок автоматически подстраивает это значение в зависимости от скорости, не превышая указанный предел.</string>
-    <string name="download_setting_auto">Авто</string>
-    <string name="download_setting_auto_hint">Сдвиньте ползунок до упора вправо, чтобы включить режим «Авто», и ModaFox сам подберёт значение во время загрузки.</string>
     <string name="download_section_speed_limit">ОГРАНИЧЕНИЕ СКОРОСТИ</string>
     <string name="download_speed_limit_title">Ограничение скорости</string>
     <string name="download_speed_limit_unlimited">Без ограничений</string>
@@ -1025,8 +935,6 @@
     <string name="https_only_blocked_title">Этот сайт не поддерживает HTTPS</string>
     <string name="https_only_blocked_message">Режим «Только HTTPS» заблокировал подключение к %1$s, так как не удалось установить защищённое соединение. Если продолжить, ваши данные будут передаваться без шифрования.</string>
     <string name="https_only_blocked_proceed">Продолжить по HTTP</string>
-    <string name="do_not_track_title">Отправлять запрос «Не отслеживать»</string>
-    <string name="do_not_track_summary">Просит сайты не отслеживать вас. Сайты могут проигнорировать запрос</string>
 
     <string name="accessibility_title">Специальные возможности</string>
     <string name="accessibility_summary">Размер текста, масштаб и цвета на сайтах</string>
@@ -1194,8 +1102,6 @@
     <string name="site_info_cookies_desc">Просмотр, экспорт, импорт и удаление файлов cookie этого сайта</string>
     <string name="site_info_site_settings_desc">Управление разрешениями для всех сайтов</string>
 
-    <string name="battery_opt_rationale_title">Разрешить фоновые загрузки</string>
-    <string name="battery_opt_rationale_message">Чтобы загрузки продолжались при переключении на другое приложение, разрешите ModaFox игнорировать оптимизацию батареи. Без этого система может приостанавливать или отменять активные загрузки, пока приложение находится в фоне.</string>
     <string name="download_metered_warning_title">Обнаружена лимитная сеть</string>
     <string name="download_metered_warning_message">Включён режим «Только безлимитная сеть», но вы подключены к лимитной сети. Использовать лимитную сеть для загрузки этого файла?</string>
     <string name="action_download_anyway">Всё равно загрузить</string>
@@ -1219,24 +1125,6 @@
         <item quantity="few">%1$d одновременные загрузки</item>
         <item quantity="many">%1$d одновременных загрузок</item>
         <item quantity="other">%1$d одновременные загрузки</item>
-    </plurals>
-    <plurals name="download_split_parts_value">
-        <item quantity="one">%1$d часть</item>
-        <item quantity="few">%1$d части</item>
-        <item quantity="many">%1$d частей</item>
-        <item quantity="other">%1$d части</item>
-    </plurals>
-    <plurals name="download_multithreading_value">
-        <item quantity="one">до %1$d части одновременно</item>
-        <item quantity="few">до %1$d частей одновременно</item>
-        <item quantity="many">до %1$d частей одновременно</item>
-        <item quantity="other">до %1$d частей одновременно</item>
-    </plurals>
-    <plurals name="download_concurrent_segments_value">
-        <item quantity="one">до %1$d сегмента одновременно</item>
-        <item quantity="few">до %1$d сегментов одновременно</item>
-        <item quantity="many">до %1$d сегментов одновременно</item>
-        <item quantity="other">до %1$d сегмента одновременно</item>
     </plurals>
     <plurals name="tab_menu_tab_count">
         <item quantity="one">%1$d вкладка</item>

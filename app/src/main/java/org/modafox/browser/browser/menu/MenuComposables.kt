@@ -117,8 +117,7 @@ internal class BrowserMenuActions(
     val onCookiesControl: () -> Unit = {},
     val onTranslate: () -> Unit = {},
     val onOpenTranslationSettings: () -> Unit = {},
-    val onSiteInfo: () -> Unit = {},
-    val onCustomize: () -> Unit = {}
+    val onSiteInfo: () -> Unit = {}
 )
 
 internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): BrowserMenuSnapshot {
@@ -213,8 +212,7 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onCookiesControl = { dismiss(); onMenuCookiesControl() },
     onTranslate = { dismiss(); onMenuTranslate() },
     onOpenTranslationSettings = { dismiss(); onMenuOpenTranslationSettings() },
-    onSiteInfo = { dismiss(); openSiteInfo() },
-    onCustomize = { dismiss(); onMenuCustomize() }
+    onSiteInfo = { dismiss(); openSiteInfo() }
 )
 
 @Composable

@@ -214,7 +214,6 @@ internal fun MainActivity.openNewTabSilent(
     if (!title.isNullOrBlank()) tab.title = title
     tabManager.add(tab)
     if (isDesktopMode) addDesktopScript(tab)
-    addDoNotTrackScript(tab)
     webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
@@ -269,7 +268,6 @@ internal fun MainActivity.openNewTabInBackground(
     val tab = BrowserTab(url = url, isIncognito = isIncognito, openerTabId = openerTabId, profileId = WebProfiles.profileOf(webView), groupId = inheritedGroupId, webView = webView)
     tabManager.addInBackground(tab)
     if (isDesktopMode) addDesktopScript(tab)
-    addDoNotTrackScript(tab)
     webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
@@ -371,7 +369,6 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
     val tab = BrowserTab(isIncognito = isIncognito, openerTabId = openerTabId, shortcutId = shortcutId, previousTabId = previousTabId, profileId = WebProfiles.profileOf(webView), groupId = resolvedGroupId, webView = webView)
     val index = tabManager.add(tab)
     if (isDesktopMode) addDesktopScript(tab)
-    addDoNotTrackScript(tab)
     webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
@@ -529,7 +526,6 @@ internal fun MainActivity.openRefreshLinkTab(url: String) {
     val tab = BrowserTab(url = url, isRefreshLinkTab = true, webView = webView)
     val index = tabManager.add(tab)
     if (isDesktopMode) addDesktopScript(tab)
-    addDoNotTrackScript(tab)
     webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },

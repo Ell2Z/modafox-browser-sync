@@ -122,7 +122,6 @@ internal fun AddressBarRow(
     onSwipeTabChange: (Int) -> Boolean,
     onSiteInfoClick: () -> Unit = {},
     showHomeButton: Boolean = false,
-    stripUrlScheme: Boolean = false,
     onHomeClick: () -> Unit = {},
     openTabsSwipeDirection: Int = 0,
     isBottomBar: Boolean = false,
@@ -442,7 +441,7 @@ internal fun AddressBarRow(
                             }
                     ) { text ->
                         Text(
-                            text = if (text.isEmpty()) addressBarHint else if (stripUrlScheme) org.modafox.browser.util.stripUrlForDisplay(text) else text,
+                            text = if (text.isEmpty()) addressBarHint else org.modafox.browser.util.stripUrlForDisplay(text),
                             color = if (text.isEmpty()) colors.secondaryText else colors.onSurface,
                             fontSize = if (text.isEmpty()) 15.5.sp else 15.sp,
                             maxLines = 1,

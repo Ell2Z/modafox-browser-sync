@@ -164,12 +164,6 @@
     <string name="suggestions_show_history_summary">在地址栏中推荐来自历史记录的网站和搜索词</string>
     <string name="suggestions_show_bookmarks_title">在联想建议中显示书签</string>
     <string name="suggestions_show_bookmarks_summary">在地址栏中推荐已保存的书签</string>
-    <string name="suggestions_style_title">联想样式</string>
-    <string name="suggestions_style_compact">紧凑</string>
-    <string name="suggestions_style_compact_desc">简洁的列表，图标较小，无卡片边框</string>
-    <string name="suggestions_style_cards">卡片</string>
-    <string name="suggestions_style_cards_desc">分组卡片，图标较大，带分隔线</string>
-    <string name="suggestions_history_limit_title">显示的历史记录联想数量</string>
     <string name="pref_category_suggestions">搜索联想</string>
     <string name="suggestions_order_title">分区顺序</string>
     <string name="suggestions_order_bookmarks">书签优先</string>
@@ -177,22 +171,6 @@
     <string name="suggestions_order_web">网络联想优先</string>
     <string name="suggestions_order_mixed">混合排序</string>
     <string name="suggestions_order_mixed_desc">合并为一个列表，最匹配的结果排在最前</string>
-    <string name="suggestions_text_size_title">文字大小</string>
-    <string name="suggestions_text_size_small">小</string>
-    <string name="suggestions_text_size_default">默认</string>
-    <string name="suggestions_text_size_large">大</string>
-    <string name="suggestions_url_mode_title">网址显示</string>
-    <string name="suggestions_url_domain">仅显示域名</string>
-    <string name="suggestions_url_domain_desc">example.com</string>
-    <string name="suggestions_url_full">完整网址</string>
-    <string name="suggestions_url_full_desc">example.com/news/article</string>
-    <string name="suggestions_url_off">隐藏</string>
-    <string name="suggestions_show_headers_title">显示分区标题</string>
-    <string name="suggestions_show_headers_summary">为书签、历史记录等分组添加标题</string>
-    <string name="suggestions_show_fill_title">显示填入箭头</string>
-    <string name="suggestions_show_fill_summary">显示可将联想词填入搜索栏的箭头。您仍可长按联想词来执行此操作。</string>
-    <string name="suggestions_bookmark_limit_title">显示的书签联想数量</string>
-    <string name="suggestions_limit_value">最多 %d 条</string>
     <string name="suggestions_show_tabs_title">显示已打开的标签页</string>
     <string name="suggestions_show_tabs_summary">建议切换到已打开的标签页</string>
     <string name="suggestions_show_favorites_title">显示收藏</string>
@@ -266,8 +244,6 @@
     <string name="hide_system_navigation_summary">隐藏系统底部的导航手势横条，享受更沉浸的网页浏览体验</string>
     <string name="pref_show_home_button_title">主页按钮</string>
     <string name="pref_show_home_button_summary">在地址栏左侧显示快速返回主页的按钮</string>
-    <string name="pref_strip_url_scheme_title">隐藏网址中的 HTTP/HTTPS/WWW</string>
-    <string name="pref_strip_url_scheme_summary">在地址栏和标签页列表中隐藏网址里的 http://、https:// 和 www.</string>
     <string name="pref_tab_strip_title">标签页栏</string>
     <string name="pref_tab_strip_summary">仿照桌面浏览器样式，在地址栏上方显示已打开的标签页</string>
     <string name="tab_strip_close_others">关闭其他标签页</string>
@@ -293,7 +269,6 @@
     <string name="menu_customization_reset_confirm_title">重置菜单布局？</string>
     <string name="menu_customization_reset_confirm_message">这将恢复默认排列顺序，并重新显示所有隐藏的菜单项。</string>
     <string name="menu_customization_reset_action">重置</string>
-    <string name="menu_customize">自定义</string>
     <string name="menu_customization_preview_hint">按当前设置预览菜单。点按箭头可放大。</string>
     <string name="menu_customization_nav_bar">导航栏</string>
     <string name="menu_customization_nav_bar_desc">点按按钮即可更换为其他按钮</string>
@@ -313,20 +288,6 @@
     <string name="pref_updates_title">检查更新</string>
     <string name="download_settings_title">下载</string>
     <string name="download_settings_summary">下载管理器、保存路径、计划下载、限速及重试设置</string>
-    <string name="download_manager_title">下载管理器</string>
-    <string name="download_manager_dialog_title">选择下载管理器</string>
-    <string name="download_manager_option_modafox">ModaFox（默认）</string>
-    <string name="download_manager_option_1dm">1DM</string>
-    <string name="download_manager_option_1dm_plus">1DM+</string>
-    <string name="download_manager_option_1dm_lite">1DM Lite</string>
-    <string name="download_manager_option_adm">ADM</string>
-    <string name="download_manager_not_installed">未安装</string>
-    <string name="download_manager_option_custom">自选应用</string>
-    <string name="download_manager_custom_choose">选择任意已安装的下载管理器</string>
-    <string name="download_manager_custom_picker_title">选择应用</string>
-    <string name="download_manager_custom_empty">未找到兼容的下载管理器应用</string>
-    <string name="download_manager_warning_title">您的登录状态将与这些应用共享</string>
-    <string name="download_manager_custom_note">第三方下载管理器会收到该网站的 Cookie、User-Agent 和来源页，以便需要登录的下载仍能正常进行。Cookie 可能让对方完全访问您在该网站的账号，因此请只选择您信任的下载管理器。不支持这些信息的应用只会收到链接，这类下载可能会失败。</string>
     <string name="download_location_label">下载位置</string>
     <string name="download_location_option_default">下载</string>
     <string name="download_location_option_custom">自定义</string>
@@ -338,14 +299,6 @@
     <string name="download_section_location">下载位置</string>
     <string name="download_categorize_title">按类型分类下载</string>
     <string name="download_categorize_summary">将下载文件分类归档至视频、图片、音频和文档等文件夹</string>
-    <string name="measurement_system_title">容量度量单位</string>
-    <string name="measurement_system_summary_binary">二进制单位（KiB、MiB、GiB）</string>
-    <string name="measurement_system_summary_decimal">十进制单位（KB、MB、GB）</string>
-    <string name="measurement_system_dialog_title">选择计量单位系统</string>
-    <string name="measurement_system_binary">二进制系统（以 1024 计）</string>
-    <string name="measurement_system_binary_desc">1 GB = 1024 MB</string>
-    <string name="measurement_system_decimal">十进制系统（以 1000 计）</string>
-    <string name="measurement_system_decimal_desc">1 GB = 1000 MB</string>
     <string name="download_section_network">网络</string>
     <string name="download_unmetered_only_title">仅使用非按量计费网络（仅 Wi-Fi）</string>
     <string name="download_unmetered_only_summary">仅在 Wi-Fi 或其他非计费网络下下载。切换至移动数据网络时将自动暂停下载。</string>
@@ -362,19 +315,6 @@
     <string name="download_section_retry">重试</string>
     <string name="download_retry_enabled_title">重试</string>
     <string name="download_retry_enabled_summary">下载出错时自动重试</string>
-    <string name="download_retry_unrecoverable_title">即使服务器发生不可恢复的错误也始终重试下载</string>
-    <string name="download_retry_unrecoverable_summary">启用此选项可能会消耗大量流量并增加耗电量，请谨慎使用</string>
-    <string name="download_retry_count_title">重试次数（0 表示不限）</string>
-    <string name="download_retry_count_unlimited">不限重试次数</string>
-    <string name="download_retry_count_value">%1$d 次</string>
-    <string name="download_retry_interval_title">重试间隔（秒）</string>
-    <string name="download_retry_interval_value">%1$d 秒</string>
-    <string name="download_retry_count_dialog_title">重试次数</string>
-    <string name="download_retry_interval_dialog_title">重试间隔（秒）</string>
-    <string name="download_retry_count_dialog_hint">次数</string>
-    <string name="download_retry_interval_dialog_hint">秒数</string>
-    <string name="download_retry_count_dialog_message">输入 0 表示不限重试次数</string>
-    <string name="download_retry_interval_dialog_message">最小值：1 秒</string>
     <string name="download_section_permissions">权限</string>
     <string name="download_ignore_battery_opt_title">忽略电池优化</string>
     <string name="download_ignore_battery_opt_summary">允许在后台持续下载，不受系统省电策略限制</string>
@@ -382,19 +322,10 @@
     <string name="download_grant_all_files_access_title">授予所有文件访问权限</string>
     <string name="download_grant_all_files_access_summary">在可能的情况下，允许应用直接写入存储空间，而无需通过存储访问框架（SAF）。</string>
     <string name="download_grant_all_files_access_granted">已授予权限</string>
-    <string name="download_push_notifications_title">推送通知</string>
-    <string name="download_push_notifications_summary">在下载完成、失败或开始重试时接收通知提醒</string>
     <string name="download_section_history">历史记录</string>
-    <string name="download_history_normal_title">保存下载历史记录</string>
-    <string name="download_history_normal_summary">在下载列表中保留已完成的记录。无论是否开启，已下载的文件均会保留</string>
     <string name="download_history_incognito_title">保存无痕下载历史记录</string>
     <string name="download_history_incognito_summary">在下载列表中保留无痕标签页中已完成的记录。无论是否开启，已下载的文件均会保留</string>
     <string name="download_section_general">常规</string>
-    <string name="download_dialog_ui_title">界面样式</string>
-    <string name="download_dialog_ui_standard">标准</string>
-    <string name="download_dialog_ui_standard_desc">宽松布局，包含分组标题与详细说明</string>
-    <string name="download_dialog_ui_compact">紧凑</string>
-    <string name="download_dialog_ui_compact_desc">紧凑布局，控件更小且减少页面滚动</string>
     <string name="download_duplicate_handling_title">重名文件处理</string>
     <string name="download_duplicate_handling_ask">每次询问</string>
     <string name="download_duplicate_handling_ask_desc">当存在同名文件时，每次都询问如何处理</string>
@@ -604,17 +535,7 @@
     <string name="download_more_desc">更多选项</string>
     <string name="action_no">否</string>
     <string name="action_yes">是</string>
-    <string name="popup_alert_title">弹窗提示</string>
-    <string name="popup_alert_message">网页 <b>%1$s</b> 正在尝试打开新窗口。是否允许？</string>
     <string name="popup_alert_source_unknown">此页面</string>
-    <string name="popup_alert_opens_label">打开方式</string>
-    <string name="pref_popup_alert_style_title">弹窗提示样式</string>
-    <string name="popup_alert_style_dialog">对话框</string>
-    <string name="popup_alert_style_dialog_desc">显示提示框，包含目标网址以及“是”和“否”按钮</string>
-    <string name="popup_alert_style_snackbar">底部提示条</string>
-    <string name="popup_alert_style_snackbar_desc">在底部显示简洁提示条，包含目标网址和一个“打开”按钮</string>
-    <string name="pref_popup_extensions_first_title">让扩展处理弹出窗口</string>
-    <string name="pref_popup_extensions_first_summary">安装了 uBlock Origin 等内容拦截器后，由它决定拦截哪些弹出窗口，其余的会直接打开，不再询问</string>
     <string name="popup_alert_snackbar_message">%1$s 请求打开新窗口</string>
     <string name="popup_alert_snackbar_action">打开</string>
     <string name="action_deny">拒绝</string>
@@ -629,7 +550,6 @@
     <string name="camera_permission_message">需要相机权限，以便你直接在此页面拍照或录制视频并上传。</string>
     <string name="camera_web_request_title">请求使用相机</string>
     <string name="camera_web_request_message">%s 想要使用你的相机。</string>
-    <string name="camera_web_request_remember">不再询问</string>
     <string name="mic_web_request_title">请求使用麦克风</string>
     <string name="mic_web_request_message">%s 想要使用你的麦克风。</string>
     <string name="mic_web_request_origin_unknown">此网站</string>
@@ -650,8 +570,6 @@
     <string name="download_storage_permission_title">存储空间权限</string>
     <string name="download_storage_permission_message">需要存储空间权限，以便将下载的文件保存到“下载”文件夹。</string>
     <string name="voice_search">语音搜索</string>
-    <string name="voice_search_permission_title">麦克风权限</string>
-    <string name="voice_search_permission_message">ModaFox需要麦克风权限才能使用语音搜索。</string>
     <string name="voice_search_not_available">当前设备不支持语音搜索</string>
     <string name="toast_downloading">正在下载 %1$s</string>
     <string name="download_added_paused">已将 %1$s 添加到下载列表（已暂停）</string>
@@ -725,14 +643,6 @@
     <string name="download_status_queued">排队中</string>
     <string name="downloads_queue_position">队列第 %1$d 位</string>
     <string name="download_section_concurrent">同时下载</string>
-    <string name="download_split_parts_title">分块下载段数</string>
-    <string name="download_split_parts_desc">单文件最多可拆分的分块数。较小的文件实际分块数可能会更少，以避免不必要的开销。</string>
-    <string name="download_multithreading_title">最大并发分块数</string>
-    <string name="download_multithreading_desc">同时下载的最大分块数。引擎会根据下载速度在此上限内自动调整。</string>
-    <string name="download_concurrent_segments_title">并发分片数</string>
-    <string name="download_concurrent_segments_desc">在抓取 HLS 或 DASH 流媒体时同时下载的音视频分片最大数量。引擎会根据下载速度在此上限内自动调整。</string>
-    <string name="download_setting_auto">自动</string>
-    <string name="download_setting_auto_hint">向右滑至最底端可设为“自动”，ModaFox 将在下载过程中根据情况自行调整。</string>
     <string name="download_section_speed_limit">速度限制</string>
     <string name="download_speed_limit_title">下载速度限制</string>
     <string name="download_speed_limit_unlimited">不限速</string>
@@ -980,8 +890,6 @@
     <string name="https_only_blocked_title">此网站不支持 HTTPS</string>
     <string name="https_only_blocked_message">“仅 HTTPS 模式”已拦截与 %1$s 的连接，因为无法建立安全连接。如果继续访问，您传输的数据将不会被加密。</string>
     <string name="https_only_blocked_proceed">继续通过 HTTP 访问</string>
-    <string name="do_not_track_title">发送“请勿跟踪”（DNT）请求</string>
-    <string name="do_not_track_summary">向网站发出不要跟踪浏览行为的请求（网站可能选择忽略此请求）</string>
     <string name="accessibility_title">无障碍</string>
     <string name="accessibility_summary">网站的文字大小、缩放与颜色</string>
     <string name="accessibility_section_text">文字</string>
@@ -1131,8 +1039,6 @@
     <string name="site_info_permissions_reset">已重置 %1$s 的权限</string>
     <string name="site_info_cookies_desc">查看、导出、导入或删除该网站的 Cookie</string>
     <string name="site_info_site_settings_desc">管理所有网站的权限</string>
-    <string name="battery_opt_rationale_title">允许后台下载</string>
-    <string name="battery_opt_rationale_message">为确保在切换到其他应用时下载任务仍能继续进行，请允许 ModaFox忽略电池优化。若不开启，当应用转入后台时，系统可能会暂停或中断下载。</string>
     <string name="download_metered_warning_title">检测到按流量计费网络</string>
     <string name="download_metered_warning_message">已开启“仅限非计费网络”，但您当前连接的是按流量计费网络。是否仍使用该网络下载此文件？</string>
     <string name="action_download_anyway">仍要下载</string>
@@ -1150,15 +1056,6 @@
     </plurals>
     <plurals name="download_concurrent_value">
         <item quantity="other">同时下载 %1$d 个</item>
-    </plurals>
-    <plurals name="download_split_parts_value">
-        <item quantity="other">%1$d 块</item>
-    </plurals>
-    <plurals name="download_multithreading_value">
-        <item quantity="other">最多同时下载 %1$d 块</item>
-    </plurals>
-    <plurals name="download_concurrent_segments_value">
-        <item quantity="other">最多同时下载 %1$d 段</item>
     </plurals>
     <plurals name="tab_menu_tab_count">
         <item quantity="other">%1$d 个标签页</item>

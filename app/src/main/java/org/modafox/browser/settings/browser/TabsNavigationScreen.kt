@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoDelete
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Tab
@@ -27,7 +26,6 @@ import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
 import org.modafox.browser.settings.appearance.BackCloseTabDialog
 import org.modafox.browser.settings.appearance.ExitConfirmationDialog
-import org.modafox.browser.settings.appearance.PopupAlertStyleDialog
 import org.modafox.browser.settings.appearance.TabBarPositionDialog
 import org.modafox.browser.tabs.InactiveTabsPolicy
 import org.modafox.browser.tabs.TabSuspendPolicy
@@ -40,7 +38,7 @@ import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 private enum class TabsNavDialog {
-    TAB_STRIP_POSITION, TAB_GROUP_BAR_POSITION, INACTIVE_TABS, SUSPEND_TABS, EXIT_CONFIRMATION, BACK_CLOSE_TAB, POPUP_ALERT_STYLE
+    TAB_STRIP_POSITION, TAB_GROUP_BAR_POSITION, INACTIVE_TABS, SUSPEND_TABS, EXIT_CONFIRMATION, BACK_CLOSE_TAB
 }
 
 @Composable
@@ -55,8 +53,6 @@ fun TabsNavigationPane(activity: SettingsActivity) {
     var exitConfirmation by remember { mutableStateOf(prefs.getString("exit_confirmation", "toast") ?: "toast") }
     var backCloseTab by remember { mutableStateOf(prefs.getString("back_close_tab", "opener") ?: "opener") }
     var rememberBrowsingMode by remember { mutableStateOf(prefs.getBoolean(PREF_REMEMBER_BROWSING_MODE, false)) }
-    var popupAlertStyle by remember { mutableStateOf(prefs.getString("popup_alert_style", "dialog") ?: "dialog") }
-    var popupExtensionsFirst by remember { mutableStateOf(prefs.getBoolean("popup_extensions_first", true)) }
     val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
 
@@ -131,17 +127,6 @@ fun TabsNavigationPane(activity: SettingsActivity) {
                     onSelect = { value ->
                         prefs.edit().putString("back_close_tab", value).apply()
                         backCloseTab = value
-                        openDialog = null
-                    },
-                    onDismiss = { openDialog = null }
-                )
-                TabsNavDialog.POPUP_ALERT_STYLE -> PopupAlertStyleDialog(
-                    current = popupAlertStyle,
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
-                    onSelect = { value ->
-                        prefs.edit().putString("popup_alert_style", value).apply()
-                        popupAlertStyle = value
                         openDialog = null
                     },
                     onDismiss = { openDialog = null }
@@ -254,27 +239,6 @@ fun TabsNavigationPane(activity: SettingsActivity) {
                     rememberBrowsingMode = newValue
                 },
                 trailing = { ModaFoxSwitch(checked = rememberBrowsingMode) }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = Icons.Filled.Layers,
-                title = stringResource(R.string.pref_popup_alert_style_title),
-                summary = stringResource(if (popupAlertStyle == "snackbar") R.string.popup_alert_style_snackbar else R.string.popup_alert_style_dialog),
-                colors = colors,
-                onClick = { openDialog = TabsNavDialog.POPUP_ALERT_STYLE }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = Icons.Filled.Extension,
-                title = stringResource(R.string.pref_popup_extensions_first_title),
-                summary = stringResource(R.string.pref_popup_extensions_first_summary),
-                colors = colors,
-                onClick = {
-                    val newValue = !popupExtensionsFirst
-                    prefs.edit().putBoolean("popup_extensions_first", newValue).apply()
-                    popupExtensionsFirst = newValue
-                },
-                trailing = { ModaFoxSwitch(checked = popupExtensionsFirst) }
             )
         }
     }

@@ -76,7 +76,6 @@ class SetupActivity : ModaFoxActivity(), OverlayHostActivity {
             addressBarPosition = if (prefs.getString("address_bar_position", "top") == "bottom") "bottom" else "top"
             scrollHideMode = sanitizeScrollHideMode(prefs.getString("scroll_hide_mode", "off") ?: "off", addressBarPosition)
             httpsOnly = prefs.getBoolean("https_only", true)
-            doNotTrack = prefs.getBoolean("do_not_track", true)
             etpLevel = PrivacyPrefs.etpLevel(prefs)
             cookiePolicy = PrivacyPrefs.cookiePolicy(prefs)
             fingerprintingProtection = prefs.getBoolean(PrivacyPrefs.FINGERPRINTING_PROTECTION, PrivacyPrefs.DEFAULT_FINGERPRINTING_PROTECTION)
@@ -205,7 +204,6 @@ class SetupActivity : ModaFoxActivity(), OverlayHostActivity {
             .putString("address_bar_position", state.addressBarPosition)
             .putString("scroll_hide_mode", sanitizeScrollHideMode(state.scrollHideMode, state.addressBarPosition))
             .putBoolean("https_only", state.httpsOnly)
-            .putBoolean("do_not_track", state.doNotTrack)
             .putString(PrivacyPrefs.ETP_LEVEL, state.etpLevel)
             .putBoolean(PrivacyPrefs.FINGERPRINTING_PROTECTION, state.fingerprintingProtection)
             .putBoolean(PrivacyPrefs.STRIP_TRACKING_PARAMS, state.stripTrackingParams)

@@ -5,7 +5,6 @@ import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Reorder
 import androidx.compose.material.icons.filled.SwapVert
@@ -32,7 +31,6 @@ fun AppearanceScreen(
     onHideStatusBarRowClicked: () -> Unit,
     onHideSystemNavigationRowClicked: () -> Unit,
     onShowHomeButtonRowClicked: () -> Unit,
-    onStripUrlSchemeRowClicked: () -> Unit,
     onCustomizeMenuRowClicked: () -> Unit,
     onCustomizeToolbarRowClicked: () -> Unit,
     onHomepageRowClicked: () -> Unit
@@ -130,15 +128,6 @@ fun AppearanceScreen(
                 colors = colors,
                 onClick = onShowHomeButtonRowClicked,
                 trailing = { ModaFoxSwitch(checked = state.showHomeButton) }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = Icons.Filled.Link,
-                title = stringResource(R.string.pref_strip_url_scheme_title),
-                summary = stringResource(R.string.pref_strip_url_scheme_summary),
-                colors = colors,
-                onClick = onStripUrlSchemeRowClicked,
-                trailing = { ModaFoxSwitch(checked = state.stripUrlScheme) }
             )
             RowDivider(colors.divider)
             SettingsRow(

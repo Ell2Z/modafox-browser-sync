@@ -47,7 +47,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -141,8 +140,6 @@ import org.modafox.browser.browser.home.label
 import org.modafox.browser.browser.suggestions.SUGGESTIONS_ORDER_HISTORY
 import org.modafox.browser.browser.suggestions.SUGGESTIONS_ORDER_MIXED
 import org.modafox.browser.browser.suggestions.SUGGESTIONS_ORDER_WEB
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_URL_DOMAIN
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_URL_OFF
 import org.modafox.browser.browser.suggestions.SuggestionDisplay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -150,7 +147,6 @@ import kotlin.math.abs
 import kotlin.math.sign
 
 private val SuggestionContentMaxWidth = 720.dp
-private val SuggestionCardShape = RoundedCornerShape(18.dp)
 private val SuggestionRowShape = RoundedCornerShape(14.dp)
 
 internal data class SearchEngineOption(val key: String, val name: String, val homeUrl: String)
@@ -220,6 +216,7 @@ internal fun SearchOverlay(
     onHomeClick: () -> Unit = {},
     currentPageUrl: String = "",
     currentPageTitle: String = "",
+    onOpenCurrentPage: () -> Unit = {},
     onCopyCurrentPage: () -> Unit = {},
     onShareCurrentPage: () -> Unit = {},
     isVisible: Boolean = true
@@ -489,7 +486,7 @@ internal fun SearchOverlay(
         LazyColumn(
             reverseLayout = isBottom,
             verticalArrangement = if (isBottom) Arrangement.Bottom else Arrangement.Top,
-            contentPadding = PaddingValues(horizontal = if (display.compact) 8.dp else 12.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().nestedScroll(hideKeyboardOnDrag)
         ) {
@@ -498,8 +495,10 @@ internal fun SearchOverlay(
                     CurrentPageCard(
                         url = currentPageUrl,
                         title = currentPageTitle,
-                        compact = display.compact,
-                        textScale = display.textScale,
+                        onOpen = {
+                            keyboardController?.hide()
+                            onOpenCurrentPage()
+                        },
                         onEdit = {
                             fill(currentPageUrl)
                             focusRequester.requestFocus()
@@ -518,8 +517,6 @@ internal fun SearchOverlay(
                         revealedText = revealedClip,
                         previewVisible = previewVisible,
                         isBottom = isBottom,
-                        compact = display.compact,
-                        textScale = display.textScale,
                         isUrlCheck = isUrlCheck,
                         onOpen = ::activateClipboardCard,
                         onTogglePreview = ::toggleClipboardPreview,
@@ -532,7 +529,6 @@ internal fun SearchOverlay(
                 item(key = "favorites") {
                     FavoritesGrid(
                         sites = favorites,
-                        display = display,
                         onClick = { choose(SuggestionItem(it.url, it.label(), SuggestionType.BOOKMARK)) },
                         modifier = Modifier.animateItem()
                     )
@@ -735,15 +731,13 @@ internal fun EngineIcon(engine: SearchEngineOption, size: Dp) {
 private fun CurrentPageCard(
     url: String,
     title: String,
-    compact: Boolean,
-    textScale: Float,
+    onOpen: () -> Unit,
     onEdit: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
-    val rowShape = if (compact) SuggestionRowShape else SuggestionCardShape
     val favicon = rememberModaFoxFavicon(url)
     val displayTitle = title.trim().ifBlank { readableUrl(url) }
 
@@ -751,27 +745,20 @@ private fun CurrentPageCard(
         modifier = modifier
             .fillMaxWidth()
             .widthIn(max = SuggestionContentMaxWidth)
-            .padding(vertical = if (compact) 4.dp else 6.dp)
+            .padding(vertical = 4.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (compact) 48.dp else 56.dp)
-                .clip(rowShape)
-                .then(if (compact) Modifier else Modifier.background(colors.cardBackground))
-                .padding(
-                    start = 14.dp,
-                    end = 2.dp,
-                    top = if (compact) 0.dp else 4.dp,
-                    bottom = if (compact) 0.dp else 4.dp
-                )
+                .heightIn(min = 48.dp)
+                .clip(SuggestionRowShape)
+                .clickable(onClick = onOpen)
+                .padding(start = 14.dp, end = 2.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(if (compact) 24.dp else 36.dp)
-                    .then(if (compact) Modifier else Modifier.clip(RoundedCornerShape(10.dp)).background(colors.surfaceVariant))
+                modifier = Modifier.size(24.dp)
             ) {
                 if (favicon != null) {
                     val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
@@ -793,12 +780,12 @@ private fun CurrentPageCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = if (compact) 14.dp else 12.dp, end = 2.dp)
+                    .padding(start = 14.dp, end = 2.dp)
             ) {
                 Text(
                     text = displayTitle,
                     color = colors.onSurface,
-                    fontSize = (15 * textScale).sp,
+                    fontSize = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -806,7 +793,7 @@ private fun CurrentPageCard(
                 Text(
                     text = readableUrl(url),
                     color = colors.secondaryText,
-                    fontSize = (12 * textScale).sp,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -846,8 +833,6 @@ private fun ClipboardSuggestionCard(
     revealedText: String?,
     previewVisible: Boolean,
     isBottom: Boolean,
-    compact: Boolean,
-    textScale: Float,
     isUrlCheck: (String) -> Boolean,
     onOpen: () -> Unit,
     onTogglePreview: () -> Unit,
@@ -877,7 +862,6 @@ private fun ClipboardSuggestionCard(
     } else {
         stringResource(hiddenSubtitleRes)
     }
-    val rowShape = if (compact) SuggestionRowShape else SuggestionCardShape
     val leadingIcon = if (effectiveKind == ClipboardKind.LINK) Icons.Filled.Link else Icons.Filled.ContentPaste
     val previewDesc = stringResource(
         if (previewVisible) R.string.clipboard_card_hide_desc else R.string.clipboard_card_preview_desc
@@ -887,28 +871,20 @@ private fun ClipboardSuggestionCard(
         modifier = modifier
             .fillMaxWidth()
             .widthIn(max = SuggestionContentMaxWidth)
-            .padding(vertical = if (compact) 4.dp else 6.dp)
+            .padding(vertical = 4.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (compact) 48.dp else 56.dp)
-                .clip(rowShape)
-                .then(if (compact) Modifier else Modifier.background(colors.cardBackground))
+                .heightIn(min = 48.dp)
+                .clip(SuggestionRowShape)
                 .clickable(onClick = onOpen)
-                .padding(
-                    start = 14.dp,
-                    end = 4.dp,
-                    top = if (compact) 4.dp else 8.dp,
-                    bottom = if (compact) 4.dp else 8.dp
-                )
+                .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(if (compact) 24.dp else 36.dp)
-                    .then(if (compact) Modifier else Modifier.clip(RoundedCornerShape(10.dp)).background(colors.surfaceVariant))
+                modifier = Modifier.size(24.dp)
             ) {
                 Icon(
                     imageVector = leadingIcon,
@@ -921,12 +897,12 @@ private fun ClipboardSuggestionCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = if (compact) 16.dp else 14.dp, end = 4.dp)
+                    .padding(start = 16.dp, end = 4.dp)
             ) {
                 Text(
                     text = stringResource(titleRes),
                     color = colors.onSurface,
-                    fontSize = (15 * textScale).sp,
+                    fontSize = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -934,7 +910,7 @@ private fun ClipboardSuggestionCard(
                 Text(
                     text = subtitle,
                     color = if (previewVisible && effectiveKind == ClipboardKind.LINK) colors.primary else colors.secondaryText,
-                    fontSize = (12 * textScale).sp,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -947,7 +923,7 @@ private fun ClipboardSuggestionCard(
                         contentDescription = stringResource(R.string.suggestion_fill_desc),
                         tint = colors.secondaryText,
                         modifier = Modifier
-                            .size(if (compact) 18.dp else 20.dp)
+                            .size(18.dp)
                             .rotate(if (isBottom) -45f else 45f)
                     )
                 }
@@ -966,22 +942,21 @@ private fun ClipboardSuggestionCard(
 }
 
 @Composable
-private fun SectionHeader(text: String, compact: Boolean) {
+private fun SectionHeader(text: String) {
     val colors = LocalModaFoxColors.current
     Text(
         text = text,
-        color = if (compact) colors.secondaryText else colors.primary,
+        color = colors.secondaryText,
         fontSize = 12.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.4.sp,
-        modifier = Modifier.padding(start = 14.dp, bottom = if (compact) 2.dp else 6.dp)
+        modifier = Modifier.padding(start = 14.dp, bottom = 2.dp)
     )
 }
 
 @Composable
 private fun FavoritesGrid(
     sites: List<HomeSiteTile>,
-    display: SuggestionDisplay,
     onClick: (HomeSiteTile) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -992,7 +967,7 @@ private fun FavoritesGrid(
             .widthIn(max = SuggestionContentMaxWidth)
             .padding(vertical = 4.dp)
     ) {
-        if (display.showHeaders) SectionHeader(stringResource(R.string.home_favorites), display.compact)
+        SectionHeader(stringResource(R.string.home_favorites))
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val columns = (maxWidth / 80.dp).toInt().coerceIn(4, 8)
             Column {
@@ -1017,7 +992,7 @@ private fun FavoritesGrid(
                                 Text(
                                     text = site.label(),
                                     color = colors.secondaryText,
-                                    fontSize = (11 * display.textScale).sp,
+                                    fontSize = 11.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp)
@@ -1043,17 +1018,15 @@ private fun SuggestionSectionCard(
     onDelete: (SuggestionItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalModaFoxColors.current
-    val compact = display.compact
     val rows = if (isBottom) section.items.asReversed() else section.items
 
     Column(
         modifier = modifier
             .fillMaxWidth()
             .widthIn(max = SuggestionContentMaxWidth)
-            .padding(vertical = if (compact) 4.dp else 6.dp)
+            .padding(vertical = 4.dp)
     ) {
-        if (display.showHeaders && section.type != null) {
+        if (section.type != null) {
             SectionHeader(
                 text = stringResource(
                     when (section.type) {
@@ -1063,23 +1036,12 @@ private fun SuggestionSectionCard(
                         SuggestionType.HISTORY -> R.string.history_title
                         SuggestionType.SUGGESTION -> R.string.suggestion_section_search
                     }
-                ),
-                compact = compact
+                )
             )
         }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (compact) Modifier else Modifier.clip(SuggestionCardShape).background(colors.cardBackground))
-        ) {
-            rows.forEachIndexed { index, item ->
+        Column(modifier = Modifier.fillMaxWidth()) {
+            rows.forEach { item ->
                 key(item.type, item.query, item.tabId) {
-                    if (index > 0 && !compact) {
-                        HorizontalDivider(
-                            color = colors.divider.copy(alpha = 0.5f),
-                            modifier = Modifier.padding(start = 64.dp, end = 16.dp)
-                        )
-                    }
                     SuggestionRow(
                         item = item,
                         query = query,
@@ -1107,15 +1069,14 @@ private fun SuggestionRow(
     onDelete: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
-    val compact = display.compact
     val isUrl = item.type != SuggestionType.FIND_IN_PAGE && (item.query.startsWith("http://") || item.query.startsWith("https://"))
     val isTab = item.type == SuggestionType.TAB
     val readableUrl = remember(item.query) { readableUrl(item.query) }
     val hasTitle = isUrl && item.displayText != item.query
     val titleText = if (isUrl && !hasTitle) readableUrl else item.displayText
     val addressText = when {
-        !hasTitle || display.urlMode == SUGGESTIONS_URL_OFF -> null
-        display.urlMode == SUGGESTIONS_URL_DOMAIN && isUrl -> domainOf(item.query).ifEmpty { readableUrl }
+        !hasTitle -> null
+        isUrl -> domainOf(item.query).ifEmpty { readableUrl }
         else -> readableUrl
     }
     val switchLabel = stringResource(R.string.suggestion_switch_to_tab)
@@ -1157,9 +1118,9 @@ private fun SuggestionRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { translationX = swipeOffset }
-                .heightIn(min = if (compact) 48.dp else 56.dp)
-                .then(if (compact || swiping) Modifier.clip(SuggestionRowShape) else Modifier)
-                .then(if (swiping) Modifier.background(if (compact) colors.background else colors.cardBackground) else Modifier)
+                .heightIn(min = 48.dp)
+                .clip(SuggestionRowShape)
+                .then(if (swiping) Modifier.background(colors.background) else Modifier)
                 .then(
                     if (canRemove) {
                         Modifier.draggable(
@@ -1180,12 +1141,10 @@ private fun SuggestionRow(
                     onLongClick = if (canFill || canRemove) ({ menuOpen = true }) else null,
                     onLongClickLabel = if (canFill || canRemove) fillLabel else null
                 )
-                .padding(start = 14.dp, end = 4.dp, top = if (compact) 4.dp else 8.dp, bottom = if (compact) 4.dp else 8.dp)
+                .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
         ) {
             Box(
-                modifier = Modifier
-                    .size(if (compact) 24.dp else 36.dp)
-                    .then(if (compact) Modifier else Modifier.clip(RoundedCornerShape(10.dp)).background(colors.surfaceVariant)),
+                modifier = Modifier.size(24.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (favicon != null) {
@@ -1207,17 +1166,17 @@ private fun SuggestionRow(
                     Icon(
                         imageVector = fallbackIcon,
                         contentDescription = stringResource(R.string.suggestion_icon_desc),
-                        tint = if (item.type == SuggestionType.BOOKMARK || isTab || isFind) colors.primary else if (compact) colors.secondaryText else colors.iconTint,
+                        tint = if (item.type == SuggestionType.BOOKMARK || isTab || isFind) colors.primary else colors.secondaryText,
                         modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
-            Column(modifier = Modifier.weight(1f).padding(start = if (compact) 16.dp else 14.dp, end = 4.dp)) {
+            Column(modifier = Modifier.weight(1f).padding(start = 16.dp, end = 4.dp)) {
                 Text(
                     text = highlightMatch(titleText, query, boldUntyped = isSearchTerm),
                     color = colors.onSurface,
-                    fontSize = (15 * display.textScale).sp,
+                    fontSize = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1226,7 +1185,7 @@ private fun SuggestionRow(
                     Text(
                         text = subtitle,
                         color = if (isTab) colors.primary else colors.secondaryText,
-                        fontSize = (12 * display.textScale).sp,
+                        fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { contentDescription = suggestionUrlDesc }
@@ -1234,13 +1193,13 @@ private fun SuggestionRow(
                 }
             }
 
-            if (display.showFill && canFill) {
+            if (canFill) {
                 IconButton(onClick = onFill) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = fillLabel,
-                        tint = if (compact) colors.secondaryText.copy(alpha = 0.7f) else colors.secondaryText,
-                        modifier = Modifier.size(if (compact) 18.dp else 20.dp).rotate(if (isBottom) -45f else 45f)
+                        tint = colors.secondaryText.copy(alpha = 0.7f),
+                        modifier = Modifier.size(18.dp).rotate(if (isBottom) -45f else 45f)
                     )
                 }
             } else {

@@ -269,26 +269,7 @@ internal fun MainActivity.buildRequestConfig(): org.json.JSONObject =
     org.json.JSONObject()
         .put("media", prefs.getBoolean(MEDIA_CAPTURE_ENABLED_PREF, true))
 
-internal fun MainActivity.isDoNotTrackActive(): Boolean =
-    prefs.getBoolean("do_not_track", true)
-
 internal fun MainActivity.buildRequestHeaders(url: String? = null): Map<String, String>? = null
-
-internal fun MainActivity.addDoNotTrackScript(tab: BrowserTab? = null) {
-    ModaFoxGecko.setScript("dnt", if (isDoNotTrackActive()) loadJsAsset("do_not_track.js") else null)
-}
-
-internal fun MainActivity.reloadActiveTabWithHeaders() {
-    ModaFoxGecko.pushConfig()
-    val webView = tabManager.activeTab?.webView ?: return
-    ModaFoxGecko.syncThen { webView.reload() }
-}
-
-internal fun MainActivity.applyDoNotTrackSettings() {
-    org.modafox.browser.privacy.PrivacyPrefs.applyDoNotTrack(isDoNotTrackActive())
-    tabManager.tabs.forEach { addDoNotTrackScript(it) }
-    reloadActiveTabWithHeaders()
-}
 
 internal fun MainActivity.buildUserAgent(): String {
     if (!isDesktopMode) return ModaFoxGecko.defaultUserAgent()
@@ -450,5 +431,4 @@ internal fun MainActivity.syncGlobalScripts() {
     addBackgroundPlaybackScript()
     addVideoTakeoverScript()
     addDesktopScript()
-    addDoNotTrackScript()
 }

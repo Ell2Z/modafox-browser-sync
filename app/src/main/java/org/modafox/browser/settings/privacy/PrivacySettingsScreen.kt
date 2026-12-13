@@ -33,7 +33,6 @@ import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.ui.IncognitoIcon
 import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
@@ -44,7 +43,6 @@ fun PrivacySettingsScreen(
     onCookiePolicyConfirmed: (String) -> Unit,
     onCustomUserAgentClick: () -> Unit,
     onHttpsOnlyClick: () -> Unit,
-    onDoNotTrackClick: () -> Unit,
     onStrictCertificatesClick: () -> Unit,
     onWebsiteIsolationClick: () -> Unit,
     onStripTrackingParamsClick: () -> Unit,
@@ -147,15 +145,6 @@ fun PrivacySettingsScreen(
                     onClick = { state.secureDnsProviderDialogOpen = true }
                 )
             }
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = IncognitoIcon,
-                title = stringResource(R.string.do_not_track_title),
-                summary = stringResource(R.string.do_not_track_summary),
-                colors = colors,
-                onClick = onDoNotTrackClick,
-                trailing = { ModaFoxSwitch(checked = state.doNotTrack) }
-            )
             RowDivider(colors.divider)
             SettingsRow(
                 icon = Icons.Filled.GppGood,

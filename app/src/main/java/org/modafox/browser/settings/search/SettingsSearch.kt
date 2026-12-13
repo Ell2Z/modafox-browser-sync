@@ -37,8 +37,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.ViewAgenda
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.automirrored.filled.RotateRight
@@ -54,8 +52,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.automirrored.filled.CallMade
-import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Brush
@@ -282,7 +278,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
             extras = listOf(R.string.address_bar_position_top, R.string.address_bar_position_bottom)
         )
         item(R.string.pref_show_home_button_title, R.string.pref_show_home_button_summary, R.string.pref_category_address_bar, icon = Icons.Filled.Home)
-        item(R.string.pref_strip_url_scheme_title, R.string.pref_strip_url_scheme_summary, R.string.pref_category_address_bar, icon = Icons.Filled.Link)
         item(
             R.string.menu_customization_title, R.string.menu_customization_settings_summary, R.string.menu,
             extras = listOf(
@@ -364,11 +359,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
             extras = listOf(R.string.exit_confirmation_off, R.string.exit_confirmation_toast, R.string.exit_confirmation_dialog)
         )
         item(R.string.remember_browsing_mode_title, R.string.remember_browsing_mode_summary, R.string.pref_category_navigation, icon = Icons.Filled.Restore)
-        item(
-            R.string.pref_popup_alert_style_title, section = R.string.pref_category_navigation,
-            extras = listOf(R.string.popup_alert_style_dialog, R.string.popup_alert_style_snackbar)
-        )
-        item(R.string.pref_popup_extensions_first_title, R.string.pref_popup_extensions_first_summary, R.string.pref_category_navigation, icon = Icons.Filled.Extension)
     }
 
     page(DEST_HOMEPAGE, R.string.homepage_title, Icons.Filled.Home) {
@@ -389,16 +379,9 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     }
 
     page(DEST_SUGGESTIONS, R.string.pref_category_suggestions, Icons.Filled.ViewAgenda) {
-        item(R.string.suggestions_style_title, section = R.string.pref_category_suggestions, icon = Icons.Filled.ViewAgenda)
         item(R.string.suggestions_order_title, section = R.string.pref_category_suggestions, icon = Icons.AutoMirrored.Filled.Sort)
-        item(R.string.suggestions_text_size_title, section = R.string.pref_category_suggestions, icon = Icons.Filled.FormatSize)
-        item(R.string.suggestions_url_mode_title, section = R.string.pref_category_suggestions, icon = Icons.Filled.Link)
-        item(R.string.suggestions_show_headers_title, R.string.suggestions_show_headers_summary, R.string.pref_category_suggestions, icon = Icons.Filled.Title)
-        item(R.string.suggestions_show_fill_title, R.string.suggestions_show_fill_summary, R.string.pref_category_suggestions, icon = Icons.AutoMirrored.Filled.CallMade)
         item(R.string.suggestions_show_bookmarks_title, R.string.suggestions_show_bookmarks_summary, R.string.pref_category_suggestions, icon = Icons.Filled.Bookmark)
-        item(R.string.suggestions_bookmark_limit_title, section = R.string.pref_category_suggestions, icon = Icons.Filled.FormatListNumbered)
         item(R.string.suggestions_show_history_title, R.string.suggestions_show_history_summary, R.string.pref_category_suggestions, icon = Icons.Filled.History)
-        item(R.string.suggestions_history_limit_title, section = R.string.pref_category_suggestions, icon = Icons.Filled.FormatListNumbered)
         item(R.string.suggestions_show_tabs_title, R.string.suggestions_show_tabs_summary, R.string.pref_category_suggestions, icon = Icons.Filled.Tab)
         item(R.string.suggestions_show_favorites_title, R.string.suggestions_show_favorites_summary, R.string.pref_category_suggestions, icon = Icons.Filled.Star)
         item(R.string.suggestions_show_paste_title, R.string.suggestions_show_paste_summary, R.string.pref_category_suggestions, icon = Icons.Filled.ContentPaste)
@@ -408,7 +391,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     page(DEST_PRIVACY, R.string.privacy_settings, Icons.Filled.Lock) {
         item(R.string.custom_user_agent, R.string.custom_user_agent_summary, R.string.privacy_section_privacy, icon = Icons.Filled.Language)
         item(R.string.https_only, R.string.https_only_summary, R.string.privacy_section_privacy, icon = Icons.Filled.Lock)
-        item(R.string.do_not_track_title, R.string.do_not_track_summary, R.string.privacy_section_privacy, icon = Icons.Filled.VisibilityOff)
         item(R.string.secure_dns_title, section = R.string.privacy_section_privacy, icon = Icons.Filled.Dns)
         item(R.string.secure_dns_provider_title, section = R.string.privacy_section_privacy, icon = Icons.Filled.Dns)
         item(R.string.strict_certificates_title, R.string.strict_certificates_summary, R.string.privacy_section_privacy, icon = Icons.Filled.VerifiedUser)

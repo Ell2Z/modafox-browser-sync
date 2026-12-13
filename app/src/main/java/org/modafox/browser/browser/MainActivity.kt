@@ -343,12 +343,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             "javascript_enabled" -> applyJavaScript()
             org.modafox.browser.privacy.PrivacyPrefs.COOKIE_POLICY -> applyCookiePolicy()
             org.modafox.browser.privacy.PrivacyPrefs.ETP_LEVEL, org.modafox.browser.privacy.PrivacyPrefs.FINGERPRINTING_PROTECTION -> applyTrackingProtectionSettings()
-            "do_not_track" -> applyDoNotTrackSettings()
             org.modafox.browser.browser.webview.ModaFoxAutofill.PREF_AUTOFILL_ENABLED -> applyAutofillSettings()
             "custom_user_agent" -> applyUserAgent()
             org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF -> updateMediaCaptureEnabledState()
             "show_home_button" -> updateHomeButtonState()
-            org.modafox.browser.util.PREF_STRIP_URL_SCHEME -> updateStripUrlSchemeState()
             org.modafox.browser.tabs.TabStripPrefs.PREF_SHOW_TAB_STRIP -> updateTabCount()
             org.modafox.browser.tabs.TabGroupPrefs.PREF_TAB_GROUPS_ENABLED -> applyTabGroupsSetting()
             org.modafox.browser.tabs.TabBarPlacement.PREF_TAB_STRIP_POSITION, org.modafox.browser.tabs.TabBarPlacement.PREF_TAB_GROUP_BAR_POSITION -> updateTabBarPositions()
@@ -399,7 +397,6 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
         updateMediaCaptureEnabledState()
         updateHomeButtonState()
-        updateStripUrlSchemeState()
         uiState.toolbarLayout = org.modafox.browser.browser.toolbar.ToolbarCustomizationStore.read(prefs)
         updateTabBarPositions()
         setupTranslations()
@@ -984,7 +981,6 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
     }
     fun onMenuSettings() { startActivity(android.content.Intent(this, org.modafox.browser.settings.SettingsActivity::class.java)) }
-    fun onMenuCustomize() { startActivity(android.content.Intent(this, org.modafox.browser.settings.menucustomization.MenuCustomizationActivity::class.java)) }
     fun onMenuOpenDownloadSettings() {
         startActivity(android.content.Intent(this, org.modafox.browser.settings.SettingsActivity::class.java)
             .putExtra(org.modafox.browser.settings.SettingsActivity.EXTRA_OPEN_FRAGMENT, "download_settings"))

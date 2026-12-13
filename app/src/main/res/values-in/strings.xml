@@ -164,12 +164,6 @@
     <string name="suggestions_show_history_summary">Sarankan situs dan penelusuran dari histori Anda di kolom alamat</string>
     <string name="suggestions_show_bookmarks_title">Tampilkan bookmark di saran</string>
     <string name="suggestions_show_bookmarks_summary">Sarankan bookmark yang Anda simpan di kolom alamat</string>
-    <string name="suggestions_style_title">Gaya saran</string>
-    <string name="suggestions_style_compact">Ringkas</string>
-    <string name="suggestions_style_compact_desc">Daftar rapi dengan ikon kecil tanpa kotak</string>
-    <string name="suggestions_style_cards">Kartu</string>
-    <string name="suggestions_style_cards_desc">Kartu berkelompok dengan ikon besar dan pemisah</string>
-    <string name="suggestions_history_limit_title">Jumlah saran dari riwayat</string>
     <string name="pref_category_suggestions">Saran</string>
     <string name="suggestions_order_title">Urutan bagian</string>
     <string name="suggestions_order_bookmarks">Bookmark dulu</string>
@@ -177,22 +171,6 @@
     <string name="suggestions_order_web">Saran web dulu</string>
     <string name="suggestions_order_mixed">Campuran</string>
     <string name="suggestions_order_mixed_desc">Satu daftar dengan hasil paling cocok di atas</string>
-    <string name="suggestions_text_size_title">Ukuran teks</string>
-    <string name="suggestions_text_size_small">Kecil</string>
-    <string name="suggestions_text_size_default">Default</string>
-    <string name="suggestions_text_size_large">Besar</string>
-    <string name="suggestions_url_mode_title">Alamat web</string>
-    <string name="suggestions_url_domain">Domain saja</string>
-    <string name="suggestions_url_domain_desc">example.com</string>
-    <string name="suggestions_url_full">Alamat lengkap</string>
-    <string name="suggestions_url_full_desc">example.com/news/article</string>
-    <string name="suggestions_url_off">Disembunyikan</string>
-    <string name="suggestions_show_headers_title">Tampilkan judul bagian</string>
-    <string name="suggestions_show_headers_summary">Beri label pada grup seperti Bookmark dan Riwayat</string>
-    <string name="suggestions_show_fill_title">Tampilkan panah isi</string>
-    <string name="suggestions_show_fill_summary">Tampilkan panah yang memasukkan saran ke kolom pencarian. Anda juga bisa menekan lama saran untuk melakukannya.</string>
-    <string name="suggestions_bookmark_limit_title">Jumlah saran dari bookmark</string>
-    <string name="suggestions_limit_value">Maksimal %d</string>
     <string name="suggestions_show_tabs_title">Tampilkan tab yang terbuka</string>
     <string name="suggestions_show_tabs_summary">Sarankan beralih ke tab yang sudah terbuka</string>
     <string name="suggestions_show_favorites_title">Tampilkan favorit</string>
@@ -266,8 +244,6 @@
     <string name="hide_system_navigation_summary">Sembunyikan bilah navigasi sistem untuk pengalaman menjelajah yang lebih imersif</string>
     <string name="pref_show_home_button_title">Tombol beranda</string>
     <string name="pref_show_home_button_summary">Tampilkan tombol beranda di samping kolom alamat</string>
-    <string name="pref_strip_url_scheme_title">Hapus HTTP/HTTPS/WWW dari URL</string>
-    <string name="pref_strip_url_scheme_summary">Sembunyikan http://, https://, dan www. dari URL di kolom alamat dan daftar tab</string>
     <string name="pref_tab_strip_title">Strip tab</string>
     <string name="pref_tab_strip_summary">Tampilkan tab yang terbuka di atas kolom alamat, seperti browser desktop</string>
     <string name="tab_strip_close_others">Tutup Tab Lain</string>
@@ -293,7 +269,6 @@
     <string name="menu_customization_reset_confirm_title">Reset menu?</string>
     <string name="menu_customization_reset_confirm_message">Tindakan ini akan mengembalikan bagian, urutan, tata letak, dan tombol navigasi ke setelan default.</string>
     <string name="menu_customization_reset_action">Reset</string>
-    <string name="menu_customize">Sesuaikan</string>
     <string name="menu_customization_preview_hint">Menampilkan menu Anda dengan pengaturan ini. Ketuk panah untuk memperbesar.</string>
     <string name="menu_customization_nav_bar">Bilah navigasi</string>
     <string name="menu_customization_nav_bar_desc">Ketuk tombol untuk menggantinya dengan tombol lain</string>
@@ -313,20 +288,6 @@
     <string name="pref_updates_title">Pembaruan</string>
     <string name="download_settings_title">Download</string>
     <string name="download_settings_summary">Pengelola download, lokasi, jadwal, batas kecepatan, dan percobaan ulang</string>
-    <string name="download_manager_title">Pengelola Download</string>
-    <string name="download_manager_dialog_title">Pilih pengelola download</string>
-    <string name="download_manager_option_modafox">ModaFox (Default)</string>
-    <string name="download_manager_option_1dm">1DM</string>
-    <string name="download_manager_option_1dm_plus">1DM+</string>
-    <string name="download_manager_option_1dm_lite">1DM Lite</string>
-    <string name="download_manager_option_adm">ADM</string>
-    <string name="download_manager_not_installed">Tidak terinstal</string>
-    <string name="download_manager_option_custom">Aplikasi kustom</string>
-    <string name="download_manager_custom_choose">Pilih download manager apa pun yang terinstal</string>
-    <string name="download_manager_custom_picker_title">Pilih aplikasi</string>
-    <string name="download_manager_custom_empty">Tidak ada aplikasi download manager yang kompatibel</string>
-    <string name="download_manager_warning_title">Login Anda dibagikan ke aplikasi ini</string>
-    <string name="download_manager_custom_note">Download manager pihak ketiga menerima cookie, User-Agent, dan referrer situs agar download yang memerlukan login tetap berjalan. Cookie bisa memberi akses penuh ke akun Anda di situs tersebut, jadi pilih hanya download manager yang Anda percaya. Aplikasi yang tidak mendukung data ini hanya menerima link, dan download tersebut bisa gagal.</string>
     <string name="download_location_label">Lokasi Download</string>
     <string name="download_location_option_default">Download</string>
     <string name="download_location_option_custom">Kustom</string>
@@ -338,14 +299,6 @@
     <string name="download_section_location">LOKASI DOWNLOAD</string>
     <string name="download_categorize_title">Kelompokkan Download</string>
     <string name="download_categorize_summary">Simpan download ke folder seperti Video, Gambar, Audio, dan Dokumen</string>
-    <string name="measurement_system_title">Sistem Satuan</string>
-    <string name="measurement_system_summary_binary">Sistem Biner</string>
-    <string name="measurement_system_summary_decimal">Sistem Desimal</string>
-    <string name="measurement_system_dialog_title">Pilih sistem satuan Anda</string>
-    <string name="measurement_system_binary">Sistem Biner</string>
-    <string name="measurement_system_binary_desc">1 GB = 1024 MB</string>
-    <string name="measurement_system_decimal">Sistem Desimal</string>
-    <string name="measurement_system_decimal_desc">1 GB = 1000 MB</string>
     <string name="download_section_network">JARINGAN</string>
     <string name="download_unmetered_only_title">Hanya jaringan tanpa kuota</string>
     <string name="download_unmetered_only_summary">Hanya download melalui Wi-Fi atau koneksi lain yang tidak berkuota. Download akan otomatis dijeda saat memakai data seluler.</string>
@@ -362,19 +315,6 @@
     <string name="download_section_retry">COBA LAGI</string>
     <string name="download_retry_enabled_title">Coba lagi</string>
     <string name="download_retry_enabled_summary">Coba lagi jika download gagal</string>
-    <string name="download_retry_unrecoverable_title">Selalu coba download lagi meskipun error server tidak dapat dipulihkan</string>
-    <string name="download_retry_unrecoverable_summary">Mengaktifkan opsi ini bisa sangat memboroskan kuota dan baterai, jadi berhati-hatilah</string>
-    <string name="download_retry_count_title">Jumlah percobaan ulang (0 untuk tanpa batas)</string>
-    <string name="download_retry_count_unlimited">Coba ulang tanpa batas</string>
-    <string name="download_retry_count_value">%1$d kali percobaan ulang</string>
-    <string name="download_retry_interval_title">Jeda percobaan ulang (detik)</string>
-    <string name="download_retry_interval_value">%1$d detik</string>
-    <string name="download_retry_count_dialog_title">Jumlah percobaan ulang</string>
-    <string name="download_retry_interval_dialog_title">Jeda percobaan ulang (detik)</string>
-    <string name="download_retry_count_dialog_hint">Jumlah</string>
-    <string name="download_retry_interval_dialog_hint">Detik</string>
-    <string name="download_retry_count_dialog_message">Masukkan 0 untuk percobaan ulang tanpa batas</string>
-    <string name="download_retry_interval_dialog_message">Minimum: 1 detik</string>
     <string name="download_section_permissions">IZIN</string>
     <string name="download_ignore_battery_opt_title">Abaikan Pengoptimalan Baterai</string>
     <string name="download_ignore_battery_opt_summary">Biarkan download tetap berjalan di latar belakang tanpa dibatasi oleh sistem</string>
@@ -382,19 +322,10 @@
     <string name="download_grant_all_files_access_title">Berikan Akses Semua File</string>
     <string name="download_grant_all_files_access_summary">Memungkinkan aplikasi menulis langsung ke penyimpanan tanpa melalui Storage Access Framework (SAF) jika memungkinkan.</string>
     <string name="download_grant_all_files_access_granted">Izin sudah diberikan</string>
-    <string name="download_push_notifications_title">Notifikasi push</string>
-    <string name="download_push_notifications_summary">Dapatkan pemberitahuan saat download selesai, gagal, atau mulai dicoba ulang</string>
     <string name="download_section_history">HISTORI</string>
-    <string name="download_history_normal_title">Simpan histori download</string>
-    <string name="download_history_normal_summary">Simpan download yang sudah selesai di daftar Download. File tetap tersimpan</string>
     <string name="download_history_incognito_title">Simpan histori download Samaran</string>
     <string name="download_history_incognito_summary">Simpan download dari tab Samaran yang sudah selesai di daftar Download. File tetap tersimpan</string>
     <string name="download_section_general">UMUM</string>
-    <string name="download_dialog_ui_title">UI</string>
-    <string name="download_dialog_ui_standard">Standar</string>
-    <string name="download_dialog_ui_standard_desc">Tata letak lega dengan judul bagian dan deskripsi</string>
-    <string name="download_dialog_ui_compact">Ringkas</string>
-    <string name="download_dialog_ui_compact_desc">Tata letak lebih rapat dengan kontrol lebih kecil dan lebih sedikit scroll</string>
     <string name="download_duplicate_handling_title">Penanganan file duplikat</string>
     <string name="download_duplicate_handling_ask">Selalu tanya</string>
     <string name="download_duplicate_handling_ask_desc">Pilih tindakan setiap kali sudah ada file dengan nama yang sama</string>
@@ -605,17 +536,7 @@
     <string name="download_more_desc">Opsi lainnya</string>
     <string name="action_no">Tidak</string>
     <string name="action_yes">Ya</string>
-    <string name="popup_alert_title">Peringatan Pop-up!</string>
-    <string name="popup_alert_message">Halaman &lt;b&gt;%1$s&lt;/b&gt; mencoba membuka jendela baru. Buka jendela tersebut?</string>
     <string name="popup_alert_source_unknown">halaman ini</string>
-    <string name="popup_alert_opens_label">Membuka</string>
-    <string name="pref_popup_alert_style_title">Gaya peringatan pop-up</string>
-    <string name="popup_alert_style_dialog">Dialog</string>
-    <string name="popup_alert_style_dialog_desc">Menampilkan perintah berisi URL tujuan beserta tombol Ya dan Tidak</string>
-    <string name="popup_alert_style_snackbar">Snackbar</string>
-    <string name="popup_alert_style_snackbar_desc">Menampilkan bilah ringkas di bagian bawah berisi URL tujuan dan satu tombol Buka</string>
-    <string name="pref_popup_extensions_first_title">Biarkan ekstensi menangani popup</string>
-    <string name="pref_popup_extensions_first_summary">Jika ada pemblokir konten seperti uBlock Origin, ekstensi itu yang menentukan popup mana yang diblokir dan sisanya langsung terbuka tanpa bertanya</string>
     <string name="popup_alert_snackbar_message">%1$s ingin membuka jendela baru</string>
     <string name="popup_alert_snackbar_action">Buka</string>
     <string name="action_deny">Tolak</string>
@@ -631,7 +552,6 @@
     <string name="camera_permission_message">Akses kamera diperlukan agar Anda bisa mengambil foto atau merekam video untuk langsung diupload dari halaman ini.</string>
     <string name="camera_web_request_title">Permintaan akses kamera</string>
     <string name="camera_web_request_message">%s ingin menggunakan kamera Anda.</string>
-    <string name="camera_web_request_remember">Jangan tanya lagi</string>
     <string name="mic_web_request_title">Permintaan akses mikrofon</string>
     <string name="mic_web_request_message">%s ingin menggunakan mikrofon Anda.</string>
     <string name="mic_web_request_origin_unknown">Situs ini</string>
@@ -652,8 +572,6 @@
     <string name="download_storage_permission_title">Akses penyimpanan</string>
     <string name="download_storage_permission_message">Akses penyimpanan diperlukan untuk menyimpan file yang didownload ke folder Download Anda.</string>
     <string name="voice_search">Penelusuran suara</string>
-    <string name="voice_search_permission_title">Akses mikrofon</string>
-    <string name="voice_search_permission_message">ModaFox memerlukan akses mikrofon untuk menggunakan penelusuran suara.</string>
     <string name="voice_search_not_available">Penelusuran suara tidak tersedia di perangkat ini</string>
 
     <string name="toast_downloading">Mendownload %1$s</string>
@@ -733,14 +651,6 @@
     <string name="download_status_queued">Dalam antrean</string>
     <string name="downloads_queue_position">Urutan ke-%1$d</string>
     <string name="download_section_concurrent">BERSAMAAN</string>
-    <string name="download_split_parts_title">Bagian Download</string>
-    <string name="download_split_parts_desc">Jumlah maksimum bagian untuk membagi sebuah file. Untuk file kecil, jumlah sebenarnya bisa lebih sedikit agar tidak membebani tanpa perlu.</string>
-    <string name="download_multithreading_title">Maksimum Bagian Bersamaan</string>
-    <string name="download_multithreading_desc">Jumlah maksimum bagian yang bisa didownload secara bersamaan. Mesin download menyesuaikannya secara otomatis berdasarkan kecepatan, hingga batas ini.</string>
-    <string name="download_concurrent_segments_title">Segmen Bersamaan</string>
-    <string name="download_concurrent_segments_desc">Jumlah maksimum segmen video/audio yang didownload secara bersamaan saat merekam streaming HLS atau DASH. Mesin download menyesuaikannya secara otomatis berdasarkan kecepatan, hingga batas ini.</string>
-    <string name="download_setting_auto">Otomatis</string>
-    <string name="download_setting_auto_hint">Geser sampai ujung kanan untuk Otomatis, lalu ModaFox akan menyesuaikannya sendiri selama mendownload.</string>
     <string name="download_section_speed_limit">BATAS KECEPATAN</string>
     <string name="download_speed_limit_title">Batas Kecepatan</string>
     <string name="download_speed_limit_unlimited">Tanpa batas</string>
@@ -998,8 +908,6 @@
     <string name="https_only_blocked_title">Situs ini tidak mendukung HTTPS</string>
     <string name="https_only_blocked_message">Mode Khusus HTTPS memblokir koneksi ke %1$s karena koneksi aman tidak dapat dibuat. Jika Anda melanjutkan, data Anda akan dikirim tanpa enkripsi.</string>
     <string name="https_only_blocked_proceed">Lanjutkan lewat HTTP</string>
-    <string name="do_not_track_title">Kirim permintaan Jangan Lacak</string>
-    <string name="do_not_track_summary">Meminta situs untuk tidak melacak Anda. Situs bisa saja mengabaikannya</string>
 
     <string name="accessibility_title">Aksesibilitas</string>
     <string name="accessibility_summary">Ukuran teks, zoom, dan warna di situs web</string>
@@ -1155,8 +1063,6 @@
     <string name="site_info_cookies_desc">Lihat, ekspor, impor, atau hapus cookie situs ini</string>
     <string name="site_info_site_settings_desc">Kelola izin untuk semua situs</string>
 
-    <string name="battery_opt_rationale_title">Izinkan download di latar belakang</string>
-    <string name="battery_opt_rationale_message">Agar download tetap berjalan saat Anda beralih ke aplikasi lain, izinkan ModaFox mengabaikan pengoptimalan baterai. Tanpa izin ini, sistem bisa menjeda atau membatalkan download yang sedang berjalan saat aplikasi berada di latar belakang.</string>
     <string name="download_metered_warning_title">Jaringan berkuota terdeteksi</string>
     <string name="download_metered_warning_message">Opsi Hanya Jaringan Tanpa Kuota aktif, tetapi Anda terhubung ke jaringan berkuota. Tetap download file ini menggunakan jaringan berkuota?</string>
     <string name="action_download_anyway">Tetap download</string>
@@ -1174,15 +1080,6 @@
     </plurals>
     <plurals name="download_concurrent_value">
         <item quantity="other">%1$d download bersamaan</item>
-    </plurals>
-    <plurals name="download_split_parts_value">
-        <item quantity="other">%1$d bagian</item>
-    </plurals>
-    <plurals name="download_multithreading_value">
-        <item quantity="other">hingga %1$d bagian sekaligus</item>
-    </plurals>
-    <plurals name="download_concurrent_segments_value">
-        <item quantity="other">hingga %1$d segmen sekaligus</item>
     </plurals>
     <plurals name="tab_menu_tab_count">
         <item quantity="other">%1$d tab</item>

@@ -8,18 +8,14 @@ import org.modafox.browser.ui.theme.ThemeMode
 import org.modafox.browser.browser.*
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_BOOKMARKS
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_HISTORY
-import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_HISTORY_LIMIT
-import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_BOOKMARK_LIMIT
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_TABS
 import org.modafox.browser.browser.suggestions.SUGGESTIONS_HISTORY_LIMIT_DEFAULT
 import org.modafox.browser.browser.suggestions.SUGGESTIONS_BOOKMARK_LIMIT_DEFAULT
 import org.modafox.browser.browser.suggestions.SuggestionFetcher
 import org.modafox.browser.browser.webview.loadJsAsset
 import android.content.Context
-import android.Manifest
 import android.util.TypedValue
 import android.widget.Toast
-import androidx.core.content.ContextCompat
 import org.modafox.browser.R
 import org.modafox.browser.bookmarks.Bookmark
 import org.modafox.browser.bookmarks.BookmarkManager
@@ -210,8 +206,8 @@ internal fun MainActivity.onSearchQueryChanged(query: String) {
         val incognitoHistoryAllowed = prefs.getBoolean("incognito_search_history_enabled", false)
         val historyAllowed = prefs.getBoolean(PREF_SUGGESTIONS_SHOW_HISTORY, true) && (!isIncognito || incognitoHistoryAllowed)
         val bookmarksAllowed = prefs.getBoolean(PREF_SUGGESTIONS_SHOW_BOOKMARKS, true)
-        val historyLimit = prefs.getInt(PREF_SUGGESTIONS_HISTORY_LIMIT, SUGGESTIONS_HISTORY_LIMIT_DEFAULT)
-        val bookmarkLimit = prefs.getInt(PREF_SUGGESTIONS_BOOKMARK_LIMIT, SUGGESTIONS_BOOKMARK_LIMIT_DEFAULT)
+        val historyLimit = SUGGESTIONS_HISTORY_LIMIT_DEFAULT
+        val bookmarkLimit = SUGGESTIONS_BOOKMARK_LIMIT_DEFAULT
         if (query.isBlank()) {
             suggestionFetcher?.cancel()
             lastOnlineSuggestions = emptyList()
@@ -516,10 +512,6 @@ internal fun MainActivity.updateToolbarLayout() {
 
 internal fun MainActivity.updateHomeButtonState() {
     uiState.showHomeButton = prefs.getBoolean("show_home_button", true)
-}
-
-internal fun MainActivity.updateStripUrlSchemeState() {
-    uiState.stripUrlScheme = prefs.getBoolean(org.modafox.browser.util.PREF_STRIP_URL_SCHEME, true)
 }
 
 internal fun MainActivity.updateSwipeRefreshColors(isIncognito: Boolean) {

@@ -164,12 +164,6 @@
     <string name="suggestions_show_history_summary">Gợi ý các trang web và lượt tìm kiếm từ lịch sử của bạn trên thanh địa chỉ</string>
     <string name="suggestions_show_bookmarks_title">Hiện dấu trang trong gợi ý</string>
     <string name="suggestions_show_bookmarks_summary">Gợi ý các dấu trang đã lưu của bạn trên thanh địa chỉ</string>
-    <string name="suggestions_style_title">Kiểu gợi ý</string>
-    <string name="suggestions_style_compact">Gọn</string>
-    <string name="suggestions_style_compact_desc">Danh sách gọn gàng với biểu tượng nhỏ và không có khung</string>
-    <string name="suggestions_style_cards">Thẻ</string>
-    <string name="suggestions_style_cards_desc">Các thẻ được nhóm lại với biểu tượng lớn và đường phân cách</string>
-    <string name="suggestions_history_limit_title">Số gợi ý từ lịch sử được hiển thị</string>
     <string name="pref_category_suggestions">Gợi ý</string>
     <string name="suggestions_order_title">Thứ tự các phần</string>
     <string name="suggestions_order_bookmarks">Dấu trang trước</string>
@@ -177,22 +171,6 @@
     <string name="suggestions_order_web">Gợi ý từ web trước</string>
     <string name="suggestions_order_mixed">Kết hợp</string>
     <string name="suggestions_order_mixed_desc">Một danh sách duy nhất với kết quả khớp nhất ở trên cùng</string>
-    <string name="suggestions_text_size_title">Cỡ chữ</string>
-    <string name="suggestions_text_size_small">Nhỏ</string>
-    <string name="suggestions_text_size_default">Mặc định</string>
-    <string name="suggestions_text_size_large">Lớn</string>
-    <string name="suggestions_url_mode_title">Địa chỉ web</string>
-    <string name="suggestions_url_domain">Chỉ tên miền</string>
-    <string name="suggestions_url_domain_desc">example.com</string>
-    <string name="suggestions_url_full">Địa chỉ đầy đủ</string>
-    <string name="suggestions_url_full_desc">example.com/news/article</string>
-    <string name="suggestions_url_off">Ẩn</string>
-    <string name="suggestions_show_headers_title">Hiện tiêu đề các phần</string>
-    <string name="suggestions_show_headers_summary">Gắn nhãn cho các nhóm như Dấu trang và Lịch sử</string>
-    <string name="suggestions_show_fill_title">Hiện mũi tên điền nhanh</string>
-    <string name="suggestions_show_fill_summary">Hiện mũi tên để sao chép một gợi ý vào thanh tìm kiếm. Bạn vẫn có thể nhấn giữ một gợi ý để làm việc này.</string>
-    <string name="suggestions_bookmark_limit_title">Số gợi ý từ dấu trang được hiển thị</string>
-    <string name="suggestions_limit_value">Tối đa %d</string>
     <string name="suggestions_show_tabs_title">Hiện các thẻ đang mở</string>
     <string name="suggestions_show_tabs_summary">Gợi ý chuyển sang một thẻ bạn đang mở sẵn</string>
     <string name="suggestions_show_favorites_title">Hiện mục yêu thích</string>
@@ -266,8 +244,6 @@
     <string name="hide_system_navigation_summary">Ẩn thanh điều hướng hệ thống để duyệt web đắm chìm hơn</string>
     <string name="pref_show_home_button_title">Nút trang chủ</string>
     <string name="pref_show_home_button_summary">Hiện nút trang chủ bên cạnh thanh địa chỉ</string>
-    <string name="pref_strip_url_scheme_title">Bỏ HTTP/HTTPS/WWW khỏi URL</string>
-    <string name="pref_strip_url_scheme_summary">Ẩn http://, https:// và www. khỏi URL trên thanh địa chỉ và khay thẻ</string>
     <string name="pref_tab_strip_title">Thanh thẻ</string>
     <string name="pref_tab_strip_summary">Hiện các thẻ đang mở phía trên thanh địa chỉ, giống trình duyệt máy tính</string>
     <string name="tab_strip_close_others">Đóng các thẻ khác</string>
@@ -293,7 +269,6 @@
     <string name="menu_customization_reset_confirm_title">Đặt lại menu?</string>
     <string name="menu_customization_reset_confirm_message">Thao tác này khôi phục các phần, thứ tự, bố cục và nút điều hướng mặc định.</string>
     <string name="menu_customization_reset_action">Đặt lại</string>
-    <string name="menu_customize">Tùy chỉnh</string>
     <string name="menu_customization_preview_hint">Hiển thị menu của bạn với các cài đặt này. Chạm vào mũi tên để phóng to.</string>
     <string name="menu_customization_nav_bar">Thanh điều hướng</string>
     <string name="menu_customization_nav_bar_desc">Chạm vào một nút để đổi sang nút khác</string>
@@ -313,20 +288,6 @@
     <string name="pref_updates_title">Cập nhật</string>
     <string name="download_settings_title">Tải xuống</string>
     <string name="download_settings_summary">Trình quản lý tải xuống, vị trí, lên lịch, giới hạn tốc độ và thử lại</string>
-    <string name="download_manager_title">Trình quản lý tải xuống</string>
-    <string name="download_manager_dialog_title">Chọn trình quản lý tải xuống</string>
-    <string name="download_manager_option_modafox">ModaFox (Mặc định)</string>
-    <string name="download_manager_option_1dm">1DM</string>
-    <string name="download_manager_option_1dm_plus">1DM+</string>
-    <string name="download_manager_option_1dm_lite">1DM Lite</string>
-    <string name="download_manager_option_adm">ADM</string>
-    <string name="download_manager_not_installed">Chưa cài đặt</string>
-    <string name="download_manager_option_custom">Ứng dụng khác</string>
-    <string name="download_manager_custom_choose">Chọn bất kỳ trình quản lý tải xuống nào đã cài đặt</string>
-    <string name="download_manager_custom_picker_title">Chọn một ứng dụng</string>
-    <string name="download_manager_custom_empty">Không tìm thấy ứng dụng quản lý tải xuống tương thích</string>
-    <string name="download_manager_warning_title">Thông tin đăng nhập của bạn được chia sẻ với các ứng dụng này</string>
-    <string name="download_manager_custom_note">Các trình quản lý tải xuống của bên thứ ba sẽ nhận cookie, User-Agent và trang giới thiệu của trang web này để những lượt tải cần đăng nhập vẫn hoạt động. Cookie có thể cho phép truy cập toàn quyền vào tài khoản của bạn trên trang web đó, vì vậy chỉ chọn trình quản lý tải xuống mà bạn tin tưởng. Những ứng dụng không hỗ trợ các thông tin này chỉ nhận được liên kết, và các lượt tải đó có thể thất bại.</string>
     <string name="download_location_label">Vị trí tải xuống</string>
     <string name="download_location_option_default">Tải xuống</string>
     <string name="download_location_option_custom">Tùy chỉnh</string>
@@ -338,14 +299,6 @@
     <string name="download_section_location">VỊ TRÍ TẢI XUỐNG</string>
     <string name="download_categorize_title">Phân loại tải xuống</string>
     <string name="download_categorize_summary">Sắp xếp các tệp tải xuống vào thư mục như Video, Hình ảnh, Âm thanh và Tài liệu</string>
-    <string name="measurement_system_title">Hệ đo lường</string>
-    <string name="measurement_system_summary_binary">Hệ nhị phân</string>
-    <string name="measurement_system_summary_decimal">Hệ thập phân</string>
-    <string name="measurement_system_dialog_title">Chọn hệ đo lường của bạn</string>
-    <string name="measurement_system_binary">Hệ nhị phân</string>
-    <string name="measurement_system_binary_desc">1 GB = 1024 MB</string>
-    <string name="measurement_system_decimal">Hệ thập phân</string>
-    <string name="measurement_system_decimal_desc">1 GB = 1000 MB</string>
     <string name="download_section_network">MẠNG</string>
     <string name="download_unmetered_only_title">Chỉ mạng không giới hạn</string>
     <string name="download_unmetered_only_summary">Chỉ tải xuống khi dùng Wi-Fi hoặc kết nối không giới hạn dữ liệu khác. Các lượt tải xuống sẽ tự động tạm dừng khi dùng dữ liệu di động.</string>
@@ -362,19 +315,6 @@
     <string name="download_section_retry">THỬ LẠI</string>
     <string name="download_retry_enabled_title">Thử lại</string>
     <string name="download_retry_enabled_summary">Thử lại khi tải xuống gặp lỗi</string>
-    <string name="download_retry_unrecoverable_title">Luôn thử lại tải xuống ngay cả khi lỗi máy chủ không thể khắc phục</string>
-    <string name="download_retry_unrecoverable_summary">Bật tùy chọn này sẽ gây tốn nhiều dữ liệu và hao pin, hãy cân nhắc kỹ</string>
-    <string name="download_retry_count_title">Số lần thử lại (0 là không giới hạn)</string>
-    <string name="download_retry_count_unlimited">Thử lại không giới hạn</string>
-    <string name="download_retry_count_value">%1$d lần thử lại</string>
-    <string name="download_retry_interval_title">Khoảng cách giữa các lần thử lại (giây)</string>
-    <string name="download_retry_interval_value">%1$d giây</string>
-    <string name="download_retry_count_dialog_title">Số lần thử lại</string>
-    <string name="download_retry_interval_dialog_title">Khoảng cách giữa các lần thử lại (giây)</string>
-    <string name="download_retry_count_dialog_hint">Số lần</string>
-    <string name="download_retry_interval_dialog_hint">Giây</string>
-    <string name="download_retry_count_dialog_message">Nhập 0 để thử lại không giới hạn</string>
-    <string name="download_retry_interval_dialog_message">Tối thiểu: 1 giây</string>
     <string name="download_section_permissions">QUYỀN</string>
     <string name="download_ignore_battery_opt_title">Bỏ qua tối ưu hóa pin</string>
     <string name="download_ignore_battery_opt_summary">Cho phép tải xuống tiếp tục chạy nền mà không bị hệ thống hạn chế</string>
@@ -382,19 +322,10 @@
     <string name="download_grant_all_files_access_title">Cấp quyền truy cập tất cả tệp</string>
     <string name="download_grant_all_files_access_summary">Cho phép ứng dụng ghi trực tiếp vào bộ nhớ mà không cần dùng Storage Access Framework (SAF) khi có thể.</string>
     <string name="download_grant_all_files_access_granted">Đã được cấp quyền</string>
-    <string name="download_push_notifications_title">Thông báo đẩy</string>
-    <string name="download_push_notifications_summary">Nhận cảnh báo khi một lượt tải xuống hoàn tất, thất bại hoặc bắt đầu thử lại</string>
     <string name="download_section_history">LỊCH SỬ</string>
-    <string name="download_history_normal_title">Lưu lịch sử tải xuống</string>
-    <string name="download_history_normal_summary">Giữ các lượt tải xuống đã hoàn tất trong danh sách Tải xuống. Dù bật hay tắt, các tệp vẫn được giữ lại</string>
     <string name="download_history_incognito_title">Lưu lịch sử tải xuống ở chế độ Ẩn danh</string>
     <string name="download_history_incognito_summary">Giữ các lượt tải xuống đã hoàn tất từ thẻ Ẩn danh trong danh sách Tải xuống. Dù bật hay tắt, các tệp vẫn được giữ lại</string>
     <string name="download_section_general">CHUNG</string>
-    <string name="download_dialog_ui_title">Giao diện</string>
-    <string name="download_dialog_ui_standard">Tiêu chuẩn</string>
-    <string name="download_dialog_ui_standard_desc">Bố cục thoáng với tiêu đề phần và mô tả</string>
-    <string name="download_dialog_ui_compact">Gọn</string>
-    <string name="download_dialog_ui_compact_desc">Bố cục chặt hơn với điều khiển nhỏ hơn và ít phải cuộn hơn</string>
     <string name="download_duplicate_handling_title">Xử lý tệp trùng lặp</string>
     <string name="download_duplicate_handling_ask">Luôn hỏi</string>
     <string name="download_duplicate_handling_ask_desc">Chọn cách xử lý mỗi khi đã có tệp cùng tên</string>
@@ -604,17 +535,7 @@
     <string name="download_more_desc">Tùy chọn khác</string>
     <string name="action_no">Không</string>
     <string name="action_yes">Có</string>
-    <string name="popup_alert_title">Cảnh báo cửa sổ bật lên!</string>
-    <string name="popup_alert_message">Trang &lt;b&gt;%1$s&lt;/b&gt; đang cố mở một cửa sổ mới. Bạn có muốn mở nó không?</string>
     <string name="popup_alert_source_unknown">trang này</string>
-    <string name="popup_alert_opens_label">Sẽ mở</string>
-    <string name="pref_popup_alert_style_title">Kiểu cảnh báo cửa sổ bật lên</string>
-    <string name="popup_alert_style_dialog">Hộp thoại</string>
-    <string name="popup_alert_style_dialog_desc">Hiện lời nhắc kèm URL đích cùng các nút Có và Không</string>
-    <string name="popup_alert_style_snackbar">Snackbar</string>
-    <string name="popup_alert_style_snackbar_desc">Hiện một thanh gọn ở cuối màn hình kèm URL đích và một nút Mở duy nhất</string>
-    <string name="pref_popup_extensions_first_title">Để tiện ích mở rộng xử lý cửa sổ bật lên</string>
-    <string name="pref_popup_extensions_first_summary">Khi đã cài trình chặn nội dung như uBlock Origin, nó sẽ quyết định cửa sổ bật lên nào bị chặn và các cửa sổ còn lại mở ra mà không hỏi</string>
     <string name="popup_alert_snackbar_message">%1$s muốn mở một cửa sổ mới</string>
     <string name="popup_alert_snackbar_action">Mở</string>
     <string name="action_deny">Từ chối</string>
@@ -629,7 +550,6 @@
     <string name="camera_permission_message">Cần quyền truy cập camera để bạn có thể chụp ảnh hoặc quay video và tải lên trực tiếp từ trang này.</string>
     <string name="camera_web_request_title">Yêu cầu quyền truy cập camera</string>
     <string name="camera_web_request_message">%s muốn dùng camera của bạn.</string>
-    <string name="camera_web_request_remember">Không hỏi lại</string>
     <string name="mic_web_request_title">Yêu cầu quyền truy cập micrô</string>
     <string name="mic_web_request_message">%s muốn dùng micrô của bạn.</string>
     <string name="mic_web_request_origin_unknown">Trang web này</string>
@@ -650,8 +570,6 @@
     <string name="download_storage_permission_title">Quyền truy cập bộ nhớ</string>
     <string name="download_storage_permission_message">Cần quyền truy cập bộ nhớ để lưu các tệp đã tải xuống vào thư mục Tải xuống của bạn.</string>
     <string name="voice_search">Tìm kiếm bằng giọng nói</string>
-    <string name="voice_search_permission_title">Quyền truy cập micrô</string>
-    <string name="voice_search_permission_message">ModaFox cần quyền truy cập micrô để dùng tìm kiếm bằng giọng nói.</string>
     <string name="voice_search_not_available">Tìm kiếm bằng giọng nói không khả dụng trên thiết bị này</string>
     <string name="toast_downloading">Đang tải xuống %1$s</string>
     <string name="download_added_paused">Đã thêm %1$s vào Tải xuống, đang tạm dừng</string>
@@ -725,14 +643,6 @@
     <string name="download_status_queued">Đang chờ</string>
     <string name="downloads_queue_position">Thứ %1$d trong hàng đợi</string>
     <string name="download_section_concurrent">ĐỒNG THỜI</string>
-    <string name="download_split_parts_title">Số phần chia nhỏ</string>
-    <string name="download_split_parts_desc">Số phần tối đa mà một tệp có thể được chia ra. Với tệp nhỏ, số phần thực tế có thể thấp hơn để tránh tốn tài nguyên không cần thiết.</string>
-    <string name="download_multithreading_title">Số phần tải đồng thời tối đa</string>
-    <string name="download_multithreading_desc">Số phần tối đa có thể tải cùng lúc. Công cụ sẽ tự điều chỉnh theo tốc độ, tối đa đến giới hạn này.</string>
-    <string name="download_concurrent_segments_title">Phân đoạn đồng thời</string>
-    <string name="download_concurrent_segments_desc">Số phân đoạn video/âm thanh tối đa được tải cùng lúc khi thu thập luồng HLS hoặc DASH. Công cụ sẽ tự điều chỉnh theo tốc độ, tối đa đến giới hạn này.</string>
-    <string name="download_setting_auto">Tự động</string>
-    <string name="download_setting_auto_hint">Kéo hết sang phải để chọn Tự động, ModaFox sẽ tự điều chỉnh trong lúc tải xuống.</string>
     <string name="download_section_speed_limit">GIỚI HẠN TỐC ĐỘ</string>
     <string name="download_speed_limit_title">Giới hạn tốc độ</string>
     <string name="download_speed_limit_unlimited">Không giới hạn</string>
@@ -980,8 +890,6 @@
     <string name="https_only_blocked_title">Trang web này không hỗ trợ HTTPS</string>
     <string name="https_only_blocked_message">Chế độ chỉ HTTPS đã chặn kết nối đến %1$s vì không thể tạo kết nối an toàn. Nếu bạn tiếp tục, dữ liệu của bạn sẽ được gửi đi mà không mã hóa.</string>
     <string name="https_only_blocked_proceed">Tiếp tục qua HTTP</string>
-    <string name="do_not_track_title">Gửi yêu cầu Không theo dõi</string>
-    <string name="do_not_track_summary">Yêu cầu các trang web không theo dõi bạn. Các trang web có thể chọn bỏ qua yêu cầu này</string>
     <string name="accessibility_title">Trợ năng</string>
     <string name="accessibility_summary">Cỡ chữ, thu phóng và màu sắc trên trang web</string>
     <string name="accessibility_section_text">Văn bản</string>
@@ -1131,8 +1039,6 @@
     <string name="site_info_permissions_reset">Đã đặt lại quyền cho %1$s</string>
     <string name="site_info_cookies_desc">Xem, xuất, nhập hoặc xóa cookie của trang web này</string>
     <string name="site_info_site_settings_desc">Quản lý quyền cho tất cả trang web</string>
-    <string name="battery_opt_rationale_title">Cho phép tải xuống nền</string>
-    <string name="battery_opt_rationale_message">Để các lượt tải xuống tiếp tục chạy khi bạn chuyển sang ứng dụng khác, hãy cho phép ModaFox bỏ qua tối ưu hóa pin. Nếu không, hệ thống có thể tạm dừng hoặc hủy các lượt tải xuống đang chạy khi ứng dụng ở chế độ nền.</string>
     <string name="download_metered_warning_title">Đã phát hiện mạng tính phí theo dung lượng</string>
     <string name="download_metered_warning_message">Tùy chọn Chỉ mạng không giới hạn đang bật, nhưng bạn đang kết nối mạng tính phí theo dung lượng. Bạn có muốn dùng mạng này để tải tệp này không?</string>
     <string name="action_download_anyway">Vẫn tải xuống</string>
@@ -1150,15 +1056,6 @@
     </plurals>
     <plurals name="download_concurrent_value">
         <item quantity="other">%1$d lượt tải xuống đồng thời</item>
-    </plurals>
-    <plurals name="download_split_parts_value">
-        <item quantity="other">%1$d phần</item>
-    </plurals>
-    <plurals name="download_multithreading_value">
-        <item quantity="other">tối đa %1$d phần cùng lúc</item>
-    </plurals>
-    <plurals name="download_concurrent_segments_value">
-        <item quantity="other">tối đa %1$d phân đoạn cùng lúc</item>
     </plurals>
     <plurals name="tab_menu_tab_count">
         <item quantity="other">%1$d thẻ</item>

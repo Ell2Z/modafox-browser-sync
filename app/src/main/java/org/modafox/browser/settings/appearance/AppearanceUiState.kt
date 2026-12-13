@@ -16,8 +16,7 @@ class AppearanceUiState(
     initialAddressBarPosition: String,
     initialHideStatusBar: Boolean,
     initialHideSystemNavigation: Boolean,
-    initialShowHomeButton: Boolean,
-    initialStripUrlScheme: Boolean
+    initialShowHomeButton: Boolean
 ) {
     var theme by mutableStateOf(initialTheme)
     var accent by mutableStateOf(initialAccent)
@@ -28,7 +27,6 @@ class AppearanceUiState(
     var hideStatusBar by mutableStateOf(initialHideStatusBar)
     var hideSystemNavigation by mutableStateOf(initialHideSystemNavigation)
     var showHomeButton by mutableStateOf(initialShowHomeButton)
-    var stripUrlScheme by mutableStateOf(initialStripUrlScheme)
 
     var openDialog by mutableStateOf<AppearanceDialog?>(null)
 }

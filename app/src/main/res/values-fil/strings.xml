@@ -168,12 +168,6 @@
     <string name="suggestions_show_history_summary">Magmungkahi ng mga site at paghahanap mula sa history mo sa address bar</string>
     <string name="suggestions_show_bookmarks_title">Ipakita ang mga bookmark sa mga suggestion</string>
     <string name="suggestions_show_bookmarks_summary">Magmungkahi ng mga naka-save mong bookmark sa address bar</string>
-    <string name="suggestions_style_title">Istilo ng mungkahi</string>
-    <string name="suggestions_style_compact">Compact</string>
-    <string name="suggestions_style_compact_desc">Malinis na listahan na may maliliit na icon at walang kahon</string>
-    <string name="suggestions_style_cards">Cards</string>
-    <string name="suggestions_style_cards_desc">Naka-grupong card na may malalaking icon at divider</string>
-    <string name="suggestions_history_limit_title">Dami ng mungkahi mula sa history</string>
     <string name="pref_category_suggestions">Mga mungkahi</string>
     <string name="suggestions_order_title">Pagkakasunod-sunod ng seksyon</string>
     <string name="suggestions_order_bookmarks">Bookmarks muna</string>
@@ -181,22 +175,6 @@
     <string name="suggestions_order_web">Mungkahi mula sa web muna</string>
     <string name="suggestions_order_mixed">Halo-halo</string>
     <string name="suggestions_order_mixed_desc">Iisang listahan, nasa itaas ang pinakatugma</string>
-    <string name="suggestions_text_size_title">Laki ng text</string>
-    <string name="suggestions_text_size_small">Maliit</string>
-    <string name="suggestions_text_size_default">Default</string>
-    <string name="suggestions_text_size_large">Malaki</string>
-    <string name="suggestions_url_mode_title">Mga web address</string>
-    <string name="suggestions_url_domain">Domain lang</string>
-    <string name="suggestions_url_domain_desc">example.com</string>
-    <string name="suggestions_url_full">Buong address</string>
-    <string name="suggestions_url_full_desc">example.com/news/article</string>
-    <string name="suggestions_url_off">Nakatago</string>
-    <string name="suggestions_show_headers_title">Ipakita ang pamagat ng seksyon</string>
-    <string name="suggestions_show_headers_summary">Lagyan ng label ang mga grupo gaya ng Bookmarks at History</string>
-    <string name="suggestions_show_fill_title">Ipakita ang fill arrow</string>
-    <string name="suggestions_show_fill_summary">Ipakita ang arrow na naglalagay ng mungkahi sa search bar. Puwede mo ring i-long press ang mungkahi.</string>
-    <string name="suggestions_bookmark_limit_title">Dami ng mungkahi mula sa bookmarks</string>
-    <string name="suggestions_limit_value">Hanggang %d</string>
     <string name="suggestions_show_tabs_title">Ipakita ang mga bukas na tab</string>
     <string name="suggestions_show_tabs_summary">Imungkahing lumipat sa tab na nakabukas na</string>
     <string name="suggestions_show_favorites_title">Ipakita ang favorites</string>
@@ -270,8 +248,6 @@
     <string name="hide_system_navigation_summary">Itago ang navigation bar ng system para sa mas immersive na karanasan sa pag-browse</string>
     <string name="pref_show_home_button_title">Home button</string>
     <string name="pref_show_home_button_summary">Ipakita ang home button sa tabi ng address bar</string>
-    <string name="pref_strip_url_scheme_title">Alisin ang HTTP/HTTPS/WWW sa mga URL</string>
-    <string name="pref_strip_url_scheme_summary">Itago ang http://, https://, at www. sa mga URL sa address bar at tab tray</string>
     <string name="pref_tab_strip_title">Tab strip</string>
     <string name="pref_tab_strip_summary">Ipakita ang mga bukas mong tab sa itaas ng address bar, gaya ng sa desktop browser</string>
     <string name="tab_strip_close_others">Isara ang Ibang Tab</string>
@@ -297,7 +273,6 @@
     <string name="menu_customization_reset_confirm_title">I-reset ang menu?</string>
     <string name="menu_customization_reset_confirm_message">Ibabalik nito ang default na mga section, pagkakasunod-sunod, layout, at navigation button.</string>
     <string name="menu_customization_reset_action">I-reset</string>
-    <string name="menu_customize">I-customize</string>
     <string name="menu_customization_preview_hint">Ipinapakita ang iyong menu ayon sa mga setting na ito. I-tap ang mga arrow para palakihin.</string>
     <string name="menu_customization_nav_bar">Navigation bar</string>
     <string name="menu_customization_nav_bar_desc">I-tap ang isang button para palitan ito ng iba</string>
@@ -317,20 +292,6 @@
     <string name="pref_updates_title">Mga Update</string>
     <string name="download_settings_title">Mga Download</string>
     <string name="download_settings_summary">Download manager, lokasyon, iskedyul, speed limit, at retry</string>
-    <string name="download_manager_title">Download Manager</string>
-    <string name="download_manager_dialog_title">Piliin ang download manager</string>
-    <string name="download_manager_option_modafox">ModaFox (Default)</string>
-    <string name="download_manager_option_1dm">1DM</string>
-    <string name="download_manager_option_1dm_plus">1DM+</string>
-    <string name="download_manager_option_1dm_lite">1DM Lite</string>
-    <string name="download_manager_option_adm">ADM</string>
-    <string name="download_manager_not_installed">Hindi naka-install</string>
-    <string name="download_manager_option_custom">Custom na app</string>
-    <string name="download_manager_custom_choose">Pumili ng kahit anong naka-install na download manager</string>
-    <string name="download_manager_custom_picker_title">Pumili ng app</string>
-    <string name="download_manager_custom_empty">Walang nakitang compatible na download manager app</string>
-    <string name="download_manager_warning_title">Ibinabahagi ang login mo sa mga app na ito</string>
-    <string name="download_manager_custom_note">Natatanggap ng mga third-party na download manager ang cookies, User-Agent, at referrer ng site para gumana pa rin ang mga download na kailangan ng login mo. Puwedeng magbigay ang cookies ng buong access sa account mo sa site na iyon, kaya pumili lang ng download manager na pinagkakatiwalaan mo. Link lang ang natatanggap ng mga app na hindi sumusuporta rito, at puwedeng pumalya ang mga download na iyon.</string>
     <string name="download_location_label">Lokasyon ng Download</string>
     <string name="download_location_option_default">Download</string>
     <string name="download_location_option_custom">Custom</string>
@@ -342,14 +303,6 @@
     <string name="download_section_location">LOKASYON NG DOWNLOAD</string>
     <string name="download_categorize_title">I-categorize ang mga Download</string>
     <string name="download_categorize_summary">Isaayos ang mga download sa mga folder tulad ng Videos, Images, Audio, at Documents</string>
-    <string name="measurement_system_title">Measurement System</string>
-    <string name="measurement_system_summary_binary">Binary System</string>
-    <string name="measurement_system_summary_decimal">Decimal System</string>
-    <string name="measurement_system_dialog_title">Piliin ang iyong measurement system</string>
-    <string name="measurement_system_binary">Binary System</string>
-    <string name="measurement_system_binary_desc">1 GB = 1024 MB</string>
-    <string name="measurement_system_decimal">Decimal System</string>
-    <string name="measurement_system_decimal_desc">1 GB = 1000 MB</string>
     <string name="download_section_network">NETWORK</string>
     <string name="download_unmetered_only_title">Unmetered lang</string>
     <string name="download_unmetered_only_summary">Mag-download lang sa Wi-Fi o iba pang unmetered na koneksyon. Awtomatikong mapo-pause ang mga download kapag naka-mobile data.</string>
@@ -366,19 +319,6 @@
     <string name="download_section_retry">RETRY</string>
     <string name="download_retry_enabled_title">Retry</string>
     <string name="download_retry_enabled_summary">Mag-retry kapag nagka-error ang download</string>
-    <string name="download_retry_unrecoverable_title">Palaging mag-retry kahit hindi na maaayos ang server error</string>
-    <string name="download_retry_unrecoverable_summary">Kapag in-enable ito, maaaring masayang ang data at mabilis maubos ang baterya, kaya mag-ingat</string>
-    <string name="download_retry_count_title">Bilang ng retry (0 para walang limitasyon)</string>
-    <string name="download_retry_count_unlimited">Walang limitasyong retry</string>
-    <string name="download_retry_count_value">%1$d na retry</string>
-    <string name="download_retry_interval_title">Interval ng retry (segundo)</string>
-    <string name="download_retry_interval_value">%1$d segundo</string>
-    <string name="download_retry_count_dialog_title">Bilang ng retry</string>
-    <string name="download_retry_interval_dialog_title">Interval ng retry (segundo)</string>
-    <string name="download_retry_count_dialog_hint">Bilang</string>
-    <string name="download_retry_interval_dialog_hint">Segundo</string>
-    <string name="download_retry_count_dialog_message">Ilagay ang 0 para sa walang limitasyong retry</string>
-    <string name="download_retry_interval_dialog_message">Minimum: 1 segundo</string>
     <string name="download_section_permissions">PERMISSIONS</string>
     <string name="download_ignore_battery_opt_title">I-ignore ang Battery Optimization</string>
     <string name="download_ignore_battery_opt_summary">Payagan ang mga download na magpatuloy sa background nang hindi pinapatigil ng system</string>
@@ -386,19 +326,10 @@
     <string name="download_grant_all_files_access_title">Bigyan ng All Files Access</string>
     <string name="download_grant_all_files_access_summary">Direktang makakapag-write ang app sa storage nang hindi dumadaan sa Storage Access Framework (SAF) kapag posible.</string>
     <string name="download_grant_all_files_access_granted">Naibigay na ang permission</string>
-    <string name="download_push_notifications_title">Push notifications</string>
-    <string name="download_push_notifications_summary">Makatanggap ng alerto kapag natapos, nabigo, o nag-retry ang isang download</string>
     <string name="download_section_history">HISTORY</string>
-    <string name="download_history_normal_title">I-save ang history ng download</string>
-    <string name="download_history_normal_summary">Itago sa listahan ng Downloads ang mga natapos na download. Hindi mabubura ang mga file</string>
     <string name="download_history_incognito_title">I-save ang history ng download sa Incognito</string>
     <string name="download_history_incognito_summary">Itago sa listahan ng Downloads ang mga natapos na download mula sa Incognito tab. Hindi mabubura ang mga file</string>
     <string name="download_section_general">PANGKALAHATAN</string>
-    <string name="download_dialog_ui_title">UI</string>
-    <string name="download_dialog_ui_standard">Standard</string>
-    <string name="download_dialog_ui_standard_desc">Maluwag na layout na may mga heading ng seksyon at paglalarawan</string>
-    <string name="download_dialog_ui_compact">Compact</string>
-    <string name="download_dialog_ui_compact_desc">Mas siksik na layout na may mas maliliit na kontrol at mas kaunting pag-scroll</string>
     <string name="download_duplicate_handling_title">Mga duplicate na file</string>
     <string name="download_duplicate_handling_ask">Laging magtanong</string>
     <string name="download_duplicate_handling_ask_desc">Pumili kung ano ang gagawin tuwing may file na may parehong pangalan</string>
@@ -609,17 +540,7 @@
     <string name="download_more_desc">Higit pang opsyon</string>
     <string name="action_no">Hindi</string>
     <string name="action_yes">Oo</string>
-    <string name="popup_alert_title">Popup Alert!</string>
-    <string name="popup_alert_message">Sinusubukan ng pahinang &lt;b&gt;%1$s&lt;/b&gt; na magbukas ng bagong window. Gusto mo bang buksan ito?</string>
     <string name="popup_alert_source_unknown">ang pahinang ito</string>
-    <string name="popup_alert_opens_label">Bubuksan</string>
-    <string name="pref_popup_alert_style_title">Istilo ng Popup Alert</string>
-    <string name="popup_alert_style_dialog">Dialog</string>
-    <string name="popup_alert_style_dialog_desc">Magpapakita ng prompt na may destination URL at mga button na Oo at Hindi</string>
-    <string name="popup_alert_style_snackbar">Snackbar</string>
-    <string name="popup_alert_style_snackbar_desc">Magpapakita ng maliit na bar sa ibaba na may destination URL at isang button na Buksan</string>
-    <string name="pref_popup_extensions_first_title">Hayaang extensions ang humawak sa mga popup</string>
-    <string name="pref_popup_extensions_first_summary">Kapag may content blocker ka gaya ng uBlock Origin, ito ang magpapasya kung aling popup ang iba-block at bubuksan na lang ang iba nang hindi ka tinatanong</string>
     <string name="popup_alert_snackbar_message">Gustong magbukas ng bagong window ng %1$s</string>
     <string name="popup_alert_snackbar_action">Buksan</string>
     <string name="action_deny">Tanggihan</string>
@@ -635,7 +556,6 @@
     <string name="camera_permission_message">Kailangan ang access sa camera para makakuha ka ng litrato o makapag-record ng video na direktang mai-upload mula sa pahinang ito.</string>
     <string name="camera_web_request_title">Hiniling ang access sa camera</string>
     <string name="camera_web_request_message">Gustong gamitin ng %s ang iyong camera.</string>
-    <string name="camera_web_request_remember">Huwag nang itanong ulit</string>
     <string name="mic_web_request_title">Hiniling ang access sa microphone</string>
     <string name="mic_web_request_message">Gustong gamitin ng %s ang iyong microphone.</string>
     <string name="mic_web_request_origin_unknown">Ang website na ito</string>
@@ -656,8 +576,6 @@
     <string name="download_storage_permission_title">Access sa storage</string>
     <string name="download_storage_permission_message">Kailangan ang access sa storage para i-save ang mga na-download na file sa iyong Downloads folder.</string>
     <string name="voice_search">Voice search</string>
-    <string name="voice_search_permission_title">Access sa microphone</string>
-    <string name="voice_search_permission_message">Kailangan ng ModaFox ng access sa microphone para gamitin ang voice search.</string>
     <string name="voice_search_not_available">Hindi available ang voice search sa device na ito</string>
 
     <string name="toast_downloading">Dina-download ang %1$s</string>
@@ -737,14 +655,6 @@
     <string name="download_status_queued">Nasa Queue</string>
     <string name="downloads_queue_position">Ika-%1$d sa pila</string>
     <string name="download_section_concurrent">CONCURRENT</string>
-    <string name="download_split_parts_title">Bilang ng Split Download Parts</string>
-    <string name="download_split_parts_desc">Pinakamataas na bilang ng parts na puwedeng hatiin ang isang file. Maaaring mas mababa ang aktwal na bilang para sa maliliit na file para maiwasan ang hindi kinakailangang overhead.</string>
-    <string name="download_multithreading_title">Max na Sabay-sabay na Parts</string>
-    <string name="download_multithreading_desc">Pinakamataas na bilang ng parts na puwedeng mag-download nang sabay-sabay. Awtomatikong inaayos ito ng engine batay sa bilis, hanggang sa limitasyong ito.</string>
-    <string name="download_concurrent_segments_title">Sabay-sabay na Segments</string>
-    <string name="download_concurrent_segments_desc">Pinakamataas na bilang ng video/audio segments na ida-download nang sabay-sabay kapag kumukuha ng HLS o DASH streams. Awtomatikong inaayos ito ng engine batay sa bilis, hanggang sa limitasyong ito.</string>
-    <string name="download_setting_auto">Awtomatiko</string>
-    <string name="download_setting_auto_hint">I-slide hanggang dulo pakanan para sa Awtomatiko, at kusa itong aayusin ng ModaFox habang nagda-download.</string>
     <string name="download_section_speed_limit">SPEED LIMIT</string>
     <string name="download_speed_limit_title">Speed Limit</string>
     <string name="download_speed_limit_unlimited">Walang Limitasyon</string>
@@ -1007,8 +917,6 @@
     <string name="https_only_blocked_title">Hindi sinusuportahan ng site na ito ang HTTPS</string>
     <string name="https_only_blocked_message">Na-block ng HTTPS-Only Mode ang koneksyon sa %1$s dahil hindi makagawa ng secure na koneksyon. Kapag nagpatuloy ka, ipapadala ang data mo nang walang encryption.</string>
     <string name="https_only_blocked_proceed">Magpatuloy gamit ang HTTP</string>
-    <string name="do_not_track_title">Magpadala ng Do Not Track</string>
-    <string name="do_not_track_summary">Hinihiling sa mga website na huwag kang subaybayan. Maaari nila itong balewalain</string>
 
     <string name="accessibility_title">Accessibility</string>
     <string name="accessibility_summary">Laki ng text, zoom, at kulay sa mga website</string>
@@ -1168,8 +1076,6 @@
     <string name="site_info_cookies_desc">Tingnan, i-export, i-import, o burahin ang cookies ng site na ito</string>
     <string name="site_info_site_settings_desc">Pamahalaan ang mga permiso ng lahat ng website</string>
 
-    <string name="battery_opt_rationale_title">Payagan ang pag-download sa background</string>
-    <string name="battery_opt_rationale_message">Para magpatuloy ang mga download kapag lumipat ka sa ibang app, payagan ang ModaFox na i-ignore ang battery optimization. Kung hindi, maaaring i-pause o i-cancel ng system ang mga aktibong download habang nasa background ang app.</string>
     <string name="download_metered_warning_title">May nakitang metered na network</string>
     <string name="download_metered_warning_message">Naka-enable ang \u201cUnmetered lang\u201d, pero nakakonekta ka sa metered na network. Gusto mo bang gamitin ang metered na network para i-download ang file na ito?</string>
     <string name="action_download_anyway">I-download pa rin</string>
@@ -1187,15 +1093,6 @@
     </plurals>
     <plurals name="download_concurrent_value">
         <item quantity="other">%1$d sabay-sabay na download</item>
-    </plurals>
-    <plurals name="download_split_parts_value">
-        <item quantity="other">%1$d parts</item>
-    </plurals>
-    <plurals name="download_multithreading_value">
-        <item quantity="other">hanggang %1$d parts nang sabay-sabay</item>
-    </plurals>
-    <plurals name="download_concurrent_segments_value">
-        <item quantity="other">hanggang %1$d segments nang sabay-sabay</item>
     </plurals>
     <plurals name="tab_menu_tab_count">
         <item quantity="other">%1$d na tab</item>

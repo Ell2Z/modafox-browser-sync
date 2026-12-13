@@ -168,12 +168,6 @@
     <string name="suggestions_show_history_summary">Sugerir sites e pesquisas do seu histórico na barra de endereço</string>
     <string name="suggestions_show_bookmarks_title">Mostrar favoritos nas sugestões</string>
     <string name="suggestions_show_bookmarks_summary">Sugerir seus favoritos salvos na barra de endereço</string>
-    <string name="suggestions_style_title">Estilo das sugestões</string>
-    <string name="suggestions_style_compact">Compacto</string>
-    <string name="suggestions_style_compact_desc">Uma lista limpa com ícones pequenos e sem caixas</string>
-    <string name="suggestions_style_cards">Cartões</string>
-    <string name="suggestions_style_cards_desc">Cartões agrupados com ícones grandes e divisórias</string>
-    <string name="suggestions_history_limit_title">Sugestões do histórico</string>
     <string name="pref_category_suggestions">Sugestões</string>
     <string name="suggestions_order_title">Ordem das seções</string>
     <string name="suggestions_order_bookmarks">Favoritos primeiro</string>
@@ -181,22 +175,6 @@
     <string name="suggestions_order_web">Sugestões da web primeiro</string>
     <string name="suggestions_order_mixed">Misturado</string>
     <string name="suggestions_order_mixed_desc">Uma só lista com os melhores resultados no topo</string>
-    <string name="suggestions_text_size_title">Tamanho do texto</string>
-    <string name="suggestions_text_size_small">Pequeno</string>
-    <string name="suggestions_text_size_default">Padrão</string>
-    <string name="suggestions_text_size_large">Grande</string>
-    <string name="suggestions_url_mode_title">Endereços da web</string>
-    <string name="suggestions_url_domain">Só o domínio</string>
-    <string name="suggestions_url_domain_desc">example.com</string>
-    <string name="suggestions_url_full">Endereço completo</string>
-    <string name="suggestions_url_full_desc">example.com/news/article</string>
-    <string name="suggestions_url_off">Ocultos</string>
-    <string name="suggestions_show_headers_title">Mostrar títulos das seções</string>
-    <string name="suggestions_show_headers_summary">Mostra rótulos como Favoritos e Histórico</string>
-    <string name="suggestions_show_fill_title">Mostrar seta de preencher</string>
-    <string name="suggestions_show_fill_summary">Mostra a seta que coloca a sugestão na barra de pesquisa. Você também pode tocar e segurar a sugestão.</string>
-    <string name="suggestions_bookmark_limit_title">Sugestões dos favoritos</string>
-    <string name="suggestions_limit_value">Até %d</string>
     <string name="suggestions_show_tabs_title">Mostrar guias abertas</string>
     <string name="suggestions_show_tabs_summary">Sugere ir para uma guia que já está aberta</string>
     <string name="suggestions_show_favorites_title">Mostrar atalhos favoritos</string>
@@ -270,8 +248,6 @@
     <string name="hide_system_navigation_summary">Ocultar a barra de navegação do sistema para uma navegação mais imersiva</string>
     <string name="pref_show_home_button_title">Botão de início</string>
     <string name="pref_show_home_button_summary">Mostrar um botão de início ao lado da barra de endereço</string>
-    <string name="pref_strip_url_scheme_title">Ocultar HTTP/HTTPS/WWW nos URLs</string>
-    <string name="pref_strip_url_scheme_summary">Oculta http://, https:// e www. dos URLs na barra de endereço e na bandeja de abas</string>
     <string name="pref_tab_strip_title">Faixa de abas</string>
     <string name="pref_tab_strip_summary">Mostrar as abas abertas acima da barra de endereço, como em um navegador de computador</string>
     <string name="tab_strip_close_others">Fechar outras abas</string>
@@ -297,7 +273,6 @@
     <string name="menu_customization_reset_confirm_title">Redefinir menu?</string>
     <string name="menu_customization_reset_confirm_message">Isso restaura as seções, a ordem, o layout e os botões de navegação padrão.</string>
     <string name="menu_customization_reset_action">Redefinir</string>
-    <string name="menu_customize">Personalizar</string>
     <string name="menu_customization_preview_hint">Mostra seu menu com estas configurações. Toque nas setas para ampliar.</string>
     <string name="menu_customization_nav_bar">Barra de navegação</string>
     <string name="menu_customization_nav_bar_desc">Toque em um botão para trocá-lo por outro</string>
@@ -317,20 +292,6 @@
     <string name="pref_updates_title">Atualizações</string>
     <string name="download_settings_title">Downloads</string>
     <string name="download_settings_summary">Gerenciador de downloads, local, agendamento, limites de velocidade e novas tentativas</string>
-    <string name="download_manager_title">Gerenciador de downloads</string>
-    <string name="download_manager_dialog_title">Escolher gerenciador de downloads</string>
-    <string name="download_manager_option_modafox">ModaFox (padrão)</string>
-    <string name="download_manager_option_1dm">1DM</string>
-    <string name="download_manager_option_1dm_plus">1DM+</string>
-    <string name="download_manager_option_1dm_lite">1DM Lite</string>
-    <string name="download_manager_option_adm">ADM</string>
-    <string name="download_manager_not_installed">Não instalado</string>
-    <string name="download_manager_option_custom">App personalizado</string>
-    <string name="download_manager_custom_choose">Escolha qualquer gerenciador de downloads instalado</string>
-    <string name="download_manager_custom_picker_title">Escolha um app</string>
-    <string name="download_manager_custom_empty">Nenhum gerenciador de downloads compatível encontrado</string>
-    <string name="download_manager_warning_title">Seu login é compartilhado com estes apps</string>
-    <string name="download_manager_custom_note">Gerenciadores de downloads de terceiros recebem os cookies, o User-Agent e o referenciador do site para que downloads que exigem login continuem funcionando. Esses cookies podem dar acesso total à sua conta nesse site, então escolha apenas um gerenciador de downloads em que você confia. Apps que não suportam esses dados recebem só o link, e esses downloads podem falhar.</string>
     <string name="download_location_label">Local de download</string>
     <string name="download_location_option_default">Download</string>
     <string name="download_location_option_custom">Personalizado</string>
@@ -342,14 +303,6 @@
     <string name="download_section_location">LOCAL DE DOWNLOAD</string>
     <string name="download_categorize_title">Organizar downloads por categoria</string>
     <string name="download_categorize_summary">Separar os downloads em pastas como Vídeos, Imagens, Áudio e Documentos</string>
-    <string name="measurement_system_title">Sistema de medidas</string>
-    <string name="measurement_system_summary_binary">Sistema binário</string>
-    <string name="measurement_system_summary_decimal">Sistema decimal</string>
-    <string name="measurement_system_dialog_title">Escolha seu sistema de medidas</string>
-    <string name="measurement_system_binary">Sistema binário</string>
-    <string name="measurement_system_binary_desc">1 GB = 1024 MB</string>
-    <string name="measurement_system_decimal">Sistema decimal</string>
-    <string name="measurement_system_decimal_desc">1 GB = 1000 MB</string>
     <string name="download_section_network">REDE</string>
     <string name="download_unmetered_only_title">Somente em rede ilimitada</string>
     <string name="download_unmetered_only_summary">Só baixar pelo Wi-Fi ou por outras conexões ilimitadas. Os downloads são pausados automaticamente nos dados móveis.</string>
@@ -366,19 +319,6 @@
     <string name="download_section_retry">NOVAS TENTATIVAS</string>
     <string name="download_retry_enabled_title">Tentar novamente</string>
     <string name="download_retry_enabled_summary">Tentar novamente quando houver erro no download</string>
-    <string name="download_retry_unrecoverable_title">Sempre tentar o download de novo, mesmo se o erro do servidor for irrecuperável</string>
-    <string name="download_retry_unrecoverable_summary">Ativar esta opção pode gastar muitos dados e bateria, então use com cuidado</string>
-    <string name="download_retry_count_title">Número de tentativas (0 para ilimitado)</string>
-    <string name="download_retry_count_unlimited">Tentativas ilimitadas</string>
-    <string name="download_retry_count_value">%1$d tentativas</string>
-    <string name="download_retry_interval_title">Intervalo entre tentativas (segundos)</string>
-    <string name="download_retry_interval_value">%1$d segundos</string>
-    <string name="download_retry_count_dialog_title">Número de tentativas</string>
-    <string name="download_retry_interval_dialog_title">Intervalo entre tentativas (segundos)</string>
-    <string name="download_retry_count_dialog_hint">Quantidade</string>
-    <string name="download_retry_interval_dialog_hint">Segundos</string>
-    <string name="download_retry_count_dialog_message">Digite 0 para tentativas ilimitadas</string>
-    <string name="download_retry_interval_dialog_message">Mínimo: 1 segundo</string>
     <string name="download_section_permissions">PERMISSÕES</string>
     <string name="download_ignore_battery_opt_title">Ignorar otimização de bateria</string>
     <string name="download_ignore_battery_opt_summary">Permitir que os downloads continuem em segundo plano sem serem limitados pelo sistema</string>
@@ -386,19 +326,10 @@
     <string name="download_grant_all_files_access_title">Conceder acesso a todos os arquivos</string>
     <string name="download_grant_all_files_access_summary">Permite que o app grave diretamente no armazenamento sem usar o Storage Access Framework (SAF), quando possível.</string>
     <string name="download_grant_all_files_access_granted">Permissão já concedida</string>
-    <string name="download_push_notifications_title">Notificações push</string>
-    <string name="download_push_notifications_summary">Receber um aviso quando um download for concluído, falhar ou começar a tentar de novo</string>
     <string name="download_section_history">HISTÓRICO</string>
-    <string name="download_history_normal_title">Salvar histórico de downloads</string>
-    <string name="download_history_normal_summary">Manter os downloads concluídos na sua lista de downloads. Os arquivos continuam salvos de qualquer jeito</string>
     <string name="download_history_incognito_title">Salvar histórico de downloads anônimos</string>
     <string name="download_history_incognito_summary">Manter na sua lista os downloads concluídos em abas anônimas. Os arquivos continuam salvos de qualquer jeito</string>
     <string name="download_section_general">GERAL</string>
-    <string name="download_dialog_ui_title">Interface</string>
-    <string name="download_dialog_ui_standard">Padrão</string>
-    <string name="download_dialog_ui_standard_desc">Layout espaçoso, com títulos de seção e descrições</string>
-    <string name="download_dialog_ui_compact">Compacto</string>
-    <string name="download_dialog_ui_compact_desc">Layout mais enxuto, com controles menores e menos rolagem</string>
     <string name="download_duplicate_handling_title">Arquivos duplicados</string>
     <string name="download_duplicate_handling_ask">Sempre perguntar</string>
     <string name="download_duplicate_handling_ask_desc">Escolha o que fazer sempre que já existir um arquivo com o mesmo nome</string>
@@ -609,17 +540,7 @@
     <string name="download_more_desc">Mais opções</string>
     <string name="action_no">Não</string>
     <string name="action_yes">Sim</string>
-    <string name="popup_alert_title">Alerta de pop-up!</string>
-    <string name="popup_alert_message">A página &lt;b&gt;%1$s&lt;/b&gt; está tentando abrir uma nova janela. Quer abri-la?</string>
     <string name="popup_alert_source_unknown">esta página</string>
-    <string name="popup_alert_opens_label">Abre</string>
-    <string name="pref_popup_alert_style_title">Estilo do alerta de pop-up</string>
-    <string name="popup_alert_style_dialog">Caixa de diálogo</string>
-    <string name="popup_alert_style_dialog_desc">Mostra um aviso com o URL de destino e os botões Sim e Não</string>
-    <string name="popup_alert_style_snackbar">Snackbar</string>
-    <string name="popup_alert_style_snackbar_desc">Mostra uma barra compacta na parte inferior com o URL de destino e um único botão Abrir</string>
-    <string name="pref_popup_extensions_first_title">Deixar as extensões cuidarem dos pop-ups</string>
-    <string name="pref_popup_extensions_first_summary">Com um bloqueador como o uBlock Origin instalado, ele decide quais pop-ups bloquear e o resto abre sem perguntar</string>
     <string name="popup_alert_snackbar_message">%1$s quer abrir uma nova janela</string>
     <string name="popup_alert_snackbar_action">Abrir</string>
     <string name="action_deny">Negar</string>
@@ -635,7 +556,6 @@
     <string name="camera_permission_message">O acesso à câmera é necessário para você tirar fotos ou gravar vídeos e enviá-los diretamente por esta página.</string>
     <string name="camera_web_request_title">Pedido de acesso à câmera</string>
     <string name="camera_web_request_message">%s quer usar sua câmera.</string>
-    <string name="camera_web_request_remember">Não perguntar de novo</string>
     <string name="mic_web_request_title">Pedido de acesso ao microfone</string>
     <string name="mic_web_request_message">%s quer usar seu microfone.</string>
     <string name="mic_web_request_origin_unknown">Este site</string>
@@ -656,8 +576,6 @@
     <string name="download_storage_permission_title">Acesso ao armazenamento</string>
     <string name="download_storage_permission_message">O acesso ao armazenamento é necessário para salvar os arquivos baixados na sua pasta Downloads.</string>
     <string name="voice_search">Pesquisa por voz</string>
-    <string name="voice_search_permission_title">Acesso ao microfone</string>
-    <string name="voice_search_permission_message">O ModaFox precisa de acesso ao microfone para usar a pesquisa por voz.</string>
     <string name="voice_search_not_available">A pesquisa por voz não está disponível neste dispositivo</string>
 
     <string name="toast_downloading">Baixando %1$s</string>
@@ -737,14 +655,6 @@
     <string name="download_status_queued">Na fila</string>
     <string name="downloads_queue_position">%1$dº na fila</string>
     <string name="download_section_concurrent">SIMULTÂNEOS</string>
-    <string name="download_split_parts_title">Partes do download</string>
-    <string name="download_split_parts_desc">Número máximo de partes em que um arquivo pode ser dividido. Em arquivos pequenos, o número real pode ser menor para evitar sobrecarga desnecessária.</string>
-    <string name="download_multithreading_title">Máximo de partes simultâneas</string>
-    <string name="download_multithreading_desc">Número máximo de partes que podem ser baixadas ao mesmo tempo. O mecanismo ajusta isso automaticamente conforme a velocidade, até esse limite.</string>
-    <string name="download_concurrent_segments_title">Segmentos simultâneos</string>
-    <string name="download_concurrent_segments_desc">Número máximo de segmentos de vídeo/áudio baixados ao mesmo tempo ao capturar streams HLS ou DASH. O mecanismo ajusta isso automaticamente conforme a velocidade, até esse limite.</string>
-    <string name="download_setting_auto">Automático</string>
-    <string name="download_setting_auto_hint">Deslize até o fim para a direita para usar o modo Automático, e o ModaFox vai ajustar isso sozinho durante o download.</string>
     <string name="download_section_speed_limit">LIMITE DE VELOCIDADE</string>
     <string name="download_speed_limit_title">Limite de velocidade</string>
     <string name="download_speed_limit_unlimited">Ilimitado</string>
@@ -1007,8 +917,6 @@
     <string name="https_only_blocked_title">Este site não oferece suporte a HTTPS</string>
     <string name="https_only_blocked_message">O Modo somente HTTPS bloqueou a conexão com %1$s porque não foi possível estabelecer uma conexão segura. Se você continuar, seus dados serão enviados sem criptografia.</string>
     <string name="https_only_blocked_proceed">Continuar por HTTP</string>
-    <string name="do_not_track_title">Enviar pedido para não rastrear</string>
-    <string name="do_not_track_summary">Pede aos sites que não rastreiem você. Os sites podem ignorar o pedido</string>
 
     <string name="accessibility_title">Acessibilidade</string>
     <string name="accessibility_summary">Tamanho do texto, zoom e cores nos sites</string>
@@ -1168,8 +1076,6 @@
     <string name="site_info_cookies_desc">Ver, exportar, importar ou excluir os cookies deste site</string>
     <string name="site_info_site_settings_desc">Gerenciar as permissões de todos os sites</string>
 
-    <string name="battery_opt_rationale_title">Permitir downloads em segundo plano</string>
-    <string name="battery_opt_rationale_message">Para que os downloads continuem quando você mudar de app, permita que o ModaFox ignore a otimização de bateria. Sem isso, o sistema pode pausar ou cancelar downloads ativos enquanto o app estiver em segundo plano.</string>
     <string name="download_metered_warning_title">Rede limitada detectada</string>
     <string name="download_metered_warning_message">A opção Somente em rede ilimitada está ativada, mas você está conectado a uma rede limitada. Quer usar a rede limitada para baixar este arquivo?</string>
     <string name="action_download_anyway">Baixar mesmo assim</string>
@@ -1189,18 +1095,6 @@
     <plurals name="download_concurrent_value">
         <item quantity="one">%1$d download simultâneo</item>
         <item quantity="other">%1$d downloads simultâneos</item>
-    </plurals>
-    <plurals name="download_split_parts_value">
-        <item quantity="one">%1$d parte</item>
-        <item quantity="other">%1$d partes</item>
-    </plurals>
-    <plurals name="download_multithreading_value">
-        <item quantity="one">até %1$d parte por vez</item>
-        <item quantity="other">até %1$d partes por vez</item>
-    </plurals>
-    <plurals name="download_concurrent_segments_value">
-        <item quantity="one">até %1$d segmento por vez</item>
-        <item quantity="other">até %1$d segmentos por vez</item>
     </plurals>
     <plurals name="tab_menu_tab_count">
         <item quantity="one">%1$d aba</item>

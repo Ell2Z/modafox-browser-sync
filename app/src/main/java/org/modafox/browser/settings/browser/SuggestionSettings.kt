@@ -7,19 +7,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Tab
-import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.TravelExplore
-import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,36 +31,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_BOOKMARK_LIMIT
-import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_HISTORY_LIMIT
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_ORDER
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_BOOKMARKS
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_ENGINES
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_FAVORITES
-import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_FILL
-import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_HEADERS
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_HISTORY
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_PASTE
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_TABS
-import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_STYLE
-import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_TEXT_SIZE
-import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_URL_MODE
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_BOOKMARK_LIMIT_DEFAULT
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_HISTORY_LIMIT_DEFAULT
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_LIMIT_OPTIONS
 import org.modafox.browser.browser.suggestions.SUGGESTIONS_ORDER_BOOKMARKS
 import org.modafox.browser.browser.suggestions.SUGGESTIONS_ORDER_HISTORY
 import org.modafox.browser.browser.suggestions.SUGGESTIONS_ORDER_MIXED
 import org.modafox.browser.browser.suggestions.SUGGESTIONS_ORDER_WEB
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_STYLE_CARDS
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_STYLE_COMPACT
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_TEXT_DEFAULT
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_TEXT_LARGE
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_TEXT_SMALL
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_URL_DOMAIN
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_URL_FULL
-import org.modafox.browser.browser.suggestions.SUGGESTIONS_URL_OFF
-import org.modafox.browser.browser.suggestions.readSuggestionUrlMode
 import org.modafox.browser.settings.common.SettingsPickerOptionBottomSpacing
 import org.modafox.browser.settings.common.SettingsPickerOptionContentPadding
 import org.modafox.browser.settings.common.SettingsRow
@@ -92,18 +67,6 @@ fun SuggestionSettingsSection(hideStatusBar: Boolean, hideSystemNavigation: Bool
     SettingsSectionLabel(stringResource(R.string.pref_category_suggestions))
     SettingsSection(colors.cardBackground) {
         SuggestionChoiceRow(
-            icon = Icons.Filled.ViewAgenda,
-            title = stringResource(R.string.suggestions_style_title),
-            initial = prefs.getString(PREF_SUGGESTIONS_STYLE, SUGGESTIONS_STYLE_COMPACT) ?: SUGGESTIONS_STYLE_COMPACT,
-            defaultValue = SUGGESTIONS_STYLE_COMPACT,
-            choices = listOf(
-                SuggestionChoice(SUGGESTIONS_STYLE_COMPACT, stringResource(R.string.suggestions_style_compact), stringResource(R.string.suggestions_style_compact_desc)),
-                SuggestionChoice(SUGGESTIONS_STYLE_CARDS, stringResource(R.string.suggestions_style_cards), stringResource(R.string.suggestions_style_cards_desc))
-            ),
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-            onSave = { prefs.edit().putString(PREF_SUGGESTIONS_STYLE, it).apply() }
-        )
-        SuggestionChoiceRow(
             icon = Icons.AutoMirrored.Filled.Sort,
             title = stringResource(R.string.suggestions_order_title),
             initial = prefs.getString(PREF_SUGGESTIONS_ORDER, SUGGESTIONS_ORDER_BOOKMARKS) ?: SUGGESTIONS_ORDER_BOOKMARKS,
@@ -117,53 +80,8 @@ fun SuggestionSettingsSection(hideStatusBar: Boolean, hideSystemNavigation: Bool
             hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onSave = { prefs.edit().putString(PREF_SUGGESTIONS_ORDER, it).apply() }
         )
-        SuggestionChoiceRow(
-            icon = Icons.Filled.FormatSize,
-            title = stringResource(R.string.suggestions_text_size_title),
-            initial = prefs.getString(PREF_SUGGESTIONS_TEXT_SIZE, SUGGESTIONS_TEXT_DEFAULT) ?: SUGGESTIONS_TEXT_DEFAULT,
-            defaultValue = SUGGESTIONS_TEXT_DEFAULT,
-            choices = listOf(
-                SuggestionChoice(SUGGESTIONS_TEXT_SMALL, stringResource(R.string.suggestions_text_size_small)),
-                SuggestionChoice(SUGGESTIONS_TEXT_DEFAULT, stringResource(R.string.suggestions_text_size_default)),
-                SuggestionChoice(SUGGESTIONS_TEXT_LARGE, stringResource(R.string.suggestions_text_size_large))
-            ),
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-            onSave = { prefs.edit().putString(PREF_SUGGESTIONS_TEXT_SIZE, it).apply() }
-        )
-        SuggestionChoiceRow(
-            icon = Icons.Filled.Link,
-            title = stringResource(R.string.suggestions_url_mode_title),
-            initial = readSuggestionUrlMode(prefs),
-            defaultValue = SUGGESTIONS_URL_DOMAIN,
-            choices = listOf(
-                SuggestionChoice(SUGGESTIONS_URL_DOMAIN, stringResource(R.string.suggestions_url_domain), stringResource(R.string.suggestions_url_domain_desc)),
-                SuggestionChoice(SUGGESTIONS_URL_FULL, stringResource(R.string.suggestions_url_full), stringResource(R.string.suggestions_url_full_desc)),
-                SuggestionChoice(SUGGESTIONS_URL_OFF, stringResource(R.string.suggestions_url_off))
-            ),
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-            onSave = { prefs.edit().putString(PREF_SUGGESTIONS_URL_MODE, it).apply() }
-        )
-        SuggestionSwitchRow(Icons.Filled.Title, R.string.suggestions_show_headers_title, R.string.suggestions_show_headers_summary, rememberBooleanPref(prefs, PREF_SUGGESTIONS_SHOW_HEADERS, true), prefs, PREF_SUGGESTIONS_SHOW_HEADERS)
-        SuggestionSwitchRow(Icons.AutoMirrored.Filled.CallMade, R.string.suggestions_show_fill_title, R.string.suggestions_show_fill_summary, rememberBooleanPref(prefs, PREF_SUGGESTIONS_SHOW_FILL, true), prefs, PREF_SUGGESTIONS_SHOW_FILL)
-    }
-
-    SettingsSection(colors.cardBackground) {
         SuggestionSwitchRow(Icons.Filled.Bookmark, R.string.suggestions_show_bookmarks_title, R.string.suggestions_show_bookmarks_summary, showBookmarks, prefs, PREF_SUGGESTIONS_SHOW_BOOKMARKS)
-        SuggestionLimitRow(
-            icon = Icons.Filled.FormatListNumbered,
-            title = stringResource(R.string.suggestions_bookmark_limit_title),
-            prefs = prefs, key = PREF_SUGGESTIONS_BOOKMARK_LIMIT, defaultValue = SUGGESTIONS_BOOKMARK_LIMIT_DEFAULT,
-            enabled = showBookmarks.value,
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation
-        )
         SuggestionSwitchRow(Icons.Filled.History, R.string.suggestions_show_history_title, R.string.suggestions_show_history_summary, showHistory, prefs, PREF_SUGGESTIONS_SHOW_HISTORY)
-        SuggestionLimitRow(
-            icon = Icons.Filled.FormatListNumbered,
-            title = stringResource(R.string.suggestions_history_limit_title),
-            prefs = prefs, key = PREF_SUGGESTIONS_HISTORY_LIMIT, defaultValue = SUGGESTIONS_HISTORY_LIMIT_DEFAULT,
-            enabled = showHistory.value,
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation
-        )
         SuggestionSwitchRow(Icons.Filled.Tab, R.string.suggestions_show_tabs_title, R.string.suggestions_show_tabs_summary, rememberBooleanPref(prefs, PREF_SUGGESTIONS_SHOW_TABS, true), prefs, PREF_SUGGESTIONS_SHOW_TABS)
         SuggestionSwitchRow(Icons.Filled.Star, R.string.suggestions_show_favorites_title, R.string.suggestions_show_favorites_summary, rememberBooleanPref(prefs, PREF_SUGGESTIONS_SHOW_FAVORITES, true), prefs, PREF_SUGGESTIONS_SHOW_FAVORITES)
         SuggestionSwitchRow(Icons.Filled.ContentPaste, R.string.suggestions_show_paste_title, R.string.suggestions_show_paste_summary, rememberBooleanPref(prefs, PREF_SUGGESTIONS_SHOW_PASTE, true), prefs, PREF_SUGGESTIONS_SHOW_PASTE)
@@ -198,30 +116,6 @@ private fun SuggestionSwitchRow(
 }
 
 @Composable
-private fun SuggestionLimitRow(
-    icon: ImageVector,
-    title: String,
-    prefs: SharedPreferences,
-    key: String,
-    defaultValue: Int,
-    enabled: Boolean,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean
-) {
-    val choices = SUGGESTIONS_LIMIT_OPTIONS.map { SuggestionChoice(it, stringResource(R.string.suggestions_limit_value, it)) }
-    SuggestionChoiceRow(
-        icon = icon,
-        title = title,
-        initial = prefs.getInt(key, defaultValue),
-        defaultValue = defaultValue,
-        choices = choices,
-        enabled = enabled,
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-        onSave = { prefs.edit().putInt(key, it).apply() }
-    )
-}
-
-@Composable
 private fun <T> SuggestionChoiceRow(
     icon: ImageVector,
     title: String,
@@ -230,8 +124,7 @@ private fun <T> SuggestionChoiceRow(
     choices: List<SuggestionChoice<T>>,
     hideStatusBar: Boolean,
     hideSystemNavigation: Boolean,
-    onSave: (T) -> Unit,
-    enabled: Boolean = true
+    onSave: (T) -> Unit
 ) {
     val colors = LocalModaFoxColors.current
     var current by remember { mutableStateOf(initial) }
@@ -242,8 +135,7 @@ private fun <T> SuggestionChoiceRow(
         title = title,
         summary = choices.firstOrNull { it.value == current }?.label ?: "",
         colors = colors,
-        enabled = enabled,
-        onClick = { if (enabled) dialogOpen = true }
+        onClick = { dialogOpen = true }
     )
 
     if (dialogOpen) {

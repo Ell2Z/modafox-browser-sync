@@ -35,7 +35,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -231,17 +230,8 @@ internal fun ModaFoxSheetMenuLayout(
             MenuSheetSegmentedRow(entries = libraryEntries)
         }
 
-        // 6. Settings & Customize grouped container
+        // 6. Settings
         MenuSheetGroup {
-            MenuSheetRow(
-                entry = MenuEntryUi(
-                    item = null,
-                    icon = Icons.Filled.Edit,
-                    label = stringResource(R.string.menu_customize),
-                    onClick = actions.onCustomize
-                ),
-                height = rowHeight
-            )
             MenuSheetRow(
                 entry = MenuEntryUi(
                     item = null,

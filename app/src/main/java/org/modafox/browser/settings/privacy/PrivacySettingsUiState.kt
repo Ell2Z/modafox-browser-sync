@@ -9,7 +9,6 @@ class PrivacySettingsUiState(
     initialCookiePolicy: String,
     initialCustomUserAgent: Boolean,
     initialHttpsOnly: Boolean,
-    initialDoNotTrack: Boolean,
     initialStrictCertificates: Boolean,
     initialWebsiteIsolation: Boolean,
     initialStripTrackingParams: Boolean,
@@ -41,7 +40,6 @@ class PrivacySettingsUiState(
     var cookiePolicyDialogOpen by mutableStateOf(false)
     var customUserAgent by mutableStateOf(initialCustomUserAgent)
     var httpsOnly by mutableStateOf(initialHttpsOnly)
-    var doNotTrack by mutableStateOf(initialDoNotTrack)
     var strictCertificates by mutableStateOf(initialStrictCertificates)
     var websiteIsolation by mutableStateOf(initialWebsiteIsolation)
     var stripTrackingParams by mutableStateOf(initialStripTrackingParams)

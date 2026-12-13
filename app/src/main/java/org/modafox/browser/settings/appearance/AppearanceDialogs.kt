@@ -430,45 +430,6 @@ fun BackCloseTabDialog(
 }
 
 @Composable
-fun PopupAlertStyleDialog(
-    current: String,
-    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
-    onSelect: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val colors = LocalModaFoxColors.current
-    val scrollState = rememberScrollState()
-
-    ModaFoxDialog(
-        title = stringResource(R.string.pref_popup_alert_style_title),
-        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-        onDismiss = onDismiss,
-        scrollState = scrollState
-    ) {
-        data class StyleOption(val key: String, val titleRes: Int, val descRes: Int, val showDefault: Boolean)
-        listOf(
-            StyleOption("dialog", R.string.popup_alert_style_dialog, R.string.popup_alert_style_dialog_desc, true),
-            StyleOption("snackbar", R.string.popup_alert_style_snackbar, R.string.popup_alert_style_snackbar_desc, false)
-        ).forEach { option ->
-            val sel = current == option.key
-            SelectableCard(
-                selected = sel, onClick = { onSelect(option.key) },
-                cardBackground = colors.surfaceVariant, primary = colors.primary,
-                contentPadding = OptionContentPadding, bottomSpacing = OptionBottomSpacing,
-                modifier = Modifier.scrollToSelection(scrollState, sel)
-            ) {
-                ModaFoxRadioButton(selected = sel)
-                Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
-                    Text(stringResource(option.titleRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    Text(stringResource(option.descRes), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-                }
-                if (option.showDefault) DefaultChip(stringResource(R.string.default_label), colors.primary)
-            }
-        }
-    }
-}
-
-@Composable
 fun LanguageSelectorDialog(current: String, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
     val colors = LocalModaFoxColors.current
     val scrollState = rememberScrollState()

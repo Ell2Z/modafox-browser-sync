@@ -81,18 +81,13 @@ object PrivacyPrefs {
         val fingerprinting = prefs.getBoolean(FINGERPRINTING_PROTECTION, DEFAULT_FINGERPRINTING_PROTECTION)
         val webrtc = prefs.getBoolean(WEBRTC_PROTECTION, DEFAULT_WEBRTC_PROTECTION)
         val gpc = prefs.getBoolean(GLOBAL_PRIVACY_CONTROL, DEFAULT_GLOBAL_PRIVACY_CONTROL)
-        val dnt = prefs.getBoolean("do_not_track", true)
         setBoolean("privacy.fingerprintingProtection", fingerprinting)
         setBoolean("privacy.trackingprotection.fingerprinting.enabled", fingerprinting)
         setBoolean("media.peerconnection.ice.default_address_only", webrtc)
         setBoolean("media.peerconnection.ice.no_host", webrtc)
         setBoolean("privacy.globalprivacycontrol.enabled", gpc)
         setBoolean("privacy.globalprivacycontrol.functionality.enabled", gpc)
-        setBoolean("privacy.donottrackheader.enabled", dnt)
-    }
-
-    fun applyDoNotTrack(enabled: Boolean) {
-        setBoolean("privacy.donottrackheader.enabled", enabled)
+        setBoolean("privacy.donottrackheader.enabled", false)
     }
 
     private fun setBoolean(pref: String, value: Boolean) {

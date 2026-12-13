@@ -168,12 +168,6 @@
     <string name="suggestions_show_history_summary">पता बार में आपकी हिस्ट्री से साइटें और सर्च सुझाएं</string>
     <string name="suggestions_show_bookmarks_title">सुझावों में बुकमार्क दिखाएं</string>
     <string name="suggestions_show_bookmarks_summary">पता बार में आपके सेव किए गए बुकमार्क सुझाएं</string>
-    <string name="suggestions_style_title">सुझावों की शैली</string>
-    <string name="suggestions_style_compact">कॉम्पैक्ट</string>
-    <string name="suggestions_style_compact_desc">छोटे आइकन वाली साफ़-सुथरी सूची, बिना बॉक्स के</string>
-    <string name="suggestions_style_cards">कार्ड</string>
-    <string name="suggestions_style_cards_desc">बड़े आइकन और डिवाइडर वाले समूहित कार्ड</string>
-    <string name="suggestions_history_limit_title">इतिहास से कितने सुझाव दिखें</string>
     <string name="pref_category_suggestions">सुझाव</string>
     <string name="suggestions_order_title">सेक्शन का क्रम</string>
     <string name="suggestions_order_bookmarks">पहले बुकमार्क</string>
@@ -181,22 +175,6 @@
     <string name="suggestions_order_web">पहले वेब सुझाव</string>
     <string name="suggestions_order_mixed">मिला-जुला</string>
     <string name="suggestions_order_mixed_desc">एक ही सूची, सबसे सही नतीजे सबसे ऊपर</string>
-    <string name="suggestions_text_size_title">टेक्स्ट का आकार</string>
-    <string name="suggestions_text_size_small">छोटा</string>
-    <string name="suggestions_text_size_default">डिफ़ॉल्ट</string>
-    <string name="suggestions_text_size_large">बड़ा</string>
-    <string name="suggestions_url_mode_title">वेब पते</string>
-    <string name="suggestions_url_domain">सिर्फ़ डोमेन</string>
-    <string name="suggestions_url_domain_desc">example.com</string>
-    <string name="suggestions_url_full">पूरा पता</string>
-    <string name="suggestions_url_full_desc">example.com/news/article</string>
-    <string name="suggestions_url_off">छिपाएं</string>
-    <string name="suggestions_show_headers_title">सेक्शन के शीर्षक दिखाएं</string>
-    <string name="suggestions_show_headers_summary">बुकमार्क और इतिहास जैसे समूहों के नाम दिखाएं</string>
-    <string name="suggestions_show_fill_title">भरने वाला तीर दिखाएं</string>
-    <string name="suggestions_show_fill_summary">वह तीर दिखाएं जो सुझाव को सर्च बार में डाल देता है। आप सुझाव को दबाकर रखकर भी ऐसा कर सकते हैं।</string>
-    <string name="suggestions_bookmark_limit_title">बुकमार्क से कितने सुझाव दिखें</string>
-    <string name="suggestions_limit_value">अधिकतम %d</string>
     <string name="suggestions_show_tabs_title">खुले टैब दिखाएं</string>
     <string name="suggestions_show_tabs_summary">पहले से खुले टैब पर जाने का सुझाव दें</string>
     <string name="suggestions_show_favorites_title">पसंदीदा दिखाएं</string>
@@ -270,8 +248,6 @@
     <string name="hide_system_navigation_summary">ब्राउज़िंग का बेहतर अनुभव पाने के लिए सिस्टम का नेविगेशन बार छिपाएं</string>
     <string name="pref_show_home_button_title">होम बटन</string>
     <string name="pref_show_home_button_summary">पता बार के बगल में होम बटन दिखाएं</string>
-    <string name="pref_strip_url_scheme_title">URL से HTTP/HTTPS/WWW हटाएं</string>
-    <string name="pref_strip_url_scheme_summary">पता बार और टैब ट्रे में URL से http://, https:// और www. छिपाएं</string>
     <string name="pref_tab_strip_title">टैब स्ट्रिप</string>
     <string name="pref_tab_strip_summary">डेस्कटॉप ब्राउज़र की तरह, खुले हुए टैब पता बार के ऊपर दिखाएं</string>
     <string name="tab_strip_close_others">बाकी टैब बंद करें</string>
@@ -297,7 +273,6 @@
     <string name="menu_customization_reset_confirm_title">मेन्यू रीसेट करना है?</string>
     <string name="menu_customization_reset_confirm_message">इससे डिफ़ॉल्ट सेक्शन, क्रम, लेआउट और नेविगेशन बटन वापस आ जाएंगे.</string>
     <string name="menu_customization_reset_action">रीसेट करें</string>
-    <string name="menu_customize">कस्टमाइज़ करें</string>
     <string name="menu_customization_preview_hint">इन सेटिंग के साथ आपका मेनू कैसा दिखेगा, यह यहाँ दिखता है. बड़ा करने के लिए तीर पर टैप करें.</string>
     <string name="menu_customization_nav_bar">नेविगेशन बार</string>
     <string name="menu_customization_nav_bar_desc">किसी बटन को दूसरे बटन से बदलने के लिए उस पर टैप करें</string>
@@ -317,20 +292,6 @@
     <string name="pref_updates_title">अपडेट</string>
     <string name="download_settings_title">डाउनलोड</string>
     <string name="download_settings_summary">डाउनलोड मैनेजर, जगह, शेड्यूल, स्पीड लिमिट और दोबारा कोशिश</string>
-    <string name="download_manager_title">डाउनलोड मैनेजर</string>
-    <string name="download_manager_dialog_title">डाउनलोड मैनेजर चुनें</string>
-    <string name="download_manager_option_modafox">ModaFox (डिफ़ॉल्ट)</string>
-    <string name="download_manager_option_1dm">1DM</string>
-    <string name="download_manager_option_1dm_plus">1DM+</string>
-    <string name="download_manager_option_1dm_lite">1DM Lite</string>
-    <string name="download_manager_option_adm">ADM</string>
-    <string name="download_manager_not_installed">इंस्टॉल नहीं है</string>
-    <string name="download_manager_option_custom">कस्टम ऐप</string>
-    <string name="download_manager_custom_choose">कोई भी इंस्टॉल किया हुआ डाउनलोड मैनेजर चुनें</string>
-    <string name="download_manager_custom_picker_title">ऐप चुनें</string>
-    <string name="download_manager_custom_empty">कोई संगत डाउनलोड मैनेजर ऐप नहीं मिला</string>
-    <string name="download_manager_warning_title">आपका लॉगिन इन ऐप्स के साथ शेयर होता है</string>
-    <string name="download_manager_custom_note">थर्ड-पार्टी डाउनलोड मैनेजर को साइट की कुकीज़, User-Agent और रेफ़रर मिलते हैं, ताकि लॉगिन वाले डाउनलोड चलते रहें। इन कुकीज़ से उस साइट पर आपके अकाउंट का पूरा ऐक्सेस मिल सकता है, इसलिए सिर्फ़ भरोसेमंद डाउनलोड मैनेजर ही चुनें। जो ऐप ये जानकारी सपोर्ट नहीं करते, उन्हें सिर्फ़ लिंक मिलता है और वे डाउनलोड फ़ेल हो सकते हैं।</string>
     <string name="download_location_label">डाउनलोड की जगह</string>
     <string name="download_location_option_default">Download</string>
     <string name="download_location_option_custom">कस्टम</string>
@@ -342,14 +303,6 @@
     <string name="download_section_location">डाउनलोड की जगह</string>
     <string name="download_categorize_title">डाउनलोड को कैटगरी में बांटें</string>
     <string name="download_categorize_summary">डाउनलोड को वीडियो, इमेज, ऑडियो और दस्तावेज़ जैसे फ़ोल्डर में रखें</string>
-    <string name="measurement_system_title">माप प्रणाली</string>
-    <string name="measurement_system_summary_binary">बाइनरी प्रणाली</string>
-    <string name="measurement_system_summary_decimal">दशमलव प्रणाली</string>
-    <string name="measurement_system_dialog_title">अपनी माप प्रणाली चुनें</string>
-    <string name="measurement_system_binary">बाइनरी प्रणाली</string>
-    <string name="measurement_system_binary_desc">1 GB = 1024 MB</string>
-    <string name="measurement_system_decimal">दशमलव प्रणाली</string>
-    <string name="measurement_system_decimal_desc">1 GB = 1000 MB</string>
     <string name="download_section_network">नेटवर्क</string>
     <string name="download_unmetered_only_title">सिर्फ़ अनमीटर्ड नेटवर्क पर</string>
     <string name="download_unmetered_only_summary">सिर्फ़ वाई-फ़ाई या दूसरे अनमीटर्ड कनेक्शन पर डाउनलोड करें. मोबाइल डेटा पर डाउनलोड अपने-आप रुक जाएंगे.</string>
@@ -366,19 +319,6 @@
     <string name="download_section_retry">दोबारा कोशिश</string>
     <string name="download_retry_enabled_title">दोबारा कोशिश करें</string>
     <string name="download_retry_enabled_summary">डाउनलोड में गड़बड़ी होने पर दोबारा कोशिश करें</string>
-    <string name="download_retry_unrecoverable_title">सर्वर की गड़बड़ी ठीक न हो सकने पर भी हमेशा दोबारा डाउनलोड करें</string>
-    <string name="download_retry_unrecoverable_summary">यह विकल्प चालू करने से बहुत ज़्यादा डेटा बर्बाद हो सकता है और बैटरी भी ज़्यादा खर्च होगी, इसलिए सावधान रहें</string>
-    <string name="download_retry_count_title">कितनी बार दोबारा कोशिश करें (असीमित के लिए 0)</string>
-    <string name="download_retry_count_unlimited">असीमित बार दोबारा कोशिश</string>
-    <string name="download_retry_count_value">%1$d बार दोबारा कोशिश</string>
-    <string name="download_retry_interval_title">दोबारा कोशिश का अंतराल (सेकंड)</string>
-    <string name="download_retry_interval_value">%1$d सेकंड</string>
-    <string name="download_retry_count_dialog_title">कितनी बार दोबारा कोशिश करें</string>
-    <string name="download_retry_interval_dialog_title">दोबारा कोशिश का अंतराल (सेकंड)</string>
-    <string name="download_retry_count_dialog_hint">संख्या</string>
-    <string name="download_retry_interval_dialog_hint">सेकंड</string>
-    <string name="download_retry_count_dialog_message">असीमित बार दोबारा कोशिश के लिए 0 डालें</string>
-    <string name="download_retry_interval_dialog_message">कम से कम: 1 सेकंड</string>
     <string name="download_section_permissions">अनुमतियां</string>
     <string name="download_ignore_battery_opt_title">बैटरी ऑप्टिमाइज़ेशन को अनदेखा करें</string>
     <string name="download_ignore_battery_opt_summary">सिस्टम की रोक-टोक के बिना डाउनलोड को बैकग्राउंड में चलते रहने दें</string>
@@ -386,19 +326,10 @@
     <string name="download_grant_all_files_access_title">सभी फ़ाइलों का ऐक्सेस दें</string>
     <string name="download_grant_all_files_access_summary">जहां संभव हो, ऐप को Storage Access Framework (SAF) के बिना सीधे स्टोरेज में फ़ाइलें सेव करने देता है.</string>
     <string name="download_grant_all_files_access_granted">अनुमति पहले ही दी जा चुकी है</string>
-    <string name="download_push_notifications_title">पुश सूचनाएं</string>
-    <string name="download_push_notifications_summary">डाउनलोड पूरा होने, फ़ेल होने या दोबारा कोशिश शुरू होने पर सूचना पाएं</string>
     <string name="download_section_history">हिस्ट्री</string>
-    <string name="download_history_normal_title">डाउनलोड हिस्ट्री सेव करें</string>
-    <string name="download_history_normal_summary">पूरे हो चुके डाउनलोड आपकी डाउनलोड सूची में बने रहें. फ़ाइलें हर हाल में रहती हैं</string>
     <string name="download_history_incognito_title">गुप्त मोड की डाउनलोड हिस्ट्री सेव करें</string>
     <string name="download_history_incognito_summary">गुप्त टैब से पूरे हुए डाउनलोड आपकी डाउनलोड सूची में बने रहें. फ़ाइलें हर हाल में रहती हैं</string>
     <string name="download_section_general">सामान्य</string>
-    <string name="download_dialog_ui_title">UI</string>
-    <string name="download_dialog_ui_standard">सामान्य</string>
-    <string name="download_dialog_ui_standard_desc">खुला-खुला लेआउट, जिसमें सेक्शन के शीर्षक और जानकारी दिखती है</string>
-    <string name="download_dialog_ui_compact">कॉम्पैक्ट</string>
-    <string name="download_dialog_ui_compact_desc">छोटे कंट्रोल वाला सटा हुआ लेआउट, जिसमें कम स्क्रोल करना पड़ता है</string>
     <string name="download_duplicate_handling_title">डुप्लिकेट फ़ाइलें</string>
     <string name="download_duplicate_handling_ask">हर बार पूछें</string>
     <string name="download_duplicate_handling_ask_desc">जब भी इसी नाम की फ़ाइल पहले से मौजूद हो, तब चुनें कि क्या करना है</string>
@@ -609,17 +540,7 @@
     <string name="download_more_desc">और विकल्प</string>
     <string name="action_no">नहीं</string>
     <string name="action_yes">हां</string>
-    <string name="popup_alert_title">पॉप-अप की चेतावनी!</string>
-    <string name="popup_alert_message">पेज &lt;b&gt;%1$s&lt;/b&gt; एक नई विंडो खोलने की कोशिश कर रहा है. क्या आप इसे खोलना चाहते हैं?</string>
     <string name="popup_alert_source_unknown">यह पेज</string>
-    <string name="popup_alert_opens_label">खुलेगा</string>
-    <string name="pref_popup_alert_style_title">पॉप-अप चेतावनी की स्टाइल</string>
-    <string name="popup_alert_style_dialog">डायलॉग</string>
-    <string name="popup_alert_style_dialog_desc">खुलने वाले यूआरएल के साथ हां और नहीं बटन वाला प्रॉम्प्ट दिखाता है</string>
-    <string name="popup_alert_style_snackbar">स्नैकबार</string>
-    <string name="popup_alert_style_snackbar_desc">नीचे एक छोटा बार दिखाता है, जिसमें खुलने वाला यूआरएल और एक \"खोलें\" बटन होता है</string>
-    <string name="pref_popup_extensions_first_title">पॉपअप को एक्सटेंशन संभालने दें</string>
-    <string name="pref_popup_extensions_first_summary">अगर uBlock Origin जैसा कंटेंट ब्लॉकर इंस्टॉल है, तो वही तय करेगा कि कौन-से पॉपअप ब्लॉक हों, और बाकी बिना पूछे खुल जाएंगे</string>
     <string name="popup_alert_snackbar_message">%1$s एक नई विंडो खोलना चाहता है</string>
     <string name="popup_alert_snackbar_action">खोलें</string>
     <string name="action_deny">अनुमति न दें</string>
@@ -635,7 +556,6 @@
     <string name="camera_permission_message">कैमरे का ऐक्सेस इसलिए ज़रूरी है, ताकि आप फ़ोटो खींचकर या वीडियो रिकॉर्ड करके उन्हें सीधे इस पेज से अपलोड कर सकें.</string>
     <string name="camera_web_request_title">कैमरे के ऐक्सेस का अनुरोध</string>
     <string name="camera_web_request_message">%s आपका कैमरा इस्तेमाल करना चाहती है.</string>
-    <string name="camera_web_request_remember">मुझसे दोबारा न पूछें</string>
     <string name="mic_web_request_title">माइक्रोफ़ोन के ऐक्सेस का अनुरोध</string>
     <string name="mic_web_request_message">%s आपका माइक्रोफ़ोन इस्तेमाल करना चाहती है.</string>
     <string name="mic_web_request_origin_unknown">यह वेबसाइट</string>
@@ -656,8 +576,6 @@
     <string name="download_storage_permission_title">स्टोरेज का ऐक्सेस</string>
     <string name="download_storage_permission_message">डाउनलोड की गई फ़ाइलों को आपके Downloads फ़ोल्डर में सेव करने के लिए स्टोरेज का ऐक्सेस ज़रूरी है.</string>
     <string name="voice_search">बोलकर सर्च करें</string>
-    <string name="voice_search_permission_title">माइक्रोफ़ोन का ऐक्सेस</string>
-    <string name="voice_search_permission_message">बोलकर सर्च करने के लिए ModaFox को माइक्रोफ़ोन का ऐक्सेस चाहिए.</string>
     <string name="voice_search_not_available">इस डिवाइस पर बोलकर सर्च करने की सुविधा उपलब्ध नहीं है</string>
 
     <string name="toast_downloading">%1$s डाउनलोड हो रहा है</string>
@@ -737,14 +655,6 @@
     <string name="download_status_queued">कतार में है</string>
     <string name="downloads_queue_position">कतार में #%1$d</string>
     <string name="download_section_concurrent">एक साथ</string>
-    <string name="download_split_parts_title">डाउनलोड के हिस्से</string>
-    <string name="download_split_parts_desc">किसी फ़ाइल को ज़्यादा से ज़्यादा कितने हिस्सों में बांटा जा सकता है. छोटी फ़ाइलों के लिए बेवजह का बोझ कम करने के लिए असल संख्या कम हो सकती है.</string>
-    <string name="download_multithreading_title">एक साथ ज़्यादा से ज़्यादा हिस्से</string>
-    <string name="download_multithreading_desc">एक साथ ज़्यादा से ज़्यादा कितने हिस्से डाउनलोड हो सकते हैं. इंजन स्पीड के हिसाब से इसे इस सीमा तक अपने-आप घटाता-बढ़ाता है.</string>
-    <string name="download_concurrent_segments_title">एक साथ सेगमेंट</string>
-    <string name="download_concurrent_segments_desc">HLS या DASH स्ट्रीम कैप्चर करते समय एक साथ ज़्यादा से ज़्यादा कितने वीडियो/ऑडियो सेगमेंट डाउनलोड हो सकते हैं. इंजन स्पीड के हिसाब से इसे इस सीमा तक अपने-आप घटाता-बढ़ाता है.</string>
-    <string name="download_setting_auto">ऑटो</string>
-    <string name="download_setting_auto_hint">ऑटो के लिए स्लाइडर को पूरा दाईं ओर खिसकाएं. इससे ModaFox डाउनलोड करते समय इसे खुद ही ठीक करता रहेगा.</string>
     <string name="download_section_speed_limit">स्पीड लिमिट</string>
     <string name="download_speed_limit_title">स्पीड लिमिट</string>
     <string name="download_speed_limit_unlimited">असीमित</string>
@@ -1007,8 +917,6 @@
     <string name="https_only_blocked_title">यह साइट HTTPS सपोर्ट नहीं करती</string>
     <string name="https_only_blocked_message">सिर्फ़ HTTPS मोड ने %1$s से कनेक्शन ब्लॉक कर दिया, क्योंकि सुरक्षित कनेक्शन नहीं बन सका. अगर आप आगे बढ़ते हैं, तो आपका डेटा बिना एन्क्रिप्शन के भेजा जाएगा.</string>
     <string name="https_only_blocked_proceed">HTTP पर जारी रखें</string>
-    <string name="do_not_track_title">\"ट्रैक न करें\" अनुरोध भेजें</string>
-    <string name="do_not_track_summary">वेबसाइटों से आपको ट्रैक न करने के लिए कहता है. वेबसाइटें इसे अनदेखा भी कर सकती हैं</string>
 
     <string name="accessibility_title">सुलभता</string>
     <string name="accessibility_summary">वेबसाइटों पर टेक्स्ट का साइज़, ज़ूम और रंग</string>
@@ -1168,8 +1076,6 @@
     <string name="site_info_cookies_desc">इस साइट की कुकी देखें, एक्सपोर्ट करें, इंपोर्ट करें या मिटाएं</string>
     <string name="site_info_site_settings_desc">सभी वेबसाइटों की अनुमतियां मैनेज करें</string>
 
-    <string name="battery_opt_rationale_title">बैकग्राउंड में डाउनलोड की अनुमति दें</string>
-    <string name="battery_opt_rationale_message">दूसरे ऐप पर जाने के बाद भी डाउनलोड चलते रहें, इसके लिए ModaFox को बैटरी ऑप्टिमाइज़ेशन से छूट दें. ऐसा न करने पर, ऐप के बैकग्राउंड में रहते समय सिस्टम चल रहे डाउनलोड को रोक या रद्द कर सकता है.</string>
     <string name="download_metered_warning_title">मीटर्ड नेटवर्क मिला</string>
     <string name="download_metered_warning_message">\"सिर्फ़ अनमीटर्ड नेटवर्क पर\" चालू है, लेकिन आप मीटर्ड नेटवर्क से जुड़े हैं. क्या आप यह फ़ाइल मीटर्ड नेटवर्क पर डाउनलोड करना चाहते हैं?</string>
     <string name="action_download_anyway">फिर भी डाउनलोड करें</string>
@@ -1189,18 +1095,6 @@
     <plurals name="download_concurrent_value">
         <item quantity="one">एक साथ %1$d डाउनलोड</item>
         <item quantity="other">एक साथ %1$d डाउनलोड</item>
-    </plurals>
-    <plurals name="download_split_parts_value">
-        <item quantity="one">%1$d हिस्सा</item>
-        <item quantity="other">%1$d हिस्से</item>
-    </plurals>
-    <plurals name="download_multithreading_value">
-        <item quantity="one">एक बार में ज़्यादा से ज़्यादा %1$d हिस्सा</item>
-        <item quantity="other">एक बार में ज़्यादा से ज़्यादा %1$d हिस्से</item>
-    </plurals>
-    <plurals name="download_concurrent_segments_value">
-        <item quantity="one">एक बार में ज़्यादा से ज़्यादा %1$d सेगमेंट</item>
-        <item quantity="other">एक बार में ज़्यादा से ज़्यादा %1$d सेगमेंट</item>
     </plurals>
     <plurals name="tab_menu_tab_count">
         <item quantity="one">%1$d टैब</item>

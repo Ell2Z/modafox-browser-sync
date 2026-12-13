@@ -2,7 +2,6 @@ package org.modafox.browser.browser.delegates
 
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.browser.dialogs.PopupAlertRequest
 import org.modafox.browser.browser.webview.ModaFoxPopupWindow
 import org.modafox.browser.browser.webview.isSameOriginUrl
 import org.modafox.browser.ui.showModaFoxDestinationSnackbar
@@ -36,23 +35,11 @@ internal fun MainActivity.showPopupAlertDialog(popup: ModaFoxPopupWindow, isInco
         return
     }
 
-    uiState.popupAlertRequest?.let { previous -> previous.onDeny() }
-    if (prefs.getString("popup_alert_style", "dialog") == "snackbar") {
-        uiState.popupAlertRequest = null
-        showModaFoxDestinationSnackbar(
-            message = getString(R.string.popup_alert_snackbar_message, sourceHost),
-            destination = newUrl,
-            actionLabel = getString(R.string.popup_alert_snackbar_action),
-            onAction = onAllow,
-            onDismissed = { popup.decline() }
-        )
-        return
-    }
-
-    uiState.popupAlertRequest = PopupAlertRequest(
-        sourceHost = sourceHost,
-        newUrl = newUrl,
-        onAllow = onAllow,
-        onDeny = { popup.decline() }
+    showModaFoxDestinationSnackbar(
+        message = getString(R.string.popup_alert_snackbar_message, sourceHost),
+        destination = newUrl,
+        actionLabel = getString(R.string.popup_alert_snackbar_action),
+        onAction = onAllow,
+        onDismissed = { popup.decline() }
     )
 }

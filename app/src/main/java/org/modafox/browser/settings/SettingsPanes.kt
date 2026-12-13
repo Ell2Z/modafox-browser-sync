@@ -94,8 +94,7 @@ fun AppearancePane(activity: SettingsActivity, onHomepageClick: () -> Unit) {
             initialAddressBarPosition = if (prefs.getString("address_bar_position", "top") == "bottom") "bottom" else "top",
             initialHideStatusBar = prefs.getBoolean("hide_status_bar", false),
             initialHideSystemNavigation = prefs.getBoolean("hide_system_navigation", false),
-            initialShowHomeButton = prefs.getBoolean("show_home_button", true),
-            initialStripUrlScheme = prefs.getBoolean(org.modafox.browser.util.PREF_STRIP_URL_SCHEME, true)
+            initialShowHomeButton = prefs.getBoolean("show_home_button", true)
         )
     }
     var confirmDialog by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
@@ -106,7 +105,6 @@ fun AppearancePane(activity: SettingsActivity, onHomepageClick: () -> Unit) {
         uiState.hideStatusBar = prefs.getBoolean("hide_status_bar", false)
         uiState.hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
         uiState.showHomeButton = prefs.getBoolean("show_home_button", true)
-        uiState.stripUrlScheme = prefs.getBoolean(org.modafox.browser.util.PREF_STRIP_URL_SCHEME, true)
     }
 
     fun applyScrollHideMode(mode: String) {
@@ -169,12 +167,6 @@ fun AppearancePane(activity: SettingsActivity, onHomepageClick: () -> Unit) {
         uiState.showHomeButton = newValue
     }
 
-    fun onStripUrlSchemeRowClicked() {
-        val newValue = !uiState.stripUrlScheme
-        prefs.edit().putBoolean(org.modafox.browser.util.PREF_STRIP_URL_SCHEME, newValue).apply()
-        uiState.stripUrlScheme = newValue
-    }
-
     fun onHideStatusBarRowClicked() {
         val newValue = !uiState.hideStatusBar
         confirmDialog = ConfirmDialogConfig(
@@ -231,7 +223,6 @@ fun AppearancePane(activity: SettingsActivity, onHomepageClick: () -> Unit) {
         onHideStatusBarRowClicked = ::onHideStatusBarRowClicked,
         onHideSystemNavigationRowClicked = ::onHideSystemNavigationRowClicked,
         onShowHomeButtonRowClicked = ::onShowHomeButtonRowClicked,
-        onStripUrlSchemeRowClicked = ::onStripUrlSchemeRowClicked,
         onCustomizeMenuRowClicked = {
             activity.startActivity(Intent(activity, org.modafox.browser.settings.menucustomization.MenuCustomizationActivity::class.java))
         },
@@ -394,7 +385,6 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
             initialCookiePolicy = org.modafox.browser.privacy.PrivacyPrefs.cookiePolicy(prefs),
             initialCustomUserAgent = prefs.getBoolean(PREF_CUSTOM_USER_AGENT, DEFAULT_CUSTOM_USER_AGENT),
             initialHttpsOnly = prefs.getBoolean(PREF_HTTPS_ONLY, DEFAULT_HTTPS_ONLY),
-            initialDoNotTrack = prefs.getBoolean(PREF_DO_NOT_TRACK, DEFAULT_DO_NOT_TRACK),
             initialStrictCertificates = prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.STRICT_CERTIFICATES, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_STRICT_CERTIFICATES),
             initialWebsiteIsolation = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_WEBSITE_ISOLATION, org.modafox.browser.browser.webview.ModaFoxGecko.DEFAULT_WEBSITE_ISOLATION),
             initialStripTrackingParams = prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.STRIP_TRACKING_PARAMS, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_STRIP_TRACKING_PARAMS),
@@ -499,10 +489,6 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
         },
         onCustomUserAgentClick = { toggle(PREF_CUSTOM_USER_AGENT, uiState.customUserAgent) { uiState.customUserAgent = it } },
         onHttpsOnlyClick = { toggle(PREF_HTTPS_ONLY, uiState.httpsOnly) { uiState.httpsOnly = it } },
-        onDoNotTrackClick = {
-            toggle(PREF_DO_NOT_TRACK, uiState.doNotTrack) { uiState.doNotTrack = it }
-            org.modafox.browser.privacy.PrivacyPrefs.applyGeckoPrefs(activity)
-        },
         onStrictCertificatesClick = { toggle(org.modafox.browser.privacy.PrivacyPrefs.STRICT_CERTIFICATES, uiState.strictCertificates) { uiState.strictCertificates = it } },
         onWebsiteIsolationClick = ::onWebsiteIsolationClick,
         onStripTrackingParamsClick = { toggle(org.modafox.browser.privacy.PrivacyPrefs.STRIP_TRACKING_PARAMS, uiState.stripTrackingParams) { uiState.stripTrackingParams = it } },

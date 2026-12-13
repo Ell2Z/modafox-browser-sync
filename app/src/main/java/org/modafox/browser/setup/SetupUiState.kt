@@ -31,7 +31,6 @@ class SetupUiState(
     var customEngineUrl by mutableStateOf("")
 
     var httpsOnly by mutableStateOf(true)
-    var doNotTrack by mutableStateOf(true)
     var etpLevel by mutableStateOf("standard")
     var cookiePolicy by mutableStateOf("isolate")
     var fingerprintingProtection by mutableStateOf(true)
@@ -65,7 +64,6 @@ class SetupUiState(
         out.putString(KEY_CUSTOM_NAME, customEngineName)
         out.putString(KEY_CUSTOM_URL, customEngineUrl)
         out.putBoolean(KEY_HTTPS_ONLY, httpsOnly)
-        out.putBoolean(KEY_DNT, doNotTrack)
         out.putString(KEY_ETP, etpLevel)
         out.putString(KEY_COOKIES, cookiePolicy)
         out.putBoolean(KEY_FINGERPRINTING, fingerprintingProtection)
@@ -90,7 +88,6 @@ class SetupUiState(
         customEngineName = saved.getString(KEY_CUSTOM_NAME) ?: customEngineName
         customEngineUrl = saved.getString(KEY_CUSTOM_URL) ?: customEngineUrl
         httpsOnly = saved.getBoolean(KEY_HTTPS_ONLY, httpsOnly)
-        doNotTrack = saved.getBoolean(KEY_DNT, doNotTrack)
         etpLevel = saved.getString(KEY_ETP) ?: etpLevel
         cookiePolicy = saved.getString(KEY_COOKIES) ?: cookiePolicy
         fingerprintingProtection = saved.getBoolean(KEY_FINGERPRINTING, fingerprintingProtection)
@@ -113,7 +110,6 @@ class SetupUiState(
         private const val KEY_CUSTOM_NAME = "setup_custom_name"
         private const val KEY_CUSTOM_URL = "setup_custom_url"
         private const val KEY_HTTPS_ONLY = "setup_https_only"
-        private const val KEY_DNT = "setup_dnt"
         private const val KEY_ETP = "setup_etp"
         private const val KEY_COOKIES = "setup_cookies"
         private const val KEY_FINGERPRINTING = "setup_fingerprinting"

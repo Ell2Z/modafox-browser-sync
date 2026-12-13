@@ -317,6 +317,10 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 },
                 currentPageUrl = currentPageUrl,
                 currentPageTitle = currentPageTitle,
+                onOpenCurrentPage = {
+                    activity.closeSearchOverlay()
+                    activity.loadUrl(currentPageUrl)
+                },
                 onCopyCurrentPage = {
                     activity.copyCurrentPageLink(currentPageUrl)
                 },
@@ -379,11 +383,6 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         }
         state.httpsOnlyRequest?.let { req ->
             org.modafox.browser.browser.dialogs.HttpsOnlyDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.httpsOnlyRequest = null }
-        }
-        if (!state.isFullscreen) {
-            state.popupAlertRequest?.let { req ->
-                org.modafox.browser.browser.dialogs.PopupAlertDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.popupAlertRequest = null }
-            }
         }
         state.refreshLinkDialogRequest?.let { req ->
             org.modafox.browser.browser.dialogs.RefreshLinkDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.refreshLinkDialogRequest = null }
@@ -519,7 +518,6 @@ private fun TopToolbar(
             onAddressBarClick = { activity.openSearchOverlay(isBottom = false) },
             onTabCountClick = onTabCountClick,
             showHomeButton = state.showHomeButton,
-            stripUrlScheme = state.stripUrlScheme,
             onHomeClick = { activity.navGoHome() },
             onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
             onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = false) },
@@ -749,7 +747,6 @@ private fun BottomToolbar(
                 onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
                 onTabCountClick = onTabCountClick,
                 showHomeButton = state.showHomeButton,
-                stripUrlScheme = state.stripUrlScheme,
                 onHomeClick = { activity.navGoHome() },
                 onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
                 onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
