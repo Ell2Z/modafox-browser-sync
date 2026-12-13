@@ -365,8 +365,12 @@ internal fun HomeTileVisual(
     val shape = RoundedCornerShape(corner)
     val outline = when {
         highlighted -> Modifier.border(2.dp, colors.primary, shape)
-        tile is HomeFolderTile -> Modifier.border(1.dp, colors.primary.copy(alpha = 0.30f), shape)
-        else -> Modifier.border(1.dp, colors.divider.copy(alpha = 0.45f), shape)
+        background == colors.background -> Modifier.border(
+            1.dp,
+            if (tile is HomeFolderTile) colors.primary.copy(alpha = 0.30f) else colors.divider.copy(alpha = 0.45f),
+            shape
+        )
+        else -> Modifier
     }
     Box(
         modifier = modifier
@@ -455,7 +459,13 @@ private fun HomeAddCell(desktop: Boolean, onClick: () -> Unit) {
                 .size(iconSize)
                 .clip(shape)
                 .background(colors.cardBackground)
-                .border(1.dp, colors.divider.copy(alpha = 0.45f), shape),
+                .then(
+                    if (colors.cardBackground == colors.background) {
+                        Modifier.border(1.dp, colors.divider.copy(alpha = 0.45f), shape)
+                    } else {
+                        Modifier
+                    }
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(

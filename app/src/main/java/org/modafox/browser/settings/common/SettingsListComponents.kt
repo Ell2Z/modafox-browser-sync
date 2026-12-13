@@ -167,7 +167,7 @@ fun SettingsSection(
         modifier.fillMaxWidth().padding(bottom = bottomSpacing),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = background),
-        border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f)),
+        border = if (background == colors.background) BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f)) else null,
         elevation = CardDefaults.cardElevation(defaultElevation = elevation)
     ) {
         Column(content = content)

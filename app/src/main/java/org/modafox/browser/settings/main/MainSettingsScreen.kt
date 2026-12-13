@@ -150,7 +150,7 @@ private fun SettingsSearchPill(onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = colors.cardBackground,
-        border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f)),
+        border = if (colors.cardBackground == colors.background) BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f)) else null,
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 18.dp)
