@@ -14,6 +14,7 @@ data class BrowserTab(
     val shortcutId: String? = null,
     val previousTabId: String? = null,
     var pendingUrl: String? = null,
+    var pendingSessionState: String? = null,
     val profileId: String = WebProfiles.DEFAULT_ID,
     var groupId: String? = null,
     var isPinned: Boolean = false,

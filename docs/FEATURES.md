@@ -16,7 +16,7 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 ### Tabs & Groups (`tabs/`)
 - **Tab Switcher:** Segmented Normal/Incognito switcher, active tab highlighting, drag reorder, multi-select, recently closed tabs, empty state without auto-spawning tabs, floating title-based close Undo toast, and Delete Browsing Data / Close All Tabs actions.
 - **Tab Groups:** Chrome-style 2×2 preview folder cards with a floating inline-editable group modal.
-- **Tab Suspension:** Manual suspension and configurable inactive auto-suspend (`InactiveTabsPolicy`), Sleeping card badges, and session/translation restoration on resume.
+- **Tab Suspension & Session Restore:** Manual suspension and configurable inactive auto-suspend (`InactiveTabsPolicy`), Sleeping card badges, session/translation restoration on resume, and persisted GeckoView `SessionState` across app restarts (preserving back/forward history, scroll position, and form state for both active and deferred tabs).
 
 ### Extensions (`extensions/`)
 - Install from Mozilla Add-ons (AMO) or local `.xpi` files (including direct `ACTION_VIEW` intents).

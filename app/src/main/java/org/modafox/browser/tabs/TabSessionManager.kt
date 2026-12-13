@@ -17,7 +17,8 @@ data class SavedTab(
     val lastActiveAt: Long = System.currentTimeMillis(),
     val profileId: String = "default",
     val groupId: String? = null,
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    val sessionState: String? = null
 )
 
 data class ClosedTab(
@@ -340,6 +341,7 @@ object TabSessionManager {
                     put(TabDatabase.COL_PROFILE_ID, tab.profileId)
                     put(TabDatabase.COL_GROUP_ID, tab.groupId)
                     put(TabDatabase.COL_PINNED, if (tab.isPinned) 1 else 0)
+                    put(TabDatabase.COL_SESSION_STATE, tab.sessionState)
                 }
                 writable.insert(TabDatabase.TABLE, null, values)
             }
@@ -363,7 +365,8 @@ object TabSessionManager {
                 TabDatabase.COL_LAST_ACTIVE,
                 TabDatabase.COL_PROFILE_ID,
                 TabDatabase.COL_GROUP_ID,
-                TabDatabase.COL_PINNED
+                TabDatabase.COL_PINNED,
+                TabDatabase.COL_SESSION_STATE
             ),
             null, null, null, null,
             "${TabDatabase.COL_POSITION} ASC"
@@ -382,7 +385,8 @@ object TabSessionManager {
                         lastActiveAt = it.getLong(6),
                         profileId = it.getString(7) ?: "default",
                         groupId = it.getString(8),
-                        isPinned = it.getInt(9) == 1
+                        isPinned = it.getInt(9) == 1,
+                        sessionState = if (it.isNull(10)) null else it.getString(10)
                     )
                 )
             }

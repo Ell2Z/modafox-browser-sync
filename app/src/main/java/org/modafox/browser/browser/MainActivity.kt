@@ -141,6 +141,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     internal var pendingDownload: PendingDownload? = null
     internal var downloadDialogFolderPickerCallback: ((android.net.Uri) -> Unit)? = null
     internal val webPermissionQueue = ArrayDeque<org.modafox.browser.ui.WebPermissionDialogRequest>()
+    internal val saveTabsHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    internal val debouncedSaveTabsRunnable = Runnable {
+        if (!isFinishing && !isDestroyed) saveTabs()
+    }
 
     internal val storagePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -685,6 +689,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         teardownTranslations()
         prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         org.modafox.browser.browser.webview.ModaFoxGecko.clearActivityDelegate(geckoActivityDelegate)
+        cancelScheduledSaveTabs()
         dismissWebPermissionsForTab(exceptTabId = null)
         pendingGeckoAndroidPermCallback?.invoke(false)
         pendingGeckoAndroidPermCallback = null

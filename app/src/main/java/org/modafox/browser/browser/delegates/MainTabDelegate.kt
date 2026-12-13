@@ -51,7 +51,21 @@ internal fun MainActivity.closeAllIncognitoTabs() {
     }
 }
 
+private const val SESSION_STATE_SAVE_DEBOUNCE_MS = 1500L
+
+internal fun MainActivity.scheduleSaveTabs() {
+    if (isFinishing || isDestroyed) return
+    if (org.modafox.browser.privacy.PrivacyPrefs.closesTabsOnExit(prefs)) return
+    saveTabsHandler.removeCallbacks(debouncedSaveTabsRunnable)
+    saveTabsHandler.postDelayed(debouncedSaveTabsRunnable, SESSION_STATE_SAVE_DEBOUNCE_MS)
+}
+
+internal fun MainActivity.cancelScheduledSaveTabs() {
+    saveTabsHandler.removeCallbacks(debouncedSaveTabsRunnable)
+}
+
 internal fun MainActivity.saveTabs() {
+    cancelScheduledSaveTabs()
     tabManager.touchActive()
     val activeTab = tabManager.activeTab
     val restoreActiveId = if (activeTab != null && tabManager.isFramelessGhost(activeTab)) {
@@ -66,6 +80,11 @@ internal fun MainActivity.saveTabs() {
                 ?: tab.webView.url?.takeIf { it.isNotEmpty() && it != "about:blank" }
                 ?: tab.url.takeIf { it.isNotEmpty() && it != "about:blank" }
                 ?: return@mapIndexedNotNull null
+            val sessionState = if (org.modafox.browser.browser.home.isModaFoxHomeUrl(url)) {
+                null
+            } else {
+                tab.pendingSessionState ?: tab.webView.serializedSessionState()
+            }
             SavedTab(
                 position = index,
                 url = url,
@@ -76,7 +95,8 @@ internal fun MainActivity.saveTabs() {
                 lastActiveAt = tab.lastActiveAt,
                 profileId = tab.profileId,
                 groupId = tab.groupId,
-                isPinned = tab.isPinned
+                isPinned = tab.isPinned,
+                sessionState = sessionState
             )
         }
     val savedGroupIds = savedTabs.mapNotNull { it.groupId }.toSet()
@@ -86,6 +106,7 @@ internal fun MainActivity.saveTabs() {
 }
 
 internal fun MainActivity.discardSavedTabs() {
+    cancelScheduledSaveTabs()
     TabSessionManager.awaitPendingWrites()
     TabSessionManager.clear(this)
     TabSessionManager.clearClosed(this)
@@ -93,6 +114,7 @@ internal fun MainActivity.discardSavedTabs() {
 }
 
 internal fun MainActivity.discardSavedTabsAsync() {
+    cancelScheduledSaveTabs()
     TabSessionManager.clearAsync(this)
     TabSessionManager.clearClosedAsync(this)
     TabThumbnailCache.pruneDisk(this, emptySet())
@@ -112,7 +134,17 @@ internal fun MainActivity.restoreTabs(): Boolean {
             .forEach { tabManager.restoreGroup(it) }
     }
     savedTabs.forEachIndexed { index, saved ->
-        openNewTabSilent(saved.url, saved.tabId, saved.shortcutId, deferLoad = index != activeIndex, title = saved.title, profileId = saved.profileId, groupId = saved.groupId.takeIf { groupsEnabled }, isPinned = saved.isPinned)
+        openNewTabSilent(
+            url = saved.url,
+            id = saved.tabId,
+            shortcutId = saved.shortcutId,
+            deferLoad = index != activeIndex,
+            title = saved.title,
+            profileId = saved.profileId,
+            groupId = saved.groupId.takeIf { groupsEnabled },
+            isPinned = saved.isPinned,
+            sessionState = saved.sessionState
+        )
     }
     tabManager.pruneEmptyGroups()
     val activeTabId = savedTabs[activeIndex].tabId
@@ -196,10 +228,11 @@ internal fun MainActivity.openNewTabSilent(
     profileId: String = WebProfiles.DEFAULT_ID,
     groupId: String? = null,
     isPinned: Boolean = false,
-    isIncognito: Boolean = false
+    isIncognito: Boolean = false,
+    sessionState: String? = null
 ) {
     val resolvedProfile = if (isIncognito) WebProfiles.DEFAULT_ID else WebProfiles.resolve(this, profileId)
-    val shouldDefer = deferLoad && !isIncognito && !org.modafox.browser.browser.home.isModaFoxHomeUrl(url)
+    val shouldDefer = deferLoad && !isIncognito
     val webView = createModaFoxWebView(isIncognito, resolvedProfile, shouldDefer)
     val tab = BrowserTab(
         id = id,
@@ -246,7 +279,12 @@ internal fun MainActivity.openNewTabSilent(
             showPopupAlertDialog(popup, tab.isIncognito, tab.id)
         }
     )
-    if (shouldDefer) tab.pendingUrl = url else {
+    if (shouldDefer) {
+        tab.pendingUrl = url
+        tab.pendingSessionState = sessionState
+    } else if (!sessionState.isNullOrBlank() && !isIncognito && !org.modafox.browser.browser.home.isModaFoxHomeUrl(url)) {
+        webView.restoreSessionState(sessionState, url)
+    } else {
         webView.loadUrl(url)
     }
 }
@@ -471,9 +509,16 @@ internal fun MainActivity.attachActiveWebView() {
     ))
     autoDesktopPendingReload = null
     syncDesktopModeForUrl(tab.pendingUrl ?: tab.webView.url ?: tab.url)
-    tab.pendingUrl?.let { pending ->
+    val pendingUrl = tab.pendingUrl
+    val pendingState = tab.pendingSessionState
+    if (pendingUrl != null || pendingState != null) {
         tab.pendingUrl = null
-        tab.webView.loadUrl(pending)
+        tab.pendingSessionState = null
+        if (!pendingState.isNullOrBlank() && pendingUrl != null && !org.modafox.browser.browser.home.isModaFoxHomeUrl(pendingUrl)) {
+            tab.webView.restoreSessionState(pendingState, pendingUrl)
+        } else if (pendingUrl != null) {
+            tab.webView.loadUrl(pendingUrl)
+        }
     }
     updateIncognitoState(tab.isIncognito)
     uiState.activeTabId = tab.id

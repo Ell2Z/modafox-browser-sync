@@ -31,6 +31,7 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
     webView.addJavascriptInterface(NotificationBridge(webView), "ModaFoxNotificationBridge")
     webView.clipboardPermissionHandler = { uri, onResult -> showWebClipboardPermission(webView, uri, onResult) }
     webView.clipboardDismissHandler = { dismissWebClipboardPermission() }
+    if (!isIncognito) webView.sessionStateChangeHandler = { scheduleSaveTabs() }
     webView.findRequestHandler = { text -> if (tabManager.activeTab?.webView === webView) openFind(text) }
     webView.androidPermissionsHandler = { permissions, onResult ->
         if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {

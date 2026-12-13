@@ -165,6 +165,7 @@ class ModaFoxWebView(
     private var scrollYValue = 0
     private var destroyed = false
     private var extensionAttached = false
+    var sessionStateChangeHandler: (() -> Unit)? = null
     private var lastSessionState: GeckoSession.SessionState? = null
     private var recoveryPending = false
     private var neverOpened = deferOpen
@@ -412,6 +413,36 @@ class ModaFoxWebView(
 
     fun loadUrl(url: String) {
         if (!destroyed) doLoad(url)
+    }
+
+    fun serializedSessionState(): String? {
+        if (isPrivate || destroyed || homeShown || isModaFoxHomeUrl(currentUrl)) return null
+        val serialized = runCatching { lastSessionState?.toString() }.getOrNull() ?: return null
+        return serialized.takeIf { it.isNotBlank() && it.length <= MAX_SESSION_STATE_CHARS }
+    }
+
+    fun restoreSessionState(serializedState: String, fallbackUrl: String) {
+        if (destroyed) return
+        if (isModaFoxHomeUrl(fallbackUrl)) {
+            showHome()
+            return
+        }
+        val parsed = runCatching { GeckoSession.SessionState.fromString(serializedState) }.getOrNull()
+        if (parsed == null) {
+            doLoad(fallbackUrl)
+            return
+        }
+        clearNetworkRetryWatcher()
+        htmlDataUri = null
+        homeShown = false
+        lastFailedUrl = null
+        rawUrl = null
+        progress = 0
+        lastSessionState = parsed
+        awaitingRealLoad = true
+        if (!pagePainted) showCover()
+        ensureOpen()
+        session.restoreState(parsed)
     }
 
     fun loadUrl(url: String, headers: Map<String, String>) = loadUrl(url)
@@ -707,6 +738,7 @@ class ModaFoxWebView(
         ports.clear()
         topPort = null
         bridges.clear()
+        sessionStateChangeHandler = null
         lastSessionState = null
         MediaPlaybackController.onViewReleased(this)
         ModaFoxGecko.clearForeground(this)
@@ -942,6 +974,7 @@ class ModaFoxWebView(
     private val progressDelegate = object : GeckoSession.ProgressDelegate {
         override fun onSessionStateChange(session: GeckoSession, sessionState: GeckoSession.SessionState) {
             lastSessionState = sessionState
+            if (!isPrivate) sessionStateChangeHandler?.invoke()
         }
 
         override fun onPageStart(session: GeckoSession, url: String) {
@@ -958,7 +991,8 @@ class ModaFoxWebView(
         }
 
         override fun onPageStop(session: GeckoSession, success: Boolean) {
-            if ((awaitingRealLoad && (currentUrl.isNullOrEmpty() || isModaFoxHomeUrl(currentUrl))) || recoveryPending || !session.isOpen) return
+            if ((awaitingRealLoad && (rawUrl.isNullOrEmpty() || rawUrl == "about:blank" || currentUrl.isNullOrEmpty() || isModaFoxHomeUrl(currentUrl))) || recoveryPending || !session.isOpen) return
+            awaitingRealLoad = false
             progress = 100
             if (!isModaFoxHomeUrl(currentUrl)) hideCover()
             webChromeClient?.onProgressChanged(this@ModaFoxWebView, 100)
@@ -966,6 +1000,7 @@ class ModaFoxWebView(
         }
 
         override fun onProgressChange(session: GeckoSession, progress: Int) {
+            if (awaitingRealLoad && (rawUrl.isNullOrEmpty() || rawUrl == "about:blank")) return
             this@ModaFoxWebView.progress = progress
             webChromeClient?.onProgressChanged(this@ModaFoxWebView, progress)
         }
@@ -1606,6 +1641,7 @@ class ModaFoxWebView(
     }
 
     companion object {
+        private const val MAX_SESSION_STATE_CHARS = 512 * 1024
         fun sessionSettings(isPrivate: Boolean, profileId: String?): GeckoSessionSettings {
             val builder = GeckoSessionSettings.Builder()
                 .usePrivateMode(isPrivate)
