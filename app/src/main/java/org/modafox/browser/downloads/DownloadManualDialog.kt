@@ -1,5 +1,5 @@
 package org.modafox.browser.downloads
-import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 
 import org.modafox.browser.R
@@ -554,7 +554,7 @@ fun DownloadManualDialog(
                         summary = if (locationMode == DownloadSettingsKeys.MODE_CUSTOM) stringResource(R.string.download_location_option_custom) else stringResource(R.string.download_location_option_default),
                         onClick = { locationMenuOpen = true }
                     ) {
-                        Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint)
+                        Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = colors.iconTint)
                     }
                     DropdownMenu(
                         expanded = locationMenuOpen, onDismissRequest = { locationMenuOpen = false },
@@ -629,7 +629,7 @@ fun DownloadManualDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(speedUnitLabel, color = colors.onSurface, fontSize = 14.sp)
-                            Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
+                            Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
                         }
                         DropdownMenu(
                             expanded = speedUnitMenuOpen, onDismissRequest = { speedUnitMenuOpen = false },

@@ -97,10 +97,7 @@ internal fun MainActivity.showDownloadDialogForBlob(
         initialCustomUri = PreferenceManager.getDefaultSharedPreferences(this)
             .getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)?.let { Uri.parse(it) },
         onSubmit = { submission, dismiss, _ ->
-            val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-            val locationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT) ?: DownloadSettingsKeys.MODE_DEFAULT
-            val customLocationUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)
-            if (org.modafox.browser.downloads.DownloadFileHelper.isCustomLocationAccessible(this, locationMode, customLocationUri)) {
+            if (org.modafox.browser.downloads.DownloadFileHelper.isCustomLocationAccessible(this, submission.locationMode, submission.customLocationUri)) {
                 if (submission.startPaused) {
                     showDownloadAddedSnackbar(submission.filename)
                 } else {
@@ -112,7 +109,16 @@ internal fun MainActivity.showDownloadDialogForBlob(
                 }
             }
             dismiss()
-            ModaFoxDownloadManager.enqueueBlob(this, blob, submission.filename, mimeType, submission.startPaused)
+            ModaFoxDownloadManager.enqueueBlob(
+                context = this,
+                blob = blob,
+                filename = submission.filename,
+                mimeType = mimeType,
+                startPaused = submission.startPaused,
+                locationMode = submission.locationMode,
+                customLocationUri = submission.customLocationUri,
+                categorizeEnabled = submission.categorizeEnabled
+            )
         }
     )
 }

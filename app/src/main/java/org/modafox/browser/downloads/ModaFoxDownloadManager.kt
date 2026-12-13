@@ -906,20 +906,47 @@ object ModaFoxDownloadManager {
         if (context is org.modafox.browser.ui.ConfirmDialogHostActivity) context.confirmDialogConfig = config
     }
 
-    fun enqueueBlob(context: Context, blob: File, filename: String, mimeType: String, startPaused: Boolean = false) {
+    fun enqueueBlob(
+        context: Context,
+        blob: File,
+        filename: String,
+        mimeType: String,
+        startPaused: Boolean = false,
+        locationMode: String? = null,
+        customLocationUri: String? = null,
+        categorizeEnabled: Boolean? = null
+    ) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        val locationMode = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT)
+        val effectiveLocationMode = locationMode
+            ?: prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT)
             ?: DownloadSettingsKeys.MODE_DEFAULT
-        val customLocationUri = prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)
-        if (!DownloadFileHelper.isCustomLocationAccessible(context, locationMode, customLocationUri)) {
-            promptInvalidLocation(context) { enqueueBlob(context, blob, filename, mimeType, startPaused) }
+        val effectiveCustomLocationUri = if (locationMode != null) customLocationUri
+            else prefs.getString(DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI, null)
+        val effectiveCategorize = categorizeEnabled ?: DownloadCategories.isEnabled(context)
+        if (!DownloadFileHelper.isCustomLocationAccessible(context, effectiveLocationMode, effectiveCustomLocationUri)) {
+            promptInvalidLocation(context) {
+                enqueueBlob(
+                    context, blob, filename, mimeType, startPaused,
+                    DownloadSettingsKeys.MODE_DEFAULT, null, effectiveCategorize
+                )
+            }
             return
         }
-        if (requestStoragePermissionIfNeeded(context, locationMode) { enqueueBlob(context, blob, filename, mimeType, startPaused) }) return
+        if (requestStoragePermissionIfNeeded(context, effectiveLocationMode) {
+                enqueueBlob(
+                    context, blob, filename, mimeType, startPaused,
+                    effectiveLocationMode, effectiveCustomLocationUri, effectiveCategorize
+                )
+            }
+        ) return
         val id = nextId(context)
         val item = DownloadItem(
             id = id, url = "blob:", filename = filename, userAgent = "",
-            startedAt = System.currentTimeMillis(), isIncognito = startedInIncognito(), profileId = startedInProfile()
+            startedAt = System.currentTimeMillis(),
+            locationMode = effectiveLocationMode,
+            customLocationUri = effectiveCustomLocationUri,
+            categorizeEnabled = effectiveCategorize,
+            isIncognito = startedInIncognito(), profileId = startedInProfile()
         )
         if (startPaused) {
             addPausedBlob(context, item.copy(status = DownloadStatus.PAUSED, totalBytes = blob.length()), blob, mimeType)
@@ -966,8 +993,8 @@ object ModaFoxDownloadManager {
         val id = item.id
         DownloadNotificationHelper.showProgressNotification(context, item)
         DownloadForegroundService.start(context)
-        val directCustomDir = DownloadFileHelper.resolveDirectCustomDir(context)
-        val safMode = DownloadFileHelper.isSafCustomMode(context) && directCustomDir == null
+        val directCustomDir = DownloadFileHelper.resolveDirectCustomDir(context, item)
+        val safMode = DownloadFileHelper.isSafCustomMode(context, item) && directCustomDir == null
         val job = applicationScope.launch {
             var current = item
             var destination: File? = null
@@ -977,7 +1004,7 @@ object ModaFoxDownloadManager {
                 val size = blob.length()
                 val rawDestDir = directCustomDir
                     ?: if (safMode) DownloadFileHelper.tempDownloadDir(context) else DownloadFileHelper.resolveDownloadDir()
-                val destDir = if (safMode) rawDestDir else DownloadCategories.resolveDir(DownloadCategories.isEnabled(context), rawDestDir, finalFilename)
+                val destDir = if (safMode) rawDestDir else DownloadCategories.resolveDir(item.categorizeEnabled, rawDestDir, finalFilename)
                 destDir.mkdirs()
                 val destFile = DownloadFileHelper.uniqueFile(destDir, finalFilename)
                 destination = destFile

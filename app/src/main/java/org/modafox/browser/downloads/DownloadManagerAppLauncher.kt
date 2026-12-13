@@ -86,8 +86,7 @@ private fun installedBrowserPackages(context: Context, pm: PackageManager): Set<
 
 fun findInstalledExternalDownloaders(
     context: Context,
-    url: String,
-    mimeType: String = ""
+    url: String
 ): List<ExternalDownloaderOption> {
     val pm = context.packageManager
     val seen = LinkedHashMap<String, ExternalDownloaderOption>()
@@ -112,7 +111,7 @@ fun findInstalledExternalDownloaders(
 
     if (url.isNotBlank() && !url.startsWith("blob:", ignoreCase = true) && !url.startsWith("data:", ignoreCase = true)) {
         val probe = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(Uri.parse(url), mimeType.ifBlank { "*/*" })
+            setDataAndType(Uri.parse(url), "application/octet-stream")
         }
         queryIntentActivitiesCompat(pm, probe).forEach { info ->
             val packageName = info.activityInfo?.packageName ?: return@forEach

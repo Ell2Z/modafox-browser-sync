@@ -28,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Download
@@ -158,7 +157,9 @@ fun DownloadRequestDialog(
     LaunchedEffect(fetchUrl) {
         if (fetchUrl == null) return@LaunchedEffect
         val ua = fetchUserAgent.ifEmpty { "Mozilla/5.0" }
-        val probe = withContext(Dispatchers.IO) { probeDownload(fetchUrl, ua, initialFilename) }
+        val probe = withContext(Dispatchers.IO) {
+            probeDownload(fetchUrl, ua, externalReferer, externalCookies, initialFilename)
+        }
         if (!nameEdited && probe.filename != initialFilename) {
             val refinedDot = probe.filename.lastIndexOf('.')
             filename = if (refinedDot > 0) probe.filename.substring(0, refinedDot) else probe.filename
@@ -188,8 +189,13 @@ fun DownloadRequestDialog(
     var locationMode by remember { mutableStateOf(initialLocationMode) }
     var customUri by remember { mutableStateOf(initialCustomUri) }
     var locationMenuOpen by remember { mutableStateOf(false) }
-    val storageInfoText = remember(locationMode, customUri) {
-        if (showStorageInfo) resolveStorageInfoText(context, locationMode, customUri) else ""
+    var optionsExpanded by remember { mutableStateOf(false) }
+    var storageInfoText by remember { mutableStateOf("") }
+    LaunchedEffect(showStorageInfo, optionsExpanded, locationMode, customUri) {
+        if (!showStorageInfo || !optionsExpanded) return@LaunchedEffect
+        storageInfoText = withContext(Dispatchers.IO) {
+            resolveStorageInfoText(context, locationMode, customUri)
+        }
     }
     val categorizeEnabled = remember(initialCategorizeEnabled) { initialCategorizeEnabled ?: DownloadCategories.isEnabled(context) }
     val destinationPreviewText = remember(locationMode, customUri, filename, extension, categorizeEnabled) {
@@ -209,7 +215,6 @@ fun DownloadRequestDialog(
 
     var retryEnabled by remember { mutableStateOf(initialRetryEnabled) }
     var unmeteredOnly by remember { mutableStateOf(initialUnmeteredOnly) }
-    var optionsExpanded by remember { mutableStateOf(false) }
 
     var speedLimitText by remember { mutableStateOf(if (initialSpeedLimitAmount > 0) initialSpeedLimitAmount.toString() else "") }
     val kbLabel = stringResource(R.string.speed_limit_unit_kb)
@@ -229,9 +234,16 @@ fun DownloadRequestDialog(
         }
     }
 
-    fun resolvedFullFilename(): String = if (extension.isNotBlank()) "$filename.$extension" else filename
+    val canSubmit = batchCount > 0 || filename.isNotBlank()
+
+    fun resolvedFullFilename(): String {
+        val cleanName = filename.trim()
+        val cleanExt = extension.trim().trimStart('.')
+        return if (cleanExt.isNotEmpty()) "$cleanName.$cleanExt" else cleanName
+    }
 
     fun submitRequest(startPaused: Boolean = false) {
+        if (!canSubmit) return
         val resolvedFilename = resolvedFullFilename()
         if (checkStorage) {
             val storageError = checkStorageAvailable(context, effectiveContentLength, locationMode, customUri)
@@ -309,8 +321,13 @@ fun DownloadRequestDialog(
         batchCount == 0 &&
         !url.startsWith("blob:", ignoreCase = true) &&
         !url.startsWith("data:", ignoreCase = true)
-    val externalDownloaders = remember(isExternalEligible, url, resolvedMimeType) {
-        if (isExternalEligible) findInstalledExternalDownloaders(context, url, resolvedMimeType) else emptyList()
+    var externalDownloaders by remember { mutableStateOf<List<ExternalDownloaderOption>>(emptyList()) }
+    LaunchedEffect(isExternalEligible, url) {
+        externalDownloaders = if (isExternalEligible) {
+            withContext(Dispatchers.IO) { findInstalledExternalDownloaders(context, url) }
+        } else {
+            emptyList()
+        }
     }
 
     fun openExternalDownloaderFlow() {
@@ -324,7 +341,11 @@ fun DownloadRequestDialog(
         runCatching { Uri.parse(url).host?.takeIf { it.isNotBlank() } }.getOrNull() ?: url
     }
     val extBadgeLabel = extension.trim().uppercase().take(5).ifBlank { "FILE" }
-    val cardBorder = BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f))
+    val cardBorder = if (colors.dialogSectionBackground == colors.popupBackground) {
+        BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f))
+    } else {
+        null
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -379,7 +400,7 @@ fun DownloadRequestDialog(
                         },
                         color = colors.secondaryText,
                         fontSize = 13.sp,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
@@ -458,7 +479,7 @@ fun DownloadRequestDialog(
                                     ModaFoxOutlinedTextField(
                                         value = extension,
                                         onValueChange = { extension = it; nameEdited = true },
-                                        modifier = Modifier.width(84.dp).padding(start = 8.dp),
+                                        modifier = Modifier.width(104.dp).padding(start = 8.dp),
                                         label = {
                                             Text(
                                                 stringResource(R.string.download_dialog_extension_hint),
@@ -630,7 +651,7 @@ fun DownloadRequestDialog(
                                                 modifier = Modifier.padding(top = 2.dp)
                                             )
                                         }
-                                        Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint)
+                                        Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = colors.iconTint)
                                     }
                                     DropdownMenu(
                                         expanded = locationMenuOpen,
@@ -716,7 +737,7 @@ fun DownloadRequestDialog(
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
                                                 Text(speedUnitLabel, color = colors.onSurface, fontSize = 14.sp)
-                                                Icon(Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
+                                                Icon(Icons.Filled.ExpandMore, contentDescription = null, tint = colors.iconTint, modifier = Modifier.padding(start = 2.dp))
                                             }
                                             DropdownMenu(
                                                 expanded = speedUnitMenuOpen, onDismissRequest = { speedUnitMenuOpen = false },
@@ -762,19 +783,20 @@ fun DownloadRequestDialog(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(10.dp))
-                                            .clickable { submitRequest(startPaused = true) }
+                                            .clickable(enabled = canSubmit) { submitRequest(startPaused = true) }
                                             .padding(vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
+                                        val addTint = if (canSubmit) colors.primary else colors.secondaryText.copy(alpha = 0.5f)
                                         Icon(
                                             imageVector = Icons.Filled.PauseCircleOutline,
                                             contentDescription = null,
-                                            tint = colors.primary,
+                                            tint = addTint,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Text(
                                             text = stringResource(R.string.download_sheet_add_paused),
-                                            color = colors.primary,
+                                            color = addTint,
                                             fontSize = 13.5.sp,
                                             fontWeight = FontWeight.Medium,
                                             modifier = Modifier.padding(start = 8.dp)
@@ -795,6 +817,7 @@ fun DownloadRequestDialog(
             ) {
                 Button(
                     onClick = { submitRequest() },
+                    enabled = canSubmit,
                     modifier = Modifier.fillMaxWidth().height(50.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -899,7 +922,7 @@ private fun ExternalDownloaderPickerSheet(
                 .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
@@ -924,8 +947,12 @@ private fun ExternalDownloaderPickerSheet(
                     )
                 }
             }
-            HorizontalDivider(color = colors.divider.copy(alpha = 0.6f), modifier = Modifier.padding(bottom = 12.dp))
 
+            val pickerCardBorder = if (colors.dialogSectionBackground == colors.popupBackground) {
+                BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f))
+            } else {
+                null
+            }
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -938,7 +965,7 @@ private fun ExternalDownloaderPickerSheet(
                         onClick = { onSelect(option) },
                         shape = RoundedCornerShape(14.dp),
                         color = colors.dialogSectionBackground,
-                        border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f)),
+                        border = pickerCardBorder,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -1024,12 +1051,23 @@ internal fun DownloadPlayButton(onClick: () -> Unit) {
 
 private class DownloadProbeResult(val size: Long, val filename: String, val mimeType: String?)
 
-private fun probeDownload(url: String, userAgent: String, initialFilename: String): DownloadProbeResult {
+private fun probeDownload(
+    url: String,
+    userAgent: String,
+    referer: String,
+    cookies: String,
+    initialFilename: String
+): DownloadProbeResult {
     var size = -1L
     var contentType: String? = null
     var contentDisposition: String? = null
+    fun okhttp3.Request.Builder.withProbeHeaders(): okhttp3.Request.Builder = apply {
+        header("User-Agent", userAgent)
+        if (referer.isNotBlank()) header("Referer", referer)
+        if (cookies.isNotBlank()) header("Cookie", cookies)
+    }
     try {
-        val request = okhttp3.Request.Builder().url(url).head().header("User-Agent", userAgent).build()
+        val request = okhttp3.Request.Builder().url(url).head().withProbeHeaders().build()
         ModaFoxDownloadManager.httpClient.newCall(request).execute().use { response ->
             if (response.isSuccessful) {
                 size = response.header("Content-Length")?.toLongOrNull() ?: -1L
@@ -1047,7 +1085,7 @@ private fun probeDownload(url: String, userAgent: String, initialFilename: Strin
     if (size > 0L && !DownloadFilenameResolver.needsSniffing(filename)) return DownloadProbeResult(size, filename, contentType)
     try {
         val request = okhttp3.Request.Builder().url(url).get()
-            .header("User-Agent", userAgent)
+            .withProbeHeaders()
             .header("Range", "bytes=0-${DownloadFilenameResolver.SNIFF_BYTES - 1}")
             .build()
         ModaFoxDownloadManager.httpClient.newCall(request).execute().use { response ->
