@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import kotlinx.coroutines.delay
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -761,10 +762,30 @@ private fun PageLoadProgress(
         label = "pageLoadShimmerPhase"
     )
 
+    val colors = LocalModaFoxColors.current
     val isIncognito = state.isIncognito
-    val startColor = if (isIncognito) Color(0xFF7E22CE) else Color(0xFFEA580C)
-    val midColor = if (isIncognito) Color(0xFFA855F7) else Color(0xFFF97316)
-    val tipColor = if (isIncognito) Color(0xFFD8B4FE) else Color(0xFFFDBA74)
+    val primary = colors.primary
+    val isNeutralAccent = (maxOf(primary.red, primary.green, primary.blue) - minOf(primary.red, primary.green, primary.blue)) < 0.08f
+    val startColor: Color
+    val midColor: Color
+    val tipColor: Color
+    when {
+        isIncognito -> {
+            startColor = Color(0xFF7E22CE)
+            midColor = Color(0xFFA855F7)
+            tipColor = Color(0xFFD8B4FE)
+        }
+        isNeutralAccent -> {
+            startColor = Color(0xFFEA580C)
+            midColor = Color(0xFFF97316)
+            tipColor = Color(0xFFFDBA74)
+        }
+        else -> {
+            startColor = lerp(primary, Color.Black, 0.22f)
+            midColor = primary
+            tipColor = lerp(primary, Color.White, 0.35f)
+        }
+    }
 
     Canvas(
         modifier = modifier
