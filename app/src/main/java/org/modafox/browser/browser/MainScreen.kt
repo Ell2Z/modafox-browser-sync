@@ -1,12 +1,20 @@
 package org.modafox.browser.browser
 import org.modafox.browser.browser.home.ModaFoxHomeScreen
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
@@ -39,7 +47,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -52,7 +59,14 @@ import org.modafox.browser.tabs.TabMenuScreen
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -489,7 +503,7 @@ private fun TopToolbar(
 ) {
     val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
-    Column(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer {
@@ -504,33 +518,36 @@ private fun TopToolbar(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(if (state.isHomePage) androidx.compose.ui.graphics.Color.Transparent else colors.background)
+            .background(if (state.isHomePage) Color.Transparent else colors.background)
             .padding(top = with(density) { statusBarPaddingPx.toDp() })
     ) {
-        if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
-        AddressBarRow(
-            activity = activity,
-            isIncognito = state.isIncognito,
-            addressBarText = state.addressBarTextTop,
-            isSecure = state.addressBarSecureTop,
-            tabCountText = state.tabCountText,
-            activeTabId = state.activeTabId,
-            onAddressBarClick = { activity.openSearchOverlay(isBottom = false) },
-            onTabCountClick = onTabCountClick,
-            showHomeButton = state.showHomeButton,
-            onHomeClick = { activity.navGoHome() },
-            onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
-            onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = false) },
-            openTabsSwipeDirection = 1
-        )
-        if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
-        PageLoadProgress(state)
-        if (!state.isHomePage && !state.isPageLoading) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
+            AddressBarRow(
+                activity = activity,
+                isIncognito = state.isIncognito,
+                addressBarText = state.addressBarTextTop,
+                isSecure = state.addressBarSecureTop,
+                tabCountText = state.tabCountText,
+                activeTabId = state.activeTabId,
+                onAddressBarClick = { activity.openSearchOverlay(isBottom = false) },
+                onTabCountClick = onTabCountClick,
+                showHomeButton = state.showHomeButton,
+                onHomeClick = { activity.navGoHome() },
+                onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
+                onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = false) },
+                openTabsSwipeDirection = 1
+            )
+            if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
             androidx.compose.material3.HorizontalDivider(
                 thickness = 0.5.dp,
-                color = colors.divider.copy(alpha = 0.35f)
+                color = if (state.isHomePage) Color.Transparent else colors.divider.copy(alpha = 0.35f)
             )
         }
+        PageLoadProgress(
+            state = state,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 
@@ -672,21 +689,121 @@ private fun TabGroupBarSlot(activity: MainActivity, state: MainUiState, onOpenTa
 }
 
 @Composable
-private fun PageLoadProgress(state: MainUiState) {
-    val colors = LocalModaFoxColors.current
-    Box(modifier = Modifier.fillMaxWidth().height(4.dp)) {
+private fun PageLoadProgress(
+    state: MainUiState,
+    modifier: Modifier = Modifier
+) {
+    var visible by remember { mutableStateOf(state.isPageLoading) }
+    var wasLoading by remember { mutableStateOf(state.isPageLoading) }
+    val progressAnim = remember {
+        Animatable(if (state.isPageLoading) state.pageLoadProgress.coerceIn(8, 96) / 100f else 0f)
+    }
+    val alphaAnim = remember { Animatable(if (state.isPageLoading) 1f else 0f) }
+
+    LaunchedEffect(state.activeTabId) {
         if (state.isPageLoading) {
-            val shownProgress = animateFloatAsState(
-                targetValue = maxOf(state.pageLoadProgress, 20) / 100f,
-                animationSpec = tween(250),
-                label = "pageLoadProgress"
+            visible = true
+            wasLoading = true
+            progressAnim.snapTo(state.pageLoadProgress.coerceIn(8, 96) / 100f)
+            alphaAnim.snapTo(1f)
+        } else {
+            wasLoading = false
+            alphaAnim.snapTo(0f)
+            progressAnim.snapTo(0f)
+            visible = false
+        }
+    }
+
+    LaunchedEffect(state.isPageLoading, state.activeTabId) {
+        if (state.isPageLoading) {
+            if (!wasLoading) {
+                visible = true
+                wasLoading = true
+                progressAnim.snapTo(0.06f)
+                alphaAnim.snapTo(0f)
+            }
+            alphaAnim.animateTo(1f, tween(durationMillis = 100, easing = FastOutSlowInEasing))
+        } else if (wasLoading) {
+            wasLoading = false
+            progressAnim.animateTo(1f, tween(durationMillis = 160, easing = FastOutSlowInEasing))
+            delay(70L)
+            alphaAnim.animateTo(0f, tween(durationMillis = 200, easing = FastOutSlowInEasing))
+            visible = false
+            progressAnim.snapTo(0f)
+        }
+    }
+
+    LaunchedEffect(state.isPageLoading, state.pageLoadProgress, state.activeTabId) {
+        if (!state.isPageLoading) return@LaunchedEffect
+        val target = state.pageLoadProgress.coerceIn(10, 96) / 100f
+        if (target < progressAnim.value - 0.15f) {
+            progressAnim.snapTo(target.coerceAtMost(0.12f))
+        }
+        progressAnim.animateTo(target, tween(durationMillis = 220, easing = FastOutSlowInEasing))
+        if (target < 0.90f) {
+            progressAnim.animateTo(
+                targetValue = (target + 0.08f).coerceAtMost(0.92f),
+                animationSpec = tween(durationMillis = 3200, easing = LinearOutSlowInEasing)
             )
-            LinearProgressIndicator(
-                progress = { shownProgress.value },
-                color = colors.primary,
-                trackColor = colors.background,
-                modifier = Modifier.fillMaxWidth().height(4.dp)
-            )
+        }
+    }
+
+    if (!visible) return
+
+    val shimmerTransition = rememberInfiniteTransition(label = "pageLoadShimmer")
+    val shimmerPhase by shimmerTransition.animateFloat(
+        initialValue = -0.35f,
+        targetValue = 1.35f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1150, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "pageLoadShimmerPhase"
+    )
+
+    val isIncognito = state.isIncognito
+    val startColor = if (isIncognito) Color(0xFF7E22CE) else Color(0xFFEA580C)
+    val midColor = if (isIncognito) Color(0xFFA855F7) else Color(0xFFF97316)
+    val tipColor = if (isIncognito) Color(0xFFD8B4FE) else Color(0xFFFDBA74)
+
+    Canvas(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(2.5.dp)
+            .graphicsLayer { alpha = alphaAnim.value }
+    ) {
+        val barHeight = size.height
+        val radius = CornerRadius(barHeight / 2f, barHeight / 2f)
+        drawRect(color = midColor.copy(alpha = 0.14f))
+
+        val fillWidth = (size.width * progressAnim.value.coerceIn(0f, 1f)).coerceAtLeast(barHeight)
+        val gradientBrush = Brush.horizontalGradient(
+            colors = listOf(startColor, midColor, tipColor),
+            startX = 0f,
+            endX = fillWidth
+        )
+        drawRoundRect(
+            brush = gradientBrush,
+            topLeft = Offset.Zero,
+            size = Size(fillWidth, barHeight),
+            cornerRadius = radius
+        )
+
+        val sheenHalfWidth = size.width * 0.16f
+        val sheenCenter = size.width * shimmerPhase
+        if (sheenCenter + sheenHalfWidth > 0f && sheenCenter - sheenHalfWidth < fillWidth) {
+            clipRect(left = 0f, top = 0f, right = fillWidth, bottom = barHeight) {
+                val sheenBrush = Brush.horizontalGradient(
+                    colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.48f), Color.Transparent),
+                    startX = sheenCenter - sheenHalfWidth,
+                    endX = sheenCenter + sheenHalfWidth
+                )
+                drawRect(
+                    brush = sheenBrush,
+                    topLeft = Offset(sheenCenter - sheenHalfWidth, 0f),
+                    size = Size(sheenHalfWidth * 2f, barHeight)
+                )
+            }
         }
     }
 }
@@ -714,7 +831,7 @@ private fun BottomToolbar(
             .fillMaxWidth()
             .windowInsetsPadding(imePaddingInsets)
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { translationY = state.bottomBarFraction * state.bottomBarFullHeightPx }
@@ -725,33 +842,36 @@ private fun BottomToolbar(
                         activity.updateMainContentInsets()
                     }
                 }
-                .background(if (state.isHomePage) androidx.compose.ui.graphics.Color.Transparent else colors.background)
+                .background(if (state.isHomePage) Color.Transparent else colors.background)
                 .padding(bottom = with(density) { navBarPaddingPx.toDp() })
         ) {
-            if (!state.isHomePage && !state.isPageLoading) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 androidx.compose.material3.HorizontalDivider(
                     thickness = 0.5.dp,
-                    color = colors.divider.copy(alpha = 0.35f)
+                    color = if (state.isHomePage) Color.Transparent else colors.divider.copy(alpha = 0.35f)
+                )
+                if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
+                if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
+                AddressBarRow(
+                    activity = activity,
+                    isIncognito = state.isIncognito,
+                    addressBarText = state.addressBarTextBottom,
+                    isSecure = state.addressBarSecureBottom,
+                    tabCountText = state.tabCountText,
+                    activeTabId = state.activeTabId,
+                    onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
+                    onTabCountClick = onTabCountClick,
+                    showHomeButton = state.showHomeButton,
+                    onHomeClick = { activity.navGoHome() },
+                    onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
+                    onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
+                    openTabsSwipeDirection = -1,
+                    isBottomBar = true
                 )
             }
-            PageLoadProgress(state)
-            if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
-            if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
-            AddressBarRow(
-                activity = activity,
-                isIncognito = state.isIncognito,
-                addressBarText = state.addressBarTextBottom,
-                isSecure = state.addressBarSecureBottom,
-                tabCountText = state.tabCountText,
-                activeTabId = state.activeTabId,
-                onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
-                onTabCountClick = onTabCountClick,
-                showHomeButton = state.showHomeButton,
-                onHomeClick = { activity.navGoHome() },
-                onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
-                onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
-                openTabsSwipeDirection = -1,
-                isBottomBar = true
+            PageLoadProgress(
+                state = state,
+                modifier = Modifier.align(Alignment.TopCenter)
             )
         }
     }
