@@ -464,7 +464,6 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
-      margin-bottom: 18px;
     }
 
     @media (max-width: 780px) {
@@ -519,41 +518,6 @@
     .abi-note {
       font-size: 0.8rem;
       color: var(--dim);
-    }
-
-    .build-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 14px;
-      border-radius: 12px;
-      background: #0c0c10;
-      border: 1px solid var(--border);
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.82rem;
-      color: #e4e4e7;
-    }
-
-    .build-bar code {
-      overflow-x: auto;
-      white-space: nowrap;
-    }
-
-    .copy-btn {
-      flex-shrink: 0;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 5px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
-    .copy-btn:hover {
-      border-color: var(--border-hover);
     }
 
     /* Footer */
@@ -829,11 +793,6 @@
               <span class="abi-note">All architectures in one APK</span>
             </a>
           </div>
-
-          <div class="build-bar">
-            <code id="build-cmd">./gradlew installGithubDebug -PonlyAbi=arm64-v8a</code>
-            <button type="button" class="copy-btn" id="copy-build">Copy</button>
-          </div>
         </div>
       </div>
     </section>
@@ -882,18 +841,6 @@
           }
         })
         .catch(() => {});
-
-      // Copy build command
-      const copyBtn = document.getElementById("copy-build");
-      const cmdEl = document.getElementById("build-cmd");
-      if (copyBtn && cmdEl && navigator.clipboard) {
-        copyBtn.addEventListener("click", () => {
-          navigator.clipboard.writeText(cmdEl.textContent).then(() => {
-            copyBtn.textContent = "Copied";
-            setTimeout(() => { copyBtn.textContent = "Copy"; }, 1600);
-          }).catch(() => {});
-        });
-      }
 
       // Lightbox for screenshots
       const shots = Array.from(document.querySelectorAll(".shot-btn"));
