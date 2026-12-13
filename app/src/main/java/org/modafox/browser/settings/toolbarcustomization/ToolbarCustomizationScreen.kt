@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -113,7 +112,6 @@ fun ToolbarCustomizationScreen(
                     }
                 }
             }
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AdaptiveWidthContainer(maxContentWidth) {
                     Column(

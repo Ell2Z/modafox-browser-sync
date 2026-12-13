@@ -116,7 +116,6 @@ fun ShortcutManagerScreen(
                 onSelectAll = { state.selectAll(displayed) },
                 onInvertSelection = { state.invertSelection(displayed) }
             )
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (displayed.isEmpty()) {

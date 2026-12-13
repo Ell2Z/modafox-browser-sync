@@ -49,7 +49,6 @@ import androidx.compose.material.icons.filled.ToggleOn
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -127,7 +126,6 @@ fun MenuCustomizationScreen(
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             MenuCustomizationToolbar(onBack = onExit, onResetClick = onResetClick)
-            HorizontalDivider(color = colors.divider, thickness = 1.dp)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 AdaptiveWidthContainer(maxContentWidth) {
                     Box(Modifier.fillMaxSize()) {
