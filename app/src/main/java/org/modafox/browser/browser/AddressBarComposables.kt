@@ -464,7 +464,7 @@ internal fun AddressBarRow(
                         }
                         if (previewTab != null) {
                             val progress = (abs(dragOffset) / swipeThresholdPx).coerceIn(0f, 1f)
-                            val previewFavicon = rememberModaFoxFavicon(previewTab.url)
+                            val previewFavicon = rememberModaFoxFavicon(previewTab.url, isIncognito = previewTab.isIncognito)
                             Surface(
                                 color = if (crossedSwipeThreshold) colors.primary.copy(alpha = 0.16f) else colors.surfaceVariant,
                                 shape = CircleShape,

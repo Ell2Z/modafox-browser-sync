@@ -237,9 +237,44 @@ class ModaFoxWebView(
                     translator.applyEarlyLanguageHint(context, msg.optString("v"))
                     null
                 }
+                "icons" -> {
+                    if (sender.isTopLevel) handlePageIconsMessage(msg)
+                    null
+                }
                 else -> null
             }
         }
+    }
+
+    private fun handlePageIconsMessage(msg: JSONObject) {
+        val pageUrl = msg.optString("u").trim()
+        if (!pageUrl.startsWith("http://", ignoreCase = true) && !pageUrl.startsWith("https://", ignoreCase = true)) return
+        val manifest = msg.optString("m").trim().takeIf { it.isNotEmpty() }
+        val arr = msg.optJSONArray("i")
+        val items = ArrayList<org.modafox.browser.browser.home.HomeTileIconFetcher.DomIconItem>(arr?.length() ?: 0)
+        if (arr != null) {
+            for (idx in 0 until arr.length()) {
+                val obj = arr.optJSONObject(idx) ?: continue
+                val iconUrl = obj.optString("u").trim()
+                val rel = obj.optString("r").trim()
+                if (iconUrl.isEmpty() || rel.isEmpty()) continue
+                items.add(
+                    org.modafox.browser.browser.home.HomeTileIconFetcher.DomIconItem(
+                        url = iconUrl,
+                        rel = rel,
+                        sizes = obj.optString("s").trim().takeIf { it.isNotEmpty() },
+                        type = obj.optString("t").trim().takeIf { it.isNotEmpty() }
+                    )
+                )
+            }
+        }
+        org.modafox.browser.browser.home.HomeTileIconFetcher.registerDomIcons(
+            context = context,
+            pageUrl = pageUrl,
+            items = items,
+            manifestUrl = manifest,
+            isPrivate = isPrivate
+        )
     }
 
     private fun handleCall(msg: JSONObject): GeckoResult<Any> {

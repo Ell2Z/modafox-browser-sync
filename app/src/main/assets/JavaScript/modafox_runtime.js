@@ -610,6 +610,89 @@ if (isTop) {
       setTimeout(function () { try { langMo.disconnect(); } catch (e) {} }, 2500);
     } catch (e) {}
   }
+
+  if (location.protocol === "http:" || location.protocol === "https:") {
+    var lastIconsSig = "";
+    var iconTimer = 0;
+    function readPageIcons() {
+      var items = [];
+      var manifest = "";
+      try {
+        var root = document.head || document;
+        var links = root.querySelectorAll("link[rel][href]");
+        for (var i = 0; i < links.length && items.length < 16; i++) {
+          var el = links[i];
+          var rel = (el.getAttribute("rel") || "").trim().toLowerCase();
+          if (!rel) continue;
+          var parts = rel.split(/\s+/);
+          var href = el.href || "";
+          if (!href) continue;
+          if (parts.indexOf("manifest") !== -1) {
+            if (!manifest) manifest = href;
+            continue;
+          }
+          if (
+            parts.indexOf("icon") !== -1 ||
+            parts.indexOf("apple-touch-icon") !== -1 ||
+            parts.indexOf("apple-touch-icon-precomposed") !== -1 ||
+            parts.indexOf("fluid-icon") !== -1
+          ) {
+            items.push({
+              u: href,
+              r: rel,
+              s: (el.getAttribute("sizes") || "").trim(),
+              t: (el.getAttribute("type") || "").trim()
+            });
+          }
+        }
+        var tile = root.querySelector('meta[name="msapplication-TileImage" i][content]');
+        if (tile) {
+          var rawTile = (tile.getAttribute("content") || "").trim();
+          if (rawTile) {
+            try {
+              items.push({ u: new URL(rawTile, document.baseURI).href, r: "msapplication-tileimage", s: "", t: "" });
+            } catch (e) {}
+          }
+        }
+      } catch (e) {}
+      return { items: items, manifest: manifest };
+    }
+    function emitPageIcons() {
+      var res = readPageIcons();
+      if (!res.items.length && !res.manifest) return;
+      var pageUrl = location.href;
+      var sig = pageUrl + "|" + res.manifest + "|" + res.items.map(function (x) { return x.u; }).join(",");
+      if (sig === lastIconsSig) return;
+      lastIconsSig = sig;
+      post({ k: "icons", u: pageUrl, i: res.items, m: res.manifest }).catch(function () {});
+    }
+    function scheduleIcons() {
+      if (iconTimer) return;
+      iconTimer = setTimeout(function () {
+        iconTimer = 0;
+        emitPageIcons();
+      }, 150);
+    }
+    function watchHeadIcons() {
+      emitPageIcons();
+      try {
+        if (!document.head) return;
+        var iconMo = new MutationObserver(scheduleIcons);
+        iconMo.observe(document.head, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ["href", "rel", "sizes"]
+        });
+        setTimeout(function () { try { iconMo.disconnect(); } catch (e) {} }, 4000);
+      } catch (e) {}
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", watchHeadIcons, { once: true });
+    } else {
+      watchHeadIcons();
+    }
+  }
 }
 
 CFG.scripts.forEach(function (s) {

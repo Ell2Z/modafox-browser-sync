@@ -18,8 +18,12 @@ import java.util.concurrent.TimeUnit
 object FaviconCache {
 
     private const val MAX_MEMORY_BYTES = 4 * 1024 * 1024
+    private const val MAX_PRIVATE_MEMORY_BYTES = 1024 * 1024
 
     private val memoryCache = object : LruCache<String, Bitmap>(MAX_MEMORY_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
+    }
+    private val privateMemoryCache = object : LruCache<String, Bitmap>(MAX_PRIVATE_MEMORY_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
     }
     private val executor = ThreadPoolExecutor(4, 4, 30L, TimeUnit.SECONDS, LinkedBlockingQueue()) { runnable ->
@@ -28,9 +32,14 @@ object FaviconCache {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     fun faviconUrlFor(pageUrl: String): String {
+        if (org.modafox.browser.browser.home.HomeTileIconFetcher.isMultiSiteSubPath(pageUrl)) return ""
         return runCatching {
-            val host = URL(pageUrl).host
-            "https://$host/favicon.ico"
+            val url = URL(pageUrl)
+            val proto = url.protocol.lowercase()
+            if (proto != "http" && proto != "https") return@runCatching ""
+            val host = url.host
+            if (host.isEmpty()) return@runCatching ""
+            if (url.port == -1) "$proto://$host/favicon.ico" else "$proto://$host:${url.port}/favicon.ico"
         }.getOrDefault("")
     }
 
@@ -71,12 +80,16 @@ object FaviconCache {
             return
         }
         val key = keyFor(faviconUrl)
-        memoryCache.get(key)?.let { onResult(it); return }
+        (privateMemoryCache.get(key) ?: memoryCache.get(key))?.let { onResult(it); return }
         executor.execute {
-            val bmp = tryFetch(faviconUrl) ?: tryFetch(fallbackUrlFor(faviconUrl))
-            if (bmp != null) memoryCache.put(key, bmp)
+            val bmp = tryFetch(faviconUrl)
+            if (bmp != null) privateMemoryCache.put(key, bmp)
             mainHandler.post { onResult(bmp) }
         }
+    }
+
+    fun clearPrivate() {
+        privateMemoryCache.evictAll()
     }
 
     fun evict(context: Context, pageUrl: String) {
@@ -93,8 +106,14 @@ object FaviconCache {
         when {
             level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE ||
                 level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
-                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> memoryCache.evictAll()
-            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> memoryCache.trimToSize(memoryCache.maxSize() / 2)
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
+                memoryCache.evictAll()
+                privateMemoryCache.evictAll()
+            }
+            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
+                memoryCache.trimToSize(memoryCache.maxSize() / 2)
+                privateMemoryCache.trimToSize(privateMemoryCache.maxSize() / 2)
+            }
         }
     }
 

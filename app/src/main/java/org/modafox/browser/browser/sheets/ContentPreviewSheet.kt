@@ -60,7 +60,7 @@ import org.modafox.browser.browser.webview.ContextMenuInfo
 import org.modafox.browser.browser.webview.ModaFoxWebChromeClient
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.browser.webview.ModaFoxWebViewClient
-import org.modafox.browser.ui.FaviconCache
+import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import org.modafox.browser.ui.theme.LocalModaFoxColors
@@ -105,7 +105,9 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
 
     var titleText by remember { mutableStateOf(if (request.isReaderMode) request.readerTitle.ifEmpty { host } else if (request.isPage) host else request.url.substringAfterLast("/").substringBefore("?").ifEmpty { request.url }) }
     var urlText by remember { mutableStateOf(if (request.isReaderMode) host.ifEmpty { request.url } else if (request.isPage) request.url else host) }
-    var favicon by remember { mutableStateOf<Bitmap?>(null) }
+    val incognito = remember { activity.isIncognitoActive() }
+    val showPageFavicon = (request.isReaderMode || request.isPage) && request.url.isNotEmpty()
+    val favicon = if (showPageFavicon) rememberModaFoxFavicon(request.url, isIncognito = incognito) else null
     var webViewRef by remember { mutableStateOf<ModaFoxWebView?>(null) }
     var webViewScrollY by remember { mutableIntStateOf(0) }
 
@@ -116,15 +118,6 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
     var nestedPreviewLinkRequest by remember { mutableStateOf<PreviewLinkLongPressRequest?>(null) }
 
     val quiverGuardPreviewTabId = remember { "preview-" + System.identityHashCode(request) }
-
-    LaunchedEffect(request.url, request.isReaderMode, request.isPage) {
-        if ((request.isReaderMode || request.isPage) && request.url.isNotEmpty()) {
-            val faviconUrl = FaviconCache.faviconUrlFor(request.url)
-            if (faviconUrl.isNotEmpty()) {
-                FaviconCache.load(context, faviconUrl) { bmp -> if (bmp != null) favicon = bmp }
-            }
-        }
-    }
 
     LaunchedEffect(systemDark, request.isReaderMode) {
         if (request.isReaderMode && readerSettings.theme == ReaderSettings.THEME_AUTO) {
@@ -154,7 +147,7 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
             Surface(color = colors.popupBackground) {
                 Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (favicon != null) {
-                        Image(favicon!!.asImageBitmap(), contentDescription = null, modifier = Modifier.size(20.dp))
+                        Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(20.dp))
                     } else {
                         Icon(
                             if (request.isReaderMode) Icons.AutoMirrored.Filled.ChromeReaderMode else Icons.Filled.Public,

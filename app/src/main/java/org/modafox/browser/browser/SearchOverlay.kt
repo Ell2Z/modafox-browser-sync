@@ -206,6 +206,7 @@ internal fun SearchOverlay(
     onSuggestionClick: (SuggestionItem) -> Unit,
     onSuggestionDelete: (String) -> Unit,
     modifier: Modifier = Modifier,
+    isIncognito: Boolean = false,
     incognitoKeyboard: Boolean = false,
     engines: List<SearchEngineOption> = emptyList(),
     currentEngine: String = "",
@@ -513,6 +514,7 @@ internal fun SearchOverlay(
                     CurrentPageCard(
                         url = currentPageUrl,
                         title = currentPageTitle,
+                        isIncognito = isIncognito,
                         onOpen = {
                             keyboardController?.hide()
                             onOpenCurrentPage()
@@ -557,6 +559,7 @@ internal fun SearchOverlay(
                     section = section,
                     query = query,
                     isBottom = isBottom,
+                    isIncognito = isIncognito,
                     display = display,
                     onClick = { choose(it) },
                     onFill = { fill(it.query) },
@@ -756,6 +759,7 @@ internal fun EngineIcon(engine: SearchEngineOption, size: Dp) {
 private fun CurrentPageCard(
     url: String,
     title: String,
+    isIncognito: Boolean,
     onOpen: () -> Unit,
     onEdit: () -> Unit,
     onCopy: () -> Unit,
@@ -763,7 +767,7 @@ private fun CurrentPageCard(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
-    val favicon = rememberModaFoxFavicon(url)
+    val favicon = rememberModaFoxFavicon(url, isIncognito = isIncognito)
     val displayTitle = title.trim().ifBlank { readableUrl(url) }
 
     Column(
@@ -1037,6 +1041,7 @@ private fun SuggestionSectionCard(
     section: SuggestionSection,
     query: String,
     isBottom: Boolean,
+    isIncognito: Boolean,
     display: SuggestionDisplay,
     onClick: (SuggestionItem) -> Unit,
     onFill: (SuggestionItem) -> Unit,
@@ -1071,6 +1076,7 @@ private fun SuggestionSectionCard(
                         item = item,
                         query = query,
                         isBottom = isBottom,
+                        isIncognito = isIncognito,
                         display = display,
                         onClick = { onClick(item) },
                         onFill = { onFill(item) },
@@ -1088,6 +1094,7 @@ private fun SuggestionRow(
     item: SuggestionItem,
     query: String,
     isBottom: Boolean,
+    isIncognito: Boolean,
     display: SuggestionDisplay,
     onClick: () -> Unit,
     onFill: () -> Unit,
@@ -1107,7 +1114,7 @@ private fun SuggestionRow(
     val switchLabel = stringResource(R.string.suggestion_switch_to_tab)
     val subtitle = if (isTab) listOfNotNull(switchLabel, addressText).joinToString(" · ") else addressText
     val isSearchTerm = !isUrl && (item.type == SuggestionType.SUGGESTION || item.type == SuggestionType.HISTORY)
-    val favicon = if (isUrl) rememberModaFoxFavicon(item.query) else null
+    val favicon = if (isUrl) rememberModaFoxFavicon(item.query, isIncognito = isIncognito) else null
     val suggestionUrlDesc = stringResource(R.string.suggestion_url_desc)
     val removeLabel = stringResource(R.string.history_delete_desc)
     val fillLabel = stringResource(R.string.suggestion_fill_desc)

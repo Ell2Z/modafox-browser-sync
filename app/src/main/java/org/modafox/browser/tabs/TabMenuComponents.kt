@@ -95,7 +95,7 @@ import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.IncognitoIcon
 import org.modafox.browser.ui.ModaFoxCheckbox
-import org.modafox.browser.ui.FaviconCache
+import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.ui.theme.ModaFoxPalette
 import kotlinx.coroutines.Dispatchers
@@ -1017,24 +1017,8 @@ internal fun rememberTabThumbnail(tab: TabPreview): Bitmap? {
 
 @Composable
 internal fun rememberTabFavicon(tab: TabPreview): Bitmap? {
-    val context = LocalContext.current
-    var bitmap by remember(tab.url, tab.isIncognito) { mutableStateOf<Bitmap?>(null) }
-    var sharp by remember(tab.url, tab.isIncognito) {
-        mutableStateOf(if (tab.isIncognito) null else org.modafox.browser.ui.SharpFavicon.cached(tab.url))
-    }
-    LaunchedEffect(tab.url, tab.isIncognito) {
-        val faviconUrl = FaviconCache.faviconUrlFor(tab.url)
-        if (faviconUrl.isEmpty()) return@LaunchedEffect
-        if (tab.isIncognito) {
-            FaviconCache.loadMemoryOnly(context, faviconUrl) { bmp -> bitmap = bmp }
-        } else {
-            FaviconCache.load(context, faviconUrl) { bmp -> bitmap = bmp }
-        }
-    }
-    LaunchedEffect(tab.url, tab.isIncognito) {
-        if (!tab.isIncognito && sharp == null) sharp = org.modafox.browser.ui.SharpFavicon.load(context, tab.url)
-    }
-    return org.modafox.browser.ui.SharpFavicon.pick(bitmap, sharp)
+    if (tab.isIncognito) return null
+    return rememberModaFoxFavicon(tab.url)
 }
 
 @Composable

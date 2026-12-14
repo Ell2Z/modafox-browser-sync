@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.LruCache
 import org.modafox.browser.browser.home.HomeTileIconFetcher
-import java.net.URL
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -21,38 +20,57 @@ object SharpFavicon {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val gate = Semaphore(MAX_PARALLEL)
     private val memory = LruCache<String, Bitmap>(160)
+    private val privateMemory = LruCache<String, Bitmap>(48)
     private val inFlight = HashMap<String, Deferred<Bitmap?>>()
 
-    private fun originOf(pageUrl: String): String? = runCatching {
-        val url = URL(pageUrl)
-        if (url.protocol != "http" && url.protocol != "https") return@runCatching null
-        if (url.port == -1) "${url.protocol}://${url.host}" else "${url.protocol}://${url.host}:${url.port}"
-    }.getOrNull()
+    fun cached(pageUrl: String, incognito: Boolean = false): Bitmap? {
+        val iconKey = HomeTileIconFetcher.resolvedIconKey(pageUrl, incognito) ?: return null
+        if (incognito) {
+            privateMemory.get(iconKey)?.let { return it }
+        }
+        memory.get(iconKey)?.let { return it }
+        val full = HomeTileIconFetcher.cached(pageUrl, incognito) ?: return null
+        return shrink(full).also { shrunk ->
+            if (incognito) privateMemory.put(iconKey, shrunk) else memory.put(iconKey, shrunk)
+        }
+    }
 
-    fun cached(pageUrl: String): Bitmap? = originOf(pageUrl)?.let { memory.get(it) }
+    fun clearPrivate() {
+        privateMemory.evictAll()
+    }
 
     @Suppress("DEPRECATION")
     fun trimMemory(level: Int) {
         when {
             level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE ||
                 level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
-                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> memory.evictAll()
-            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> memory.trimToSize(memory.maxSize() / 2)
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
+                memory.evictAll()
+                privateMemory.evictAll()
+            }
+            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
+                memory.trimToSize(memory.maxSize() / 2)
+                privateMemory.trimToSize(privateMemory.maxSize() / 2)
+            }
         }
     }
 
-    suspend fun load(context: Context, pageUrl: String): Bitmap? {
-        val origin = originOf(pageUrl) ?: return null
-        memory.get(origin)?.let { return it }
+    suspend fun load(context: Context, pageUrl: String, incognito: Boolean = false): Bitmap? {
+        val scopeKey = HomeTileIconFetcher.scopeKeyFor(pageUrl) ?: return null
+        cached(pageUrl, incognito)?.let { return it }
         val appContext = context.applicationContext
+        val flightKey = if (incognito) "p|$scopeKey" else scopeKey
         val job = synchronized(inFlight) {
-            inFlight.getOrPut(origin) {
+            inFlight.getOrPut(flightKey) {
                 scope.async {
                     try {
-                        val full = gate.withPermit { HomeTileIconFetcher.load(appContext, origin) }
-                        full?.let { shrink(it) }?.also { memory.put(origin, it) }
+                        val full = gate.withPermit { HomeTileIconFetcher.load(appContext, pageUrl, incognito) }
+                        full?.let { shrink(it) }?.also { shrunk ->
+                            val iconKey = HomeTileIconFetcher.resolvedIconKey(pageUrl, incognito) ?: scopeKey
+                            if (incognito) privateMemory.put(iconKey, shrunk) else memory.put(iconKey, shrunk)
+                        }
                     } finally {
-                        synchronized(inFlight) { inFlight.remove(origin) }
+                        synchronized(inFlight) { inFlight.remove(flightKey) }
                     }
                 }
             }
@@ -63,7 +81,7 @@ object SharpFavicon {
     fun pick(regular: Bitmap?, sharp: Bitmap?): Bitmap? {
         if (sharp == null) return regular
         if (regular == null) return sharp
-        return if (minOf(sharp.width, sharp.height) > minOf(regular.width, regular.height)) sharp else regular
+        return if (minOf(sharp.width, sharp.height) >= minOf(regular.width, regular.height)) sharp else regular
     }
 
     private fun shrink(source: Bitmap): Bitmap {

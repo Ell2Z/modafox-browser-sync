@@ -115,7 +115,8 @@ internal data class SiteInfoRequest(
     val permissions: List<SiteInfoPermission>,
     val canManageCookies: Boolean,
     val trackingProtection: Boolean?,
-    val trackers: SiteInfoTrackers? = null
+    val trackers: SiteInfoTrackers? = null,
+    val isIncognito: Boolean = false
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -190,7 +191,7 @@ internal fun SiteInfoSheet(
 @Composable
 private fun SiteInfoHeader(request: SiteInfoRequest) {
     val colors = LocalModaFoxColors.current
-    val favicon = rememberModaFoxFavicon(request.url)
+    val favicon = rememberModaFoxFavicon(request.url, isIncognito = request.isIncognito)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Box(
             Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(colors.dialogSectionBackground),

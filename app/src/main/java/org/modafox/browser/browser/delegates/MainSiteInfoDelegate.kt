@@ -60,7 +60,8 @@ internal fun MainActivity.openSiteInfo(): Boolean {
             certificate = certificate,
             permissions = permissions,
             canManageCookies = canManageCookies,
-            trackingProtection = trackingProtection
+            trackingProtection = trackingProtection,
+            isIncognito = tab.isIncognito
         )
         if (trackingProtection == true) {
             webView.loadContentBlockingLog { entries ->

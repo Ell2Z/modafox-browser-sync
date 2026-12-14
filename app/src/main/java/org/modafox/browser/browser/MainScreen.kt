@@ -339,6 +339,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 },
                 onSuggestionDelete = { activity.onSuggestionHistoryDelete(it) },
                 modifier = Modifier.fillMaxSize(),
+                isIncognito = overlayIncognito,
                 incognitoKeyboard = overlayIncognito && org.modafox.browser.privacy.IncognitoKeyboard.isEnabled(activity),
                 engines = engines,
                 currentEngine = currentEngine,

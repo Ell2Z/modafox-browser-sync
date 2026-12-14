@@ -907,8 +907,14 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             org.modafox.browser.tabs.TabThumbnailCache.evict(this, it.id)
         }
         val wasActive = index == tabManager.activeIndex
+        val closedIncognito = tab?.isIncognito == true
         val closedProfile = tab?.takeIf { !it.isIncognito }?.profileId
         tabManager.closeTab(index)
+        if (closedIncognito && tabManager.tabs.none { it.isIncognito }) {
+            org.modafox.browser.ui.FaviconCache.clearPrivate()
+            org.modafox.browser.ui.SharpFavicon.clearPrivate()
+            org.modafox.browser.browser.home.HomeTileIconFetcher.clearPrivate()
+        }
         resetProgressBar()
         if (tabManager.previews().isEmpty()) {
             if (allowEmpty) {

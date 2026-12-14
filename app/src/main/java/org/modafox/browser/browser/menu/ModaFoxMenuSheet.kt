@@ -729,7 +729,7 @@ private fun MenuSheetPageHeaderCard(
     onSiteInfo: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
-    val favicon = if (preview) null else rememberModaFoxFavicon(snapshot.url)
+    val favicon = if (preview) null else rememberModaFoxFavicon(snapshot.url, isIncognito = snapshot.isIncognito)
     val host = remember(snapshot.url) {
         runCatching { Uri.parse(snapshot.url).host }.getOrNull().orEmpty().removePrefix("www.")
     }

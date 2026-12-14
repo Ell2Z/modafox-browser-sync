@@ -30,7 +30,15 @@ import java.security.MessageDigest
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -342,40 +350,165 @@ internal object HomeTileStore {
 internal object HomeTileIconFetcher {
     private const val MIN_SIDE = 96
     private const val MAX_SIDE = 256
+    private const val MIN_USABLE_SIDE = 16
     private const val PAGE_LIMIT = 512 * 1024
     private const val TITLE_LIMIT = 48 * 1024
     private const val MANIFEST_LIMIT = 128 * 1024
     private const val IMAGE_LIMIT = 2 * 1024 * 1024
     private const val FALLBACK_MIN_SIDE = 48
-    private const val MAX_ATTEMPTS = 6
+    private const val MAX_ATTEMPTS = 8
     private const val MISS_RETRY_MS = 10 * 60 * 1000L
 
-    private val memory = LruCache<String, Bitmap>(64)
+    private val MULTI_SITE_PATH_SUFFIXES = listOf(
+        ".github.io",
+        ".gitlab.io",
+        ".codeberg.page",
+        ".bitbucket.io",
+        ".sourceforge.io"
+    )
+
+    internal data class DomIconItem(
+        val url: String,
+        val rel: String,
+        val sizes: String? = null,
+        val type: String? = null
+    )
+
+    private class Candidate(
+        val url: String,
+        val size: Int,
+        val vector: Boolean = false,
+        val guessed: Boolean = false
+    )
+
+    private class DomSnapshot(
+        val candidates: List<Candidate>,
+        val manifestUrl: String?
+    )
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Tier 1: page scope (sub-path scope or origin) -> resolved icon URL
+    private val scopeToIconUrl = LruCache<String, String>(256)
+    private val privateScopeToIconUrl = LruCache<String, String>(64)
+
+    // Tier 2: icon URL -> decoded bitmap (deduplicated across pages sharing the same icon)
+    private val iconBitmaps = LruCache<String, Bitmap>(96)
+    private val privateIconBitmaps = LruCache<String, Bitmap>(32)
+
+    // Live-DOM candidates reported by modafox_runtime.js for currently visited pages
+    private val domSnapshots = LruCache<String, DomSnapshot>(128)
+    private val privateDomSnapshots = LruCache<String, DomSnapshot>(32)
+
     private val titleCache = LruCache<String, String>(64)
     private val misses = Collections.synchronizedMap(HashMap<String, Long>())
+    private val iconUrlMisses = Collections.synchronizedMap(HashMap<String, Long>())
+    private val inFlight = HashMap<String, Deferred<Bitmap?>>()
+
+    private val _iconUpdates = MutableSharedFlow<String>(extraBufferCapacity = 64)
+    val iconUpdates: SharedFlow<String> = _iconUpdates.asSharedFlow()
+
     private val linkTag = Regex("<link\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val metaTag = Regex("<meta\\b[^>]*>", RegexOption.IGNORE_CASE)
     private val titleTag = Regex("<title\\b[^>]*>(.*?)</title>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
     private val whitespace = Regex("\\s+")
 
-    private class Candidate(val url: String, val size: Int, val vector: Boolean = false)
-
-    private fun originOf(pageUrl: String): String? = runCatching {
+    internal fun originOf(pageUrl: String): String? = runCatching {
         val url = URL(pageUrl)
-        if (url.protocol != "http" && url.protocol != "https") return@runCatching null
-        if (url.port == -1) "${url.protocol}://${url.host}" else "${url.protocol}://${url.host}:${url.port}"
+        val proto = url.protocol.lowercase()
+        if (proto != "http" && proto != "https") return@runCatching null
+        val host = url.host.lowercase()
+        if (host.isEmpty()) return@runCatching null
+        if (url.port == -1) "$proto://$host" else "$proto://$host:${url.port}"
     }.getOrNull()
+
+    internal fun subScopeOf(pageUrl: String): String? = runCatching {
+        val origin = originOf(pageUrl) ?: return@runCatching null
+        val path = URL(pageUrl).path.orEmpty()
+        val firstSegment = path.trimStart('/').substringBefore('/')
+        if (firstSegment.isEmpty()) null else "$origin/$firstSegment"
+    }.getOrNull()
+
+    internal fun isMultiSitePathHost(origin: String): Boolean {
+        val host = runCatching { URL(origin).host.lowercase() }.getOrNull() ?: return false
+        return MULTI_SITE_PATH_SUFFIXES.any { host.endsWith(it) || host == it.removePrefix(".") }
+    }
+
+    internal fun isMultiSiteSubPath(pageUrl: String): Boolean {
+        val origin = originOf(pageUrl) ?: return false
+        return subScopeOf(pageUrl) != null && isMultiSitePathHost(origin)
+    }
+
+    internal fun scopeKeyFor(pageUrl: String): String? {
+        val origin = originOf(pageUrl) ?: return null
+        return subScopeOf(pageUrl) ?: origin
+    }
+
+    internal fun lookupScopes(pageUrl: String): List<String> {
+        val origin = originOf(pageUrl) ?: return emptyList()
+        val subScope = subScopeOf(pageUrl)
+        return when {
+            subScope == null -> listOf(origin)
+            isMultiSitePathHost(origin) -> listOf(subScope)
+            else -> listOf(subScope, origin)
+        }
+    }
+
+    internal fun matchesUpdatedScope(pageUrl: String, updatedScope: String): Boolean {
+        if (updatedScope.isEmpty()) return false
+        return updatedScope in lookupScopes(pageUrl)
+    }
+
+    private fun canShareOrigin(origin: String, subScope: String?, iconUrl: String): Boolean {
+        if (subScope == null) return true
+        if (isMultiSitePathHost(origin)) return false
+        if (iconUrl.startsWith("data:", ignoreCase = true)) return false
+        return !iconUrl.startsWith("$subScope/", ignoreCase = true) && !iconUrl.equals(subScope, ignoreCase = true)
+    }
 
     private fun keyFor(value: String): String =
         MessageDigest.getInstance("MD5").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
 
-    private fun cacheFile(context: Context, key: String): File {
-        val dir = File(context.cacheDir, "home_icons")
-        dir.mkdirs()
-        return File(dir, "$key.png")
+    private fun cacheDir(context: Context): File = File(context.cacheDir, "home_icons").apply { mkdirs() }
+
+    private fun iconFile(context: Context, iconUrl: String): File = File(cacheDir(context), "${keyFor(iconUrl)}.png")
+
+    private fun refFile(context: Context, scopeKey: String): File = File(cacheDir(context), "ref_${keyFor(scopeKey)}.txt")
+
+    private fun legacyOriginFile(context: Context, origin: String): File = File(cacheDir(context), "${keyFor(origin)}.png")
+
+    private fun memoryBitmapForScope(scopeKey: String, incognito: Boolean): Bitmap? {
+        if (incognito) {
+            privateScopeToIconUrl.get(scopeKey)?.let { url ->
+                (privateIconBitmaps.get(url) ?: iconBitmaps.get(url))?.let { return it }
+            }
+        }
+        val normalUrl = scopeToIconUrl.get(scopeKey) ?: return null
+        return iconBitmaps.get(normalUrl)
     }
 
-    fun cached(pageUrl: String): Bitmap? = originOf(pageUrl)?.let { memory.get(keyFor(it)) }
+    internal fun resolvedIconKey(pageUrl: String, incognito: Boolean = false): String? {
+        for (scopeKey in lookupScopes(pageUrl)) {
+            if (incognito) {
+                privateScopeToIconUrl.get(scopeKey)?.let { return it }
+            }
+            scopeToIconUrl.get(scopeKey)?.let { return it }
+        }
+        return null
+    }
+
+    fun cached(pageUrl: String, incognito: Boolean = false): Bitmap? {
+        for (scopeKey in lookupScopes(pageUrl)) {
+            memoryBitmapForScope(scopeKey, incognito)?.let { return it }
+        }
+        return null
+    }
+
+    fun clearPrivate() {
+        privateScopeToIconUrl.evictAll()
+        privateIconBitmaps.evictAll()
+        privateDomSnapshots.evictAll()
+    }
 
     @Suppress("DEPRECATION")
     fun trimMemory(level: Int) {
@@ -383,44 +516,194 @@ internal object HomeTileIconFetcher {
             level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE ||
                 level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
                 level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
-                memory.evictAll()
+                iconBitmaps.evictAll()
+                scopeToIconUrl.evictAll()
+                domSnapshots.evictAll()
                 titleCache.evictAll()
+                clearPrivate()
             }
             level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
-                memory.trimToSize(memory.maxSize() / 2)
+                iconBitmaps.trimToSize(iconBitmaps.maxSize() / 2)
+                scopeToIconUrl.trimToSize(scopeToIconUrl.maxSize() / 2)
+                domSnapshots.trimToSize(domSnapshots.maxSize() / 2)
                 titleCache.trimToSize(titleCache.maxSize() / 2)
+                privateIconBitmaps.trimToSize(privateIconBitmaps.maxSize() / 2)
+                privateScopeToIconUrl.trimToSize(privateScopeToIconUrl.maxSize() / 2)
             }
         }
     }
 
-    suspend fun load(context: Context, pageUrl: String): Bitmap? = withContext(Dispatchers.IO) {
-        val origin = originOf(pageUrl) ?: return@withContext null
-        val key = keyFor(origin)
-        memory.get(key)?.let { return@withContext it }
+    fun registerDomIcons(
+        context: Context,
+        pageUrl: String,
+        items: List<DomIconItem>,
+        manifestUrl: String?,
+        isPrivate: Boolean
+    ) {
+        val origin = originOf(pageUrl) ?: return
+        val subScope = subScopeOf(pageUrl)
+        val primaryScope = subScope ?: origin
+        val candidates = ArrayList<Candidate>(items.size)
+        for (item in items) {
+            val resolved = resolve(pageUrl, item.url) ?: continue
+            val rels = item.rel.lowercase().split(whitespace)
+            val vector = isVector(resolved, item.type)
+            val declared = largestSize(item.sizes)
+            when {
+                "apple-touch-icon" in rels || "apple-touch-icon-precomposed" in rels ->
+                    candidates.add(Candidate(resolved, declared ?: 180, vector))
+                "icon" in rels || "fluid-icon" in rels ->
+                    candidates.add(Candidate(resolved, if (vector) 512 else declared ?: 32, vector))
+                "msapplication-tileimage" in rels ->
+                    candidates.add(Candidate(resolved, declared ?: 144, vector))
+            }
+        }
+        val resolvedManifest = manifestUrl?.takeIf { it.isNotBlank() }?.let { resolve(pageUrl, it) }
+        if (candidates.isEmpty() && resolvedManifest == null) return
+
+        val snapshot = DomSnapshot(candidates, resolvedManifest)
+        val snapCache = if (isPrivate) privateDomSnapshots else domSnapshots
+        snapCache.put(primaryScope, snapshot)
+        if (!isPrivate) {
+            misses.remove(primaryScope)
+            if (subScope == null) misses.remove(origin)
+        }
+
         val appContext = context.applicationContext
-        val file = cacheFile(appContext, key)
-        if (file.exists()) {
-            val stored = runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
-            if (stored != null) {
-                memory.put(key, stored)
-                return@withContext stored
+        scope.launch {
+            val loaded = fetchAndStore(appContext, pageUrl, origin, subScope, snapshot, isPrivate)
+            if (loaded != null) {
+                _iconUpdates.tryEmit(primaryScope)
+                if (subScope != null && canShareOrigin(origin, subScope, loaded.first)) {
+                    _iconUpdates.tryEmit(origin)
+                }
             }
         }
-        val missedAt = misses[key]
-        if (missedAt != null && SystemClock.elapsedRealtime() - missedAt < MISS_RETRY_MS) return@withContext null
-        val bitmap = runCatching { fetchBest(pageUrl, origin) }.getOrNull()
-        if (bitmap != null) {
-            memory.put(key, bitmap)
-            if (minOf(bitmap.width, bitmap.height) >= MIN_SIDE) {
-                misses.remove(key)
-                runCatching { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-            } else {
-                misses[key] = SystemClock.elapsedRealtime()
+    }
+
+    suspend fun load(context: Context, pageUrl: String, incognito: Boolean = false): Bitmap? = withContext(Dispatchers.IO) {
+        val origin = originOf(pageUrl) ?: return@withContext null
+        val subScope = subScopeOf(pageUrl)
+        val primaryScope = subScope ?: origin
+        val scopes = lookupScopes(pageUrl)
+
+        for (scopeKey in scopes) {
+            memoryBitmapForScope(scopeKey, incognito)?.let { return@withContext it }
+        }
+
+        val appContext = context.applicationContext
+        for (scopeKey in scopes) {
+            readDiskForScope(appContext, scopeKey, origin, incognito)?.let { return@withContext it }
+        }
+
+        val flightKey = if (incognito) "p|$primaryScope" else primaryScope
+        val job = synchronized(inFlight) {
+            inFlight.getOrPut(flightKey) {
+                scope.async {
+                    try {
+                        if (!incognito) {
+                            val missedAt = misses[primaryScope]
+                            if (missedAt != null && SystemClock.elapsedRealtime() - missedAt < MISS_RETRY_MS) {
+                                return@async null
+                            }
+                        }
+                        val snap = (if (incognito) privateDomSnapshots.get(primaryScope) else domSnapshots.get(primaryScope))
+                            ?: domSnapshots.get(primaryScope).takeUnless { incognito }
+                        val result = fetchAndStore(appContext, pageUrl, origin, subScope, snap, incognito)
+                        if (result == null && !incognito) {
+                            misses[primaryScope] = SystemClock.elapsedRealtime()
+                        }
+                        result?.second
+                    } finally {
+                        synchronized(inFlight) { inFlight.remove(flightKey) }
+                    }
+                }
             }
+        }
+        job.await()
+    }
+
+    private fun readDiskForScope(context: Context, scopeKey: String, origin: String, incognito: Boolean): Bitmap? {
+        val ref = refFile(context, scopeKey)
+        if (ref.exists()) {
+            val iconUrl = runCatching { ref.readText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
+            if (iconUrl != null) {
+                val cachedBmp = iconBitmaps.get(iconUrl) ?: runCatching {
+                    val file = iconFile(context, iconUrl)
+                    if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
+                }.getOrNull()
+                if (cachedBmp != null) {
+                    if (!incognito) {
+                        scopeToIconUrl.put(scopeKey, iconUrl)
+                        iconBitmaps.put(iconUrl, cachedBmp)
+                    } else {
+                        privateScopeToIconUrl.put(scopeKey, iconUrl)
+                        privateIconBitmaps.put(iconUrl, cachedBmp)
+                    }
+                    return cachedBmp
+                }
+            }
+        }
+        // Backwards compatibility with previously cached home_icons/<md5(origin)>.png files.
+        if (scopeKey == origin && !isMultiSitePathHost(origin)) {
+            val legacy = legacyOriginFile(context, origin)
+            if (legacy.exists()) {
+                val stored = runCatching { BitmapFactory.decodeFile(legacy.absolutePath) }.getOrNull()
+                if (stored != null) {
+                    if (!incognito) {
+                        scopeToIconUrl.put(origin, origin)
+                        iconBitmaps.put(origin, stored)
+                    } else {
+                        privateScopeToIconUrl.put(origin, origin)
+                        privateIconBitmaps.put(origin, stored)
+                    }
+                    return stored
+                }
+            }
+        }
+        return null
+    }
+
+    private fun fetchAndStore(
+        appContext: Context,
+        pageUrl: String,
+        origin: String,
+        subScope: String?,
+        domSnapshot: DomSnapshot?,
+        incognito: Boolean
+    ): Pair<String, Bitmap>? {
+        val result = runCatching {
+            fetchBest(appContext, pageUrl, origin, subScope, domSnapshot, incognito)
+        }.getOrNull() ?: return null
+        val (iconUrl, bitmap) = result
+        val primaryScope = subScope ?: origin
+        val shareOrigin = canShareOrigin(origin, subScope, iconUrl)
+
+        if (incognito) {
+            privateIconBitmaps.put(iconUrl, bitmap)
+            privateScopeToIconUrl.put(primaryScope, iconUrl)
+            if (shareOrigin) privateScopeToIconUrl.put(origin, iconUrl)
         } else {
-            misses[key] = SystemClock.elapsedRealtime()
+            iconBitmaps.put(iconUrl, bitmap)
+            scopeToIconUrl.put(primaryScope, iconUrl)
+            misses.remove(primaryScope)
+            if (shareOrigin) {
+                scopeToIconUrl.put(origin, iconUrl)
+                misses.remove(origin)
+            }
+            if (minOf(bitmap.width, bitmap.height) >= MIN_USABLE_SIDE) {
+                try {
+                    val imgFile = iconFile(appContext, iconUrl)
+                    if (!imgFile.exists()) {
+                        imgFile.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    }
+                    refFile(appContext, primaryScope).writeText(iconUrl)
+                    if (shareOrigin) refFile(appContext, origin).writeText(iconUrl)
+                } catch (_: Throwable) {
+                }
+            }
         }
-        bitmap
+        return result
     }
 
     suspend fun loadPreview(
@@ -430,7 +713,11 @@ internal object HomeTileIconFetcher {
     ): Pair<Bitmap?, String?> = withContext(Dispatchers.IO) {
         val icon = load(context, pageUrl)
         if (!needTitle) return@withContext icon to null
-        val cachedTitle = titleCache.get(pageUrl) ?: originOf(pageUrl)?.let { titleCache.get(it) }
+        val origin = originOf(pageUrl)
+        val subScope = subScopeOf(pageUrl)
+        val cachedTitle = titleCache.get(pageUrl)
+            ?: subScope?.let { titleCache.get(it) }
+            ?: origin?.takeUnless { subScope != null && isMultiSitePathHost(it) }?.let { titleCache.get(it) }
         if (cachedTitle != null) return@withContext icon to cachedTitle
         val fetchedTitle = runCatching {
             val (html, _) = readText(pageUrl, TITLE_LIMIT) ?: return@runCatching null
@@ -438,7 +725,10 @@ internal object HomeTileIconFetcher {
             val head = if (headEnd > 0) html.substring(0, headEnd) else html
             extractSiteTitle(head)?.also { title ->
                 titleCache.put(pageUrl, title)
-                originOf(pageUrl)?.let { titleCache.put(it, title) }
+                subScope?.let { titleCache.put(it, title) }
+                if (origin != null && (subScope == null || !isMultiSitePathHost(origin))) {
+                    titleCache.put(origin, title)
+                }
             }
         }.getOrNull()
         icon to fetchedTitle
@@ -518,9 +808,23 @@ internal object HomeTileIconFetcher {
     }
 
     private fun resolve(base: String, href: String): String? = runCatching {
-        if (href.startsWith("data:", ignoreCase = true)) return@runCatching null
-        val resolved = URL(URL(base), href)
-        if (resolved.protocol != "http" && resolved.protocol != "https") null else resolved.toString()
+        val trimmed = href.trim()
+        if (trimmed.isEmpty()) return@runCatching null
+        if (trimmed.startsWith("data:", ignoreCase = true)) return@runCatching trimmed
+        val resolved = URL(URL(base), trimmed)
+        val proto = resolved.protocol.lowercase()
+        if (proto != "http" && proto != "https") null else resolved.toString()
+    }.getOrNull()
+
+    private fun directoryBaseOf(urlStr: String): String? = runCatching {
+        val url = URL(urlStr)
+        val proto = url.protocol.lowercase()
+        if (proto != "http" && proto != "https") return@runCatching null
+        val origin = if (url.port == -1) "$proto://${url.host}" else "$proto://${url.host}:${url.port}"
+        val path = url.path.orEmpty()
+        if (path.isEmpty() || path == "/") return@runCatching null
+        val dir = if (path.endsWith('/')) path else path.substringBeforeLast('/', "") + "/"
+        if (dir == "/") null else "$origin$dir"
     }.getOrNull()
 
     private fun largestSize(sizes: String?): Int? {
@@ -532,77 +836,190 @@ internal object HomeTileIconFetcher {
     }
 
     private fun isVector(url: String, type: String?): Boolean =
-        type?.contains("svg", ignoreCase = true) == true || url.substringBefore('?').endsWith(".svg", ignoreCase = true)
+        type?.contains("svg", ignoreCase = true) == true ||
+            url.startsWith("data:image/svg+xml", ignoreCase = true) ||
+            url.substringBefore('?').endsWith(".svg", ignoreCase = true)
 
-    private fun fetchBest(pageUrl: String, origin: String): Bitmap? {
-        val candidates = ArrayList<Candidate>()
-        val page = readText(pageUrl, PAGE_LIMIT)
-        if (page != null) {
-            val (html, base) = page
-            val headEnd = html.indexOf("</head>", ignoreCase = true)
-            val head = if (headEnd > 0) html.substring(0, headEnd) else html
+    private fun collectHtmlCandidates(
+        html: String,
+        base: String,
+        pageUrl: String,
+        origin: String,
+        subScope: String?,
+        incognito: Boolean,
+        out: MutableList<Candidate>
+    ): String? {
+        val headEnd = html.indexOf("</head>", ignoreCase = true)
+        val head = if (headEnd > 0) html.substring(0, headEnd) else html
+        if (!incognito) {
             extractSiteTitle(head)?.let { title ->
                 titleCache.put(pageUrl, title)
-                titleCache.put(origin, title)
+                subScope?.let { titleCache.put(it, title) }
+                if (subScope == null || !isMultiSitePathHost(origin)) titleCache.put(origin, title)
             }
-            var manifestUrl: String? = null
-            linkTag.findAll(head).forEach { match ->
-                val tag = match.value
-                val rels = attr(tag, "rel")?.lowercase()?.split(whitespace) ?: return@forEach
-                val href = attr(tag, "href")?.takeIf { it.isNotBlank() } ?: return@forEach
-                val url = resolve(base, href) ?: return@forEach
-                val vector = isVector(url, attr(tag, "type"))
-                val declared = largestSize(attr(tag, "sizes"))
-                when {
-                    "manifest" in rels -> manifestUrl = url
-                    "apple-touch-icon" in rels || "apple-touch-icon-precomposed" in rels ->
-                        candidates.add(Candidate(url, declared ?: 180, vector))
-                    "icon" in rels || "fluid-icon" in rels ->
-                        candidates.add(Candidate(url, if (vector) 512 else declared ?: 32, vector))
-                }
-            }
-            Regex("<meta\\b[^>]*>", RegexOption.IGNORE_CASE).findAll(head).forEach { match ->
-                val tag = match.value
-                val name = (attr(tag, "property") ?: attr(tag, "name"))?.lowercase() ?: return@forEach
-                if (name == "msapplication-tileimage") {
-                    attr(tag, "content")?.let { resolve(base, it) }?.let { candidates.add(Candidate(it, 144)) }
-                }
-            }
-            manifestUrl?.let { candidates.addAll(manifestCandidates(it)) }
         }
-        candidates.add(Candidate("$origin/apple-touch-icon.png", 180))
-        candidates.add(Candidate("$origin/apple-touch-icon-precomposed.png", 179))
+        var manifestUrl: String? = null
+        linkTag.findAll(head).forEach { match ->
+            val tag = match.value
+            val rels = attr(tag, "rel")?.lowercase()?.split(whitespace) ?: return@forEach
+            val href = attr(tag, "href")?.takeIf { it.isNotBlank() } ?: return@forEach
+            val url = resolve(base, href) ?: return@forEach
+            val vector = isVector(url, attr(tag, "type"))
+            val declared = largestSize(attr(tag, "sizes"))
+            when {
+                "manifest" in rels -> manifestUrl = url
+                "apple-touch-icon" in rels || "apple-touch-icon-precomposed" in rels ->
+                    out.add(Candidate(url, declared ?: 180, vector))
+                "icon" in rels || "fluid-icon" in rels ->
+                    out.add(Candidate(url, if (vector) 512 else declared ?: 32, vector))
+            }
+        }
+        metaTag.findAll(head).forEach { match ->
+            val tag = match.value
+            val name = (attr(tag, "property") ?: attr(tag, "name"))?.lowercase() ?: return@forEach
+            if (name == "msapplication-tileimage") {
+                attr(tag, "content")?.let { resolve(base, it) }?.let { out.add(Candidate(it, 144)) }
+            }
+        }
+        return manifestUrl
+    }
+
+    private fun hasRecentIconMiss(url: String): Boolean {
+        val at = iconUrlMisses[url] ?: return false
+        if (SystemClock.elapsedRealtime() - at < MISS_RETRY_MS) return true
+        iconUrlMisses.remove(url)
+        return false
+    }
+
+    private fun loadOrFetchIconBitmap(appContext: Context, url: String, incognito: Boolean): Bitmap? {
+        if (incognito) {
+            (privateIconBitmaps.get(url) ?: iconBitmaps.get(url))?.let { return it }
+        } else {
+            iconBitmaps.get(url)?.let { return it }
+            val cachedFile = iconFile(appContext, url)
+            if (cachedFile.exists()) {
+                val decoded = runCatching { BitmapFactory.decodeFile(cachedFile.absolutePath) }.getOrNull()
+                if (decoded != null) return decoded
+            }
+        }
+        if (hasRecentIconMiss(url)) return null
+        val fetched = fetchImage(url)
+        if (fetched == null && !incognito && !url.startsWith("data:", ignoreCase = true)) {
+            iconUrlMisses[url] = SystemClock.elapsedRealtime()
+        }
+        return fetched
+    }
+
+    private fun fetchBest(
+        appContext: Context,
+        pageUrl: String,
+        origin: String,
+        subScope: String?,
+        domSnapshot: DomSnapshot?,
+        incognito: Boolean
+    ): Pair<String, Bitmap>? {
+        val candidates = ArrayList<Candidate>()
+        val isMultiSite = subScope != null && isMultiSitePathHost(origin)
+        var effectiveBase = pageUrl
+
+        if (domSnapshot != null) {
+            candidates.addAll(domSnapshot.candidates)
+            if (domSnapshot.manifestUrl != null && candidates.none { it.size >= MIN_SIDE }) {
+                candidates.addAll(manifestCandidates(domSnapshot.manifestUrl))
+            }
+        } else {
+            val page = readText(pageUrl, PAGE_LIMIT)
+            var manifestUrl: String? = null
+            if (page != null) {
+                val (html, base) = page
+                effectiveBase = base
+                manifestUrl = collectHtmlCandidates(html, base, pageUrl, origin, subScope, incognito, candidates)
+                manifestUrl?.let { candidates.addAll(manifestCandidates(it)) }
+            }
+            // If pageUrl was a sub-path on a regular site and yielded no icon tags, fall back to origin HTML.
+            if (candidates.isEmpty() && pageUrl != origin && !isMultiSite) {
+                val rootPage = readText(origin, PAGE_LIMIT)
+                if (rootPage != null) {
+                    val (rootHtml, rootBase) = rootPage
+                    val rootManifest = collectHtmlCandidates(rootHtml, rootBase, origin, origin, null, incognito, candidates)
+                    if (rootManifest != null && rootManifest != manifestUrl) {
+                        candidates.addAll(manifestCandidates(rootManifest))
+                    }
+                }
+            }
+        }
+
+        // Sub-path relative probes (e.g., https://user.github.io/project/apple-touch-icon.png)
+        val subDirs = LinkedHashSet<String>()
+        directoryBaseOf(effectiveBase)?.let(subDirs::add)
+        subScope?.let { subDirs.add("$it/") }
+        for (dir in subDirs) {
+            candidates.add(Candidate("${dir}apple-touch-icon.png", 180, guessed = true))
+            candidates.add(Candidate("${dir}apple-touch-icon-precomposed.png", 179, guessed = true))
+            candidates.add(Candidate("${dir}favicon.ico", 32, guessed = true))
+        }
+
+        // Origin root probes (skipped for sub-path projects on multi-site hosts like github.io)
+        if (!isMultiSite) {
+            candidates.add(Candidate("$origin/apple-touch-icon.png", 180, guessed = true))
+            candidates.add(Candidate("$origin/apple-touch-icon-precomposed.png", 179, guessed = true))
+            candidates.add(Candidate("$origin/favicon.ico", 32, guessed = true))
+        }
+
         val ordered = candidates
-            .filter { it.size >= MIN_SIDE }
             .distinctBy { it.url }
             .sortedWith(
-                compareBy<Candidate> { if (it.size in MIN_SIDE..512 || it.vector) 0 else 1 }
+                compareBy<Candidate> {
+                    when {
+                        it.size in MIN_SIDE..512 || it.vector -> 0
+                        it.size > 512 -> 1
+                        else -> 2
+                    }
+                }
+                    .thenBy { if (it.guessed) 1 else 0 }
                     .thenBy { if (it.vector) 1 else 0 }
                     .thenByDescending { it.size }
             )
             .take(MAX_ATTEMPTS)
-        var best: Bitmap? = null
-        fun consider(bitmap: Bitmap?): Boolean {
+
+        var best: Pair<String, Bitmap>? = null
+        fun consider(url: String, bitmap: Bitmap?): Boolean {
             if (bitmap == null) return false
-            if (minOf(bitmap.width, bitmap.height) >= MIN_SIDE) {
-                best = bitmap
+            val side = minOf(bitmap.width, bitmap.height)
+            if (side >= MIN_SIDE) {
+                best = url to bitmap
                 return true
             }
-            if (minOf(bitmap.width, bitmap.height) > (best?.let { minOf(it.width, it.height) } ?: (FALLBACK_MIN_SIDE - 1))) best = bitmap
+            if (side >= MIN_USABLE_SIDE) {
+                val currentSide = best?.second?.let { minOf(it.width, it.height) } ?: 0
+                if (side > currentSide) best = url to bitmap
+            }
             return false
         }
+
         for (candidate in ordered) {
-            if (consider(fetchImage(candidate.url))) return best
+            if (consider(candidate.url, loadOrFetchIconBitmap(appContext, candidate.url, incognito))) {
+                return best
+            }
         }
-        val host = runCatching { URL(origin).host }.getOrNull()
-        if (host != null) {
-            val encoded = java.net.URLEncoder.encode(origin, "UTF-8")
-            val services = listOf(
-                "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=$encoded&size=256",
-                "https://icons.duckduckgo.com/ip3/$host.ico"
-            )
-            for (service in services) {
-                if (consider(fetchImage(service))) return best
+
+        // Third-party fallback: never in incognito, and only when direct page/origin icons were missing or < 48px.
+        val currentBestSide = best?.second?.let { minOf(it.width, it.height) } ?: 0
+        if (!incognito && currentBestSide < FALLBACK_MIN_SIDE) {
+            val host = runCatching { URL(origin).host }.getOrNull()
+            if (host != null) {
+                val targetUrl = if (subScope != null) pageUrl else origin
+                val encoded = java.net.URLEncoder.encode(targetUrl, "UTF-8")
+                val services = ArrayList<String>(2)
+                services.add("https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=$encoded&size=256")
+                if (!isMultiSite) {
+                    services.add("https://icons.duckduckgo.com/ip3/$host.ico")
+                }
+                for (service in services) {
+                    if (consider(service, loadOrFetchIconBitmap(appContext, service, incognito = false))) {
+                        return best
+                    }
+                }
             }
         }
         return best
@@ -625,12 +1042,28 @@ internal object HomeTileIconFetcher {
     }
 
     private fun fetchImage(url: String): Bitmap? {
+        if (url.startsWith("data:", ignoreCase = true)) {
+            val bytes = decodeDataUriBytes(url) ?: return null
+            return decodeRaster(bytes) ?: decodeVector(bytes)
+        }
         val conn = open(url) ?: return null
         val bytes = runCatching { conn.inputStream.use { readLimited(it, IMAGE_LIMIT) } }.getOrNull()
         conn.disconnect()
         if (bytes == null || bytes.isEmpty()) return null
         return decodeRaster(bytes) ?: decodeVector(bytes)
     }
+
+    private fun decodeDataUriBytes(uri: String): ByteArray? = runCatching {
+        val comma = uri.indexOf(',')
+        if (comma < 0) return@runCatching null
+        val header = uri.substring(0, comma)
+        val payload = uri.substring(comma + 1)
+        if (header.contains(";base64", ignoreCase = true)) {
+            android.util.Base64.decode(payload, android.util.Base64.DEFAULT)
+        } else {
+            java.net.URLDecoder.decode(payload, "UTF-8").toByteArray(Charsets.UTF_8)
+        }
+    }.getOrNull()
 
     private fun decodeRaster(bytes: ByteArray): Bitmap? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

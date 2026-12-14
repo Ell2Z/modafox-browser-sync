@@ -81,7 +81,8 @@ internal data class BrowserMenuSnapshot(
     val canUseCookiesControl: Boolean,
     val canTranslatePage: Boolean,
     val isPageTranslated: Boolean,
-    val layout: BrowserMenuLayout
+    val layout: BrowserMenuLayout,
+    val isIncognito: Boolean = false
 )
 
 internal class BrowserMenuActions(
@@ -155,7 +156,8 @@ internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): Bro
         canUseCookiesControl = tab?.isIncognito == false && isHttp,
         canTranslatePage = isHttp,
         isPageTranslated = wv != null && wv.translator.state.value.isRequested,
-        layout = BrowserMenuCustomizationStore.readLayout(prefs)
+        layout = BrowserMenuCustomizationStore.readLayout(prefs),
+        isIncognito = tab?.isIncognito == true
     )
 }
 

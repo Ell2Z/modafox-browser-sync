@@ -31,18 +31,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,7 +46,7 @@ import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.ui.ModaFoxSheetWindowInsets
-import org.modafox.browser.ui.FaviconCache
+import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import org.modafox.browser.ui.rememberSheetFlingConnection
 import org.modafox.browser.ui.theme.LocalModaFoxColors
@@ -62,17 +57,12 @@ data class LinkLongPressRequest(val url: String, val linkText: String, val image
 @Composable
 internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainActivity, onDismiss: () -> Unit) {
     val colors = LocalModaFoxColors.current
-    val context = LocalContext.current
     val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
-    var favicon by remember(request.url) { mutableStateOf<Bitmap?>(null) }
+    val incognito = remember { activity.isIncognitoActive() }
+    val favicon = rememberModaFoxFavicon(request.url, isIncognito = incognito)
     val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }
-
-    LaunchedEffect(request.url) {
-        val faviconUrl = FaviconCache.faviconUrlFor(request.url)
-        if (faviconUrl.isNotEmpty()) FaviconCache.load(context, faviconUrl) { bmp -> favicon = bmp }
-    }
 
     fun dismissAnd(action: () -> Unit) {
         onDismiss()
@@ -80,7 +70,6 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
     }
 
     val hasLinkText = request.linkText.isNotEmpty() && request.linkText != request.url
-    val incognito = remember { activity.isIncognitoActive() }
     val groupsEnabled = remember { activity.isTabGroupsEnabled() }
     val listState = rememberLazyListState()
     val configuration = LocalConfiguration.current

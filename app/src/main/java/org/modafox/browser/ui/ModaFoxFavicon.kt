@@ -8,20 +8,36 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import org.modafox.browser.browser.home.HomeTileIconFetcher
 
 @Composable
-fun rememberModaFoxFavicon(pageUrl: String, storedFaviconUrl: String = ""): Bitmap? {
+fun rememberModaFoxFavicon(
+    pageUrl: String,
+    storedFaviconUrl: String = "",
+    isIncognito: Boolean = false
+): Bitmap? {
     val context = LocalContext.current
-    var bitmap by remember(pageUrl, storedFaviconUrl) { mutableStateOf<Bitmap?>(null) }
-    var sharp by remember(pageUrl) { mutableStateOf(SharpFavicon.cached(pageUrl)) }
-    LaunchedEffect(pageUrl, storedFaviconUrl) {
+    var bitmap by remember(pageUrl, storedFaviconUrl, isIncognito) { mutableStateOf<Bitmap?>(null) }
+    var sharp by remember(pageUrl, isIncognito) { mutableStateOf(SharpFavicon.cached(pageUrl, isIncognito)) }
+    LaunchedEffect(pageUrl, storedFaviconUrl, isIncognito) {
         val faviconUrl = storedFaviconUrl.ifBlank { FaviconCache.faviconUrlFor(pageUrl) }
         if (faviconUrl.isNotEmpty()) {
-            FaviconCache.load(context, faviconUrl) { bmp -> bitmap = bmp }
+            if (isIncognito) {
+                FaviconCache.loadMemoryOnly(context, faviconUrl) { bmp -> bitmap = bmp }
+            } else {
+                FaviconCache.load(context, faviconUrl) { bmp -> bitmap = bmp }
+            }
         }
     }
-    LaunchedEffect(pageUrl) {
-        if (sharp == null) sharp = SharpFavicon.load(context, pageUrl)
+    LaunchedEffect(pageUrl, isIncognito) {
+        if (sharp == null) sharp = SharpFavicon.load(context, pageUrl, isIncognito)
+        HomeTileIconFetcher.iconUpdates.collect { updatedScope ->
+            if (HomeTileIconFetcher.matchesUpdatedScope(pageUrl, updatedScope)) {
+                val updated = SharpFavicon.cached(pageUrl, isIncognito)
+                    ?: SharpFavicon.load(context, pageUrl, isIncognito)
+                if (updated != null) sharp = updated
+            }
+        }
     }
     return SharpFavicon.pick(bitmap, sharp)
 }
