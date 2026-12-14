@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
+import org.modafox.browser.ui.theme.resolveNotificationAccentColor
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
 import org.modafox.browser.settings.sitepermissions.SitePermissionManager
 import org.modafox.browser.ui.WebPermissionDialogRequest
@@ -111,6 +112,7 @@ internal fun MainActivity.postWebNotification(title: String, body: String, tag: 
     val displayTitle = if (origin.isNotEmpty()) "$origin: $title" else title
     val builder = NotificationCompat.Builder(this, WEB_NOTIFICATION_CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notification_24)
+        .setColor(resolveNotificationAccentColor(this))
         .setContentTitle(displayTitle)
         .setAutoCancel(true)
     if (body.isNotEmpty()) builder.setContentText(body)

@@ -75,7 +75,9 @@ object IncognitoNotification {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_24)
+            .setSmallIcon(R.drawable.ic_stat_incognito_24)
+            .setColor(ContextCompat.getColor(context, R.color.notif_accent_incognito))
+            .setBadgeIconType(NotificationCompat.BADGE_ICON_NONE)
             .setContentTitle(context.getString(R.string.incognito_notification_title))
             .setContentText(context.getString(R.string.incognito_notification_text))
             .setContentIntent(pendingIntent)

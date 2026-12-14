@@ -8,15 +8,20 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.SystemClock
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.core.app.NotificationCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
+import org.modafox.browser.ui.theme.resolveNotificationAccentColor
+import org.modafox.browser.ui.theme.resolveNotificationErrorColor
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -28,6 +33,7 @@ internal object DownloadNotificationHelper {
     private const val GLOBAL_WINDOW_MS = 1000L
     private const val GLOBAL_PROGRESS_POSTS_PER_WINDOW = 4
     private const val REPOST_DELAY_MS = 1500L
+    private const val COMPLETE_THUMB_PX = 192
 
     private val lastProgressPostAt = ConcurrentHashMap<Int, Long>()
     private val recentPosts = ArrayDeque<Long>()
@@ -124,7 +130,8 @@ internal object DownloadNotificationHelper {
         return NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setContentTitle(context.getString(R.string.download_foreground_notification_title))
             .setContentText(text)
-            .setSmallIcon(R.drawable.ic_notification_24)
+            .setSmallIcon(R.drawable.ic_stat_download_24)
+            .setColor(resolveNotificationAccentColor(context))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -139,7 +146,8 @@ internal object DownloadNotificationHelper {
         takeGlobalSlot(force = true)
         val nm = context.getSystemService(NotificationManager::class.java)
         val builder = NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_24)
+            .setSmallIcon(R.drawable.ic_stat_download_24)
+            .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(item.filename)
             .setContentText(context.getString(R.string.download_status_queued))
             .setGroup(DOWNLOAD_GROUP_KEY)
@@ -269,7 +277,8 @@ internal object DownloadNotificationHelper {
         }
 
         val builder = NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_24)
+            .setSmallIcon(R.drawable.ic_stat_download_24)
+            .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(item.filename)
             .setContentText(contentText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
@@ -301,7 +310,8 @@ internal object DownloadNotificationHelper {
         else
             allocStr
         NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_24)
+            .setSmallIcon(R.drawable.ic_stat_download_24)
+            .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(item.filename)
             .setContentText(contentText)
             .setOngoing(true)
@@ -325,7 +335,8 @@ internal object DownloadNotificationHelper {
         val nm = context.getSystemService(NotificationManager::class.java)
         val progress = item.copyProgress
         NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_24)
+            .setSmallIcon(R.drawable.ic_stat_download_24)
+            .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(item.filename)
             .setContentText(context.getString(R.string.download_copying_temp_notification, progress))
             .setOngoing(true)
@@ -342,7 +353,8 @@ internal object DownloadNotificationHelper {
         takeGlobalSlot(force = true)
         val nm = context.getSystemService(NotificationManager::class.java)
         NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_24)
+            .setSmallIcon(R.drawable.ic_stat_download_24)
+            .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(item.filename)
             .setContentText(context.getString(R.string.download_deleting_temp_notification))
             .setOngoing(true)
@@ -427,7 +439,8 @@ internal object DownloadNotificationHelper {
 
         val appearance = appearance(context)
         val builder = NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_24)
+            .setSmallIcon(R.drawable.ic_stat_download_pause_24)
+            .setColor(resolveNotificationAccentColor(context))
             .setGroup(DOWNLOAD_GROUP_KEY)
             .setContentTitle(item.filename)
             .setContentText(contentText)
@@ -472,23 +485,49 @@ internal object DownloadNotificationHelper {
         )
 
         val appearance = appearance(context)
-        val builder = NotificationCompat.Builder(
-            context,
-            if (appearance.notifQuietComplete) ModaFoxDownloadManager.CHANNEL_ID else ModaFoxDownloadManager.EVENT_CHANNEL_ID
-        )
-            .setSmallIcon(R.drawable.ic_notification_24)
-            .setContentTitle(item.filename)
-            .setContentText(context.getString(R.string.download_notification_complete))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(false)
-            .setOngoing(false)
-            .setOnlyAlertOnce(true)
-            .setContentIntent(downloadsPi)
-        if (appearance.notifActions) {
-            builder.addAction(0, context.getString(R.string.action_open), openPi)
+        fun buildComplete(thumb: Bitmap?): Notification {
+            val builder = NotificationCompat.Builder(
+                context,
+                if (appearance.notifQuietComplete) ModaFoxDownloadManager.CHANNEL_ID else ModaFoxDownloadManager.EVENT_CHANNEL_ID
+            )
+                .setSmallIcon(R.drawable.ic_stat_download_done_24)
+                .setColor(resolveNotificationAccentColor(context))
+                .setContentTitle(item.filename)
+                .setContentText(context.getString(R.string.download_notification_complete))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(false)
+                .setOngoing(false)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(downloadsPi)
+            if (thumb != null) {
+                builder.setLargeIcon(thumb)
+                if (downloadFileKind(item.filename) == DownloadFileKind.IMAGE) {
+                    builder.setStyle(
+                        NotificationCompat.BigPictureStyle()
+                            .bigPicture(thumb)
+                            .bigLargeIcon(null as Bitmap?)
+                    )
+                }
+            }
+            if (appearance.notifActions) {
+                builder.addAction(0, context.getString(R.string.action_open), openPi)
+            }
+            return builder.build()
         }
         takeGlobalSlot(force = true)
-        nm.notify(COMPLETE_TAG, item.id, builder.build())
+        nm.notify(COMPLETE_TAG, item.id, buildComplete(null))
+
+        val thumbKey = DownloadThumbnailLoader.keyFor(item, COMPLETE_THUMB_PX)
+        if (thumbKey != null) {
+            val appCtx = context.applicationContext
+            ModaFoxDownloadManager.applicationScope.launch(Dispatchers.IO) {
+                val bmp = DownloadThumbnailLoader.load(appCtx, item, thumbKey, COMPLETE_THUMB_PX)
+                    ?.bitmap?.asAndroidBitmap() ?: return@launch
+                if (ModaFoxDownloadManager.isRemoved(item.id)) return@launch
+                if (nm.activeNotifications.none { it.tag == COMPLETE_TAG && it.id == item.id }) return@launch
+                nm.notify(COMPLETE_TAG, item.id, buildComplete(bmp))
+            }
+        }
     }
 
     fun showFailedNotification(context: Context, item: DownloadItem) {
@@ -502,7 +541,8 @@ internal object DownloadNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         NotificationCompat.Builder(context, ModaFoxDownloadManager.EVENT_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_24)
+            .setSmallIcon(R.drawable.ic_stat_download_error_24)
+            .setColor(resolveNotificationErrorColor(context))
             .setContentTitle(item.filename)
             .setContentText(context.getString(R.string.download_notification_failed))
             .setGroup(DOWNLOAD_GROUP_KEY)
@@ -529,7 +569,8 @@ internal object DownloadNotificationHelper {
         else
             context.getString(R.string.download_notification_retrying)
         NotificationCompat.Builder(context, ModaFoxDownloadManager.EVENT_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_24)
+            .setSmallIcon(R.drawable.ic_stat_download_pause_24)
+            .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(item.filename)
             .setContentText(retryText)
             .setGroup(DOWNLOAD_GROUP_KEY)
@@ -574,7 +615,8 @@ internal object DownloadNotificationHelper {
         contentIntent: PendingIntent
     ) {
         val builder = Notification.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification_24)
+            .setSmallIcon(R.drawable.ic_stat_download_24)
+            .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(if (indeterminate) statusText else "$progress%")
             .setContentText(item.filename)
             .setSubText(if (indeterminate) metaText else contentText)

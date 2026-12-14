@@ -25,6 +25,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
+import org.modafox.browser.ui.theme.resolveNotificationAccentColor
 
 class MediaPlaybackService : Service() {
 
@@ -161,6 +162,7 @@ class MediaPlaybackService : Service() {
             promote(
                 Notification.Builder(this, CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_notification_24)
+                    .setColor(resolveNotificationAccentColor(this))
                     .setContentTitle(getString(R.string.app_name))
                     .build()
             )
@@ -248,8 +250,14 @@ class MediaPlaybackService : Service() {
 
     private fun buildNotification(entry: MediaEntry): Notification {
         val incognito = entry.view.isPrivate
+        val accentColor = if (incognito) {
+            ContextCompat.getColor(this, R.color.notif_accent_incognito)
+        } else {
+            resolveNotificationAccentColor(this)
+        }
         val builder = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
+            .setColor(accentColor)
             .setContentTitle(if (incognito) getString(R.string.media_notification_incognito_title) else entry.displayTitle(this))
             .setContentIntent(contentIntent(entry))
             .setDeleteIntent(actionIntent(ACTION_DISMISS, 5))

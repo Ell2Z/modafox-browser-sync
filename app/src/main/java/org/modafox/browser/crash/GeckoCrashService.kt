@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import org.modafox.browser.R
+import org.modafox.browser.ui.theme.resolveNotificationErrorColor
 import org.modafox.browser.util.LocaleHelper
 import org.mozilla.geckoview.GeckoRuntime
 
@@ -49,6 +50,7 @@ class GeckoCrashService : Service() {
         )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
+            .setColor(resolveNotificationErrorColor(this))
             .setContentTitle(localized.getString(R.string.crash_service_notification_title))
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)

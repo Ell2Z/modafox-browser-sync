@@ -96,6 +96,25 @@ fun resolveModaFoxColors(context: Context, isLight: Boolean, accent: String, int
     return ModaFoxColors(resolveModaFoxTheme(context, if (isLight) "light" else "dark", safeAccent, intensity))
 }
 
+/**
+ * Resolves the user's active theme accent color formatted for the OS notification shade contrast.
+ */
+fun resolveNotificationAccentColor(context: Context): Int =
+    resolveShadeColors(context).primary.toArgb()
+
+/**
+ * Resolves the active Material 3 error color formatted for the OS notification shade contrast.
+ */
+fun resolveNotificationErrorColor(context: Context): Int =
+    resolveShadeColors(context).colorError.toArgb()
+
+private fun resolveShadeColors(context: Context): ModaFoxColors {
+    val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+    val accent = prefs.getString("accent_color", "material_you") ?: "material_you"
+    val intensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+    return resolveModaFoxColors(context, !ThemeMode.isSystemDark(), accent, intensity)
+}
+
 @Composable
 fun ModaFoxComposeTheme(theme: String, content: @Composable () -> Unit) {
     val context = LocalContext.current
