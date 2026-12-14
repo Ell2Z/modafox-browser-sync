@@ -166,7 +166,9 @@ object UpdateChecker {
                 val expectedSha256 = resolvedArchKey
                     ?.let { checksums?.optString(it) }
                     ?.trim()
-                    ?.takeIf { it.length == 64 }
+                    ?.takeIf { it.length == 64 && it.all { ch -> ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F' } }
+                val safeDownloadUrl = downloadUrl
+                    ?.takeIf { it.startsWith("https://", ignoreCase = true) && expectedSha256 != null }
 
                 val packageInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
                 val currentVersionName = packageInfo.versionName.orEmpty().ifEmpty { "1.0.0" }
@@ -290,6 +292,20 @@ object UpdateChecker {
         state: UpdateFlowState,
         dismiss: () -> Unit
     ) {
+        val expectedSha256Valid = expectedSha256?.takeIf {
+            it.length == 64 && it.all { ch -> ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F' }
+        }
+        if (!downloadUrl.startsWith("https://", ignoreCase = true) || expectedSha256Valid == null) {
+            state.step = UpdateFlowStep.DownloadFailed(
+                version = version,
+                versionCode = remoteVersionCode,
+                downloadUrl = downloadUrl,
+                expectedSha256 = expectedSha256,
+                checksumMismatch = false
+            )
+            return
+        }
+
         val apkFile = File(activity.cacheDir, "updates/update.apk").also {
             it.parentFile?.mkdirs()
         }
@@ -300,7 +316,7 @@ object UpdateChecker {
         state.download.statusText = activity.getString(R.string.update_download_preparing)
         state.download.isIndeterminate = true
         state.download.isVerifying = false
-        state.download.hasChecksum = expectedSha256 != null
+        state.download.hasChecksum = true
         state.download.progressFraction = 0f
         state.download.percentage = 0
         state.download.sizeText = ""
@@ -311,7 +327,7 @@ object UpdateChecker {
             try {
                 val cachedValid = withContext(Dispatchers.IO) {
                     if (apkFile.exists() && apkFile.length() > 0 && cachedVersionCode == remoteVersionCode) {
-                        expectedSha256 == null || sha256OfFile(apkFile).equals(expectedSha256, ignoreCase = true)
+                        sha256OfFile(apkFile).equals(expectedSha256Valid, ignoreCase = true)
                     } else {
                         false
                     }
@@ -337,7 +353,7 @@ object UpdateChecker {
                             state.download.isIndeterminate = contentLength <= 0L
                         }
 
-                        val digest = if (expectedSha256 != null) MessageDigest.getInstance("SHA-256") else null
+                        val digest = MessageDigest.getInstance("SHA-256")
                         var downloaded = 0L
                         var lastUiBytes = 0L
                         var lastSpeedBytes = 0L
@@ -350,7 +366,7 @@ object UpdateChecker {
                                 var bytes: Int
                                 while (input.read(buffer).also { bytes = it } != -1) {
                                     output.write(buffer, 0, bytes)
-                                    digest?.update(buffer, 0, bytes)
+                                    digest.update(buffer, 0, bytes)
                                     downloaded += bytes
                                     val isLastChunk = contentLength in 1..downloaded
                                     if (downloaded - lastUiBytes >= PROGRESS_UI_THROTTLE_BYTES || isLastChunk) {
@@ -373,15 +389,13 @@ object UpdateChecker {
                             throw IOException("Incomplete download ($downloaded / $contentLength)")
                         }
 
-                        if (digest != null && expectedSha256 != null) {
-                            withContext(Dispatchers.Main) {
-                                state.download.isVerifying = true
-                                state.download.statusText = activity.getString(R.string.update_download_verifying)
-                            }
-                            val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
-                            if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
-                                throw ChecksumMismatchException()
-                            }
+                        withContext(Dispatchers.Main) {
+                            state.download.isVerifying = true
+                            state.download.statusText = activity.getString(R.string.update_download_verifying)
+                        }
+                        val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+                        if (!actualSha256.equals(expectedSha256Valid, ignoreCase = true)) {
+                            throw ChecksumMismatchException()
                         }
                     }
                 }

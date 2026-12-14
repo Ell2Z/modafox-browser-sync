@@ -1,7 +1,6 @@
 package org.modafox.browser.customtab
 
 import android.app.Activity
-import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import org.modafox.browser.browser.MainActivity
@@ -13,17 +12,17 @@ class CustomTabLauncherActivity : Activity() {
         val source = intent
         val data = source.data
         val scheme = data?.scheme?.lowercase()
-        val isCustomTab = source.action == Intent.ACTION_VIEW &&
-            source.hasExtra(EXTRA_CUSTOM_TAB_SESSION) &&
-            (scheme == "http" || scheme == "https")
-        val target = if (isCustomTab) {
-            Intent(Intent.ACTION_VIEW, data).setClass(this, CustomTabActivity::class.java)
-        } else {
-            Intent(source)
-                .setComponent(ComponentName(this, MainActivity::class.java))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (source.action == Intent.ACTION_VIEW && (scheme == "http" || scheme == "https")) {
+            val isCustomTab = source.hasExtra(EXTRA_CUSTOM_TAB_SESSION)
+            val target = if (isCustomTab) {
+                Intent(Intent.ACTION_VIEW, data).setClass(this, CustomTabActivity::class.java)
+            } else {
+                Intent(Intent.ACTION_VIEW, data)
+                    .setClass(this, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            runCatching { startActivity(target) }
         }
-        runCatching { startActivity(target) }
         finish()
     }
 

@@ -148,7 +148,7 @@ class ModaFoxWebView(
 
     @Volatile var rawUrl: String? = null
         private set
-    private var currentUrl: String? = null
+    @Volatile private var currentUrl: String? = null
     private var currentTitle: String? = null
     private var lastFailedUrl: String? = null
     private var networkRetryCallback: ConnectivityManager.NetworkCallback? = null

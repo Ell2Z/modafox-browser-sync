@@ -89,6 +89,7 @@ object GeckoWebNotifications : WebNotificationDelegate {
 
         val clickIntent = Intent(context, MainActivity::class.java).apply {
             action = ACTION_CLICK
+            putExtra(MainActivity.EXTRA_INTERNAL_TOKEN, MainActivity.INTERNAL_LAUNCH_TOKEN)
             putExtra(EXTRA_KEY, key)
             if (!targetUrl.isNullOrBlank()) putExtra(EXTRA_URL, targetUrl)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP

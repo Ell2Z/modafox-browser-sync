@@ -15,6 +15,7 @@ class ShortcutLaunchActivity : Activity() {
                 setClass(this@ShortcutLaunchActivity, MainActivity::class.java)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra(MainActivity.EXTRA_SHORTCUT_ID, shortcutId)
+                putExtra(MainActivity.EXTRA_INTERNAL_TOKEN, MainActivity.INTERNAL_LAUNCH_TOKEN)
             }
             runCatching { startActivity(forward) }
         }

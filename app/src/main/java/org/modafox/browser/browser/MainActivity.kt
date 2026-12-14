@@ -65,6 +65,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         const val EXTRA_REFRESH_LINK_ORIGINAL_REFERER = "extra_refresh_link_original_referer"
         const val EXTRA_REFRESH_LINK_PAGE_URL = "extra_refresh_link_page_url"
         const val EXTRA_SHORTCUT_ID = "extra_shortcut_id"
+        const val EXTRA_INTERNAL_TOKEN = "org.modafox.browser.EXTRA_INTERNAL_TOKEN"
+        internal val INTERNAL_LAUNCH_TOKEN: String = java.util.UUID.randomUUID().toString()
+        internal fun isTrustedInternalIntent(intent: android.content.Intent?): Boolean =
+            intent?.getStringExtra(EXTRA_INTERNAL_TOKEN) == INTERNAL_LAUNCH_TOKEN
     }
 
     data class RefreshLinkSession(
@@ -433,9 +437,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             createWebNotificationChannel()
             org.modafox.browser.shortcuts.ShortcutPinner.migrateLaunchIntents(this)
         }
-        val isWebNotifClick = intent.action == org.modafox.browser.browser.webview.GeckoWebNotifications.ACTION_CLICK
-        val isRefreshLinkMode = intent.getBooleanExtra(EXTRA_REFRESH_LINK_MODE, false)
-        val shortcutId = intent.getStringExtra(EXTRA_SHORTCUT_ID)
+        val trustedInternal = isTrustedInternalIntent(intent)
+        val isWebNotifClick = trustedInternal && intent.action == org.modafox.browser.browser.webview.GeckoWebNotifications.ACTION_CLICK
+        val isRefreshLinkMode = trustedInternal && intent.getBooleanExtra(EXTRA_REFRESH_LINK_MODE, false)
+        val shortcutId = if (trustedInternal) intent.getStringExtra(EXTRA_SHORTCUT_ID) else null
         applyShortcutFrameless(shortcutId)
         if (isWebNotifClick) {
             val notifKey = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_KEY)
@@ -523,7 +528,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        if (intent.action == org.modafox.browser.browser.webview.GeckoWebNotifications.ACTION_CLICK) {
+        val trustedInternal = isTrustedInternalIntent(intent)
+        if (trustedInternal && intent.action == org.modafox.browser.browser.webview.GeckoWebNotifications.ACTION_CLICK) {
             val notifKey = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_KEY)
             val notifUrl = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_URL)
             setIntent(android.content.Intent())
@@ -532,7 +538,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             if (!dispatched && !notifUrl.isNullOrBlank()) openNewTab(isIncognito = false, url = notifUrl)
             return
         }
-        val mediaTabId = intent.getStringExtra(org.modafox.browser.media.MediaPlaybackService.EXTRA_TAB_ID)
+        val mediaTabId = if (trustedInternal) intent.getStringExtra(org.modafox.browser.media.MediaPlaybackService.EXTRA_TAB_ID) else null
         if (mediaTabId != null) {
             setIntent(android.content.Intent())
             uiState.tabSwitcherOpen = false
@@ -540,8 +546,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             return
         }
         syncFramelessShortcuts()
-        val isRefreshLinkMode = intent.getBooleanExtra(EXTRA_REFRESH_LINK_MODE, false)
-        val shortcutId = intent.getStringExtra(EXTRA_SHORTCUT_ID)
+        val isRefreshLinkMode = trustedInternal && intent.getBooleanExtra(EXTRA_REFRESH_LINK_MODE, false)
+        val shortcutId = if (trustedInternal) intent.getStringExtra(EXTRA_SHORTCUT_ID) else null
         val wasShortcutFrameless = uiState.isShortcutFrameless
         applyShortcutFrameless(shortcutId)
         if (isRefreshLinkMode) {
@@ -1081,13 +1087,22 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     }
 
     inner class NotificationBridge(private val webView: org.modafox.browser.browser.webview.ModaFoxWebView) {
+        private fun trustedPageHost(): Pair<String, Boolean>? {
+            val rawUrl = webView.url ?: return null
+            val uri = runCatching { android.net.Uri.parse(rawUrl) }.getOrNull() ?: return null
+            val scheme = uri.scheme?.lowercase() ?: return null
+            if (scheme != "http" && scheme != "https") return null
+            val host = uri.host?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            return host to (scheme == "https")
+        }
+
         @android.webkit.JavascriptInterface
-        fun getPermissionState(origin: String): String {
+        fun getPermissionState(@Suppress("UNUSED_PARAMETER") origin: String): String {
             val tab = tabManager.tabs.find { it.webView == webView }
             if (tab?.isIncognito == true) return "denied"
-            val rawOrigin = origin.trim()
+            val (host, _) = trustedPageHost() ?: return "denied"
             return when (org.modafox.browser.settings.sitepermissions.SitePermissionManager.getState(
-                this@MainActivity, rawOrigin,
+                this@MainActivity, host,
                 org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_NOTIFICATION
             )) {
                 org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_ALLOW -> "granted"
@@ -1097,24 +1112,24 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
 
         @android.webkit.JavascriptInterface
-        fun requestPermission(callbackId: String, origin: String) {
+        fun requestPermission(callbackId: String, @Suppress("UNUSED_PARAMETER") origin: String) {
             runOnUiThread {
                 val tab = tabManager.tabs.find { it.webView == webView }
-                val safeId = callbackId.replace("'", "")
-                if (tab == null || tab.isIncognito || tabManager.activeTab?.webView !== webView) {
-                    webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
+                val safeIdJson = org.json.JSONObject.quote(callbackId)
+                val pageInfo = trustedPageHost()
+                if (tab == null || tab.isIncognito || tabManager.activeTab?.webView !== webView || pageInfo == null) {
+                    webView.evaluateJavascript("window._ModaFoxResolvePermission($safeIdJson,'denied')", null)
                     return@runOnUiThread
                 }
-                val rawOrigin = origin.trim()
-                val isSecure = webView.url?.startsWith("https://", ignoreCase = true) != false
+                val (host, isSecure) = pageInfo
                 requestNativeWebNotificationPermission(
-                    rawOrigin = rawOrigin,
+                    rawOrigin = host,
                     isIncognito = false,
                     isSecure = isSecure,
                     tabId = tab.id
                 ) { granted ->
                     webView.evaluateJavascript(
-                        "window._ModaFoxResolvePermission('$safeId','${if (granted) "granted" else "denied"}')",
+                        "window._ModaFoxResolvePermission($safeIdJson,'${if (granted) "granted" else "denied"}')",
                         null
                     )
                 }
@@ -1122,16 +1137,18 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
 
         @android.webkit.JavascriptInterface
-        fun postNotification(title: String, body: String, tag: String, origin: String) {
-            val rawOrigin = origin.trim()
-            val tab = tabManager.tabs.find { it.webView == webView }
-            if (tab?.isIncognito == true) return
-            val stored = org.modafox.browser.settings.sitepermissions.SitePermissionManager.getState(
-                this@MainActivity, rawOrigin,
-                org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_NOTIFICATION
-            )
-            if (stored != org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_ALLOW) return
-            runOnUiThread { postWebNotification(title, body, tag, rawOrigin) }
+        fun postNotification(title: String, body: String, tag: String, @Suppress("UNUSED_PARAMETER") origin: String) {
+            runOnUiThread {
+                val tab = tabManager.tabs.find { it.webView == webView }
+                if (tab?.isIncognito == true) return@runOnUiThread
+                val (host, _) = trustedPageHost() ?: return@runOnUiThread
+                val stored = org.modafox.browser.settings.sitepermissions.SitePermissionManager.getState(
+                    this@MainActivity, host,
+                    org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_NOTIFICATION
+                )
+                if (stored != org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_ALLOW) return@runOnUiThread
+                postWebNotification(title, body, tag, host)
+            }
         }
     }
 
@@ -1221,9 +1238,18 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
     private fun getUrlFromIntent(intent: android.content.Intent?): String? {
         if (intent == null) return null
-        return when (intent.action) {
-            android.content.Intent.ACTION_SEND -> intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
-            else -> intent.data?.toString()
+        if (intent.action == android.content.Intent.ACTION_SEND) {
+            val raw = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            val lower = raw.lowercase()
+            val blockedScheme = lower.startsWith("javascript:") || lower.startsWith("data:") ||
+                lower.startsWith("file:") || lower.startsWith("content:") ||
+                lower.startsWith("about:") || lower.startsWith("vbscript:") ||
+                lower.startsWith("moz-extension:")
+            if (blockedScheme) return null
+            return formatUrl(raw)
         }
+        val uri = intent.data ?: return null
+        val scheme = uri.scheme?.lowercase()
+        return if (scheme == "http" || scheme == "https") uri.toString() else null
     }
 }

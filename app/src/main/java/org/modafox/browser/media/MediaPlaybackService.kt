@@ -232,6 +232,7 @@ class MediaPlaybackService : Service() {
     private fun contentIntent(entry: MediaEntry): PendingIntent {
         val intent = Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            putExtra(MainActivity.EXTRA_INTERNAL_TOKEN, MainActivity.INTERNAL_LAUNCH_TOKEN)
             MediaPlaybackController.tabIdFor(entry.view)?.let { putExtra(EXTRA_TAB_ID, it) }
         }
         return PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

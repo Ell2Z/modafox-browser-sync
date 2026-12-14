@@ -64,7 +64,7 @@
 
     <application
         android:name=".app.ModaFoxApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -130,8 +130,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="http" />
                 <data android:scheme="https" />
-                <data android:scheme="about" />
-                <data android:scheme="javascript" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -141,7 +139,6 @@
                 <data android:mimeType="application/xhtml+xml" />
                 <data android:scheme="http" />
                 <data android:scheme="https" />
-                <data android:scheme="file" />
             </intent-filter>
         </activity>
 

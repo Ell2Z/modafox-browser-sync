@@ -28,6 +28,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.util.Collections
@@ -36,6 +37,8 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+
+private const val MAX_BUNDLE_ICON_BYTES = 2 * 1024 * 1024
 
 enum class DownloadFileKind { VIDEO, AUDIO, IMAGE, DOCUMENT, ARCHIVE, APP, OTHER }
 
@@ -282,7 +285,7 @@ internal object DownloadThumbnailLoader {
     private fun decodeApkBundle(context: Context, path: String, sizePx: Int): DownloadThumbnail? = ZipFile(path).use { zip ->
         val (metaLabel, metaVersion) = bundleMetadata(zip)
         val bundledIcon = zip.getEntry("icon.png")
-            ?.let { entry -> zip.getInputStream(entry).use { it.readBytes() } }
+            ?.let { entry -> readZipEntryLimited(zip, entry, MAX_BUNDLE_ICON_BYTES) }
             ?.let { decodeBytes(it, sizePx) }
         if (bundledIcon != null && metaLabel != null) {
             return@use DownloadThumbnail(bundledIcon.asImageBitmap(), 0L, appLabel = metaLabel, appVersion = metaVersion)
@@ -313,6 +316,23 @@ internal object DownloadThumbnailLoader {
     private fun entryName(entry: ZipEntry): String = entry.name.substringAfterLast('/').lowercase(Locale.US)
 
     private fun isSplitApk(entry: ZipEntry): Boolean = entryName(entry).let { it.startsWith("split_") || it.startsWith("config.") }
+
+    private fun readZipEntryLimited(zip: ZipFile, entry: ZipEntry, maxBytes: Int): ByteArray? {
+        if (entry.size > maxBytes) return null
+        return zip.getInputStream(entry).use { input ->
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(16384)
+            var total = 0
+            while (true) {
+                val read = input.read(buf)
+                if (read == -1) break
+                total += read
+                if (total > maxBytes) return null
+                out.write(buf, 0, read)
+            }
+            out.toByteArray()
+        }
+    }
 
     private fun extractEntry(zip: ZipFile, entry: ZipEntry, target: File): String {
         zip.getInputStream(entry).use { input -> target.outputStream().use { input.copyTo(it, 256 * 1024) } }

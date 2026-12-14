@@ -558,6 +558,7 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
 
     private fun openBrowserForRefreshLink(item: DownloadItem) {
         val intent = Intent(this, org.modafox.browser.browser.MainActivity::class.java).apply {
+            putExtra(org.modafox.browser.browser.MainActivity.EXTRA_INTERNAL_TOKEN, org.modafox.browser.browser.MainActivity.INTERNAL_LAUNCH_TOKEN)
             putExtra(org.modafox.browser.browser.MainActivity.EXTRA_REFRESH_LINK_MODE, true)
             putExtra(org.modafox.browser.browser.MainActivity.EXTRA_REFRESH_LINK_DOWNLOAD_ID, item.id)
             putExtra(org.modafox.browser.browser.MainActivity.EXTRA_REFRESH_LINK_FILENAME, item.filename)
