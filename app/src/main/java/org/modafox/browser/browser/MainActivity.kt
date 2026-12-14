@@ -498,13 +498,13 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 }
             } else if (localFileReq != null) {
                 setIntent(android.content.Intent())
-                val restored = restoreTabs()
+                val restored = restoreTabs(deferAll = true)
                 openLocalFile(localFileReq, ensureFallbackTab = !restored)
             } else {
                 val intentUrl = getUrlFromIntent(intent)
                 setIntent(android.content.Intent())
                 if (!intentUrl.isNullOrEmpty()) {
-                    restoreTabs()
+                    restoreTabs(deferAll = true)
                     openNewTab(isIncognito = false, url = intentUrl)
                 } else {
                     val restored = restoreTabs()

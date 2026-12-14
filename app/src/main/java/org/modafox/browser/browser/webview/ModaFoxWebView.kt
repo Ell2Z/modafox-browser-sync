@@ -523,6 +523,22 @@ class ModaFoxWebView(
         }
     }
 
+    fun prepareLocalDocument(displayName: String) {
+        if (destroyed) return
+        clearNetworkRetryWatcher()
+        htmlDataUri = null
+        homeShown = false
+        lastFailedUrl = null
+        crashRestoreState = null
+        awaitingRealLoad = true
+        val displayUrl = "file:///$displayName"
+        localDocumentDisplayUrl = displayUrl
+        currentUrl = displayUrl
+        currentTitle = displayName
+        if (!pagePainted) showCover()
+        ensureOpen()
+    }
+
     fun loadLocalDocument(payload: org.modafox.browser.browser.localfile.LocalFilePayload) {
         if (destroyed) return
         clearNetworkRetryWatcher()
@@ -548,20 +564,17 @@ class ModaFoxWebView(
             }
         }
         if (!pagePainted) showCover()
-        ModaFoxGecko.whenReady {
-            if (destroyed) return@whenReady
-            ensureOpen()
-            when (payload) {
-                is org.modafox.browser.browser.localfile.LocalFilePayload.DirectUri -> {
-                    session.load(
-                        GeckoSession.Loader()
-                            .uri(payload.uri)
-                            .flags(GeckoSession.LOAD_FLAGS_EXTERNAL)
-                    )
-                }
-                is org.modafox.browser.browser.localfile.LocalFilePayload.SandboxedData -> {
-                    session.load(GeckoSession.Loader().data(payload.bytes, payload.mimeType))
-                }
+        ensureOpen()
+        when (payload) {
+            is org.modafox.browser.browser.localfile.LocalFilePayload.DirectUri -> {
+                session.load(
+                    GeckoSession.Loader()
+                        .uri(payload.uri)
+                        .flags(GeckoSession.LOAD_FLAGS_EXTERNAL)
+                )
+            }
+            is org.modafox.browser.browser.localfile.LocalFilePayload.SandboxedData -> {
+                session.load(GeckoSession.Loader().data(payload.bytes, payload.mimeType))
             }
         }
     }

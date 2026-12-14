@@ -128,7 +128,7 @@ internal fun MainActivity.discardSavedTabsAsync() {
     TabThumbnailCache.pruneDisk(this, emptySet())
 }
 
-internal fun MainActivity.restoreTabs(): Boolean {
+internal fun MainActivity.restoreTabs(deferAll: Boolean = false): Boolean {
     TabSessionManager.awaitPendingWrites()
     migrateTabsFromPrefsIfNeeded()
     val savedTabs = TabSessionManager.load(this).filter { it.shortcutId == null }
@@ -146,7 +146,7 @@ internal fun MainActivity.restoreTabs(): Boolean {
             url = saved.url,
             id = saved.tabId,
             shortcutId = saved.shortcutId,
-            deferLoad = index != activeIndex,
+            deferLoad = deferAll || index != activeIndex,
             title = saved.title,
             profileId = saved.profileId,
             groupId = saved.groupId.takeIf { groupsEnabled },
@@ -160,7 +160,7 @@ internal fun MainActivity.restoreTabs(): Boolean {
     savedTabs.forEach { saved ->
         tabManager.tabs.firstOrNull { it.id == saved.tabId }?.lastActiveAt = saved.lastActiveAt
     }
-    attachActiveWebView()
+    if (!deferAll) attachActiveWebView()
     TabThumbnailCache.pruneDisk(this, savedTabs.map { it.tabId }.toSet())
     return true
 }
@@ -397,7 +397,7 @@ internal fun MainActivity.wipeTemporaryIfUnused(profileId: String) {
     org.modafox.browser.profiles.ProfileWiper.eraseData(this, profileId, keepDownloads = false)
 }
 
-internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ModaFoxPopupWindow? = null, localFile: LocalFilePayload? = null) {
+internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ModaFoxPopupWindow? = null, localFile: LocalFilePayload? = null, pendingLocalFileName: String? = null): BrowserTab {
     captureActiveTabThumbnail()
     val resolvedGroupId = groupId ?: openerTabId
         ?.let { id -> tabManager.tabs.firstOrNull { it.id == id } }
@@ -418,7 +418,7 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         ?.let { tabManager.effectiveShortcutId(it) } != null
     if (!isIncognito && !inShortcut && resolvedProfile != tabManager.activeProfileId) applyActiveProfile(resolvedProfile)
     val adoptSession = popupWindow?.session
-    val deferHomeOpen = adoptSession == null && localFile == null && org.modafox.browser.browser.home.isModaFoxHomeUrl(url)
+    val deferHomeOpen = adoptSession == null && localFile == null && pendingLocalFileName == null && org.modafox.browser.browser.home.isModaFoxHomeUrl(url)
     val webView = createModaFoxWebView(isIncognito, resolvedProfile, deferOpen = deferHomeOpen, adoptSession = adoptSession)
     val tab = BrowserTab(isIncognito = isIncognito, openerTabId = openerTabId, shortcutId = shortcutId, previousTabId = previousTabId, profileId = WebProfiles.profileOf(webView), groupId = resolvedGroupId, webView = webView)
     val index = tabManager.add(tab)
@@ -462,17 +462,28 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
             }
         }
     )
+    val localDisplayName = localFile?.displayName ?: pendingLocalFileName
+    if (localDisplayName != null) {
+        val displayUrl = "file:///$localDisplayName"
+        tab.url = displayUrl
+        tab.title = localDisplayName
+        webView.prepareLocalDocument(localDisplayName)
+    }
     tabManager.switchTo(index)
     attachActiveWebView()
     if (localFile != null) {
         popupWindow?.decline()
         val displayUrl = "file:///${localFile.displayName}"
-        tab.url = displayUrl
-        tab.title = localFile.displayName
         uiState.isHomePage = false
         updateAddressBar(displayUrl)
         updateTabCount()
         webView.loadLocalDocument(localFile)
+    } else if (pendingLocalFileName != null) {
+        popupWindow?.decline()
+        val displayUrl = "file:///$pendingLocalFileName"
+        uiState.isHomePage = false
+        updateAddressBar(displayUrl)
+        updateTabCount()
     } else if (popupWindow != null && adoptSession != null) {
         tab.url = url
         uiState.isHomePage = false
@@ -483,9 +494,24 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         popupWindow?.decline()
         loadUrl(url)
     }
+    return tab
 }
 
 internal fun MainActivity.openLocalFile(request: LocalFileRequest, ensureFallbackTab: Boolean = false) {
+    // content:// PDFs require no disk read; load immediately without hopping to Dispatchers.IO.
+    if (request.kind == org.modafox.browser.browser.localfile.LocalFileKind.PDF &&
+        request.uri.scheme.equals("content", ignoreCase = true)
+    ) {
+        openNewTab(
+            isIncognito = false,
+            localFile = LocalFilePayload.DirectUri(
+                uri = request.uri.toString(),
+                displayName = request.displayName,
+                isContentUri = true
+            )
+        )
+        return
+    }
     val themePref = prefs.getString("app_theme", "system") ?: "system"
     val systemNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
         android.content.res.Configuration.UI_MODE_NIGHT_YES
@@ -494,16 +520,24 @@ internal fun MainActivity.openLocalFile(request: LocalFileRequest, ensureFallbac
         "light" -> false
         else -> systemNight
     }
+    // Open the tab and GeckoSession immediately so Gecko boots its child processes in parallel
+    // with the first UI frame and background file read/render.
+    val tab = openNewTab(isIncognito = false, pendingLocalFileName = request.displayName)
     lifecycleScope.launch {
         val payload = withContext(Dispatchers.IO) {
             LocalFileViewer.prepare(applicationContext, request, isDark)
         }
         if (isFinishing || isDestroyed) return@launch
+        val tabIdx = tabManager.tabs.indexOfFirst { it.id == tab.id }
         if (payload != null) {
-            openNewTab(isIncognito = false, localFile = payload)
+            if (tabIdx != -1) tab.webView.loadLocalDocument(payload)
         } else {
-            if (ensureFallbackTab && tabManager.tabs.isEmpty()) {
-                openNewTab(isIncognito = false, url = getHomepageUrl(false))
+            if (tabIdx != -1) tabManager.closeTab(tabIdx)
+            if (tabManager.tabs.isEmpty()) {
+                if (ensureFallbackTab) openNewTab(isIncognito = false, url = getHomepageUrl(false))
+                else detachEmptyWebViewState()
+            } else {
+                attachActiveWebView()
             }
             android.widget.Toast.makeText(this@openLocalFile, R.string.local_file_open_failed, android.widget.Toast.LENGTH_SHORT).show()
         }
