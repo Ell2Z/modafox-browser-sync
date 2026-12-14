@@ -9,7 +9,7 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" alt="GPLv3" /></a>
   </p>
   <p>
-    <img src="docs/assets/github-social-preview.png" alt="ModaFox — Privacy-Focused Android Browser" width="100%" />
+    <img src="docs/assets/preview.png" alt="ModaFox — Privacy-Focused Android Browser" width="100%" />
   </p>
 </div>
 
