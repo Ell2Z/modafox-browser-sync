@@ -331,14 +331,14 @@ private fun GroupMiniTile(
             .background(if (tab.isIncognito) IncognitoGroupSlotBg else colors.surfaceVariant)
     ) {
         val thumb = thumbnail
-        if (thumb != null && tab.url.isNotBlank()) {
+        if (thumb != null) {
             val thumbBitmap = remember(thumb) { thumb.asImageBitmap() }
             Image(
                 bitmap = thumbBitmap,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter,
+                alignment = if (tab.url.isBlank()) Alignment.Center else Alignment.TopCenter,
                 filterQuality = FilterQuality.Medium
             )
         }

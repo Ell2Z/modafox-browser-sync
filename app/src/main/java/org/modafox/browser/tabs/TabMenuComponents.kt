@@ -60,6 +60,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -407,14 +408,14 @@ internal fun TabMenuCard(
                     .weight(1f)
                     .background(previewBg)
             ) {
-                if (thumbnail != null && preview.url.isNotBlank()) {
+                if (thumbnail != null) {
                     val thumbBitmap = remember(thumbnail) { thumbnail.asImageBitmap() }
                     Image(
                         thumbBitmap,
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize().alpha(if (preview.isSuspended && !isActive) 0.72f else 1f),
                         contentScale = ContentScale.Crop,
-                        alignment = Alignment.TopCenter,
+                        alignment = if (preview.url.isBlank()) Alignment.Center else Alignment.TopCenter,
                         filterQuality = FilterQuality.Medium
                     )
                 } else {
@@ -996,14 +997,20 @@ private fun TabMenuToastActionButton(
 @Composable
 internal fun rememberTabThumbnail(tab: TabPreview): Bitmap? {
     val context = LocalContext.current
+    val cacheRevision by TabThumbnailCache.revision.collectAsState()
+    val fallbackKey = if (tab.url.isBlank() && !tab.isIncognito) TabThumbnailCache.HOME_FALLBACK_KEY else null
+    val initial = TabThumbnailCache.peek(tab.id) ?: fallbackKey?.let { TabThumbnailCache.peek(it) }
     val thumbnail by produceState(
-        if (tab.url.isBlank()) null else TabThumbnailCache.peek(tab.id),
+        initial,
         tab.id,
-        tab.url
+        fallbackKey,
+        cacheRevision
     ) {
-        if (tab.url.isNotBlank() && value == null) {
-            value = withContext(Dispatchers.IO) { TabThumbnailCache.get(context, tab.id) }
-        }
+        value = TabThumbnailCache.peek(tab.id)
+            ?: withContext(Dispatchers.IO) { TabThumbnailCache.get(context, tab.id) }
+            ?: fallbackKey?.let { fk ->
+                TabThumbnailCache.peek(fk) ?: withContext(Dispatchers.IO) { TabThumbnailCache.get(context, fk) }
+            }
     }
     return thumbnail
 }

@@ -67,6 +67,7 @@ internal class MainUiState {
     var topBarAnimating: Boolean = false
     var bottomBarAnimating: Boolean = false
     var barsTargetHidden: Boolean = false
+    var homeThumbnailCapture: (() -> Unit)? = null
 
     var topBarFullHeightPx by mutableIntStateOf(0)
     var bottomBarFullHeightPx by mutableIntStateOf(0)

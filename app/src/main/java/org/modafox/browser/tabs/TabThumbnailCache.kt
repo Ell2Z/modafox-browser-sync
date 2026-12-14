@@ -9,14 +9,20 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.os.Build
 import android.util.LruCache
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
 object TabThumbnailCache {
     private const val MAX_DIMENSION_PX = 512
     const val DIR_NAME = "tab_thumbnails"
+    const val HOME_FALLBACK_KEY = "__home_default__"
     private const val WEBP_QUALITY = 82
     private const val MIN_CACHE_BYTES = 6 * 1024 * 1024
     private const val MAX_CACHE_BYTES = 20 * 1024 * 1024
@@ -33,6 +39,21 @@ object TabThumbnailCache {
     ) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
     }
+
+    private val revisionCounter = AtomicLong(0L)
+    private val _revision = MutableStateFlow(0L)
+    val revision: StateFlow<Long> = _revision.asStateFlow()
+    private val tabVersions = ConcurrentHashMap<String, AtomicLong>()
+
+    private fun bumpRevision() {
+        _revision.value = revisionCounter.incrementAndGet()
+    }
+
+    private fun nextTabVersion(tabId: String): Long =
+        tabVersions.computeIfAbsent(tabId) { AtomicLong(0L) }.incrementAndGet()
+
+    private fun currentTabVersion(tabId: String): Long =
+        tabVersions[tabId]?.get() ?: 0L
 
     private val incognitoCache = object : LruCache<String, Bitmap>(MAX_INCOGNITO_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
@@ -53,16 +74,25 @@ object TabThumbnailCache {
         val scale = (MAX_DIMENSION_PX.toFloat() / maxOf(width, height)).coerceAtMost(1f)
         val targetW = (width * scale).toInt().coerceAtLeast(1)
         val targetH = (height * scale).toInt().coerceAtLeast(1)
-        runCatching {
-            val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565)
-            val canvas = Canvas(bitmap)
-            canvas.drawBitmap(
-                source,
-                Rect(0, 0, width, height),
-                Rect(0, 0, targetW, targetH),
-                Paint(Paint.FILTER_BITMAP_FLAG)
-            )
-            store(context.applicationContext, tabId, bitmap, isIncognito)
+        val drawableSource = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && source.config == Bitmap.Config.HARDWARE) {
+            source.copy(Bitmap.Config.ARGB_8888, false) ?: return
+        } else {
+            source
+        }
+        try {
+            runCatching {
+                val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565)
+                val canvas = Canvas(bitmap)
+                canvas.drawBitmap(
+                    drawableSource,
+                    Rect(0, 0, width, height),
+                    Rect(0, 0, targetW, targetH),
+                    Paint(Paint.FILTER_BITMAP_FLAG)
+                )
+                store(context.applicationContext, tabId, bitmap, isIncognito)
+            }
+        } finally {
+            if (drawableSource !== source) drawableSource.recycle()
         }
     }
 
@@ -76,10 +106,13 @@ object TabThumbnailCache {
     }
 
     fun evict(context: Context, tabId: String) {
+        val evictVersion = nextTabVersion(tabId)
         cache.remove(tabId)
         incognitoCache.remove(tabId)
+        bumpRevision()
         val appContext = context.applicationContext
         ioExecutor.execute {
+            if (currentTabVersion(tabId) != evictVersion) return@execute
             cache.remove(tabId)
             incognitoCache.remove(tabId)
             diskFiles(appContext, tabId).forEach { it.delete() }
@@ -89,6 +122,7 @@ object TabThumbnailCache {
     fun clear() {
         cache.evictAll()
         incognitoCache.evictAll()
+        bumpRevision()
     }
 
     @Suppress("DEPRECATION")
@@ -115,19 +149,26 @@ object TabThumbnailCache {
         ioExecutor.execute {
             runCatching {
                 diskDir(appContext).listFiles()?.forEach { file ->
-                    if (file.nameWithoutExtension !in keepTabIds) file.delete()
+                    val stem = file.nameWithoutExtension
+                    if (stem !in keepTabIds && stem != HOME_FALLBACK_KEY) file.delete()
                 }
             }
         }
     }
 
     private fun store(context: Context, tabId: String, bitmap: Bitmap, isIncognito: Boolean) {
+        val storeVersion = nextTabVersion(tabId)
         if (isIncognito) {
             incognitoCache.put(tabId, bitmap)
+            bumpRevision()
             return
         }
         cache.put(tabId, bitmap)
-        ioExecutor.execute { writeToDisk(context, tabId, bitmap) }
+        bumpRevision()
+        ioExecutor.execute {
+            if (currentTabVersion(tabId) != storeVersion) return@execute
+            writeToDisk(context, tabId, bitmap)
+        }
     }
 
     private fun diskDir(context: Context): File =

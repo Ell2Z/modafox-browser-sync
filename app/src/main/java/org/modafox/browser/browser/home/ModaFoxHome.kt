@@ -3,7 +3,8 @@ package org.modafox.browser.browser.home
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -46,6 +47,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
@@ -168,9 +170,10 @@ internal fun ModaFoxHomeScreen(
     var openFolderId by remember { mutableStateOf<String?>(null) }
     var renameFolderId by remember { mutableStateOf<String?>(null) }
     var moveSiteId by remember { mutableStateOf<String?>(null) }
-    var revealed by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     val thumbnailLayer = rememberGraphicsLayer()
+    val captureScope = rememberCoroutineScope()
+    val revealAnim = remember { Animatable(0f) }
 
     LaunchedEffect(state.activeTabId, isIncognito, tileProfile, state.homepageRefresh) {
         tiles = if (isIncognito) emptyList() else loadHomeTiles(context, tileProfile)
@@ -178,28 +181,44 @@ internal fun ModaFoxHomeScreen(
     LaunchedEffect(state.activeTabId, isIncognito, tileProfile, state.homepageRefresh, historyRevision) {
         recent = if (isIncognito) emptyList() else loadRecentSites(context)
     }
-    LaunchedEffect(Unit) { revealed = true }
-    val reveal by animateFloatAsState(
-        targetValue = if (revealed) 1f else 0f,
-        animationSpec = tween(420),
-        label = "homeReveal"
-    )
+    LaunchedEffect(state.activeTabId) {
+        revealAnim.snapTo(0.08f)
+        revealAnim.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
+        )
+    }
 
     val captureThumbnail: suspend () -> Unit = {
         val tabId = state.activeTabId
         if (tabId != null) {
             val bitmap = runCatching { thumbnailLayer.toImageBitmap().asAndroidBitmap() }.getOrNull()
             if (bitmap != null) {
-                withContext(Dispatchers.Default) { TabThumbnailCache.put(context, tabId, bitmap, isIncognito) }
+                withContext(Dispatchers.Default) {
+                    TabThumbnailCache.put(context, tabId, bitmap, isIncognito)
+                    if (!isIncognito) {
+                        TabThumbnailCache.put(context, TabThumbnailCache.HOME_FALLBACK_KEY, bitmap, false)
+                    }
+                }
             }
         }
     }
-    LaunchedEffect(state.activeTabId, isIncognito, colors.background) {
-        delay(1000)
-        captureThumbnail()
+    DisposableEffect(state.activeTabId, isIncognito) {
+        val trigger = { captureScope.launch { captureThumbnail() }; Unit }
+        state.homeThumbnailCapture = trigger
+        onDispose {
+            if (state.homeThumbnailCapture === trigger) state.homeThumbnailCapture = null
+        }
+    }
+    LaunchedEffect(state.tabSwitcherOpen) {
+        if (state.tabSwitcherOpen) captureThumbnail()
     }
     val tileUrls = remember(tiles) { tiles.allSites().map { it.url }.toSet() }
     val recentShown = remember(recent, tileUrls) { recent.filter { it.url !in tileUrls }.take(DEFAULT_RECENT_COUNT) }
+    LaunchedEffect(state.activeTabId, isIncognito, colors.background, tiles, recentShown) {
+        delay(480)
+        captureThumbnail()
+    }
     val hideStatusBar = remember { activity.prefs.getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { activity.prefs.getBoolean("hide_system_navigation", false) }
     val defaultFolderName = stringResource(R.string.home_folder_default_name)
@@ -302,8 +321,12 @@ internal fun ModaFoxHomeScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .graphicsLayer {
-                        alpha = reveal
-                        translationY = (1f - reveal) * 18.dp.toPx()
+                        val p = revealAnim.value
+                        val scale = 0.965f + (0.035f * p)
+                        alpha = p
+                        scaleX = scale
+                        scaleY = scale
+                        translationY = (1f - p) * 14.dp.toPx()
                     },
                 verticalArrangement = HomepageOpticalCenterArrangement,
                 horizontalAlignment = Alignment.CenterHorizontally

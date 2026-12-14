@@ -3,11 +3,16 @@ package org.modafox.browser.browser
 import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -65,6 +70,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +98,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import kotlinx.coroutines.launch
 import org.modafox.browser.R
 import org.modafox.browser.browser.delegates.clipboardHasText
 import org.modafox.browser.browser.delegates.copyCurrentPageLink
@@ -632,6 +639,8 @@ internal fun AddressBarRow(
                 }
                 org.modafox.browser.browser.toolbar.ToolbarButton.NEW_TAB -> {
                     val newTabLabel = stringResource(if (isIncognito) R.string.new_incognito_tab else R.string.new_tab)
+                    val addSpin = remember { Animatable(0f) }
+                    val scope = rememberCoroutineScope()
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
@@ -639,19 +648,44 @@ internal fun AddressBarRow(
                             .clip(pillButtonShape)
                             .clickable(
                                 onClickLabel = newTabLabel,
-                                onClick = { if (isIncognito) activity.onNewIncognitoTab() else activity.onNewTab() }
+                                onClick = {
+                                    scope.launch {
+                                        addSpin.snapTo(0f)
+                                        addSpin.animateTo(90f, tween(200, easing = FastOutSlowInEasing))
+                                    }
+                                    if (isIncognito) activity.onNewIncognitoTab() else activity.onNewTab()
+                                }
                             )
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Add,
                             contentDescription = newTabLabel,
                             tint = if (isIncognito) ModaFoxPalette.incognitoAccent else iconTint,
-                            modifier = Modifier.size(26.dp)
+                            modifier = Modifier
+                                .size(26.dp)
+                                .graphicsLayer { rotationZ = addSpin.value }
                         )
                     }
                 }
                 org.modafox.browser.browser.toolbar.ToolbarButton.TAB_COUNT -> {
                     val tabBoxColor = if (isIncognito) ModaFoxPalette.incognitoAccent else iconTint
+                    val badgeScale = remember { Animatable(1f) }
+                    var settledTabCount by remember { mutableStateOf<String?>(null) }
+                    var countIncreasing by remember { mutableStateOf(true) }
+                    LaunchedEffect(tabCountText) {
+                        val previous = settledTabCount
+                        if (previous != null && previous != tabCountText) {
+                            val prevNum = previous.toIntOrNull()
+                            val nextNum = tabCountText.toIntOrNull()
+                            countIncreasing = if (prevNum != null && nextNum != null) nextNum >= prevNum else true
+                            badgeScale.animateTo(1.16f, tween(90, easing = FastOutSlowInEasing))
+                            badgeScale.animateTo(
+                                1f,
+                                spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
+                            )
+                        }
+                        settledTabCount = tabCountText
+                    }
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
@@ -669,6 +703,10 @@ internal fun AddressBarRow(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
+                                .graphicsLayer {
+                                    scaleX = badgeScale.value
+                                    scaleY = badgeScale.value
+                                }
                                 .defaultMinSize(
                                     minWidth = 27.dp,
                                     minHeight = 25.dp
@@ -681,24 +719,34 @@ internal fun AddressBarRow(
                                 )
                                 .padding(horizontal = 5.dp, vertical = 2.dp)
                         ) {
-                            Text(
-                                text = tabCountText,
-                                color = tabBoxColor,
-                                fontSize = 13.5.sp,
-                                lineHeight = 13.5.sp,
-                                letterSpacing = 0.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                softWrap = false,
-                                style = LocalTextStyle.current.copy(
-                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                    lineHeightStyle = LineHeightStyle(
-                                        alignment = LineHeightStyle.Alignment.Center,
-                                        trim = LineHeightStyle.Trim.Both
+                            AnimatedContent(
+                                targetState = tabCountText,
+                                transitionSpec = {
+                                    val dir = if (countIncreasing) 1 else -1
+                                    (slideInVertically(tween(150)) { dir * it / 2 } + fadeIn(tween(120)))
+                                        .togetherWith(slideOutVertically(tween(130)) { -dir * it / 2 } + fadeOut(tween(100)))
+                                },
+                                label = "tabCountFlip"
+                            ) { count ->
+                                Text(
+                                    text = count,
+                                    color = tabBoxColor,
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 13.5.sp,
+                                    letterSpacing = 0.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    style = LocalTextStyle.current.copy(
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                        lineHeightStyle = LineHeightStyle(
+                                            alignment = LineHeightStyle.Alignment.Center,
+                                            trim = LineHeightStyle.Trim.Both
+                                        )
                                     )
                                 )
-                            )
+                            }
                         }
                     }
                 }

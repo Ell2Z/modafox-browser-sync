@@ -189,7 +189,10 @@ internal fun MainActivity.closeInactiveTabs() {
 }
 
 internal fun MainActivity.captureActiveTabThumbnail() {
-    if (uiState.isHomePage) return
+    if (uiState.isHomePage) {
+        uiState.homeThumbnailCapture?.invoke()
+        return
+    }
     val tab = tabManager.activeTab ?: return
     TabThumbnailCache.capture(tab.id, tab.webView, tab.isIncognito)
 }
