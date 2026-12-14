@@ -556,15 +556,8 @@ internal fun AddressBarRow(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(width = 38.dp, height = 42.dp)
+                                .size(width = 36.dp, height = 42.dp)
                                 .clip(pillButtonShape)
-                                .then(
-                                    if (accentTranslate) {
-                                        Modifier.background(colors.primary.copy(alpha = 0.14f))
-                                    } else {
-                                        Modifier
-                                    }
-                                )
                                 .clickable(
                                     onClickLabel = stringResource(R.string.translation_menu_translate),
                                     onClick = { activity.openTranslatePage() }

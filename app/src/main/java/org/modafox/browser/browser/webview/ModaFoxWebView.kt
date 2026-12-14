@@ -233,6 +233,10 @@ class ModaFoxWebView(
                     ModaFoxGecko.noteNonce(msg.optString("n"), this@ModaFoxWebView)
                     null
                 }
+                "lang" -> {
+                    translator.applyEarlyLanguageHint(context, msg.optString("v"))
+                    null
+                }
                 else -> null
             }
         }

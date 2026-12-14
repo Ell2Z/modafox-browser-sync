@@ -186,13 +186,13 @@ object ModaFoxGecko {
         applyForceZoom(appContext)
         applyColorFilter(appContext)
         org.modafox.browser.translation.ModaFoxTranslations.applyPrefs(appContext)
+        org.modafox.browser.translation.ModaFoxTranslations.warmup(appContext)
         SecureDns.apply(appContext)
         org.modafox.browser.privacy.PrivacyPrefs.applyGeckoPrefs(appContext)
         applyTrackingProtection(appContext)
         org.modafox.browser.privacy.PrivacyGuard.onRuntimeReady(appContext)
         org.modafox.browser.extensions.ModaFoxExtensions.init(appContext, runtime)
         installExtension()
-        whenReady { org.modafox.browser.translation.ModaFoxTranslations.warmup(appContext) }
         main.postDelayed({ markReady() }, READY_TIMEOUT_MS)
         io.execute {
             runCatching { loadRuntime() }

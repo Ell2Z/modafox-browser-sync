@@ -578,6 +578,38 @@ if (isTop) {
   var nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
   sendNonce(nonce, 0);
   sendWho(nonce, 0);
+
+  var sentLang = "";
+  function readPageLang() {
+    try {
+      var el = document.documentElement;
+      var raw = (el && (el.getAttribute("lang") || el.getAttribute("xml:lang"))) || "";
+      if (!raw && document.head) {
+        var meta = document.head.querySelector('meta[http-equiv="content-language" i],meta[name="language" i],meta[property="og:locale" i]');
+        if (meta) raw = meta.getAttribute("content") || "";
+      }
+      raw = raw.split(",")[0].trim();
+      return raw.length >= 2 && raw.length <= 24 ? raw : "";
+    } catch (e) { return ""; }
+  }
+  function emitPageLang() {
+    var tag = readPageLang();
+    if (!tag || tag === sentLang) return;
+    sentLang = tag;
+    post({ k: "lang", v: tag }).catch(function () {});
+  }
+  emitPageLang();
+  if (!sentLang) {
+    document.addEventListener("DOMContentLoaded", emitPageLang, { once: true });
+    try {
+      var langMo = new MutationObserver(function () {
+        emitPageLang();
+        if (sentLang) langMo.disconnect();
+      });
+      langMo.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["lang", "xml:lang"] });
+      setTimeout(function () { try { langMo.disconnect(); } catch (e) {} }, 2500);
+    } catch (e) {}
+  }
 }
 
 CFG.scripts.forEach(function (s) {

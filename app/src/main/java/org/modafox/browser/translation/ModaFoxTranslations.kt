@@ -64,7 +64,8 @@ data class PageTranslationState(
     val isEngineReady: Boolean = false,
     val error: String? = null,
     val hasQuietOffer: Boolean = false,
-    val isStarting: Boolean = false
+    val isStarting: Boolean = false,
+    val isHint: Boolean = false
 ) {
     val isRequested: Boolean get() = requestedTo != null || isStarting
     val isTranslating: Boolean get() = isRequested && error == null && !isEngineReady
@@ -97,6 +98,8 @@ class PageTranslator(
     @Volatile private var quietOfferDismissedDoc: String? = null
     @Volatile private var quietOfferPulsed: Boolean = false
     @Volatile private var pendingTranslate: Boolean = false
+    @Volatile private var hasAuthoritativeState: Boolean = false
+    private val navGeneration = java.util.concurrent.atomic.AtomicInteger(0)
 
     val delegate = object : SessionTranslation.Delegate {
         override fun onOfferTranslate(session: GeckoSession) {
@@ -106,6 +109,7 @@ class PageTranslator(
         override fun onTranslationStateChange(session: GeckoSession, translationState: SessionTranslation.TranslationState?) {
             if (translationState == null) {
                 pendingTranslate = false
+                hasAuthoritativeState = false
                 mutableState.value = PageTranslationState()
                 return
             }
@@ -114,6 +118,11 @@ class PageTranslator(
             if (pair?.toLanguage != null || translationState.error != null) {
                 pendingTranslate = false
             }
+            val authoritative = !detected?.docLangTag.isNullOrEmpty() || pair?.toLanguage != null || translationState.error != null
+            if (!authoritative && mutableState.value.isHint) {
+                return
+            }
+            if (authoritative) hasAuthoritativeState = true
             val base = PageTranslationState(
                 docLanguage = detected?.docLangTag,
                 userLanguage = detected?.userLangTag,
@@ -122,7 +131,8 @@ class PageTranslator(
                 requestedTo = pair?.toLanguage,
                 isEngineReady = translationState.isEngineReady == true,
                 error = translationState.error,
-                isStarting = pendingTranslate && pair?.toLanguage == null && translationState.error == null
+                isStarting = pendingTranslate && pair?.toLanguage == null && translationState.error == null,
+                isHint = false
             )
             val keepQuietOffer = quietOfferDoc != null &&
                 !base.isRequested &&
@@ -144,6 +154,60 @@ class PageTranslator(
                 onStateChanged(next)
             }
         }
+    }
+
+    fun applyEarlyLanguageHint(context: Context, rawTag: String?) {
+        if (hasAuthoritativeState) return
+        val normalized = rawTag?.trim()?.replace('_', '-')?.takeIf { it.length >= 2 } ?: return
+        val current = mutableState.value
+        if (current.isRequested || (!current.isHint && current.docLanguage != null)) return
+        if (ModaFoxTranslations.cachedEngineSupported() == false) return
+        val locale = ModaFoxTranslations.appLocale(context)
+        val cachedSupport = ModaFoxTranslations.cachedSupportedLanguages(locale)
+        val cachedPreferred = ModaFoxTranslations.cachedPreferredLanguages()
+        if (cachedSupport != null && cachedPreferred != null) {
+            applyResolvedHint(context, locale, normalized, cachedSupport, cachedPreferred)
+            return
+        }
+        val gen = navGeneration.get()
+        val appContext = context.applicationContext
+        ModaFoxTranslations.resolveEarlyHintAsync(appContext, locale) { support, preferred ->
+            if (gen == navGeneration.get() && !hasAuthoritativeState) {
+                applyResolvedHint(appContext, locale, normalized, support, preferred)
+            }
+        }
+    }
+
+    private fun applyResolvedHint(
+        context: Context,
+        locale: Locale,
+        normalized: String,
+        support: TranslationLanguageSupport,
+        preferred: List<String>
+    ) {
+        if (hasAuthoritativeState) return
+        val current = mutableState.value
+        if (current.isRequested || (!current.isHint && current.docLanguage != null)) return
+        val from = ModaFoxTranslations.findCompatible(normalized, support.fromLanguages) ?: return
+        if (preferred.any { ModaFoxTranslations.sameLanguage(it, from.code) }) return
+        if (ModaFoxTranslations.cachedLanguageSetting(from.code) == TranslationLanguageSetting.NEVER) return
+        val savedTarget = ModaFoxTranslations.savedTarget(context)
+        val targetCandidates = buildList {
+            add(savedTarget)
+            addAll(preferred)
+            add(locale.toLanguageTag())
+        }
+        val to = targetCandidates.firstNotNullOfOrNull { candidate ->
+            ModaFoxTranslations.findCompatible(candidate, support.toLanguages)
+                ?.takeIf { !ModaFoxTranslations.sameLanguage(it.code, from.code) }
+        } ?: return
+        if (hasAuthoritativeState) return
+        mutableState.value = PageTranslationState(
+            docLanguage = from.code,
+            userLanguage = to.code,
+            isDocLanguageSupported = true,
+            isHint = true
+        )
     }
 
     fun wasAutoTranslated(docLang: String): Boolean =
@@ -193,11 +257,13 @@ class PageTranslator(
     }
 
     fun reset() {
+        navGeneration.incrementAndGet()
         autoTranslatedDoc = null
         quietOfferDoc = null
         quietOfferDismissedDoc = null
         quietOfferPulsed = false
         pendingTranslate = false
+        hasAuthoritativeState = false
         mutableState.value = PageTranslationState()
     }
 
@@ -265,6 +331,22 @@ object ModaFoxTranslations {
 
     fun cachedPreferredLanguages(): List<String>? = cachedPreferred
 
+    fun cachedLanguageSetting(code: String): TranslationLanguageSetting? =
+        cachedLanguageSettingByCode[code] ?: cachedLanguageSettings?.get(code)
+
+    internal fun resolveEarlyHintAsync(
+        context: Context,
+        locale: Locale,
+        onReady: (TranslationLanguageSupport, List<String>) -> Unit
+    ) {
+        warmupScope.launch {
+            if (!isEngineSupported()) return@launch
+            val support = supportedLanguages(locale) ?: return@launch
+            val preferred = preferredLanguages()
+            onReady(support, preferred)
+        }
+    }
+
     fun warmup(context: Context) {
         if (warmedUp) return
         warmedUp = true
@@ -274,6 +356,7 @@ object ModaFoxTranslations {
                 val locale = appLocale(appContext)
                 launch { supportedLanguages(locale) }
                 launch { preferredLanguages() }
+                launch { languageSettings() }
             }
         }
     }
@@ -353,6 +436,7 @@ object ModaFoxTranslations {
     }
 
     suspend fun preferredLanguages(): List<String> {
+        cachedPreferred?.let { return it }
         val result = withContext(Dispatchers.Main.immediate) {
             runCatching { RuntimeTranslation.preferredLanguages() }.getOrNull()?.awaitResult()
         }
