@@ -171,6 +171,9 @@ class ModaFoxWebView(
     private var neverOpened = deferOpen
     private var paused = false
     private var sessionDeactivated = false
+    private val recentCrashes = ArrayDeque<Long>()
+    private var crashLoop = false
+    private var crashRestoreState: GeckoSession.SessionState? = null
 
     val url: String? get() = currentUrl
     val originalUrl: String? get() = currentUrl
@@ -436,6 +439,7 @@ class ModaFoxWebView(
         htmlDataUri = null
         homeShown = false
         lastFailedUrl = null
+        crashRestoreState = null
         rawUrl = null
         progress = 0
         lastSessionState = parsed
@@ -478,6 +482,7 @@ class ModaFoxWebView(
             return
         }
         lastFailedUrl = null
+        crashRestoreState = null
         awaitingRealLoad = true
         if (!pagePainted) showCover()
         ensureOpen()
@@ -559,6 +564,7 @@ class ModaFoxWebView(
         clearNetworkRetryWatcher()
         if (recoverIfNeeded()) return
         if (destroyed || !session.isOpen) return
+        if (restoreAfterCrash()) return
         if (bypassCache) session.reload(org.mozilla.geckoview.GeckoSession.LOAD_FLAGS_BYPASS_CACHE) else session.reload()
     }
 
@@ -741,6 +747,7 @@ class ModaFoxWebView(
         sessionStateChangeHandler = null
         lastSessionState = null
         MediaPlaybackController.onViewReleased(this)
+        org.modafox.browser.extensions.ModaFoxExtensions.onSessionDestroyed(session)
         ModaFoxGecko.clearForeground(this)
         ModaFoxGecko.unregisterView(this)
         runCatching { geckoView.releaseSession() }
@@ -931,6 +938,12 @@ class ModaFoxWebView(
             session: GeckoSession,
             request: GeckoSession.NavigationDelegate.LoadRequest
         ): GeckoResult<AllowOrDeny>? {
+            if (crashRestoreState != null && request.uri == lastFailedUrl &&
+                request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_CURRENT
+            ) {
+                ModaFoxGecko.main.post { restoreAfterCrash() }
+                return GeckoResult.fromValue(AllowOrDeny.DENY)
+            }
             if (org.modafox.browser.extensions.ModaFoxExtensions.isXpiUrl(request.uri) &&
                 org.modafox.browser.extensions.ModaFoxExtensions.installFromWeb(request.uri)
             ) {
@@ -1137,6 +1150,12 @@ class ModaFoxWebView(
 
     private fun markForRecovery() {
         if (destroyed) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        while (recentCrashes.isNotEmpty() && now - recentCrashes.first() > CRASH_LOOP_WINDOW_MS) {
+            recentCrashes.removeFirst()
+        }
+        recentCrashes.addLast(now)
+        crashLoop = recentCrashes.size > MAX_AUTO_RECOVERIES
         recoveryPending = true
         ModaFoxGecko.main.post {
             if (!destroyed && recoveryPending && isWindowActive()) recoverNow()
@@ -1163,6 +1182,13 @@ class ModaFoxWebView(
         val target = currentUrl
         if (!target.isNullOrEmpty() && !isModaFoxHomeUrl(target)) showCover()
         val state = lastSessionState
+        if (crashLoop && !target.isNullOrEmpty() && !isModaFoxHomeUrl(target)) {
+            crashLoop = false
+            showCrashedPage(target, state)
+            activateSession()
+            return
+        }
+        crashLoop = false
         awaitingRealLoad = !(target.isNullOrEmpty() || isModaFoxHomeUrl(target))
         when {
             target.isNullOrEmpty() || isModaFoxHomeUrl(target) -> session.loadUri("about:blank")
@@ -1170,6 +1196,24 @@ class ModaFoxWebView(
             else -> session.loadUri(target)
         }
         activateSession()
+    }
+
+    private fun showCrashedPage(target: String, state: GeckoSession.SessionState?) {
+        crashRestoreState = state
+        lastFailedUrl = target
+        awaitingRealLoad = false
+        hideCover()
+        session.load(GeckoSession.Loader().uri(ModaFoxErrorPage.buildCrashed(context, target, isPrivate)))
+    }
+
+    private fun restoreAfterCrash(): Boolean {
+        val state = crashRestoreState ?: return false
+        if (destroyed || !session.isOpen) return false
+        crashRestoreState = null
+        awaitingRealLoad = true
+        showCover()
+        session.restoreState(state)
+        return true
     }
 
     private fun ensureOpen() {
@@ -1610,7 +1654,7 @@ class ModaFoxWebView(
             }
             webChromeClient?.onProgressChanged(this, 100)
         }
-        if (isWindowActive() && !paused) activateSession()
+        if (isWindowActive() && !paused) activateSession() else if (paused && !isMediaPlaying) deactivateSession()
     }
 
     private fun trackPopup(popup: ModaFoxPopupWindow) {
@@ -1655,6 +1699,8 @@ class ModaFoxWebView(
         private const val ADOPT_MAX_ATTEMPTS = 40
         const val ERROR_PAGE_PREFIX = "data:text/html;charset=utf-8;base64,"
         private const val DETACH_DEACTIVATE_DELAY_MS = 500L
+        private const val CRASH_LOOP_WINDOW_MS = 60000L
+        private const val MAX_AUTO_RECOVERIES = 2
         private const val FIND_MENU_ID = 0x4C46
         private const val FIND_MENU_ORDER = 100
         private const val FIND_SELECTION_MAX_CHARS = 200

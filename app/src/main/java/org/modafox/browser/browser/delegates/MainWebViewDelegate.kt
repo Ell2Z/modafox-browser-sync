@@ -218,24 +218,7 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
         val mimetype = mimeType ?: ""
         if (url.startsWith("blob:")) {
             val filename = DownloadFilenameResolver.resolve(url, contentDisposition, mimetype)
-            val safeUrl = url.replace("\\", "\\\\").replace("'", "\\'")
-            val safeFilename = filename.replace("\\", "\\\\").replace("'", "\\'")
-            val safeMime = mimetype.replace("\\", "\\\\").replace("'", "\\'")
-            webView.evaluateJavascript("""
-                (function(){
-                    fetch('$safeUrl')
-                        .then(function(r){return r.blob();})
-                        .then(function(blob){
-                            var reader=new FileReader();
-                            reader.onloadend=function(){
-                                var b64=reader.result.split(',')[1];
-                                BlobDownloadBridge.receiveBlob(b64,'$safeFilename',blob.type||'$safeMime');
-                            };
-                            reader.readAsDataURL(blob);
-                        })
-                        .catch(function(e){BlobDownloadBridge.onError(e.toString());});
-                })();
-            """.trimIndent(), null)
+            webView.evaluateJavascript(blobDownloadScript(url, filename, mimetype), null)
             return@ModaFoxDownloadListener
         }
         val finalName = DownloadFilenameResolver.resolve(url, contentDisposition, mimetype)
@@ -278,7 +261,8 @@ internal fun MainActivity.buildUserAgent(): String {
     return "Mozilla/5.0 (X11; Linux x86_64; rv:$major.0) Gecko/20100101 Firefox/$major.0"
 }
 
-internal fun MainActivity.applyWebDarkMode(webView: ModaFoxWebView) {
+internal fun android.content.Context.applyWebDarkMode(webView: ModaFoxWebView) {
+    val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
     val theme = prefs.getString("app_theme", "system") ?: "system"
     val chrome = org.modafox.browser.ui.theme.resolveThemeChrome(
         this,

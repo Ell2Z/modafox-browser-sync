@@ -5,7 +5,9 @@ import org.modafox.browser.R
 import org.modafox.browser.downloads.mega.MegaCtrDecryptor
 import org.modafox.browser.downloads.mega.MegaRanges
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -16,7 +18,7 @@ import okhttp3.Call
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import okhttp3.Response
-import java.nio.ByteBuffer
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -126,15 +128,18 @@ internal object ParallelDownloader {
     private const val MONITOR_TICK_MS = 200L
     private const val CHECKPOINT_INTERVAL_MS = 2000L
     private const val RAMP_UP_INTERVAL_MS = 3000L
-    private const val NO_PROGRESS_LIMIT_MS = 90_000L
+    private const val NO_PROGRESS_LIMIT_MS = 180_000L
     private const val MAX_BACKOFF_MS = 30_000L
     private const val MAX_RATE_LIMIT_WAIT_SEC = 300L
     private const val GIVE_UP_FAILURES = 8
-    private const val RANGE_STALL_MS = 15_000L
+    private const val RANGE_STALL_MS = 30_000L
     private const val STALL_RETRY_MS = 500L
+    private const val SPEED_WINDOW_MS = 1000L
+    private const val MAX_WHOLE_FILE_ANSWERS = 3
 
     private sealed interface RangeResult {
         data object Done : RangeResult
+        data object Ended : RangeResult
         data object Stopped : RangeResult
         data object NoRangeSupport : RangeResult
         data object Stalled : RangeResult
@@ -167,10 +172,12 @@ internal object ParallelDownloader {
         val autoConnections = DownloadAutoTuner.isAuto(maxConnections)
         val autoSplit = DownloadAutoTuner.isAuto(item.splitParts)
         val connectionCap = if (autoConnections) DownloadAutoTuner.connectionCeiling(context) else maxConnections.coerceAtLeast(1)
-        val startConnections = if (autoConnections) DownloadAutoTuner.startingConnections(context, host, connectionCap) else DownloadAutoTuner.manualConnections(context, host, connectionCap)
+        val startConnections = if (autoConnections) DownloadAutoTuner.startingConnections(context, host, connectionCap) else connectionCap
         val minSplitBytes = if (autoSplit) DownloadAutoTuner.MIN_AUTO_PART_BYTES else MIN_SPLIT_BYTES
         val ceiling = AtomicInteger(startConnections)
         val maxSafe = AtomicInteger(if (autoConnections) connectionCap else startConnections)
+        val refused = AtomicInteger(0)
+        val wholeFileAnswers = AtomicInteger(0)
         val rateLimitUntil = AtomicLong(0L)
         val fatal = AtomicReference<String?>(null)
         val restart = AtomicReference<String?>(null)
@@ -194,6 +201,13 @@ internal object ParallelDownloader {
                 (if (finished > 0) " · $finished ranges already finished" else "") +
                 (if (validator != null) " · If-Range: $validator" else " · no validator for safe resume")
         }
+
+        val writer = DownloadFileWriter(target.openChannel(context), BUFFER_BYTES)
+        var lastSavedMap = PartMap.encode(ranges)
+        var lastSavedBytes = ranges.sumOf { it.done.get() }
+
+        fun allowedWorkers(): Int = (ceiling.get() - refused.get()).coerceAtLeast(1)
+        fun streamingConnections(): Int = synchronized(lock) { ranges.count { it.call != null && it.lastDataAt > 0L } }
 
         fun stopRequested(): Boolean {
             if (stopped.get()) return true
@@ -241,6 +255,19 @@ internal object ParallelDownloader {
         fun allComplete(): Boolean = synchronized(lock) { ranges.all { it.complete } }
         fun snapshot(): List<PartRange> = synchronized(lock) { ranges.toList() }
         fun cancelLiveCalls() = snapshot().forEach { it.call?.cancel() }
+        fun absorbNext(range: PartRange): Boolean {
+            if (item.mega != null) return false
+            return synchronized(lock) {
+                val next = ranges.getOrNull(ranges.indexOf(range) + 1)
+                if (next == null || next.active || next.done.get() != 0L) false else {
+                    synchronized(range) { range.end = next.end }
+                    ranges.remove(next)
+                    DownloadLog.d(id, "SPLIT") { "Range ${range.start}- keeps streaming into ${next.start}-${next.end}, now ends at ${range.end}" }
+                    true
+                }
+            }
+        }
+
         fun speedLimited(): Boolean =
             speedLimiter.currentLimit() > 0L || ModaFoxDownloadManager.globalSpeedLimiter.currentLimit() > 0L
 
@@ -252,16 +279,20 @@ internal object ParallelDownloader {
             )
 
         fun receive(range: PartRange, call: Call): RangeResult {
+            val startDone = range.done.get()
             call.execute().use { response ->
+                val retryAfter = parseRetryAfterSeconds(response.header("Retry-After"))
                 when {
-                    response.code == 429 -> return RangeResult.RateLimited(parseRetryAfterSeconds(response.header("Retry-After")))
-                    response.code == 403 && (ceiling.get() > 1 || activeWorkers.get() > 1) ->
-                        return RangeResult.RateLimited(parseRetryAfterSeconds(response.header("Retry-After")), 403)
+                    response.code == 429 -> return RangeResult.RateLimited(retryAfter)
+                    response.code == 403 && retryAfter != null && streamingConnections() > 0 ->
+                        return RangeResult.RateLimited(retryAfter, 403)
                     item.mega != null && response.code == DownloadWorker.MEGA_QUOTA_HTTP_CODE ->
                         return RangeResult.Fatal(context.getString(R.string.mega_error_quota))
                     item.mega != null && response.code == 200 && range.position > 0L &&
                         response.header("Content-Length")?.toLongOrNull() == totalBytes -> return RangeResult.NoRangeSupport
-                    item.mega != null && response.code == 200 -> Unit
+                    item.mega != null && response.code == 200 -> wholeFileAnswers.set(0)
+                    response.code == 200 && range.position == 0L &&
+                        response.header("Content-Length")?.toLongOrNull() == totalBytes -> Unit
                     response.code == 200 && servesPlaceholder(response) -> {
                         DownloadLog.e(id, "RANGE") {
                             "Server answered a range request with ${response.header("Content-Type") ?: "an unknown type"} instead of the file; the link has probably expired"
@@ -269,10 +300,17 @@ internal object ParallelDownloader {
                         return RangeResult.Fatal(context.getString(R.string.download_error_link_expired))
                     }
                     response.code == 200 && validator != null -> return RangeResult.Restart("server sent the whole file for If-Range, so it changed on the server")
-                    response.code == 200 -> return RangeResult.NoRangeSupport
-                    response.code == 401 || response.code == 403 || response.code == 404 || response.code == 410 ->
+                    response.code == 200 -> return if (wholeFileAnswers.incrementAndGet() >= MAX_WHOLE_FILE_ANSWERS) {
+                        RangeResult.NoRangeSupport
+                    } else {
+                        RangeResult.Failed("server sent the whole file instead of bytes ${range.position}-")
+                    }
+                    response.code == 401 || response.code == 404 || response.code == 410 ->
                         return RangeResult.Fatal("Server error ${response.code}")
+                    response.code == 403 ->
+                        return if (streamingConnections() > 0) RangeResult.Failed("HTTP 403") else RangeResult.Fatal("Server error 403")
                     response.code != 206 -> return RangeResult.Failed("HTTP ${response.code}")
+                    else -> wholeFileAnswers.set(0)
                 }
                 val contentRange = ContentRangeInfo.parse(response.header("Content-Range"))
                 if (contentRange != null) {
@@ -284,44 +322,45 @@ internal object ParallelDownloader {
                         return RangeResult.Failed("server sent bytes ${contentRange.start}- instead of ${range.position}-")
                     }
                 }
-                target.openChannel(context).use { channel ->
-                    val decryptor = item.mega?.let { MegaCtrDecryptor(it) }
-                    val reader = BatchedReader(response.body.byteStream(), ByteArray(BUFFER_BYTES))
-                    range.lastDataAt = System.currentTimeMillis()
-                    while (true) {
-                        if (stopRequested() || Thread.currentThread().isInterrupted) return RangeResult.Stopped
-                        val wanted = minOf(range.remaining, BUFFER_BYTES.toLong()).toInt()
-                        if (wanted <= 0) break
-                        val batch = minOf(
-                            wanted,
-                            speedLimiter.batchBytes(BUFFER_BYTES),
-                            ModaFoxDownloadManager.globalSpeedLimiter.batchBytes(BUFFER_BYTES)
-                        )
-                        val read = reader.fill(batch)
-                        if (read == -1) break
-                        val written = synchronized(range) {
-                            val allowed = range.end - range.position + 1
-                            if (allowed <= 0L) 0 else {
-                                val count = minOf(read.toLong(), allowed).toInt()
-                                decryptor?.process(range.position, reader.buffer, 0, count)
-                                val chunk = ByteBuffer.wrap(reader.buffer, 0, count)
-                                var position = range.position
-                                while (chunk.hasRemaining()) position += channel.write(chunk, position)
-                                range.done.addAndGet(count.toLong())
-                                count
-                            }
+                val decryptor = item.mega?.let { MegaCtrDecryptor(it) }
+                val reader = BatchedReader(response.body.byteStream(), ByteArray(BUFFER_BYTES))
+                range.lastDataAt = System.currentTimeMillis()
+                while (true) {
+                    if (stopRequested() || Thread.currentThread().isInterrupted) return RangeResult.Stopped
+                    if (range.remaining == 0L && !absorbNext(range)) break
+                    val wanted = minOf(range.remaining, BUFFER_BYTES.toLong()).toInt()
+                    if (wanted <= 0) break
+                    val batch = minOf(
+                        wanted,
+                        speedLimiter.batchBytes(BUFFER_BYTES),
+                        ModaFoxDownloadManager.globalSpeedLimiter.batchBytes(BUFFER_BYTES)
+                    )
+                    val read = reader.fill(batch)
+                    if (read == -1) break
+                    val written = synchronized(range) {
+                        val allowed = range.end - range.position + 1
+                        if (allowed <= 0L) 0 else {
+                            val count = minOf(read.toLong(), allowed).toInt()
+                            decryptor?.process(range.position, reader.buffer, 0, count)
+                            writer.write(range.position, reader.buffer, 0, count)
+                            range.done.addAndGet(count.toLong())
+                            count
                         }
-                        if (written > 0) {
-                            range.lastDataAt = System.currentTimeMillis()
-                            ModaFoxDownloadManager.noteActivity(id)
-                            speedLimiter.acquire(written)
-                            ModaFoxDownloadManager.globalSpeedLimiter.acquire(written)
-                        }
-                        if (written < read) break
                     }
+                    if (written > 0) {
+                        range.lastDataAt = System.currentTimeMillis()
+                        ModaFoxDownloadManager.noteActivity(id)
+                        speedLimiter.acquire(written)
+                        ModaFoxDownloadManager.globalSpeedLimiter.acquire(written)
+                    }
+                    if (written < read) break
                 }
             }
-            return if (range.complete) RangeResult.Done else RangeResult.Failed("connection closed at byte ${range.position} before ${range.end}")
+            return when {
+                range.complete -> RangeResult.Done
+                range.done.get() > startDone -> RangeResult.Ended
+                else -> RangeResult.Failed("connection closed at byte ${range.position} before ${range.end}")
+            }
         }
 
         fun transfer(range: PartRange, call: Call): RangeResult {
@@ -370,6 +409,10 @@ internal object ParallelDownloader {
                         "Range ${range.start}-${range.end} finished · ${DownloadLog.formatBytes(range.done.get() - startDone)} in ${now - startedAt} ms"
                     }
                 }
+                is RangeResult.Ended -> {
+                    range.failures = 0
+                    DownloadLog.d(id, "RANGE") { "Server ended the response at byte ${range.position}; continuing range ${range.start}-${range.end} on a new request" }
+                }
                 is RangeResult.Stopped -> Unit
                 is RangeResult.Stalled -> {
                     range.failures++
@@ -377,7 +420,7 @@ internal object ParallelDownloader {
                     range.retryAt = now + STALL_RETRY_MS
                 }
                 is RangeResult.NoRangeSupport -> {
-                    DownloadLog.w(id, "RANGE") { "Server answered a range request with the whole file; switching to a single connection" }
+                    DownloadLog.w(id, "RANGE") { "Server answered $MAX_WHOLE_FILE_ANSWERS range requests in a row with the whole file; switching to a single connection" }
                     fallback.set(true)
                 }
                 is RangeResult.Restart -> restart.compareAndSet(null, result.reason)
@@ -403,11 +446,19 @@ internal object ParallelDownloader {
                 is RangeResult.Failed -> {
                     range.failures++
                     lastError.set(result.message)
-                    if (autoConnections && ceiling.get() > 1) ceiling.updateAndGet { (it - 1).coerceAtLeast(1) }
                     val backoff = minOf(MAX_BACKOFF_MS, 1000L shl (range.failures - 1).coerceIn(0, 5)) + Random.nextLong(0L, 750L)
                     range.retryAt = now + backoff
-                    DownloadLog.w(id, "RANGE") {
-                        "Range ${range.start}-${range.end} failed: ${result.message} · failure ${range.failures} · back in the pool in ${backoff} ms"
+                    val turnedAway = range.done.get() == startDone && streamingConnections() > 0
+                    if (turnedAway) {
+                        val limit = refused.updateAndGet { minOf(it + 1, ceiling.get() - 1).coerceAtLeast(0) }
+                        DownloadLog.w(id, "RANGE") {
+                            "New connection for ${range.start}-${range.end} was turned away: ${result.message} · " +
+                                "using ${(ceiling.get() - limit).coerceAtLeast(1)} connections for now, the neighbouring range can take over its bytes"
+                        }
+                    } else {
+                        DownloadLog.w(id, "RANGE") {
+                            "Range ${range.start}-${range.end} failed: ${result.message} · failure ${range.failures} · back in the pool in ${backoff} ms"
+                        }
                     }
                 }
             }
@@ -416,151 +467,172 @@ internal object ParallelDownloader {
         val previousTotal = AtomicLong(ranges.sumOf { it.done.get() })
         val lastProgressAt = AtomicLong(System.currentTimeMillis())
 
-        coroutineScope {
-            val jobs = mutableListOf<Job>()
+        var writeError: IOException? = null
+        try {
+            coroutineScope {
+                val jobs = mutableListOf<Job>()
 
-            fun spawnWorker() {
-                activeWorkers.incrementAndGet()
-                jobs += launch(DownloadDispatchers.network) {
-                    try {
-                        while (isActive && !stopRequested()) {
-                            if (activeWorkers.get() > ceiling.get()) break
-                            val wait = rateLimitUntil.get() - System.currentTimeMillis()
-                            if (wait > 0L) {
-                                delay(wait)
-                                continue
-                            }
-                            val range = claim()
-                            if (range == null) {
-                                if (hasWaitingRanges()) {
-                                    delay(250L)
+                fun spawnWorker() {
+                    activeWorkers.incrementAndGet()
+                    jobs += launch(DownloadDispatchers.network) {
+                        try {
+                            while (isActive && !stopRequested()) {
+                                if (activeWorkers.get() > allowedWorkers()) break
+                                val wait = rateLimitUntil.get() - System.currentTimeMillis()
+                                if (wait > 0L) {
+                                    delay(wait)
                                     continue
                                 }
-                                break
-                            }
-                            val startedAt = System.currentTimeMillis()
-                            val startDone = range.done.get()
-                            val fetched = try {
-                                fetch(range)
-                            } catch (e: CancellationException) {
-                                range.stalled = false
-                                range.active = false
-                                throw e
-                            } catch (e: Throwable) {
-                                if (stopRequested() || !isActive) RangeResult.Stopped
-                                else RangeResult.Failed("${e.javaClass.simpleName}: ${e.message}")
-                            }
-                            val result = if (range.stalled && fetched !is RangeResult.Done && fetched !is RangeResult.Stopped) RangeResult.Stalled else fetched
-                            range.stalled = false
-                            handle(range, result, startedAt, startDone)
-                            range.active = false
-                        }
-                    } finally {
-                        activeWorkers.decrementAndGet()
-                    }
-                }
-            }
-
-            repeat(ceiling.get()) { spawnWorker() }
-
-            var lastNotifyBytes = previousTotal.get()
-            var lastSpeedBytes = previousTotal.get()
-            var lastSpeedTime = System.currentTimeMillis()
-            var lastCheckpoint = System.currentTimeMillis()
-            var lastRampUp = System.currentTimeMillis()
-
-            try {
-                while (true) {
-                    delay(MONITOR_TICK_MS)
-                    if (ModaFoxDownloadManager.isRemoved(id)) {
-                        jobs.forEach { it.cancel() }
-                        throw CancellationException("removed")
-                    }
-                    val current = snapshot()
-                    val encoded = PartMap.encode(current)
-                    val total = current.sumOf { it.done.get() }
-                    val now = System.currentTimeMillis()
-                    if (total != previousTotal.get()) {
-                        previousTotal.set(total)
-                        lastProgressAt.set(now)
-                    }
-                    item = item.copy(
-                        bytesDownloaded = total,
-                        partMap = encoded,
-                        partProgress = current.map { (it.done.get().toFloat() / it.length).coerceIn(0f, 1f) },
-                        activeConnections = activeWorkers.get()
-                    )
-                    if (total - lastNotifyBytes >= 65536L) {
-                        lastNotifyBytes = total
-                        val elapsed = now - lastSpeedTime
-                        if (elapsed >= 400L) {
-                            item = item.copy(speedBytesPerSec = (total - lastSpeedBytes) * 1000L / elapsed)
-                            lastSpeedBytes = total
-                            lastSpeedTime = now
-                        }
-                        DownloadNotificationHelper.showProgressNotificationThrottled(context, item)
-                        ModaFoxDownloadManager.publish(item)
-                    }
-                    if (now - lastCheckpoint >= CHECKPOINT_INTERVAL_MS) {
-                        lastCheckpoint = now
-                        runCatching { target.openChannel(context).use { it.force(false) } }
-                        ModaFoxDownloadManager.checkpointProgress(id, total, 0L, "", encoded, item.generation)
-                    }
-                    if (!speedLimited() && rateLimitUntil.get() <= now) {
-                        current.forEach { range ->
-                            val last = range.lastDataAt
-                            val call = range.call
-                            if (last > 0L && call != null && now - last >= RANGE_STALL_MS) {
-                                range.lastDataAt = 0L
-                                range.stalled = true
-                                DownloadLog.w(id, "RANGE") {
-                                    "Range ${range.start}-${range.end} received no data for ${RANGE_STALL_MS / 1000}s at byte ${range.position}; reconnecting"
+                                val range = claim()
+                                if (range == null) {
+                                    if (hasWaitingRanges()) {
+                                        delay(250L)
+                                        continue
+                                    }
+                                    break
                                 }
-                                call.cancel()
+                                val startedAt = System.currentTimeMillis()
+                                val startDone = range.done.get()
+                                val fetched = try {
+                                    fetch(range)
+                                } catch (e: CancellationException) {
+                                    range.stalled = false
+                                    range.active = false
+                                    throw e
+                                } catch (e: Throwable) {
+                                    val failedWrite = writer.failure
+                                    when {
+                                        failedWrite != null -> RangeResult.Fatal(failedWrite.message ?: context.getString(R.string.download_error_unknown))
+                                        stopRequested() || !isActive -> RangeResult.Stopped
+                                        else -> RangeResult.Failed("${e.javaClass.simpleName}: ${e.message}")
+                                    }
+                                }
+                                val result = if (range.stalled && fetched !is RangeResult.Done && fetched !is RangeResult.Stopped) RangeResult.Stalled else fetched
+                                range.stalled = false
+                                handle(range, result, startedAt, startDone)
+                                range.active = false
                             }
+                        } finally {
+                            activeWorkers.decrementAndGet()
                         }
                     }
-                    if (autoController != null) {
-                        autoController.onTick(now, total, canGrow = hasWork(), blocked = rateLimitUntil.get() > now)
-                    } else if (now - lastRampUp >= RAMP_UP_INTERVAL_MS) {
-                        lastRampUp = now
-                        if (ceiling.get() < maxSafe.get() && rateLimitUntil.get() <= now) ceiling.incrementAndGet()
-                    }
-                    val error = lastError.get()
-                    if (error != null && now - lastProgressAt.get() >= NO_PROGRESS_LIMIT_MS &&
-                        current.any { !it.complete && it.failures >= GIVE_UP_FAILURES }
-                    ) {
-                        DownloadLog.e(id, "PARTS") { "No progress for ${NO_PROGRESS_LIMIT_MS / 1000}s and ranges keep failing; giving up with \"$error\"" }
-                        fatal.compareAndSet(null, error)
-                    }
-                    if (stopRequested()) {
-                        cancelLiveCalls()
-                        jobs.forEach { it.cancel() }
-                        break
-                    }
-                    if (allComplete()) break
-                    val needed = ceiling.get() - activeWorkers.get()
-                    if (needed > 0 && hasWork()) repeat(needed) { spawnWorker() }
                 }
-            } finally {
-                stopped.set(true)
-                cancelLiveCalls()
+
+                repeat(allowedWorkers()) { spawnWorker() }
+
+                var lastNotifyBytes = previousTotal.get()
+                var lastSpeedBytes = previousTotal.get()
+                var lastSpeedTime = System.currentTimeMillis()
+                var lastCheckpoint = System.currentTimeMillis()
+                var lastRampUp = System.currentTimeMillis()
+                var lastRefusalRetry = System.currentTimeMillis()
+
+                try {
+                    while (true) {
+                        delay(MONITOR_TICK_MS)
+                        if (ModaFoxDownloadManager.isRemoved(id)) {
+                            jobs.forEach { it.cancel() }
+                            throw CancellationException("removed")
+                        }
+                        val current = snapshot()
+                        val encoded = PartMap.encode(current)
+                        val total = current.sumOf { it.done.get() }
+                        val now = System.currentTimeMillis()
+                        if (total != previousTotal.get()) {
+                            previousTotal.set(total)
+                            lastProgressAt.set(now)
+                        }
+                        item = item.copy(
+                            bytesDownloaded = total,
+                            partMap = encoded,
+                            partProgress = current.map { (it.done.get().toFloat() / it.length).coerceIn(0f, 1f) },
+                            activeConnections = activeWorkers.get()
+                        )
+                        if (total - lastNotifyBytes >= 65536L) {
+                            lastNotifyBytes = total
+                            val elapsed = now - lastSpeedTime
+                            if (elapsed >= SPEED_WINDOW_MS) {
+                                item = item.copy(speedBytesPerSec = (total - lastSpeedBytes) * 1000L / elapsed)
+                                lastSpeedBytes = total
+                                lastSpeedTime = now
+                            }
+                            DownloadNotificationHelper.showProgressNotificationThrottled(context, item)
+                            ModaFoxDownloadManager.publish(item)
+                        }
+                        if (now - lastCheckpoint >= CHECKPOINT_INTERVAL_MS) {
+                            lastCheckpoint = now
+                            try {
+                                withContext(Dispatchers.IO) { runInterruptible { writer.flush() } }
+                                lastSavedMap = encoded
+                                lastSavedBytes = total
+                                ModaFoxDownloadManager.checkpointProgress(id, total, 0L, "", encoded, item.generation)
+                            } catch (e: IOException) {
+                                fatal.compareAndSet(null, e.message ?: context.getString(R.string.download_error_unknown))
+                            }
+                        }
+                        if (!speedLimited() && rateLimitUntil.get() <= now) {
+                            current.forEach { range ->
+                                val last = range.lastDataAt
+                                val call = range.call
+                                if (last > 0L && call != null && now - last >= RANGE_STALL_MS) {
+                                    range.lastDataAt = 0L
+                                    range.stalled = true
+                                    DownloadLog.w(id, "RANGE") {
+                                        "Range ${range.start}-${range.end} received no data for ${RANGE_STALL_MS / 1000}s at byte ${range.position}; reconnecting"
+                                    }
+                                    call.cancel()
+                                }
+                            }
+                        }
+                        if (autoController != null) {
+                            autoController.onTick(now, total, canGrow = hasWork(), blocked = rateLimitUntil.get() > now)
+                        } else if (now - lastRampUp >= RAMP_UP_INTERVAL_MS) {
+                            lastRampUp = now
+                            if (ceiling.get() < maxSafe.get() && rateLimitUntil.get() <= now) ceiling.incrementAndGet()
+                        }
+                        if (refused.get() > 0 && now - lastRefusalRetry >= RAMP_UP_INTERVAL_MS && rateLimitUntil.get() <= now) {
+                            lastRefusalRetry = now
+                            refused.updateAndGet { (it - 1).coerceAtLeast(0) }
+                        }
+                        val error = lastError.get()
+                        if (error != null && now - lastProgressAt.get() >= NO_PROGRESS_LIMIT_MS &&
+                            current.any { !it.complete && it.failures >= GIVE_UP_FAILURES }
+                        ) {
+                            DownloadLog.e(id, "PARTS") { "No progress for ${NO_PROGRESS_LIMIT_MS / 1000}s and ranges keep failing; giving up with \"$error\"" }
+                            fatal.compareAndSet(null, error)
+                        }
+                        if (stopRequested()) {
+                            cancelLiveCalls()
+                            jobs.forEach { it.cancel() }
+                            break
+                        }
+                        if (allComplete()) break
+                        val needed = allowedWorkers() - activeWorkers.get()
+                        if (needed > 0 && hasWork()) repeat(needed) { spawnWorker() }
+                    }
+                } finally {
+                    stopped.set(true)
+                    cancelLiveCalls()
+                }
             }
+        } finally {
+            writeError = withContext(NonCancellable + Dispatchers.IO) { writer.finish() }
         }
+        writeError?.let { DownloadLog.e(id, "FILE") { "Writing the file failed: ${it.message}; keeping the progress saved before the error" } }
 
         if (autoConnections) DownloadAutoTuner.rememberConnections(context, host, ceiling.get())
-        else if (maxSafe.get() < connectionCap) DownloadAutoTuner.rememberManualConnections(context, host, maxSafe.get())
         val finalRanges = snapshot()
-        val total = finalRanges.sumOf { it.done.get() }
+        val total = if (writeError != null) lastSavedBytes else finalRanges.sumOf { it.done.get() }
         item = item.copy(
             bytesDownloaded = total,
-            partMap = PartMap.encode(finalRanges),
+            partMap = if (writeError != null) lastSavedMap else PartMap.encode(finalRanges),
             completedPartsMask = 0L,
             partOffsets = "",
             partProgress = finalRanges.map { (it.done.get().toFloat() / it.length).coerceIn(0f, 1f) },
             activeConnections = 0
         )
         if (ModaFoxDownloadManager.isRemoved(id)) throw CancellationException("removed")
+        writeError?.let { return ParallelOutcome.Failed(item, it.message ?: context.getString(R.string.download_error_unknown)) }
         if (ModaFoxDownloadManager.pauseRequested.remove(id) || pauseSeen.get()) return ParallelOutcome.Paused(item)
         restart.get()?.let { return ParallelOutcome.Restart(item, it) }
         if (fallback.get()) {

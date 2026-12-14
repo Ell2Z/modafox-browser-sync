@@ -42,6 +42,10 @@ object ModaFoxGecko {
     private const val TRIM_MEMORY_BACKGROUND_LEVEL = 40
     private const val TRIM_MEMORY_MODERATE_LEVEL = 60
     private const val TRIM_DEBOUNCE_MS = 5000L
+    private const val EXTENSION_RESPAWN_COOLDOWN_MS = 30000L
+    private const val EXTENSION_STABLE_MS = 300000L
+    private const val MAX_FOREGROUND_RESPAWNS = 4
+    private const val BACKGROUND_IMAGE_TRIM_DELAY_MS = 60000L
     private const val COOKIE_OP_TIMEOUT_MS = 8000L
     private const val UNSIGNED_INSTALL_TIMEOUT_MS = 30000L
     private const val MAX_QUEUED_OBSERVATION_TABS = 16
@@ -112,6 +116,14 @@ object ModaFoxGecko {
     private var bundleScheduled = false
     @Volatile private var runtimeJs: String? = null
     @Volatile private var lastTrimAt = 0L
+    private var extensionSpawningDisabled = false
+    private var spawningDisabledInForeground = false
+    private var spawningDisabledAt = 0L
+    private var lastExtensionRespawnAt = 0L
+    private var foregroundRespawns = 0
+    private var startedActivities = 0
+    private val extensionRespawn = Runnable { respawnExtensionProcess() }
+    private val backgroundImageTrim = Runnable { if (startedActivities == 0) clearImageCache() }
     @Volatile private var bundleInFlight = false
     private val syncWaiters = ArrayList<() -> Unit>()
 
@@ -278,7 +290,10 @@ object ModaFoxGecko {
                 }
 
                 override fun onDisconnect(port: WebExtension.Port) {
-                    if (bgPort === port) bgPort = null
+                    if (bgPort !== port) return
+                    bgPort = null
+                    bundleInFlight = false
+                    flushSyncWaiters()
                 }
             })
         }
@@ -355,14 +370,77 @@ object ModaFoxGecko {
     }
 
     fun trimMemory(level: Int) {
-        val rt = runtimeRef ?: return
+        if (runtimeRef == null) return
         if (level >= TRIM_MEMORY_BACKGROUND_LEVEL) runtimeJs = null
-        val severe = level >= TRIM_MEMORY_MODERATE_LEVEL || level == RUNNING_CRITICAL
-        if (!severe) return
+        when {
+            level >= TRIM_MEMORY_MODERATE_LEVEL || level == RUNNING_CRITICAL -> clearImageCache()
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && level >= TRIM_MEMORY_BACKGROUND_LEVEL -> {
+                main.removeCallbacks(backgroundImageTrim)
+                main.postDelayed(backgroundImageTrim, BACKGROUND_IMAGE_TRIM_DELAY_MS)
+            }
+        }
+    }
+
+    private fun clearImageCache() {
+        val rt = runtimeRef ?: return
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastTrimAt < TRIM_DEBOUNCE_MS) return
         lastTrimAt = now
         runCatching { rt.storageController.clearData(StorageController.ClearFlags.IMAGE_CACHE) }
+    }
+
+    fun onAppForeground() {
+        startedActivities++
+        if (startedActivities != 1) return
+        main.removeCallbacks(backgroundImageTrim)
+        if (foregroundRespawns > MAX_FOREGROUND_RESPAWNS) foregroundRespawns = MAX_FOREGROUND_RESPAWNS
+        scheduleExtensionRespawn()
+    }
+
+    fun onAppBackground() {
+        startedActivities = (startedActivities - 1).coerceAtLeast(0)
+        if (startedActivities == 0) main.removeCallbacks(extensionRespawn)
+    }
+
+    fun onExtensionProcessDisabled() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        extensionSpawningDisabled = true
+        spawningDisabledAt = now
+        spawningDisabledInForeground = startedActivities > 0
+        if (spawningDisabledInForeground) {
+            if (now - lastExtensionRespawnAt > EXTENSION_STABLE_MS) foregroundRespawns = 0
+            foregroundRespawns++
+        }
+        scheduleExtensionRespawn()
+    }
+
+    fun onExtensionProcessReset() {
+        extensionSpawningDisabled = false
+        foregroundRespawns = 0
+        main.removeCallbacks(extensionRespawn)
+    }
+
+    private fun scheduleExtensionRespawn() {
+        if (!extensionSpawningDisabled || startedActivities == 0) return
+        main.removeCallbacks(extensionRespawn)
+        if (!spawningDisabledInForeground) {
+            main.post(extensionRespawn)
+            return
+        }
+        if (foregroundRespawns > MAX_FOREGROUND_RESPAWNS) {
+            org.modafox.browser.extensions.ModaFoxExtensions.onProcessRespawnExhausted()
+            return
+        }
+        val backoff = EXTENSION_RESPAWN_COOLDOWN_MS shl (foregroundRespawns - 1).coerceAtLeast(0)
+        val wait = spawningDisabledAt + backoff - android.os.SystemClock.elapsedRealtime()
+        main.postDelayed(extensionRespawn, wait.coerceAtLeast(0L))
+    }
+
+    private fun respawnExtensionProcess() {
+        if (!extensionSpawningDisabled || startedActivities == 0 || runtimeRef == null) return
+        extensionSpawningDisabled = false
+        lastExtensionRespawnAt = android.os.SystemClock.elapsedRealtime()
+        runCatching { runtime.webExtensionController.enableExtensionProcessSpawning() }
     }
 
     fun noteNonce(nonce: String, view: ModaFoxWebView) {

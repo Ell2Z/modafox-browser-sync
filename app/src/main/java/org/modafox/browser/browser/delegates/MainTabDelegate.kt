@@ -339,6 +339,8 @@ internal fun MainActivity.openNewTabInBackground(
         }
     )
     webView.loadUrl(url)
+    webView.onPause()
+    trimBackgroundTabs()
     updateTabCount()
     return tab
 }

@@ -129,13 +129,19 @@ object ModaFoxExtensions {
 
     fun restartExtensionProcess() {
         processDisabledPrompt = false
+        org.modafox.browser.browser.webview.ModaFoxGecko.onExtensionProcessReset()
         runCatching { controller?.enableExtensionProcessSpawning() }
         refresh()
     }
 
     fun keepExtensionProcessDisabled() {
         processDisabledPrompt = false
+        org.modafox.browser.browser.webview.ModaFoxGecko.onExtensionProcessReset()
         runCatching { controller?.disableExtensionProcessSpawning() }
+    }
+
+    internal fun onProcessRespawnExhausted() {
+        main.post { processDisabledPrompt = true }
     }
 
     fun registerHost(token: Any) {
@@ -337,6 +343,15 @@ object ModaFoxExtensions {
                 runCatching { c.setTabActive(session, true) }
             }
         }
+        actionVersion++
+    }
+
+    fun onSessionDestroyed(session: GeckoSession) {
+        synchronized(sessions) { sessions.remove(session) }
+        sessionActions.remove(session)
+        sessionPageActions.remove(session)
+        if (activeSession !== session) return
+        activeSession = null
         actionVersion++
     }
 
@@ -986,10 +1001,13 @@ object ModaFoxExtensions {
 
         override fun onInstalled(extension: WebExtension) {
             if (isBuiltIn(extension)) return
+            val alreadyInstalled = extensions.any { it.id == extension.id }
             installingName = null
             pendingUpdatePrompts.remove(extension.id)
             register(extension)
-            toastOnce("installed:${extension.id}", R.string.ext_toast_installed, extension.metaData.name ?: extension.id)
+            if (!alreadyInstalled) {
+                toastOnce("installed:${extension.id}", R.string.ext_toast_installed, extension.metaData.name ?: extension.id)
+            }
             refresh()
         }
 
@@ -1051,7 +1069,7 @@ object ModaFoxExtensions {
 
     private val extensionProcessDelegate = object : WebExtensionController.ExtensionProcessDelegate {
         override fun onDisabledProcessSpawning() {
-            main.post { processDisabledPrompt = true }
+            org.modafox.browser.browser.webview.ModaFoxGecko.onExtensionProcessDisabled()
         }
     }
 

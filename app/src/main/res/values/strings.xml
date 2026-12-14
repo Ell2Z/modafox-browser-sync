@@ -643,6 +643,7 @@
     <string name="download_error_saf_create_failed">Failed to create file in download folder</string>
     <string name="download_error_saf_no_stream">Cannot open output stream for download folder</string>
     <string name="download_error_blob_expired">Embedded image data is no longer available</string>
+    <string name="download_error_connection_stalled">Connection stalled: the server stopped sending data</string>
     <string name="download_status_allocating">Allocating&#8230; %1$d%%</string>
     <string name="download_status_segment_progress">Segment %1$d of %2$d</string>
     <string name="download_status_decrypting">Decrypting&#8230;</string>

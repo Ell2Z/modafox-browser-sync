@@ -7,6 +7,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.downloads.DEFAULT_SPEED_LIMIT_UNIT
 import org.modafox.browser.downloads.DownloadAutoTuner
@@ -20,8 +21,43 @@ import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DownloadsActivity
 import org.modafox.browser.mediacapture.VideoPreviewActivity
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
+import org.modafox.browser.ui.OverlayHostActivity
+import org.modafox.browser.ui.SnackbarHostActivity
 import org.modafox.browser.ui.showModaFoxSnackbar
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
+
+internal interface DownloadFolderPickerHost : OverlayHostActivity {
+    fun pickDownloadFolder(onPicked: (Uri) -> Unit)
+}
+
+internal fun downloadFolderPickerIntent(): Intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+    addFlags(
+        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+    )
+}
+
+internal fun blobDownloadScript(url: String, filename: String, mimeType: String): String {
+    val safeUrl = url.replace("\\", "\\\\").replace("'", "\\'")
+    val safeFilename = filename.replace("\\", "\\\\").replace("'", "\\'")
+    val safeMime = mimeType.replace("\\", "\\\\").replace("'", "\\'")
+    return """
+        (function(){
+            fetch('$safeUrl')
+                .then(function(r){return r.blob();})
+                .then(function(blob){
+                    var reader=new FileReader();
+                    reader.onloadend=function(){
+                        var b64=reader.result.split(',')[1];
+                        BlobDownloadBridge.receiveBlob(b64,'$safeFilename',blob.type||'$safeMime');
+                    };
+                    reader.readAsDataURL(blob);
+                })
+                .catch(function(e){BlobDownloadBridge.onError(e.toString());});
+        })();
+    """.trimIndent()
+}
 
 internal fun MainActivity.showDownloadDialog(
     url: String,
@@ -32,11 +68,37 @@ internal fun MainActivity.showDownloadDialog(
     forceQuick: Boolean = false,
     pageUrl: String = referer
 ) {
-    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
     org.modafox.browser.downloads.mega.MegaLink.parse(url)?.let { link ->
         showMegaDownload(link, userAgent)
         return
     }
+    mountLinkDownloadDialog(url, filename, userAgent, referer, cookies, forceQuick) { submission, dismiss, onRename ->
+        initiateDownload(
+            url, submission.filename, userAgent, referer, cookies,
+            submission.retryEnabled, submission.unmeteredOnly, DownloadAutoTuner.AUTO, DownloadAutoTuner.AUTO, submission.speedLimitBytesPerSec,
+            submission.locationMode, submission.customLocationUri, submission.categorizeEnabled, submission.scheduledStartAtMillis,
+            onDismiss = dismiss,
+            onRename = onRename,
+            onStarted = {
+                if (submission.startPaused) showDownloadAddedSnackbar(submission.filename)
+                else showDownloadStartedSnackbar(submission.filename, submission.locationMode, submission.customLocationUri)
+            },
+            pageUrl = pageUrl,
+            startPaused = submission.startPaused
+        )
+    }
+}
+
+internal fun <T> T.mountLinkDownloadDialog(
+    url: String,
+    filename: String,
+    userAgent: String,
+    referer: String,
+    cookies: String,
+    forceQuick: Boolean = false,
+    onSubmit: (DownloadRequestSubmission, dismiss: () -> Unit, onRename: () -> Unit) -> Unit
+) where T : ModaFoxActivity, T : DownloadFolderPickerHost, T : SnackbarHostActivity {
+    val prefs = PreferenceManager.getDefaultSharedPreferences(this)
     mountDownloadRequestDialog(
         forceQuick = forceQuick,
         url = url,
@@ -58,30 +120,16 @@ internal fun MainActivity.showDownloadDialog(
         externalReferer = referer,
         externalCookies = cookies,
         onPlay = { name -> VideoPreviewActivity.startDirect(this, url, name, userAgent, referer, cookies) },
-        onSubmit = { submission, dismiss, onRename ->
-            initiateDownload(
-                url, submission.filename, userAgent, referer, cookies,
-                submission.retryEnabled, submission.unmeteredOnly, DownloadAutoTuner.AUTO, DownloadAutoTuner.AUTO, submission.speedLimitBytesPerSec,
-                submission.locationMode, submission.customLocationUri, submission.categorizeEnabled, submission.scheduledStartAtMillis,
-                onDismiss = dismiss,
-                onRename = onRename,
-                onStarted = {
-                    if (submission.startPaused) showDownloadAddedSnackbar(submission.filename)
-                    else showDownloadStartedSnackbar(submission.filename, submission.locationMode, submission.customLocationUri)
-                },
-                pageUrl = pageUrl,
-                startPaused = submission.startPaused
-            )
-        }
+        onSubmit = onSubmit
     )
 }
 
-internal fun MainActivity.showDownloadDialogForBlob(
+internal fun <T> T.showDownloadDialogForBlob(
     blob: java.io.File,
     filename: String,
     mimeType: String,
     forceQuick: Boolean = false
-) {
+) where T : ModaFoxActivity, T : DownloadFolderPickerHost, T : SnackbarHostActivity {
     val blobLabel = getString(R.string.download_dialog_blob_label)
     mountDownloadRequestDialog(
         forceQuick = forceQuick,
@@ -123,7 +171,7 @@ internal fun MainActivity.showDownloadDialogForBlob(
     )
 }
 
-internal fun MainActivity.showDownloadAddedSnackbar(filename: String) {
+internal fun <T> T.showDownloadAddedSnackbar(filename: String) where T : SnackbarHostActivity, T : androidx.lifecycle.LifecycleOwner, T : android.content.Context {
     showModaFoxSnackbar(
         message = getString(R.string.download_added_paused, filename),
         actionLabel = getString(R.string.download_started_view_action),
@@ -131,7 +179,11 @@ internal fun MainActivity.showDownloadAddedSnackbar(filename: String) {
     )
 }
 
-internal fun MainActivity.showDownloadStartedSnackbar(filename: String, locationMode: String, customLocationUri: String?) {
+internal fun <T> T.showDownloadStartedSnackbar(
+    filename: String,
+    locationMode: String,
+    customLocationUri: String?
+) where T : SnackbarHostActivity, T : androidx.lifecycle.LifecycleOwner, T : android.content.Context {
     if (org.modafox.browser.downloads.DownloadFileHelper.isCustomLocationAccessible(this, locationMode, customLocationUri)) {
         showModaFoxSnackbar(
             message = getString(R.string.toast_downloading, filename),
@@ -141,7 +193,7 @@ internal fun MainActivity.showDownloadStartedSnackbar(filename: String, location
     }
 }
 
-internal fun MainActivity.copyDownloadRequestLink(text: String) {
+internal fun android.content.Context.copyDownloadRequestLink(text: String) {
     val clipboard = getSystemService(ClipboardManager::class.java)
     clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.download_dialog_link_clip_label), text))
     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
@@ -149,7 +201,7 @@ internal fun MainActivity.copyDownloadRequestLink(text: String) {
     }
 }
 
-internal fun MainActivity.mountDownloadRequestDialog(
+internal fun <T> T.mountDownloadRequestDialog(
     forceQuick: Boolean = false,
     allowQuick: Boolean = true,
     url: String,
@@ -177,7 +229,7 @@ internal fun MainActivity.mountDownloadRequestDialog(
     externalCookies: String = "",
     onPlay: ((filename: String) -> Unit)? = null,
     onSubmit: (DownloadRequestSubmission, dismiss: () -> Unit, onRename: () -> Unit) -> Unit
-) {
+) where T : ModaFoxActivity, T : DownloadFolderPickerHost {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
     val theme = prefs.getString("app_theme", "system") ?: "system"
     val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
@@ -215,14 +267,13 @@ internal fun MainActivity.mountDownloadRequestDialog(
                 onPlay = onPlay,
                 fragmentManager = supportFragmentManager,
                 onLaunchFolderPicker = { onPicked ->
-                    downloadDialogFolderPickerCallback = { uri ->
+                    pickDownloadFolder { uri ->
                         contentResolver.takePersistableUriPermission(
                             uri,
                             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                         )
                         onPicked(uri)
                     }
-                    launchDownloadDialogFolderPicker()
                 },
                 onDismiss = dismiss,
                 onSubmit = { submission, onDismissFromSubmit, onRename -> onSubmit(submission, onDismissFromSubmit, onRename) }
@@ -252,12 +303,5 @@ internal fun MainActivity.mountDownloadRequestDialog(
 }
 
 internal fun MainActivity.launchDownloadDialogFolderPicker() {
-    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-        addFlags(
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or
-            Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-        )
-    }
-    downloadDialogFolderPickerLauncher.launch(intent)
+    downloadDialogFolderPickerLauncher.launch(downloadFolderPickerIntent())
 }

@@ -1,14 +1,18 @@
 package org.modafox.browser.customtab
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,12 +29,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,25 +51,69 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.browser.MainActivity
+import org.modafox.browser.browser.delegates.DownloadFolderPickerHost
+import org.modafox.browser.browser.delegates.applyWebDarkMode
+import org.modafox.browser.browser.delegates.downloadFolderPickerIntent
+import org.modafox.browser.browser.dialogs.JsDialog
+import org.modafox.browser.browser.dialogs.JsDialogRequest
+import org.modafox.browser.browser.webview.CustomViewCallback
+import org.modafox.browser.browser.webview.FileChooserParams
 import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.browser.webview.ModaFoxWebChromeClient
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.browser.webview.ModaFoxWebViewClient
+import org.modafox.browser.settings.desktopmode.DesktopModeActivity
+import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
+import org.modafox.browser.settings.sitepermissions.SitePermissionManager
+import org.modafox.browser.ui.ConfirmDialogHostActivity
+import org.modafox.browser.ui.ModaFoxSnackbarHost
+import org.modafox.browser.ui.OverlayHostActivity
+import org.modafox.browser.ui.SnackbarHostActivity
+import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
+import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
-class CustomTabActivity : ModaFoxActivity() {
+class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, DownloadFolderPickerHost {
+
+    override var overlayContent by mutableStateOf<(@Composable () -> Unit)?>(null)
+    override val snackbarHostState = SnackbarHostState()
+    override var confirmDialogConfig by mutableStateOf<ConfirmDialogConfig?>(null)
 
     private var webView: ModaFoxWebView? = null
     private var pageTitle by mutableStateOf("")
     private var pageUrl by mutableStateOf("")
     private var pageProgress by mutableIntStateOf(0)
+    private var isDesktopMode by mutableStateOf(false)
+    private var desktopReloadHost: String? = null
+    private var jsDialogRequest by mutableStateOf<JsDialogRequest?>(null)
+    private var isFullscreen by mutableStateOf(false)
+    private var fullscreenCallback: CustomViewCallback? = null
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var folderPickerCallback: ((Uri) -> Unit)? = null
+
+    private val fileChooserLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        filePathCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
+        filePathCallback = null
+    }
+
+    private val folderPickerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        result.data?.data?.takeIf { result.resultCode == RESULT_OK }?.let { folderPickerCallback?.invoke(it) }
+        folderPickerCallback = null
+    }
+
+    override fun pickDownloadFolder(onPicked: (Uri) -> Unit) {
+        folderPickerCallback = onPicked
+        folderPickerLauncher.launch(downloadFolderPickerIntent())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,12 +126,17 @@ class CustomTabActivity : ModaFoxActivity() {
         ModaFoxGecko.init(this)
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val theme = prefs.getString("app_theme", "system") ?: "system"
+        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
+        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         val view = ModaFoxWebView(this)
         view.settings.javaScriptEnabled = prefs.getBoolean("javascript_enabled", true)
-        view.settings.userAgentString = ModaFoxGecko.defaultUserAgent()
+        settleDesktopModeForUrl(startUrl, reloadIfChanged = false, view = view)
+        applyWebDarkMode(view)
+        bindDownloads(view)
         view.webViewClient = ModaFoxWebViewClient(
             prefs = prefs,
+            onPageStartedCallback = { url -> settleDesktopModeForUrl(url, reloadIfChanged = true, view = view) },
             onTabUrlUpdatedCallback = { _, url -> pageUrl = url },
             getTabId = { "custom_tab" }
         )
@@ -89,7 +144,12 @@ class CustomTabActivity : ModaFoxActivity() {
             onTitleChanged = { pageTitle = it },
             onProgressChanged = { pageProgress = it },
             onUrlChanged = { if (it.isNotEmpty()) pageUrl = it },
-            onNewWindowRequest = { view.loadUrl(it) }
+            onNewWindowRequest = { view.loadUrl(it) },
+            onFullscreenShow = { _, callback -> enterFullscreen(callback) },
+            onFullscreenHide = { leaveFullscreen() },
+            isFullscreenActive = { isFullscreen },
+            onFileChooser = { callback, params -> launchFileChooser(callback, params) },
+            onJsDialog = { jsDialogRequest?.cancel(); jsDialogRequest = it }
         )
         webView = view
         view.loadUrl(startUrl)
@@ -97,37 +157,139 @@ class CustomTabActivity : ModaFoxActivity() {
         setContent {
             ModaFoxComposeTheme(theme = theme) {
                 val colors = LocalModaFoxColors.current
-                BackHandler { if (view.canGoBack()) view.goBack() else finish() }
-                Column(
+                BackHandler {
+                    when {
+                        isFullscreen -> fullscreenCallback?.onCustomViewHidden()
+                        view.canGoBack() -> view.goBack()
+                        else -> finish()
+                    }
+                }
+                Box(
                     Modifier
                         .fillMaxSize()
-                        .background(colors.surface)
-                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .background(colors.background)
                 ) {
-                    CustomTabBar(
-                        title = pageTitle,
-                        url = pageUrl,
-                        onClose = { finish() },
-                        onShare = { shareCurrent() },
-                        onCopy = { copyCurrent() },
-                        onOpenInModaFox = { openInModaFox() }
-                    )
-                    if (pageProgress in 1..99) {
-                        LinearProgressIndicator(
-                            progress = { pageProgress / 100f },
-                            modifier = Modifier.fillMaxWidth(),
-                            color = colors.primary,
-                            trackColor = colors.divider
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .then(if (isFullscreen) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
+                    ) {
+                        if (!isFullscreen) {
+                            CustomTabBar(
+                                title = pageTitle,
+                                url = pageUrl,
+                                isDesktopMode = isDesktopMode,
+                                onClose = { finish() },
+                                onShare = { shareCurrent() },
+                                onCopy = { copyCurrent() },
+                                onDesktopMode = { toggleDesktopMode() },
+                                onOpenInModaFox = { openInModaFox() }
+                            )
+                            if (pageProgress in 1..99) {
+                                LinearProgressIndicator(
+                                    progress = { pageProgress / 100f },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = colors.primary,
+                                    trackColor = colors.divider
+                                )
+                            }
+                        }
+                        AndroidView(
+                            factory = { view },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
                         )
                     }
-                    AndroidView(
-                        factory = { view },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                    )
+                    overlayContent?.invoke()
+                    jsDialogRequest?.let { request ->
+                        JsDialog(request, hideStatusBar, hideSystemNavigation) { jsDialogRequest = null }
+                    }
+                    ConfirmDialogHost(confirmDialogConfig, hideStatusBar, hideSystemNavigation) { confirmDialogConfig = null }
+                    ModaFoxSnackbarHost(snackbarHostState)
                 }
             }
+        }
+    }
+
+    private fun userAgentForDesktop(desktop: Boolean): String {
+        if (!desktop) return ModaFoxGecko.defaultUserAgent()
+        val major = ModaFoxGecko.geckoVersion.substringBefore('.')
+        return "Mozilla/5.0 (X11; Linux x86_64; rv:$major.0) Gecko/20100101 Firefox/$major.0"
+    }
+
+    private fun isSaveDesktopStateEnabled(): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        return prefs.getString(DesktopModeActivity.PREF_DESKTOP_MODE_SAVE_STATE, DesktopModeActivity.VALUE_SAVE_STATE) ==
+            DesktopModeActivity.VALUE_SAVE_STATE
+    }
+
+    private fun settleDesktopModeForUrl(url: String, reloadIfChanged: Boolean, view: ModaFoxWebView) {
+        val host = runCatching { Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotEmpty() && url.startsWith("http") }
+            ?: run {
+                view.settings.userAgentString = userAgentForDesktop(isDesktopMode)
+                return
+            }
+        if (desktopReloadHost == host) {
+            desktopReloadHost = null
+            return
+        }
+        val saved = isSaveDesktopStateEnabled() &&
+            SitePermissionManager.getState(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE) != null
+        val changed = saved != isDesktopMode
+        if (changed) isDesktopMode = saved
+        view.settings.userAgentString = userAgentForDesktop(isDesktopMode)
+        if (reloadIfChanged && changed) {
+            desktopReloadHost = host
+            view.stopLoading()
+            view.loadUrl(url)
+        }
+    }
+
+    private fun toggleDesktopMode() {
+        val view = webView ?: return
+        isDesktopMode = !isDesktopMode
+        val currentUrl = view.url.orEmpty()
+        val host = runCatching { Uri.parse(currentUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() && currentUrl.startsWith("http") }
+        if (host != null && isSaveDesktopStateEnabled()) {
+            if (isDesktopMode) {
+                SitePermissionManager.setState(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE, SitePermissionDatabase.STATE_ALLOW)
+            } else {
+                SitePermissionManager.deleteEntry(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE)
+            }
+        }
+        view.settings.userAgentString = userAgentForDesktop(isDesktopMode)
+        view.reload()
+    }
+
+    private fun enterFullscreen(callback: CustomViewCallback) {
+        fullscreenCallback = callback
+        isFullscreen = true
+        WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    private fun leaveFullscreen() {
+        fullscreenCallback = null
+        isFullscreen = false
+        WindowCompat.getInsetsController(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+    }
+
+    private fun launchFileChooser(callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+        filePathCallback?.onReceiveValue(null)
+        filePathCallback = callback
+        val mimeTypes = params.acceptTypes.orEmpty().filter { it.contains('/') }
+        val content = Intent(Intent.ACTION_GET_CONTENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = mimeTypes.singleOrNull() ?: "*/*"
+            if (mimeTypes.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, mimeTypes.toTypedArray())
+            if (params.mode == FileChooserParams.MODE_OPEN_MULTIPLE) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        return try {
+            fileChooserLauncher.launch(Intent.createChooser(content, null))
+            true
+        } catch (_: ActivityNotFoundException) {
+            filePathCallback = null
+            false
         }
     }
 
@@ -147,11 +309,15 @@ class CustomTabActivity : ModaFoxActivity() {
     }
 
     private fun openInModaFox() {
-        val open = Intent(Intent.ACTION_VIEW, Uri.parse(currentUrl()))
+        openInModaFoxUrl(currentUrl())
+        finish()
+    }
+
+    internal fun openInModaFoxUrl(url: String) {
+        val open = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .setClass(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { startActivity(open) }
-        finish()
     }
 
     override fun onResume() {
@@ -165,6 +331,8 @@ class CustomTabActivity : ModaFoxActivity() {
     }
 
     override fun onDestroy() {
+        jsDialogRequest?.cancel()
+        filePathCallback?.onReceiveValue(null)
         webView?.destroy()
         webView = null
         super.onDestroy()
@@ -175,9 +343,11 @@ class CustomTabActivity : ModaFoxActivity() {
 private fun CustomTabBar(
     title: String,
     url: String,
+    isDesktopMode: Boolean,
     onClose: () -> Unit,
     onShare: () -> Unit,
     onCopy: () -> Unit,
+    onDesktopMode: () -> Unit,
     onOpenInModaFox: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
@@ -225,6 +395,9 @@ private fun CustomTabBar(
                 }
                 ListMenuItem(Icons.Filled.ContentCopy, stringResource(R.string.downloads_sheet_copy_link), checked = false) {
                     menuOpen = false; onCopy()
+                }
+                ListMenuItem(Icons.Filled.DesktopWindows, stringResource(R.string.desktop_mode), checked = isDesktopMode) {
+                    menuOpen = false; onDesktopMode()
                 }
                 ListMenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.custom_tab_open_in_modafox), checked = false) {
                     menuOpen = false; onOpenInModaFox()

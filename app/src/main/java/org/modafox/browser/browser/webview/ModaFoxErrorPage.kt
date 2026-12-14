@@ -60,6 +60,11 @@ internal object ModaFoxErrorPage {
     fun shouldAutoRetryOnNetwork(context: Context, error: WebRequestError): Boolean =
         specFor(error, strictCertificates = false, deviceOffline = error.code == WebRequestError.ERROR_UNKNOWN_HOST && isDeviceOffline(context)).autoRetry
 
+    private val crashedSpec = Spec(
+        "ERROR_CONTENT_CRASHED", Illustration.ALERT, R.string.error_page_crashed_title, R.string.error_page_crashed_message,
+        messageHasHost = false
+    )
+
     private fun isDeviceOffline(context: Context): Boolean {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
         return runCatching {
@@ -222,6 +227,14 @@ internal object ModaFoxErrorPage {
             prefs.getBoolean(PrivacyPrefs.STRICT_CERTIFICATES, PrivacyPrefs.DEFAULT_STRICT_CERTIFICATES),
             error.code == WebRequestError.ERROR_UNKNOWN_HOST && isDeviceOffline(context)
         )
+        return render(context, uri, spec, isPrivate)
+    }
+
+    fun buildCrashed(context: Context, uri: String, isPrivate: Boolean = false): String =
+        render(context, uri, crashedSpec, isPrivate)
+
+    private fun render(context: Context, uri: String, spec: Spec, isPrivate: Boolean): String {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val host = runCatching { Uri.parse(uri).host }.getOrNull().orEmpty().ifEmpty { uri }
         val title = context.getString(spec.title)
         val message = if (spec.messageHasHost) context.getString(spec.message, host) else context.getString(spec.message)

@@ -85,6 +85,16 @@ abstract class ModaFoxActivity : AppCompatActivity() {
 
     protected open val translucentWindow: Boolean get() = false
 
+    override fun onStart() {
+        super.onStart()
+        org.modafox.browser.browser.webview.ModaFoxGecko.onAppForeground()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        org.modafox.browser.browser.webview.ModaFoxGecko.onAppBackground()
+    }
+
     override fun onResume() {
         super.onResume()
         openDialogCount = 0

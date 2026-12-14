@@ -49,17 +49,22 @@ internal object DownloadWorker {
     private const val MONITOR_TICK_MS = 200L
     private const val PROGRESS_CHECKPOINT_INTERVAL_MS = 2000L
     private const val PUBLISH_INTERVAL_MS = 250L
-    private const val SPEED_WINDOW_MS = 400L
+    private const val SPEED_WINDOW_MS = 1000L
+    private const val RANGE_CHECK_TIMEOUT_SEC = 15L
     private const val COPY_BUFFER_BYTES = 256 * 1024
     private const val SAF_COPY_BUFFER_BYTES = 256 * 1024
     private const val MAX_RETRY_DELAY_SEC = 600L
     private const val MAX_PARALLEL_RESTARTS = 2
     private const val NON_RESUMABLE_READ_TIMEOUT_SEC = 3600L
+    private const val NON_RESUMABLE_STALL_MS = 120_000L
+    private const val IDLE_SPEED_RESET_MS = 3000L
     internal const val MEGA_QUOTA_HTTP_CODE = 509
 
     internal enum class FailureKind { TRANSIENT, SERVER_REJECTED, DISK_FULL, NEEDS_USER_ACTION }
 
     private class SafAccessException(message: String) : IOException(message)
+
+    private class ConnectionStalledException(message: String) : IOException(message)
 
     private class SocketHolder {
         @Volatile
@@ -73,6 +78,39 @@ internal object DownloadWorker {
                 chain.proceed(chain.request())
             }
             .build()
+    }
+
+    private val rangeCheckClient: OkHttpClient by lazy {
+        ModaFoxDownloadManager.rangedHttpClient.newBuilder().callTimeout(RANGE_CHECK_TIMEOUT_SEC, TimeUnit.SECONDS).build()
+    }
+
+    private suspend fun servesByteRanges(item: DownloadItem, url: String, contentLength: Long?): ContentRangeInfo? {
+        val request = Request.Builder()
+            .url(url)
+            .tag(ModaFoxDownloadManager.CallTag::class.java, ModaFoxDownloadManager.CallTag(item.id))
+            .header("User-Agent", item.userAgent)
+            .header("Accept", "*/*")
+            .header("Accept-Encoding", "identity")
+            .header("Range", "bytes=1-1")
+            .apply {
+                if (item.referer.isNotEmpty()) header("Referer", item.referer)
+                if (item.cookies.isNotEmpty()) header("Cookie", item.cookies)
+            }
+            .build()
+        return try {
+            withContext(DownloadDispatchers.network) {
+                runInterruptible {
+                    rangeCheckClient.newCall(request).execute().use { response ->
+                        ContentRangeInfo.parse(response.header("Content-Range"))?.takeIf {
+                            response.code == 206 && it.start == 1L && it.total != null && (contentLength == null || it.total == contentLength)
+                        }
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            DownloadLog.d(item.id, "HTTP") { "Byte range check failed: ${e.javaClass.simpleName}: ${e.message}" }
+            null
+        }
     }
 
     private fun extendReadTimeout(response: Response, socketHolder: SocketHolder) {
@@ -280,6 +318,7 @@ internal object DownloadWorker {
             DownloadNotificationHelper.showProgressNotification(context, item)
 
             val megaRangeRequest = item.mega != null && isResumingFile && item.totalBytes > item.bytesDownloaded
+            val probesRange = !isResumingFile && item.mega == null
             val requestUrl = if (megaRangeRequest) MegaRanges.url(item.url, item.bytesDownloaded, item.totalBytes - 1) else item.url
             val socketHolder = SocketHolder()
             val request = Request.Builder()
@@ -297,17 +336,27 @@ internal object DownloadWorker {
                         header("Range", "bytes=${item.bytesDownloaded}-")
                         (item.etag?.takeIf { it.isNotBlank() && !it.startsWith("W/") }
                             ?: item.lastModified?.takeIf { it.isNotBlank() && item.restarts == 0 })?.let { header("If-Range", it) }
+                    } else if (probesRange) {
+                        header("Range", "bytes=0-")
                     }
                 }
                 .build()
 
             if (ModaFoxDownloadManager.isRemoved(item.id)) throw CancellationException("removed")
 
-            DownloadLog.i(item.id, "HTTP") { "GET $requestUrl" + if (isResumingFile && !megaRangeRequest) " \u00B7 Range bytes=${item.bytesDownloaded}-" else "" }
+            DownloadLog.i(item.id, "HTTP") { "GET $requestUrl" + (request.header("Range")?.let { " \u00B7 Range $it" } ?: "") }
             val requestStartedAt = System.currentTimeMillis()
-            val call = singleConnectionClient.newCall(request)
-            val response = withContext(DownloadDispatchers.network) {
+            var call = singleConnectionClient.newCall(request)
+            var response = withContext(DownloadDispatchers.network) {
                 runInterruptible { call.execute() }
+            }
+            if (probesRange && response.code == 416) {
+                DownloadLog.w(item.id, "HTTP") { "Server rejected the range probe (HTTP 416); requesting the whole file" }
+                response.close()
+                call = singleConnectionClient.newCall(request.newBuilder().removeHeader("Range").build())
+                response = withContext(DownloadDispatchers.network) {
+                    runInterruptible { call.execute() }
+                }
             }
             DownloadLog.i(item.id, "HTTP") {
                 buildString {
@@ -404,9 +453,25 @@ internal object DownloadWorker {
                 outputTarget = checkNotNull(existingTarget)
             } else {
                 val beforeProbe = item
+                val probedRange = if (item.mega == null) {
+                    ContentRangeInfo.parse(response.header("Content-Range"))?.takeIf { response.code == 206 && it.start == 0L }
+                } else null
+                val contentLength = response.header("Content-Length")?.toLongOrNull()
+                val checkedRange = if (probedRange == null && item.mega == null && response.code == 200) {
+                    servesByteRanges(item, response.request.url.toString(), contentLength)
+                } else null
+                val advertised = response.header("Accept-Ranges") == "bytes"
+                DownloadLog.i(item.id, "HTTP") {
+                    when {
+                        probedRange != null -> "Server answered the range probe with 206; the download can resume"
+                        checkedRange != null -> "Server sent the whole file for bytes=0- but answered bytes=1-1 with 206; the download can resume"
+                        advertised -> "Server advertises Accept-Ranges but did not send a byte range; downloading with one connection"
+                        else -> "Server does not send byte ranges; downloading with one connection"
+                    }
+                }
                 item = item.copy(
-                    resumable = item.mega != null || response.header("Accept-Ranges") == "bytes",
-                    totalBytes = response.header("Content-Length")?.toLongOrNull() ?: -1L,
+                    resumable = item.mega != null || probedRange != null || checkedRange != null,
+                    totalBytes = probedRange?.total ?: contentLength ?: checkedRange?.total ?: -1L,
                     bytesDownloaded = 0L,
                     etag = response.header("ETag"),
                     lastModified = response.header("Last-Modified"),
@@ -521,7 +586,7 @@ internal object DownloadWorker {
             ModaFoxDownloadManager.publish(item)
             DownloadLog.i(item.id, "TRANSFER") {
                 "Single connection transfer from byte $writeStartPos" + when {
-                    !item.resumable -> " \u00B7 server does not support ranges, so a stalled connection gets ${NON_RESUMABLE_READ_TIMEOUT_SEC / 60} min to recover"
+                    !item.resumable -> " \u00B7 server does not support ranges, so a stalled connection gets ${NON_RESUMABLE_STALL_MS / 60_000} min to recover"
                     item.parallelRateLimited -> " \u00B7 parallel mode disabled after rate limiting"
                     item.totalBytes <= 0L -> " \u00B7 size unknown"
                     else -> ""
@@ -651,29 +716,60 @@ internal object DownloadWorker {
         onProgress: (Long) -> Unit
     ): CopyResult {
         val id = item.id
-        var downloaded = item.bytesDownloaded
+        val downloaded = AtomicLong(item.bytesDownloaded)
         var speed = item.speedBytesPerSec
         var reachedEof = false
         var lastPublishAt = 0L
-        var lastSpeedBytes = downloaded
+        var lastSpeedBytes = downloaded.get()
         var lastSpeedTime = System.currentTimeMillis()
-        var lastCheckpointTime = System.currentTimeMillis()
+        val lastDataAt = AtomicLong(System.currentTimeMillis())
+        val stalled = AtomicBoolean(false)
+        val writer = DownloadFileWriter(withContext(Dispatchers.IO) { target.openChannel(context) }, COPY_BUFFER_BYTES)
 
-        fun snapshot(): DownloadItem = item.copy(bytesDownloaded = downloaded, speedBytesPerSec = speed)
+        fun snapshot(): DownloadItem = item.copy(bytesDownloaded = downloaded.get(), speedBytesPerSec = speed)
 
-        coroutineScope {
-            val pauseWatcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
-                try {
-                    while (!ModaFoxDownloadManager.pauseRequested.contains(id)) delay(MONITOR_TICK_MS)
-                } finally {
-                    call.cancel()
-                    runCatching { inputStream.close() }
+        try {
+            coroutineScope {
+                val pauseWatcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
+                    try {
+                        var idlePublished = false
+                        var lastCheckpointAt = System.currentTimeMillis()
+                        while (!ModaFoxDownloadManager.pauseRequested.contains(id)) {
+                            delay(MONITOR_TICK_MS)
+                            val now = System.currentTimeMillis()
+                            if (item.resumable && now - lastCheckpointAt >= PROGRESS_CHECKPOINT_INTERVAL_MS) {
+                                lastCheckpointAt = now
+                                val committed = downloaded.get()
+                                runInterruptible { writer.awaitQueued() }
+                                if (writer.failure == null) {
+                                    ModaFoxDownloadManager.checkpointProgress(
+                                        id, committed, 0L, "", generation = item.generation
+                                    )
+                                }
+                            }
+                            val idleMs = now - lastDataAt.get()
+                            if (!item.resumable && idleMs >= NON_RESUMABLE_STALL_MS) {
+                                DownloadLog.w(id, "STALL") { "No data received for ${NON_RESUMABLE_STALL_MS / 1000}s; reconnecting" }
+                                stalled.set(true)
+                                break
+                            }
+                            if (idleMs < IDLE_SPEED_RESET_MS) {
+                                idlePublished = false
+                            } else if (!idlePublished) {
+                                idlePublished = true
+                                val idle = item.copy(bytesDownloaded = downloaded.get(), speedBytesPerSec = 0L)
+                                DownloadNotificationHelper.showProgressNotificationThrottled(context, idle)
+                                ModaFoxDownloadManager.publish(idle)
+                            }
+                        }
+                    } finally {
+                        call.cancel()
+                        runCatching { inputStream.close() }
+                    }
                 }
-            }
-            try {
-                withContext(DownloadDispatchers.network) {
-                    runInterruptible {
-                        target.openChannel(context).use { channel ->
+                try {
+                    withContext(DownloadDispatchers.network) {
+                        runInterruptible {
                             val decryptor = item.mega?.let { MegaCtrDecryptor(it) }
                             var position = writeStartPos
                             inputStream.use { input ->
@@ -697,18 +793,19 @@ internal object DownloadWorker {
                                         break
                                     }
                                     decryptor?.process(position, reader.buffer, 0, read)
-                                    val chunk = ByteBuffer.wrap(reader.buffer, 0, read)
-                                    while (chunk.hasRemaining()) position += channel.write(chunk, position)
-                                    downloaded += read
-                                    onProgress(downloaded)
+                                    writer.write(position, reader.buffer, 0, read)
+                                    position += read
+                                    val total = downloaded.addAndGet(read.toLong())
+                                    lastDataAt.set(System.currentTimeMillis())
+                                    onProgress(total)
                                     ModaFoxDownloadManager.noteActivity(id)
                                     speedLimiter.acquire(read)
                                     ModaFoxDownloadManager.globalSpeedLimiter.acquire(read)
                                     val now = System.currentTimeMillis()
                                     val elapsed = now - lastSpeedTime
                                     if (elapsed >= SPEED_WINDOW_MS) {
-                                        speed = (downloaded - lastSpeedBytes) * 1000L / elapsed
-                                        lastSpeedBytes = downloaded
+                                        speed = (total - lastSpeedBytes) * 1000L / elapsed
+                                        lastSpeedBytes = total
                                         lastSpeedTime = now
                                     }
                                     if (now - lastPublishAt >= PUBLISH_INTERVAL_MS) {
@@ -717,21 +814,23 @@ internal object DownloadWorker {
                                         DownloadNotificationHelper.showProgressNotificationThrottled(context, current)
                                         ModaFoxDownloadManager.publish(current)
                                     }
-                                    if (now - lastCheckpointTime >= PROGRESS_CHECKPOINT_INTERVAL_MS) {
-                                        lastCheckpointTime = now
-                                        runCatching { channel.force(false) }
-                                        ModaFoxDownloadManager.checkpointProgress(
-                                            id, downloaded, 0L, "", generation = item.generation
-                                        )
-                                    }
                                 }
                             }
                         }
                     }
+                } catch (e: IOException) {
+                    if (writer.failure == null && stalled.get()) {
+                        throw ConnectionStalledException(context.getString(R.string.download_error_connection_stalled))
+                    }
+                    throw e
+                } finally {
+                    pauseWatcher.cancel()
                 }
-            } finally {
-                pauseWatcher.cancel()
             }
+        } finally {
+            val writeError = withContext(NonCancellable + Dispatchers.IO) { writer.finish() }
+            onProgress(writeStartPos + writer.writtenBytes)
+            if (writeError != null) throw writeError
         }
         return CopyResult(snapshot(), reachedEof)
     }
@@ -992,7 +1091,11 @@ internal object DownloadWorker {
             !serverError && !diskFull &&
             item.id !in ModaFoxDownloadManager.removedIds &&
             item.retryAttempt < retryCount
-        val delaySeconds = if (canRetry) backoffSeconds(retryInterval, item.retryAttempt + 1) else 0L
+        val delaySeconds = when {
+            !canRetry -> 0L
+            item.resumable -> backoffSeconds(retryInterval, item.retryAttempt + 1)
+            else -> retryInterval
+        }
 
         DownloadLog.i(item.id, "RETRY") {
             "Error \"$msg\" \u00B7 ${failureKind.name.lowercase()} \u00B7 retry enabled $retryEnabled \u00B7 " +

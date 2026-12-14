@@ -47,17 +47,20 @@ import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.tabs.TabManager
 import org.modafox.browser.ui.ModaFoxSnackbarHost
 import org.modafox.browser.ui.ConfirmDialogHostActivity
+import org.modafox.browser.browser.delegates.DownloadFolderPickerHost
+import org.modafox.browser.browser.delegates.launchDownloadDialogFolderPicker
 import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.SnackbarHostActivity
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.ThemeMode
 import org.modafox.browser.update.UpdateChecker
 
-class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity {
+class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, DownloadFolderPickerHost {
 
     companion object {
         private const val TRIM_MEMORY_BACKGROUND_LEVEL = 40
         private const val TRIM_MEMORY_MODERATE_LEVEL = 60
+        private const val DEEP_BACKGROUND_TRIM_DELAY_MS = 60000L
         const val EXTRA_REFRESH_LINK_MODE = "extra_refresh_link_mode"
         const val EXTRA_REFRESH_LINK_DOWNLOAD_ID = "extra_refresh_link_download_id"
         const val EXTRA_REFRESH_LINK_FILENAME = "extra_refresh_link_filename"
@@ -229,6 +232,11 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             downloadDialogFolderPickerCallback?.invoke(uri)
         }
         downloadDialogFolderPickerCallback = null
+    }
+
+    override fun pickDownloadFolder(onPicked: (android.net.Uri) -> Unit) {
+        downloadDialogFolderPickerCallback = onPicked
+        launchDownloadDialogFolderPicker()
     }
 
     internal var pendingShortcutIconCallback: ((android.graphics.Bitmap?) -> Unit)? = null
@@ -633,8 +641,14 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         if (hasFocus) applySystemUiVisibility()
     }
 
+    private val deepBackgroundTrim = Runnable {
+        trimBackgroundTabs(0)
+        hibernateActiveTabIfHidden()
+    }
+
     override fun onStart() {
         super.onStart()
+        org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(deepBackgroundTrim)
         org.modafox.browser.browser.webview.ModaFoxGecko.setActivityDelegate(geckoActivityDelegate)
         tabManager.activeTab?.webView?.onResume()
         if (!isFinishing && !BuildConfig.IS_FOSS && prefs.getBoolean("setup_complete", false)) {
@@ -679,7 +693,13 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 trimBackgroundTabs(0)
                 hibernateActiveTabIfHidden()
             }
-            level >= TRIM_MEMORY_BACKGROUND_LEVEL -> trimBackgroundTabs(BACKGROUND_TRIM_KEEP_LIVE)
+            level >= TRIM_MEMORY_BACKGROUND_LEVEL -> {
+                trimBackgroundTabs(BACKGROUND_TRIM_KEEP_LIVE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(deepBackgroundTrim)
+                    org.modafox.browser.browser.webview.ModaFoxGecko.main.postDelayed(deepBackgroundTrim, DEEP_BACKGROUND_TRIM_DELAY_MS)
+                }
+            }
             level == 10 || level == 15 -> trimBackgroundTabs(0)
         }
     }
@@ -690,6 +710,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     }
 
     override fun onDestroy() {
+        org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(deepBackgroundTrim)
         if (isFinishing) org.modafox.browser.profiles.ProfileWiper.purgeTemporary(this, synchronous = false)
         releaseVideoPipReceiver()
         teardownExtensions()
