@@ -3,7 +3,6 @@ package org.modafox.browser.ui
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -225,7 +224,6 @@ fun ModaFoxSnackbarHost(hostState: SnackbarHostState, bottomOffset: Dp? = null) 
                     shape = RoundedCornerShape(18.dp),
                     color = colors.popupBackground,
                     contentColor = colors.popupText,
-                    border = BorderStroke(1.dp, colors.popupStroke),
                     shadowElevation = 6.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {

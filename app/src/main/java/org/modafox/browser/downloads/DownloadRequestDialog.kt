@@ -78,11 +78,11 @@ import androidx.fragment.app.FragmentManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.modafox.browser.R
-import org.modafox.browser.settings.common.dialogSectionBackground
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import org.modafox.browser.ui.ModaFoxScheduleDateTimeRows
+import org.modafox.browser.ui.ModaFoxSheetWindowInsets
 import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
@@ -341,7 +341,7 @@ fun DownloadRequestDialog(
         runCatching { Uri.parse(url).host?.takeIf { it.isNotBlank() } }.getOrNull() ?: url
     }
     val extBadgeLabel = extension.trim().uppercase().take(5).ifBlank { "FILE" }
-    val cardBorder = if (colors.dialogSectionBackground == colors.popupBackground) {
+    val cardBorder = if (colors.cardBackground == colors.background) {
         BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f))
     } else {
         null
@@ -350,8 +350,11 @@ fun DownloadRequestDialog(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+        contentWindowInsets = { ModaFoxSheetWindowInsets },
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = colors.background,
+        contentColor = colors.onSurface,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.secondaryText.copy(alpha = 0.4f)) }
     ) {
         ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         Column(
@@ -424,7 +427,7 @@ fun DownloadRequestDialog(
                 // Card 1: File Details
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = colors.dialogSectionBackground,
+                    color = colors.cardBackground,
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -528,7 +531,7 @@ fun DownloadRequestDialog(
                 if (batchCount == 0) {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = colors.dialogSectionBackground,
+                        color = colors.cardBackground,
                         border = cardBorder,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -580,7 +583,7 @@ fun DownloadRequestDialog(
                 // Card 3: Collapsible Save Location & Download Options
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = colors.dialogSectionBackground,
+                    color = colors.cardBackground,
                     border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -911,8 +914,11 @@ private fun ExternalDownloaderPickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+        contentWindowInsets = { ModaFoxSheetWindowInsets },
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = colors.background,
+        contentColor = colors.onSurface,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.secondaryText.copy(alpha = 0.4f)) }
     ) {
         ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         Column(
@@ -948,7 +954,7 @@ private fun ExternalDownloaderPickerSheet(
                 }
             }
 
-            val pickerCardBorder = if (colors.dialogSectionBackground == colors.popupBackground) {
+            val pickerCardBorder = if (colors.cardBackground == colors.background) {
                 BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f))
             } else {
                 null
@@ -964,7 +970,7 @@ private fun ExternalDownloaderPickerSheet(
                     Surface(
                         onClick = { onSelect(option) },
                         shape = RoundedCornerShape(14.dp),
-                        color = colors.dialogSectionBackground,
+                        color = colors.cardBackground,
                         border = pickerCardBorder,
                         modifier = Modifier.fillMaxWidth()
                     ) {
