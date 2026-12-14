@@ -251,8 +251,12 @@ internal object ModaFoxErrorPage {
             val searchUrl = searchQueryUrlFor(prefs, searchEngineFor(prefs, isPrivate), Uri.encode(searchFallbackQuery(uri)))
             "<a id=\"search\" class=\"btn secondary\" href=\"${enc(searchUrl)}\">$searchIcon<span>${enc(context.getString(R.string.error_page_search_web))}</span></a>"
         } else ""
-        val back = "<button id=\"back\" class=\"btn ${if (spec.danger) "primary" else "secondary"}\" hidden>$backIcon<span>${enc(context.getString(R.string.error_page_back))}</span></button>"
-        val actions = if (spec.danger) back + retry else retry + searchFallbackBtn + back
+        val actions = if (spec.danger) {
+            val back = "<button id=\"back\" class=\"btn primary\" hidden>$backIcon<span>${enc(context.getString(R.string.error_page_back))}</span></button>"
+            back + retry
+        } else {
+            retry + searchFallbackBtn
+        }
 
         val autoRetryNote = if (spec.offline) {
             "<p class=\"auto-retry\"><span class=\"dot\" aria-hidden=\"true\"></span><span>${enc(context.getString(R.string.error_page_auto_retry_waiting))}</span></p>"
@@ -346,7 +350,7 @@ internal object ModaFoxErrorPage {
         return "var u=$target;" +
             "document.getElementById('retry').onclick=function(e){e.preventDefault();location.replace(u)};" +
             "var b=document.getElementById('back');" +
-            "if(history.length>1){b.hidden=false;b.onclick=function(){history.back()}}" +
+            "if(b&&history.length>1){b.hidden=false;b.onclick=function(){history.back()}}" +
             "var p=document.getElementById('proceed');" +
             "if(p){p.hidden=false;p.onclick=function(){document.addCertException(false).then(function(){location.replace(u)})}}" +
             onlineHook
