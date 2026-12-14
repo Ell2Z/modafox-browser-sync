@@ -32,6 +32,7 @@ class ModaFoxApplication : Application() {
         SystemDarkState.install(this)
         org.modafox.browser.privacy.PrivacyGuard.install(this)
         MediaPlaybackController.init(this)
+        org.modafox.browser.browser.delegates.KnownPublicTlds.prewarm(this)
         if (isForegroundLaunch() && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("setup_complete", false)) {
             runCatching { ModaFoxGecko.init(this) }
         }

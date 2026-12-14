@@ -16,6 +16,10 @@ import org.modafox.browser.browser.webview.loadJsAsset
 import android.content.Context
 import android.util.TypedValue
 import android.widget.Toast
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.DataInputStream
+import java.net.IDN
 import org.modafox.browser.R
 import org.modafox.browser.bookmarks.Bookmark
 import org.modafox.browser.bookmarks.BookmarkManager
@@ -23,6 +27,7 @@ import org.modafox.browser.history.HistoryItem
 import org.modafox.browser.history.SearchHistoryManager
 
 private const val SUGGESTION_TAB_LIMIT = 3
+private val IPV4_HOST_REGEX = Regex("""^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$""")
 
 internal fun MainActivity.applyAddressBarPosition() {
     val raw = prefs.getString("address_bar_position", "top") ?: "top"
@@ -407,16 +412,101 @@ internal fun MainActivity.loadUrl(input: String) {
 
 internal fun MainActivity.formatUrl(input: String): String {
     val t = input.trim()
-    return when {
-        t.equals("about:config", ignoreCase = true) && prefs.getBoolean("about_config_enabled", false) -> "about:config"
-        t.startsWith("http://") || t.startsWith("https://") || t.startsWith("moz-extension://") -> t
-        t.contains(".") && !t.contains(" ") -> {
-            val host = t.substringBefore("/").substringBefore(":")
-            val isIpAddress = host.matches(Regex("""^(\d{1,3}\.){3}\d{1,3}$"""))
-            if (isIpAddress) "http://$t" else "https://$t"
-        }
-        else -> getSearchQueryUrl(t)
+    if (t.equals("about:config", ignoreCase = true) && prefs.getBoolean("about_config_enabled", false)) {
+        return "about:config"
     }
+    return classifyNavigableAddress(t) ?: getSearchQueryUrl(t)
+}
+
+/** Resolves explicit URLs, hosts/ports, and known public domains; returns null for search queries. */
+internal fun classifyNavigableAddress(t: String): String? {
+    if (t.isEmpty() || t.any { it.isWhitespace() }) return null
+    val lower = t.lowercase()
+    if (lower.startsWith("moz-extension://")) {
+        return if (t.length > "moz-extension://".length) {
+            "moz-extension://" + t.substring("moz-extension://".length)
+        } else {
+            null
+        }
+    }
+    if (lower.startsWith("http://") || lower.startsWith("https://")) {
+        val parsed = t.toHttpUrlOrNull() ?: return null
+        if (parsed.host.isBlank() || parsed.port !in 1..65535) return null
+        val schemeEnd = t.indexOf("://")
+        return lower.substring(0, schemeEnd) + t.substring(schemeEnd)
+    }
+    val authority = t.substringBefore('/').substringBefore('?').substringBefore('#')
+    if (authority.isEmpty() || '@' in authority) return null
+
+    val parsed = "https://$t".toHttpUrlOrNull() ?: return null
+    if (parsed.port !in 1..65535) return null
+
+    val rawHost = rawAuthorityHost(authority) ?: return null
+    val isLocalOrIp = rawHost.equals("localhost", ignoreCase = true) ||
+        isValidIpv4Host(rawHost) ||
+        (rawHost.startsWith("[") && rawHost.endsWith("]") && ':' in parsed.host)
+    if (isLocalOrIp) return "http://$t"
+
+    return if (isKnownPublicDomain(parsed, t)) "https://$t" else null
+}
+
+private fun isKnownPublicDomain(parsed: HttpUrl, rawInput: String): Boolean {
+    if (parsed.topPrivateDomain() == null) return false
+    val rawTld = parsed.host.substringAfterLast('.', missingDelimiterValue = "").lowercase()
+    if (rawTld.length < 2 || rawTld.all { it.isDigit() }) return false
+    val unicodeTld = IDN.toUnicode(rawTld).lowercase()
+    val tlds = KnownPublicTlds.current() ?: return true
+    return unicodeTld in tlds || rawTld in tlds || '/' in rawInput
+}
+
+internal object KnownPublicTlds {
+    @Volatile
+    private var tlds: Set<String>? = null
+    @Volatile
+    private var prewarmed = false
+
+    fun current(): Set<String>? = tlds
+
+    fun prewarm(context: Context) {
+        if (tlds != null || prewarmed) return
+        prewarmed = true
+        val appContext = context.applicationContext
+        ModaFoxGecko.io.execute {
+            if (tlds != null) return@execute
+            try {
+                appContext.assets.open("PublicSuffixDatabase.list").use { stream ->
+                    DataInputStream(stream).use { input ->
+                        val sectionLen = input.readInt()
+                        if (sectionLen !in 1..(2 * 1024 * 1024)) return@execute
+                        val bytes = ByteArray(sectionLen)
+                        input.readFully(bytes)
+                        val parsedSet = HashSet<String>(2048)
+                        String(bytes, Charsets.UTF_8).lineSequence().forEach { rule ->
+                            if (rule.isEmpty() || rule == "*") return@forEach
+                            val dot = rule.lastIndexOf('.')
+                            val root = if (dot >= 0) rule.substring(dot + 1) else rule
+                            if (root.isNotEmpty() && root != "*") {
+                                parsedSet.add(root.lowercase())
+                            }
+                        }
+                        tlds = parsedSet
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+}
+
+private fun rawAuthorityHost(authority: String): String? {
+    if (!authority.startsWith("[")) return authority.substringBefore(':')
+    val close = authority.indexOf(']')
+    return if (close > 1) authority.substring(0, close + 1) else null
+}
+
+private fun isValidIpv4Host(host: String): Boolean {
+    val match = IPV4_HOST_REGEX.matchEntire(host) ?: return false
+    return match.groupValues.drop(1).all { octet -> (octet.toIntOrNull() ?: 256) <= 255 }
 }
 
 internal fun MainActivity.updateAddressBar(url: String) {
