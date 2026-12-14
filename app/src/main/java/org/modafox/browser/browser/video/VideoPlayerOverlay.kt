@@ -286,11 +286,11 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
                     MediaDownloadPillButton(
                         count = mediaCaptureCount,
                         fillColor = colors.primary.copy(alpha = 0.14f),
-                        strokeColor = colors.primary.copy(alpha = 0.28f),
                         iconTint = colors.primary,
                         badgeBorderColor = colors.popupBackground,
                         touchSize = 36.dp,
                         wellSize = 34.dp,
+                        iconSize = 19.dp,
                         onClick = { activity.downloadPlayingVideo() }
                     )
                 }
@@ -319,8 +319,8 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
                     icon = Icons.Filled.Close,
                     contentDescription = stringResource(R.string.action_close),
                     tint = colors.iconTint.copy(alpha = 0.55f),
-                    iconSize = 17.dp,
-                    touchSize = 32.dp
+                    iconSize = 18.dp,
+                    touchSize = 36.dp
                 ) { video.dismissedId = candidate.id }
             }
         }
@@ -352,11 +352,11 @@ private fun FloatingPillIconButton(
 private fun MediaDownloadPillButton(
     count: Int,
     fillColor: Color,
-    strokeColor: Color,
     iconTint: Color,
     badgeBorderColor: Color,
     touchSize: Dp,
     wellSize: Dp,
+    iconSize: Dp = 20.dp,
     onClick: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
@@ -368,14 +368,13 @@ private fun MediaDownloadPillButton(
                 .size(wellSize)
                 .clip(CircleShape)
                 .background(fillColor)
-                .border(1.dp, strokeColor, CircleShape)
                 .clickable(role = Role.Button, onClickLabel = downloadLabel, onClick = onClick)
         ) {
             Icon(
                 Icons.Filled.Download,
                 contentDescription = downloadLabel,
                 tint = iconTint,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(iconSize)
             )
         }
         if (count > 1) {
@@ -586,15 +585,15 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             )
                         )
                         .windowInsetsPadding(overlayInsets)
-                        .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 24.dp)
+                        .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 24.dp)
                 ) {
                     PlayerCircleIconButton(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         description = stringResource(R.string.video_player_exit),
-                        touchSize = 44.dp,
-                        wellSize = 38.dp
+                        size = 40.dp,
+                        iconSize = 22.dp
                     ) { controller.exit() }
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(10.dp))
                     Text(
                         text = title,
                         color = Color.White,
@@ -611,13 +610,13 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     )
                     trackButtons.forEach { (button, options) ->
                         if (options.size > 1) {
-                            Spacer(Modifier.width(4.dp))
+                            Spacer(Modifier.width(6.dp))
                             PlayerCircleIconButton(
                                 icon = button.second,
                                 description = stringResource(button.third),
                                 active = panel == button.first,
-                                touchSize = 44.dp,
-                                wellSize = 36.dp
+                                size = 40.dp,
+                                iconSize = 20.dp
                             ) {
                                 touchStamp++
                                 panel = if (panel == button.first) null else button.first
@@ -634,50 +633,47 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     PlayerCircleIconButton(
                         icon = Icons.Filled.Replay10,
                         description = stringResource(R.string.video_player_rewind),
-                        touchSize = 52.dp,
-                        wellSize = 46.dp,
+                        size = 48.dp,
                         iconSize = 26.dp,
-                        wellAlpha = 0.36f
+                        wellAlpha = 0.42f
                     ) {
                         touchStamp++
                         controller.skip(-skip)
                     }
-                    Surface(
-                        onClick = {
-                            touchStamp++
-                            controller.setPaused(!video.paused)
-                        },
-                        shape = CircleShape,
-                        color = Color.Black.copy(alpha = 0.56f),
-                        border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.28f)),
-                        shadowElevation = 10.dp,
-                        modifier = Modifier.size(68.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                            AnimatedContent(
-                                targetState = video.paused,
-                                transitionSpec = {
-                                    (fadeIn(tween(130)) + scaleIn(initialScale = 0.84f, animationSpec = tween(130)))
-                                        .togetherWith(fadeOut(tween(110)) + scaleOut(targetScale = 0.84f, animationSpec = tween(110)))
-                                },
-                                label = "play_pause_icon"
-                            ) { paused ->
-                                Icon(
-                                    imageVector = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                                    contentDescription = stringResource(if (paused) R.string.media_action_play else R.string.media_action_pause),
-                                    tint = Color.White,
-                                    modifier = Modifier.size(38.dp)
-                                )
+                    val playPauseLabel = stringResource(if (video.paused) R.string.media_action_play else R.string.media_action_pause)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.56f))
+                            .clickable(role = Role.Button, onClickLabel = playPauseLabel) {
+                                touchStamp++
+                                controller.setPaused(!video.paused)
                             }
+                    ) {
+                        AnimatedContent(
+                            targetState = video.paused,
+                            transitionSpec = {
+                                (fadeIn(tween(130)) + scaleIn(initialScale = 0.84f, animationSpec = tween(130)))
+                                    .togetherWith(fadeOut(tween(110)) + scaleOut(targetScale = 0.84f, animationSpec = tween(110)))
+                            },
+                            label = "play_pause_icon"
+                        ) { paused ->
+                            Icon(
+                                imageVector = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                                contentDescription = stringResource(if (paused) R.string.media_action_play else R.string.media_action_pause),
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp)
+                            )
                         }
                     }
                     PlayerCircleIconButton(
                         icon = Icons.Filled.Forward10,
                         description = stringResource(R.string.video_player_forward),
-                        touchSize = 52.dp,
-                        wellSize = 46.dp,
+                        size = 48.dp,
                         iconSize = 26.dp,
-                        wellAlpha = 0.36f
+                        wellAlpha = 0.42f
                     ) {
                         touchStamp++
                         controller.skip(skip)
@@ -814,7 +810,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         }
                     }
 
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -829,9 +825,8 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 icon = Icons.Filled.SkipPrevious,
                                 description = stringResource(R.string.media_action_previous),
                                 enabled = video.canPrevious,
-                                touchSize = 40.dp,
-                                wellSize = 34.dp,
-                                iconSize = 20.dp
+                                size = 38.dp,
+                                iconSize = 22.dp
                             ) {
                                 touchStamp++
                                 controller.playPrevious()
@@ -840,9 +835,8 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 icon = Icons.Filled.SkipNext,
                                 description = stringResource(R.string.media_action_next),
                                 enabled = video.canNext,
-                                touchSize = 40.dp,
-                                wellSize = 34.dp,
-                                iconSize = 20.dp
+                                size = 38.dp,
+                                iconSize = 22.dp
                             ) {
                                 touchStamp++
                                 controller.playNext()
@@ -868,7 +862,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         Spacer(Modifier.width(8.dp))
 
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             val mediaTabId = controller.mediaTabId
@@ -880,12 +874,12 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             if (controller.canDownloadMedia && (fullscreenMedia.isNotEmpty() || controller.isYouTubePage)) {
                                 MediaDownloadPillButton(
                                     count = fullscreenMedia.size,
-                                    fillColor = colors.primary.copy(alpha = 0.24f),
-                                    strokeColor = colors.primary.copy(alpha = 0.55f),
+                                    fillColor = colors.primary.copy(alpha = 0.28f),
                                     iconTint = Color.White,
                                     badgeBorderColor = Color.Black.copy(alpha = 0.85f),
-                                    touchSize = 42.dp,
-                                    wellSize = 34.dp,
+                                    touchSize = 38.dp,
+                                    wellSize = 38.dp,
+                                    iconSize = 20.dp,
                                     onClick = {
                                         touchStamp++
                                         controller.downloadMedia()
@@ -896,24 +890,24 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 PlayerCircleIconButton(
                                     icon = Icons.Filled.PictureInPictureAlt,
                                     description = stringResource(R.string.video_player_popup),
-                                    touchSize = 42.dp,
-                                    wellSize = 36.dp
+                                    size = 38.dp,
+                                    iconSize = 20.dp
                                 ) { controller.enterPip() }
                             }
                             if (canBackground) {
                                 PlayerCircleIconButton(
                                     icon = Icons.Filled.Headphones,
                                     description = stringResource(R.string.video_player_background),
-                                    touchSize = 42.dp,
-                                    wellSize = 36.dp
+                                    size = 38.dp,
+                                    iconSize = 20.dp
                                 ) { controller.playInBackground() }
                             }
                             if (canRotate) {
                                 PlayerCircleIconButton(
                                     icon = Icons.Filled.ScreenRotation,
                                     description = stringResource(R.string.video_player_rotate),
-                                    touchSize = 42.dp,
-                                    wellSize = 36.dp
+                                    size = 38.dp,
+                                    iconSize = 20.dp
                                 ) {
                                     touchStamp++
                                     controller.toggleRotation()
@@ -938,9 +932,9 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                 icon = if (locked) Icons.Filled.Lock else Icons.Filled.LockOpen,
                 description = stringResource(if (locked) R.string.video_player_unlock else R.string.video_player_lock),
                 active = locked,
-                touchSize = 48.dp,
-                wellSize = 44.dp,
-                iconSize = 21.dp
+                size = 42.dp,
+                iconSize = 20.dp,
+                wellAlpha = 0.46f
             ) {
                 locked = !locked
                 panel = null
@@ -1108,10 +1102,9 @@ private fun PlayerCircleIconButton(
     description: String,
     active: Boolean = false,
     enabled: Boolean = true,
-    touchSize: Dp = 44.dp,
-    wellSize: Dp = 38.dp,
+    size: Dp = 40.dp,
     iconSize: Dp = 20.dp,
-    wellAlpha: Float = 0.42f,
+    wellAlpha: Float = 0.38f,
     onClick: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
@@ -1119,34 +1112,20 @@ private fun PlayerCircleIconButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(touchSize)
+            .size(size)
             .clip(CircleShape)
+            .background(
+                if (active) colors.primary
+                else Color.Black.copy(alpha = if (enabled) wellAlpha else wellAlpha * 0.65f)
+            )
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick)
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(wellSize)
-                .clip(CircleShape)
-                .background(
-                    when {
-                        active -> colors.primary
-                        else -> Color.Black.copy(alpha = if (enabled) wellAlpha else wellAlpha * 0.65f)
-                    }
-                )
-                .border(
-                    1.dp,
-                    if (active) colors.primary.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.16f * contentAlpha),
-                    CircleShape
-                )
-        ) {
-            Icon(
-                icon,
-                contentDescription = description,
-                tint = (if (active) colors.onPrimary else Color.White).copy(alpha = contentAlpha),
-                modifier = Modifier.size(iconSize)
-            )
-        }
+        Icon(
+            icon,
+            contentDescription = description,
+            tint = (if (active) colors.onPrimary else Color.White).copy(alpha = contentAlpha),
+            modifier = Modifier.size(iconSize)
+        )
     }
 }
 
@@ -1161,16 +1140,11 @@ private fun PlayerControlPill(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .height(34.dp)
+            .height(38.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (active) colors.primary.copy(alpha = 0.28f) else Color.Black.copy(alpha = 0.42f))
-            .border(
-                1.dp,
-                if (active) colors.primary.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.16f),
-                RoundedCornerShape(50)
-            )
+            .background(if (active) colors.primary.copy(alpha = 0.30f) else Color.Black.copy(alpha = 0.38f))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 11.dp)
+            .padding(horizontal = 12.dp)
     ) {
         Icon(
             icon,
@@ -1178,11 +1152,11 @@ private fun PlayerControlPill(
             tint = if (active) colors.primary else Color.White,
             modifier = Modifier.size(16.dp)
         )
-        Spacer(Modifier.width(5.dp))
+        Spacer(Modifier.width(6.dp))
         Text(
             text = label,
             color = Color.White,
-            fontSize = 12.5.sp,
+            fontSize = 13.sp,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
             style = LocalTextStyle.current.copy(
                 fontFeatureSettings = "tnum",
@@ -1283,22 +1257,26 @@ private fun <T> ChoiceRow(
     ) {
         options.forEach { option ->
             val isSelected = selected(option)
-            Text(
-                label(option),
-                color = if (isSelected) colors.onPrimary else Color.White,
-                fontSize = 13.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
+                    .height(34.dp)
                     .clip(RoundedCornerShape(50))
                     .background(if (isSelected) colors.primary else Color.White.copy(alpha = 0.14f))
-                    .border(
-                        1.dp,
-                        if (isSelected) colors.primary else Color.White.copy(alpha = 0.12f),
-                        RoundedCornerShape(50)
+                    .clickable(role = Role.Button) { onSelect(option) }
+                    .padding(horizontal = 14.dp)
+            ) {
+                Text(
+                    label(option),
+                    color = if (isSelected) colors.onPrimary else Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    style = LocalTextStyle.current.copy(
+                        fontFeatureSettings = "tnum",
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
                     )
-                    .clickable { onSelect(option) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp)
-            )
+                )
+            }
         }
     }
 }
