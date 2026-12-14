@@ -1,3 +1,5 @@
+if (window.__modafoxRt) return;
+window.__modafoxRt = true;
 var W = window.wrappedJSObject;
 var isTop = window === window.top;
 var seq = 0;

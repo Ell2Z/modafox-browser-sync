@@ -30,7 +30,7 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 - Multi-part `ParallelDownloader` with automatic splitting/threading (`DownloadAutoTuner`), background disk writing (`DownloadFileWriter`), range probing, non-resumable stall recovery, pause/resume/cancel notifications, stall monitor, speed & per-host limiters, scheduler, custom SAF folders, Android 14+ transfer progress reporting, and MEGA link downloads.
 
 ### Media Capture & Playback (`mediacapture/`, `media/`, `browser/video/`)
-- Detects webpage video, audio, subtitle, HLS/M3U8, and DASH streams; probes resolution/codecs; previews media; and downloads/muxes streams with Media3 via the borderless floating video player bar, custom fullscreen overlay (frosted play/pause, previous/next video switching across MediaSession, YouTube/site navigation, and multi-video pages), and browser menu fallback (with toggle in General Settings).
+- Detects webpage video, audio, subtitle, HLS/M3U8, and DASH streams; probes resolution/codecs; previews media; and downloads/muxes streams with Media3 via the borderless floating video player bar (auto-fades when idle and reappears when tapping the video or opening player controls), custom fullscreen overlay (frosted play/pause, previous/next video switching across MediaSession, YouTube/site navigation, and multi-video pages), and browser menu fallback (with toggle in General Settings).
 - Background audio/video playback (`MediaPlaybackService`) with media notification controls and built-in Picture-in-Picture player.
 
 ### Privacy, Profiles, Theming & Updates

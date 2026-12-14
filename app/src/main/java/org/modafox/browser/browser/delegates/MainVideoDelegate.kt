@@ -163,6 +163,11 @@ internal fun MainActivity.onVideoDetached(webView: ModaFoxWebView) {
     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 }
 
+internal fun MainActivity.onVideoFloatingWake(webView: ModaFoxWebView) {
+    if (!isActiveWebView(webView) || uiState.isFullscreen) return
+    uiState.video.floatingWakeTick++
+}
+
 internal fun MainActivity.onPageFullscreenHidden() {
     val video = uiState.video
     val pipActive = video.inPip || android.os.SystemClock.elapsedRealtime() - video.pipRequestedAt < 3000

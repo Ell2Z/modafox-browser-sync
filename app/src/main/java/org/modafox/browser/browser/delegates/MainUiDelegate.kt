@@ -438,7 +438,6 @@ internal fun MainActivity.onTabUrlUpdated(webView: ModaFoxWebView, url: String) 
 internal fun MainActivity.onPageStarted(url: String) {
     swipeRefreshView.isRefreshing = false
     uiState.video.candidate = null
-    uiState.video.dismissedId = null
     updateAddressBar(url)
     uiState.isPageLoading = true
     uiState.pageLoadProgress = 0

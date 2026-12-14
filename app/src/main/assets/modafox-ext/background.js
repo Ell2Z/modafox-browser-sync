@@ -68,6 +68,22 @@
   }
 
   var regChain = Promise.resolve();
+  var coldSeeded = false;
+  function seedColdTabs(code) {
+    if (coldSeeded) return;
+    coldSeeded = true;
+    try {
+      browser.tabs.query({ url: ["http://*/*", "https://*/*"] }).then(function (tabs) {
+        for (var i = 0; i < tabs.length; i++) {
+          browser.tabs.executeScript(tabs[i].id, {
+            code: code,
+            allFrames: true,
+            runAt: "document_idle"
+          }).catch(function () {});
+        }
+      }).catch(function () {});
+    } catch (e) {}
+  }
   function registerBundle(code) {
     regChain = regChain.then(function () { return swapBundle(code); });
     return regChain;
@@ -213,6 +229,7 @@
       save("modafoxBundle", m.code);
       registerBundle(m.code).then(function () {
         finishFirstBundle();
+        seedColdTabs(m.code);
         port.postMessage({ k: "bundleOk", seq: m.seq });
       });
     } else if (m.k === "cfg") {

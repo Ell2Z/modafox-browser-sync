@@ -100,7 +100,9 @@
     var r = v.getBoundingClientRect();
     var w = Math.min(r.right, window.innerWidth) - Math.max(r.left, 0);
     var h = Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0);
-    return w > 0 && h > 0 ? w * h : 0;
+    if (w <= 0 || h <= 0) return 0;
+    if (w < Math.min(r.width * 0.35, 112) || h < Math.min(r.height * 0.35, 64)) return 0;
+    return w * h;
   }
 
   function pick() {
@@ -581,11 +583,29 @@
           resumeTimer = setTimeout(resume, 250);
         }
         push();
-      } else schedule();
+      } else {
+        if (cand && e.target === cand && (n === "play" || n === "playing" || n === "pause")) {
+          call("poke", candId);
+        }
+        schedule();
+      }
     }, true);
   });
+  document.addEventListener("pointerdown", function (e) {
+    if (act || !cand || !candId) return;
+    try {
+      var r = cand.getBoundingClientRect();
+      if (e.clientX >= r.left - 8 && e.clientX <= r.right + 8 &&
+          e.clientY >= r.top - 8 && e.clientY <= r.bottom + 8) {
+        call("poke", candId);
+      }
+    } catch (err) {}
+  }, { capture: true, passive: true });
   ["seeked", "ratechange", "durationchange"].forEach(function (n) {
-    document.addEventListener(n, function (e) { if (act && e.target === act) push(); }, true);
+    document.addEventListener(n, function (e) {
+      if (act && e.target === act) push();
+      else if (cand && e.target === cand && n === "seeked") call("poke", candId);
+    }, true);
   });
   document.addEventListener("fullscreenchange", onFullscreen, true);
   window.addEventListener("resize", function () { fitPin(); schedule(); });

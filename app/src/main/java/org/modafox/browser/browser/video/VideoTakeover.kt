@@ -13,6 +13,7 @@ import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.delegates.onVideoCandidates
 import org.modafox.browser.browser.delegates.onVideoDetached
+import org.modafox.browser.browser.delegates.onVideoFloatingWake
 import org.modafox.browser.browser.delegates.onVideoNavState
 import org.modafox.browser.browser.delegates.onVideoState
 import org.modafox.browser.browser.webview.ModaFoxWebView
@@ -22,8 +23,8 @@ object VideoPlayerSettings {
     const val PREF_FIT = "video_player_fit"
     const val DEFAULT_SKIP_SECONDS = 10
     const val DEFAULT_HIDE_DELAY_MS = 4000L
-    private const val PREF_FLOATING_X = "video_player_floating_x"
-    private const val PREF_FLOATING_Y = "video_player_floating_y"
+    private const val PREF_FLOATING_X = "video_player_floating_vx"
+    private const val PREF_FLOATING_Y = "video_player_floating_vy"
 
     fun isEnabled(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_ENABLED, true)
@@ -77,7 +78,7 @@ internal const val VIDEO_TRACK_OFF = "off"
 
 internal class VideoUiState {
     var candidate by mutableStateOf<VideoCandidate?>(null)
-    var dismissedId by mutableStateOf<String?>(null)
+    var floatingWakeTick by mutableIntStateOf(0)
     var active by mutableStateOf(false)
     var paused by mutableStateOf(true)
     var positionMs by mutableLongStateOf(0L)
@@ -143,5 +144,10 @@ internal class VideoTakeoverBridge(private val activity: MainActivity, private v
     @JavascriptInterface
     fun nav(json: String?) {
         activity.runOnUiThread { activity.onVideoNavState(webView, json) }
+    }
+
+    @JavascriptInterface
+    fun poke(id: String?) {
+        activity.runOnUiThread { activity.onVideoFloatingWake(webView) }
     }
 }

@@ -59,7 +59,6 @@ import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.ClosedCaption
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.FastForward
@@ -148,7 +147,18 @@ private fun formatRate(rate: Float): String =
 @Composable
 internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
     val video = state.video
-    val candidate = video.candidate
+    val liveCandidate = video.candidate?.takeIf { it.tabId == state.activeTabId }
+    var renderCandidate by remember { mutableStateOf<VideoCandidate?>(null) }
+    LaunchedEffect(state.activeTabId) { renderCandidate = null }
+    LaunchedEffect(liveCandidate) {
+        if (liveCandidate != null) {
+            renderCandidate = liveCandidate
+        } else if (renderCandidate != null) {
+            delay(320)
+            renderCandidate = null
+        }
+    }
+    val candidate = liveCandidate ?: renderCandidate
     val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
     var origin by remember { mutableStateOf(IntOffset.Zero) }
@@ -157,6 +167,8 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
     var savedFraction by remember { mutableStateOf(VideoPlayerSettings.savedFloatingPosition(activity)) }
     var dragging by remember { mutableStateOf(false) }
     var dragPos by remember { mutableStateOf<Offset?>(null) }
+    var interactionTick by remember { mutableIntStateOf(0) }
+    var autoHidden by remember { mutableStateOf(false) }
     Box(
         Modifier
             .fillMaxSize()
@@ -166,8 +178,7 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
                 bounds = it.size
             }
     ) {
-        if (candidate == null || candidate.tabId != state.activeTabId || candidate.id == video.dismissedId) return@Box
-        if (bounds.width == 0 || bounds.height == 0) return@Box
+        if (candidate == null || bounds.width == 0 || bounds.height == 0) return@Box
         val margin = with(density) { 8.dp.roundToPx() }
         val minX = margin.toFloat()
         val maxX = (bounds.width - barSize.width - margin).coerceAtLeast(margin).toFloat()
@@ -176,6 +187,16 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
             .coerceAtLeast(state.contentPaddingTopPx + margin)
             .toFloat()
 
+        val left = candidate.left - origin.x
+        val top = candidate.top - origin.y
+        val right = candidate.right - origin.x
+        val bottom = candidate.bottom - origin.y
+        val anchorMinX = maxOf((left + margin).toFloat(), minX)
+        val anchorMaxX = minOf((right - barSize.width - margin).toFloat(), maxX)
+        val anchorMinY = maxOf((top + margin).toFloat(), minY)
+        val anchorMaxY = minOf((bottom - barSize.height - margin).toFloat(), maxY)
+        val fitsAnchor = anchorMaxX >= anchorMinX && anchorMaxY >= anchorMinY
+
         val activeDrag = dragPos
         val saved = savedFraction
         val x: Int
@@ -183,20 +204,30 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
         if (activeDrag != null) {
             x = activeDrag.x.coerceIn(minX, maxX).roundToInt()
             y = activeDrag.y.coerceIn(minY, maxY).roundToInt()
-        } else if (saved != null) {
-            x = (minX + saved.first * (maxX - minX)).roundToInt()
-            y = (minY + saved.second * (maxY - minY)).roundToInt()
         } else {
-            val left = candidate.left - origin.x
-            val top = candidate.top - origin.y
-            val right = candidate.right - origin.x
-            val bottom = minOf(candidate.bottom - origin.y, bounds.height - state.contentPaddingBottomPx)
-            val defaultY = bottom - barSize.height - margin
-            val defaultX = (right - barSize.width - margin).coerceAtLeast(left + margin)
-            if (defaultY < maxOf(top, state.contentPaddingTopPx) + margin) return@Box
-            x = defaultX.coerceIn(minX.roundToInt(), maxX.roundToInt())
-            y = defaultY.coerceIn(minY.roundToInt(), maxY.roundToInt())
+            val fx = saved?.first ?: 1f
+            val fy = saved?.second ?: 1f
+            val effMaxX = anchorMaxX.coerceAtLeast(anchorMinX)
+            val effMaxY = anchorMaxY.coerceAtLeast(anchorMinY)
+            x = (anchorMinX + fx * (effMaxX - anchorMinX)).roundToInt().coerceIn(minX.roundToInt(), maxX.roundToInt())
+            y = (anchorMinY + fy * (effMaxY - anchorMinY)).roundToInt().coerceIn(minY.roundToInt(), maxY.roundToInt())
         }
+
+        val inView = liveCandidate != null && (fitsAnchor || activeDrag != null) && !state.isFullscreen
+        LaunchedEffect(
+            liveCandidate?.id,
+            inView,
+            dragging,
+            interactionTick,
+            video.floatingWakeTick
+        ) {
+            autoHidden = false
+            if (inView && !dragging) {
+                delay(3500L)
+                autoHidden = true
+            }
+        }
+        val shouldShow = inView && !autoHidden
 
         val latestX by rememberUpdatedState(x.toFloat())
         val latestY by rememberUpdatedState(y.toFloat())
@@ -204,6 +235,10 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
         val latestMaxX by rememberUpdatedState(maxX)
         val latestMinY by rememberUpdatedState(minY)
         val latestMaxY by rememberUpdatedState(maxY)
+        val latestAnchorMinX by rememberUpdatedState(anchorMinX)
+        val latestAnchorMaxX by rememberUpdatedState(anchorMaxX)
+        val latestAnchorMinY by rememberUpdatedState(anchorMinY)
+        val latestAnchorMaxY by rememberUpdatedState(anchorMaxY)
 
         val candidateTabId = candidate.tabId
         val mediaItems by if (state.isMediaCaptureEnabled && candidateTabId != null) {
@@ -224,104 +259,106 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
         val dragElevation by animateDpAsState(if (dragging) 12.dp else 6.dp, label = "vt_bar_elev")
         val dragScale by animateFloatAsState(if (dragging) 1.03f else 1f, label = "vt_bar_scale")
 
-        Surface(
-            color = colors.popupBackground.copy(alpha = 0.94f),
-            shape = RoundedCornerShape(50),
-            shadowElevation = dragElevation,
-            modifier = Modifier
-                .offset { IntOffset(x, y) }
-                .graphicsLayer {
-                    scaleX = dragScale
-                    scaleY = dragScale
-                }
-                .onSizeChanged { barSize = it }
-                .pointerInput(Unit) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val anchor = down.position
-                        var curX = latestX
-                        var curY = latestY
-                        val dragStart = awaitTouchSlopOrCancellation(down.id) { change, _ ->
-                            change.consume()
-                            dragging = true
-                            curX = (curX + (change.position.x - anchor.x)).coerceIn(latestMinX, latestMaxX)
-                            curY = (curY + (change.position.y - anchor.y)).coerceIn(latestMinY, latestMaxY)
-                            dragPos = Offset(curX, curY)
-                        }
-                        if (dragStart != null) {
-                            drag(dragStart.id) { change ->
+        AnimatedVisibility(
+            visible = shouldShow,
+            enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.92f),
+            exit = fadeOut(tween(280)) + scaleOut(tween(280), targetScale = 0.94f),
+            modifier = Modifier.offset { IntOffset(x, y) }
+        ) {
+            Surface(
+                color = colors.popupBackground.copy(alpha = 0.94f),
+                shape = RoundedCornerShape(50),
+                shadowElevation = dragElevation,
+                modifier = Modifier
+                    .graphicsLayer {
+                        scaleX = dragScale
+                        scaleY = dragScale
+                    }
+                    .onSizeChanged { barSize = it }
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            interactionTick++
+                            val anchor = down.position
+                            var curX = latestX
+                            var curY = latestY
+                            val dragStart = awaitTouchSlopOrCancellation(down.id) { change, _ ->
                                 change.consume()
+                                dragging = true
                                 curX = (curX + (change.position.x - anchor.x)).coerceIn(latestMinX, latestMaxX)
                                 curY = (curY + (change.position.y - anchor.y)).coerceIn(latestMinY, latestMaxY)
                                 dragPos = Offset(curX, curY)
                             }
-                            val spanX = (latestMaxX - latestMinX).coerceAtLeast(1f)
-                            val spanY = (latestMaxY - latestMinY).coerceAtLeast(1f)
-                            val fx = ((curX - latestMinX) / spanX).coerceIn(0f, 1f)
-                            val fy = ((curY - latestMinY) / spanY).coerceIn(0f, 1f)
-                            savedFraction = fx to fy
-                            VideoPlayerSettings.saveFloatingPosition(activity, fx, fy)
-                            dragPos = null
-                            dragging = false
+                            if (dragStart != null) {
+                                drag(dragStart.id) { change ->
+                                    change.consume()
+                                    curX = (curX + (change.position.x - anchor.x)).coerceIn(latestMinX, latestMaxX)
+                                    curY = (curY + (change.position.y - anchor.y)).coerceIn(latestMinY, latestMaxY)
+                                    dragPos = Offset(curX, curY)
+                                }
+                                val spanX = (latestAnchorMaxX - latestAnchorMinX).coerceAtLeast(1f)
+                                val spanY = (latestAnchorMaxY - latestAnchorMinY).coerceAtLeast(1f)
+                                val fx = ((curX - latestAnchorMinX) / spanX).coerceIn(0f, 1f)
+                                val fy = ((curY - latestAnchorMinY) / spanY).coerceIn(0f, 1f)
+                                savedFraction = fx to fy
+                                VideoPlayerSettings.saveFloatingPosition(activity, fx, fy)
+                                dragPos = null
+                                dragging = false
+                            }
                         }
                     }
-                }
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
             ) {
-                Icon(
-                    Icons.Filled.DragIndicator,
-                    contentDescription = null,
-                    tint = colors.iconTint.copy(alpha = if (dragging) 0.9f else 0.45f),
-                    modifier = Modifier.padding(start = 2.dp, end = 2.dp).size(16.dp)
-                )
-                AnimatedVisibility(
-                    visible = showDownload,
-                    enter = expandHorizontally(tween(180)) + fadeIn(tween(150)),
-                    exit = shrinkHorizontally(tween(150)) + fadeOut(tween(120))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.padding(start = 6.dp, end = 8.dp, top = 4.dp, bottom = 4.dp)
                 ) {
-                    MediaDownloadPillButton(
-                        count = mediaCaptureCount,
-                        fillColor = colors.primary.copy(alpha = 0.14f),
-                        iconTint = colors.primary,
-                        badgeBorderColor = colors.popupBackground,
-                        touchSize = 36.dp,
-                        wellSize = 34.dp,
-                        iconSize = 19.dp,
-                        onClick = { activity.downloadPlayingVideo() }
+                    Icon(
+                        Icons.Filled.DragIndicator,
+                        contentDescription = null,
+                        tint = colors.iconTint.copy(alpha = if (dragging) 0.9f else 0.45f),
+                        modifier = Modifier.padding(start = 2.dp, end = 2.dp).size(16.dp)
                     )
-                }
-                if (activity.canEnterVideoPip()) {
+                    AnimatedVisibility(
+                        visible = showDownload,
+                        enter = expandHorizontally(tween(180)) + fadeIn(tween(150)),
+                        exit = shrinkHorizontally(tween(150)) + fadeOut(tween(120))
+                    ) {
+                        MediaDownloadPillButton(
+                            count = mediaCaptureCount,
+                            fillColor = colors.primary.copy(alpha = 0.14f),
+                            iconTint = colors.primary,
+                            badgeBorderColor = colors.popupBackground,
+                            touchSize = 36.dp,
+                            wellSize = 34.dp,
+                            iconSize = 19.dp,
+                            onClick = {
+                                interactionTick++
+                                activity.downloadPlayingVideo()
+                            }
+                        )
+                    }
+                    if (activity.canEnterVideoPip()) {
+                        FloatingPillIconButton(
+                            icon = Icons.Filled.PictureInPictureAlt,
+                            contentDescription = stringResource(R.string.video_player_popup),
+                            tint = colors.iconTint,
+                            iconSize = 19.dp
+                        ) {
+                            interactionTick++
+                            activity.enterVideoTakeover(pip = true)
+                        }
+                    }
                     FloatingPillIconButton(
-                        icon = Icons.Filled.PictureInPictureAlt,
-                        contentDescription = stringResource(R.string.video_player_popup),
+                        icon = Icons.Filled.Fullscreen,
+                        contentDescription = stringResource(R.string.video_player_fullscreen),
                         tint = colors.iconTint,
-                        iconSize = 19.dp
-                    ) { activity.enterVideoTakeover(pip = true) }
+                        iconSize = 21.dp
+                    ) {
+                        interactionTick++
+                        activity.enterVideoTakeover(pip = false)
+                    }
                 }
-                FloatingPillIconButton(
-                    icon = Icons.Filled.Fullscreen,
-                    contentDescription = stringResource(R.string.video_player_fullscreen),
-                    tint = colors.iconTint,
-                    iconSize = 21.dp
-                ) { activity.enterVideoTakeover(pip = false) }
-                Box(
-                    Modifier
-                        .padding(horizontal = 3.dp)
-                        .width(1.dp)
-                        .height(16.dp)
-                        .background(colors.divider.copy(alpha = 0.65f))
-                )
-                FloatingPillIconButton(
-                    icon = Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.action_close),
-                    tint = colors.iconTint.copy(alpha = 0.55f),
-                    iconSize = 18.dp,
-                    touchSize = 36.dp
-                ) { video.dismissedId = candidate.id }
             }
         }
     }
