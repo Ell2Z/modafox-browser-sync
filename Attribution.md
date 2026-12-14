@@ -43,7 +43,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 ## Icons & Assets
 
-- **Downloads Empty-State Illustration (`illustration_fox_box_inside.xml`)** — Mozilla Firefox for Android / Fenix ([MPL 2.0](https://www.mozilla.org/MPL/2.0/)) · https://github.com/mozilla-mobile/firefox-android
+- **Downloads & Onboarding Illustrations (`illustration_fox_box_inside.xml`, `illustration_welcome_fox.xml`, `illustration_default_browser_fox.xml`)** — Mozilla Firefox for Android / Fenix ([MPL 2.0](https://www.mozilla.org/MPL/2.0/)) · https://github.com/mozilla-mobile/firefox-android
 - **Material Icons** — Google ([Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)) · https://github.com/google/material-design-icons
 - **Unknown File Icon (`ic_file_other_24.xml`)** — [Ant Design Icons](https://github.com/ant-design/ant-design-icons) via [SVG Repo](https://www.svgrepo.com/) ([MIT](https://opensource.org/licenses/MIT))
 

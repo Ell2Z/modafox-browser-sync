@@ -137,7 +137,7 @@ internal fun SearchOnboardingCard(
         Text(
             text = stringResource(R.string.setup_card_search_title),
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontSize = if (isSmallHeight) 21.sp else 24.sp,
+                fontSize = if (isSmallHeight) 19.sp else 21.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.2).sp
             ),

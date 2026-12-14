@@ -106,7 +106,7 @@ internal fun NotificationsOnboardingCard(
                 if (granted) R.string.setup_card_notif_title_done else R.string.setup_card_notif_title
             ),
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontSize = if (isSmallHeight) 22.sp else 25.sp,
+                fontSize = if (isSmallHeight) 20.sp else 22.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.2).sp
             ),
@@ -122,8 +122,8 @@ internal fun NotificationsOnboardingCard(
                 if (granted) R.string.setup_card_notif_body_done else R.string.setup_card_notif_body
             ),
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 15.sp,
-                lineHeight = 22.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp
             ),
             color = palette.body,
             textAlign = TextAlign.Center

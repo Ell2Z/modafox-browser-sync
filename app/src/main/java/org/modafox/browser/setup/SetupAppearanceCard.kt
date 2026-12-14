@@ -94,7 +94,7 @@ internal fun AppearanceOnboardingCard(
         Text(
             text = stringResource(R.string.setup_card_appearance_title),
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontSize = if (isSmallHeight) 22.sp else 25.sp,
+                fontSize = if (isSmallHeight) 20.sp else 22.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.2).sp
             ),
