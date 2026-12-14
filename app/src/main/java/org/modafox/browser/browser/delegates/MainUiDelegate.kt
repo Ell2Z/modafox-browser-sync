@@ -609,7 +609,9 @@ internal fun MainActivity.resetProgressBar() {
 }
 
 internal fun MainActivity.updateBookmarkIcon() {
-    val url = tabManager.activeTab?.webView?.url?.takeUnless { isModaFoxHomeUrl(it) } ?: ""
+    val url = tabManager.activeTab?.webView?.url
+        ?.takeIf { !isModaFoxHomeUrl(it) && (it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true)) }
+        ?: ""
     uiState.hasActiveUrl = url.isNotEmpty()
     if (url.isEmpty()) {
         uiState.isBookmarked = false

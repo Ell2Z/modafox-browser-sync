@@ -484,6 +484,9 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             openOrResumeShortcutTab(shortcutId, fallbackUrl)
         } else {
             val xpiUri = extractXpiUri(intent)
+            val localFileReq = if (xpiUri == null) {
+                org.modafox.browser.browser.localfile.LocalFileViewer.extractRequest(this, intent, trustedInternal)
+            } else null
             if (xpiUri != null) {
                 setIntent(android.content.Intent())
                 val restored = restoreTabs()
@@ -493,6 +496,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                         org.modafox.browser.extensions.ModaFoxExtensions.installFromFile(this, xpiUri)
                     }
                 }
+            } else if (localFileReq != null) {
+                setIntent(android.content.Intent())
+                val restored = restoreTabs()
+                openLocalFile(localFileReq, ensureFallbackTab = !restored)
             } else {
                 val intentUrl = getUrlFromIntent(intent)
                 setIntent(android.content.Intent())
@@ -585,6 +592,13 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             setIntent(android.content.Intent())
             uiState.tabSwitcherOpen = false
             org.modafox.browser.extensions.ModaFoxExtensions.installFromFile(this, xpiUri)
+            return
+        }
+        org.modafox.browser.browser.localfile.LocalFileViewer.extractRequest(this, intent, trustedInternal)?.let { localFileReq ->
+            setIntent(android.content.Intent())
+            if (wasShortcutFrameless) exitShortcutFramelessToNormal()
+            uiState.tabSwitcherOpen = false
+            openLocalFile(localFileReq, ensureFallbackTab = false)
             return
         }
         val url = getUrlFromIntent(intent)

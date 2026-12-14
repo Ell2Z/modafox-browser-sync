@@ -3,6 +3,14 @@ import org.modafox.browser.browser.find.closeFindForTab
 import org.modafox.browser.browser.MainActivity
 
 import android.annotation.SuppressLint
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.modafox.browser.R
+import org.modafox.browser.browser.localfile.LocalFilePayload
+import org.modafox.browser.browser.localfile.LocalFileRequest
+import org.modafox.browser.browser.localfile.LocalFileViewer
 import org.modafox.browser.tabs.BrowserTab
 import org.modafox.browser.profiles.WebProfiles
 import org.modafox.browser.tabs.InactiveTabsPolicy
@@ -389,7 +397,7 @@ internal fun MainActivity.wipeTemporaryIfUnused(profileId: String) {
     org.modafox.browser.profiles.ProfileWiper.eraseData(this, profileId, keepDownloads = false)
 }
 
-internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ModaFoxPopupWindow? = null) {
+internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ModaFoxPopupWindow? = null, localFile: LocalFilePayload? = null) {
     captureActiveTabThumbnail()
     val resolvedGroupId = groupId ?: openerTabId
         ?.let { id -> tabManager.tabs.firstOrNull { it.id == id } }
@@ -410,7 +418,7 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         ?.let { tabManager.effectiveShortcutId(it) } != null
     if (!isIncognito && !inShortcut && resolvedProfile != tabManager.activeProfileId) applyActiveProfile(resolvedProfile)
     val adoptSession = popupWindow?.session
-    val deferHomeOpen = adoptSession == null && org.modafox.browser.browser.home.isModaFoxHomeUrl(url)
+    val deferHomeOpen = adoptSession == null && localFile == null && org.modafox.browser.browser.home.isModaFoxHomeUrl(url)
     val webView = createModaFoxWebView(isIncognito, resolvedProfile, deferOpen = deferHomeOpen, adoptSession = adoptSession)
     val tab = BrowserTab(isIncognito = isIncognito, openerTabId = openerTabId, shortcutId = shortcutId, previousTabId = previousTabId, profileId = WebProfiles.profileOf(webView), groupId = resolvedGroupId, webView = webView)
     val index = tabManager.add(tab)
@@ -456,7 +464,16 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
     )
     tabManager.switchTo(index)
     attachActiveWebView()
-    if (popupWindow != null && adoptSession != null) {
+    if (localFile != null) {
+        popupWindow?.decline()
+        val displayUrl = "file:///${localFile.displayName}"
+        tab.url = displayUrl
+        tab.title = localFile.displayName
+        uiState.isHomePage = false
+        updateAddressBar(displayUrl)
+        updateTabCount()
+        webView.loadLocalDocument(localFile)
+    } else if (popupWindow != null && adoptSession != null) {
         tab.url = url
         uiState.isHomePage = false
         updateAddressBar(url)
@@ -465,6 +482,31 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
     } else {
         popupWindow?.decline()
         loadUrl(url)
+    }
+}
+
+internal fun MainActivity.openLocalFile(request: LocalFileRequest, ensureFallbackTab: Boolean = false) {
+    val themePref = prefs.getString("app_theme", "system") ?: "system"
+    val systemNight = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+        android.content.res.Configuration.UI_MODE_NIGHT_YES
+    val isDark = when (themePref) {
+        "dark" -> true
+        "light" -> false
+        else -> systemNight
+    }
+    lifecycleScope.launch {
+        val payload = withContext(Dispatchers.IO) {
+            LocalFileViewer.prepare(applicationContext, request, isDark)
+        }
+        if (isFinishing || isDestroyed) return@launch
+        if (payload != null) {
+            openNewTab(isIncognito = false, localFile = payload)
+        } else {
+            if (ensureFallbackTab && tabManager.tabs.isEmpty()) {
+                openNewTab(isIncognito = false, url = getHomepageUrl(false))
+            }
+            android.widget.Toast.makeText(this@openLocalFile, R.string.local_file_open_failed, android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
 }
 

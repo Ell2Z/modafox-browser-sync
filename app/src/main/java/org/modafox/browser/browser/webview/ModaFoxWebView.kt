@@ -124,6 +124,12 @@ class ModaFoxWebView(
     var touchObserver: ((MotionEvent) -> Unit)? = null
     var cookieStoreId: String? = null
     private var htmlDataUri: String? = null
+    @Volatile internal var allowedContentUri: String? = null
+        private set
+    private var localDocumentDisplayUrl: String? = null
+    private var localDocumentSourceUri: String? = null
+    private var awaitingLocalDataUri = false
+    internal val isLocalDocument: Boolean get() = localDocumentDisplayUrl != null
     var selectPromptHandler: ((String, List<org.modafox.browser.browser.dialogs.SelectPickerOption>, Boolean, (List<String>) -> Unit, () -> Unit) -> Unit)? = null
     var autofillAllowed: Boolean = true
         set(value) {
@@ -458,7 +464,7 @@ class ModaFoxWebView(
     }
 
     fun serializedSessionState(): String? {
-        if (isPrivate || destroyed || homeShown || isModaFoxHomeUrl(currentUrl)) return null
+        if (isPrivate || destroyed || homeShown || localDocumentDisplayUrl != null || isModaFoxHomeUrl(currentUrl)) return null
         val serialized = runCatching { lastSessionState?.toString() }.getOrNull() ?: return null
         return serialized.takeIf { it.isNotBlank() && it.length <= MAX_SESSION_STATE_CHARS }
     }
@@ -476,6 +482,10 @@ class ModaFoxWebView(
         }
         clearNetworkRetryWatcher()
         htmlDataUri = null
+        localDocumentDisplayUrl = null
+        localDocumentSourceUri = null
+        allowedContentUri = null
+        awaitingLocalDataUri = false
         homeShown = false
         lastFailedUrl = null
         crashRestoreState = null
@@ -513,9 +523,56 @@ class ModaFoxWebView(
         }
     }
 
+    fun loadLocalDocument(payload: org.modafox.browser.browser.localfile.LocalFilePayload) {
+        if (destroyed) return
+        clearNetworkRetryWatcher()
+        htmlDataUri = null
+        homeShown = false
+        lastFailedUrl = null
+        crashRestoreState = null
+        awaitingRealLoad = true
+        val displayUrl = "file:///${payload.displayName}"
+        localDocumentDisplayUrl = displayUrl
+        currentUrl = displayUrl
+        currentTitle = payload.displayName
+        when (payload) {
+            is org.modafox.browser.browser.localfile.LocalFilePayload.DirectUri -> {
+                allowedContentUri = if (payload.isContentUri) payload.uri else null
+                localDocumentSourceUri = payload.uri
+                awaitingLocalDataUri = false
+            }
+            is org.modafox.browser.browser.localfile.LocalFilePayload.SandboxedData -> {
+                allowedContentUri = null
+                localDocumentSourceUri = null
+                awaitingLocalDataUri = true
+            }
+        }
+        if (!pagePainted) showCover()
+        ModaFoxGecko.whenReady {
+            if (destroyed) return@whenReady
+            ensureOpen()
+            when (payload) {
+                is org.modafox.browser.browser.localfile.LocalFilePayload.DirectUri -> {
+                    session.load(
+                        GeckoSession.Loader()
+                            .uri(payload.uri)
+                            .flags(GeckoSession.LOAD_FLAGS_EXTERNAL)
+                    )
+                }
+                is org.modafox.browser.browser.localfile.LocalFilePayload.SandboxedData -> {
+                    session.load(GeckoSession.Loader().data(payload.bytes, payload.mimeType))
+                }
+            }
+        }
+    }
+
     private fun doLoad(url: String) {
         clearNetworkRetryWatcher()
         htmlDataUri = null
+        localDocumentDisplayUrl = null
+        localDocumentSourceUri = null
+        allowedContentUri = null
+        awaitingLocalDataUri = false
         if (isModaFoxHomeUrl(url)) {
             showHome()
             return
@@ -580,6 +637,10 @@ class ModaFoxWebView(
 
     private fun showHome() {
         clearNetworkRetryWatcher()
+        localDocumentDisplayUrl = null
+        localDocumentSourceUri = null
+        allowedContentUri = null
+        awaitingLocalDataUri = false
         homeShown = true
         pagePainted = false
         awaitingRealLoad = false
@@ -784,6 +845,10 @@ class ModaFoxWebView(
         bridges.clear()
         sessionStateChangeHandler = null
         lastSessionState = null
+        localDocumentDisplayUrl = null
+        localDocumentSourceUri = null
+        allowedContentUri = null
+        awaitingLocalDataUri = false
         MediaPlaybackController.onViewReleased(this)
         org.modafox.browser.extensions.ModaFoxExtensions.onSessionDestroyed(session)
         ModaFoxGecko.clearForeground(this)
@@ -917,6 +982,23 @@ class ModaFoxWebView(
         rawUrl = raw
         if (raw == "about:blank") return if (homeShown) MODAFOX_HOME_URL else null
         if (raw.startsWith(ERROR_PAGE_PREFIX) && lastFailedUrl != null) return lastFailedUrl
+        localDocumentDisplayUrl?.let { displayUrl ->
+            val baseRaw = raw.substringBefore('#')
+            if (awaitingLocalDataUri && raw.startsWith("data:", ignoreCase = true)) {
+                awaitingLocalDataUri = false
+                localDocumentSourceUri = baseRaw
+                return displayUrl
+            }
+            if (baseRaw == allowedContentUri?.substringBefore('#') ||
+                baseRaw == localDocumentSourceUri?.substringBefore('#')
+            ) {
+                return displayUrl
+            }
+            localDocumentDisplayUrl = null
+            localDocumentSourceUri = null
+            allowedContentUri = null
+            awaitingLocalDataUri = false
+        }
         return raw
     }
 

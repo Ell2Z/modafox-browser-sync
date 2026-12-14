@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Refresh
@@ -315,20 +316,27 @@ internal fun AddressBarRow(
                         }
                     }
                 } else {
+                    val isLocalDoc = addressBarText.startsWith("file:///", ignoreCase = true)
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(width = 36.dp, height = 42.dp)
                             .clip(pillButtonShape)
-                            .clickable(
-                                onClickLabel = stringResource(R.string.site_info_title),
-                                onClick = onSiteInfoClick
+                            .then(
+                                if (isLocalDoc) Modifier else Modifier.clickable(
+                                    onClickLabel = stringResource(R.string.site_info_title),
+                                    onClick = onSiteInfoClick
+                                )
                             )
                     ) {
                         Icon(
-                            imageVector = if (isSecure) Icons.Outlined.VerifiedUser else Icons.Outlined.LockOpen,
-                            contentDescription = stringResource(R.string.site_info_title),
-                            tint = if (isSecure) iconTint else colors.primary,
+                            imageVector = when {
+                                isLocalDoc -> Icons.Outlined.Description
+                                isSecure -> Icons.Outlined.VerifiedUser
+                                else -> Icons.Outlined.LockOpen
+                            },
+                            contentDescription = if (isLocalDoc) null else stringResource(R.string.site_info_title),
+                            tint = if (isLocalDoc || isSecure) iconTint else colors.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }

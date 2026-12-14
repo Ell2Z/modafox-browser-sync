@@ -2076,4 +2076,5 @@
     <string name="search_overlay_edit_url">Edit URL</string>
     <string name="error_page_search_web">Search the web</string>
     <string name="error_page_auto_retry_waiting">Waiting for connection — will reload automatically</string>
+    <string name="local_file_open_failed">Unable to open file</string>
 </resources>

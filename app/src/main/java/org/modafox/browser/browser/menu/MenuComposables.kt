@@ -150,7 +150,7 @@ internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): Bro
             .count { it.status in DownloadStatus.RUNNING_OR_QUEUED }.toLong(),
         isMediaCaptureEnabled = prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true),
         mediaCaptureCount = tab?.id?.let { org.modafox.browser.mediacapture.MediaCaptureStore.observe(it).value.size } ?: 0,
-        canCreateShortcut = currentUrl.isNotEmpty(),
+        canCreateShortcut = isHttp && !isModaFoxHomeUrl(currentUrl),
         canToggleTabMute = wv != null && (wv.audioState.audible || wv.audioState.muted),
         isTabMuted = wv?.audioState?.muted == true,
         canUseCookiesControl = tab?.isIncognito == false && isHttp,

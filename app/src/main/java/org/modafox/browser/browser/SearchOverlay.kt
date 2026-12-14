@@ -1263,7 +1263,11 @@ private fun SuggestionRow(
 }
 
 private fun readableUrl(url: String): String =
-    url.removePrefix("https://").removePrefix("http://").removePrefix("www.").removeSuffix("/")
+    if (url.startsWith("file:///", ignoreCase = true)) {
+        "Local · ${url.substring(8)}"
+    } else {
+        url.removePrefix("https://").removePrefix("http://").removePrefix("www.").removeSuffix("/")
+    }
 
 private fun domainOf(url: String): String =
     runCatching { android.net.Uri.parse(url).host.orEmpty().removePrefix("www.") }.getOrDefault("")

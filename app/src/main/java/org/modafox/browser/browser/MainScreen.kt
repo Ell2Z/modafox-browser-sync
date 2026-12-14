@@ -301,7 +301,12 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 if (state.searchOverlayOpenInNewTab) null
                 else activity.tabManager.activeTab?.takeUnless { state.isHomePage || org.modafox.browser.browser.home.isModaFoxHomeUrl(it.url) }
             }
-            val currentPageUrl = activeTab?.webView?.url?.takeUnless { org.modafox.browser.browser.home.isModaFoxHomeUrl(it) }.orEmpty()
+            val currentPageUrl = activeTab?.webView?.url
+                ?.takeIf {
+                    !org.modafox.browser.browser.home.isModaFoxHomeUrl(it) &&
+                        (it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true))
+                }
+                .orEmpty()
             val currentPageTitle = activeTab?.title.orEmpty()
             val overlayEndPaddingDp = if (state.searchOverlayOpenInNewTab) {
                 10
