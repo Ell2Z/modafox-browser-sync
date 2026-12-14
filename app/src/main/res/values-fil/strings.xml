@@ -341,15 +341,7 @@
     <string name="download_status_retrying">Nagre-retry&#8230;</string>
     <string name="download_status_retrying_in">Magre-retry sa loob ng %1$ds&#8230;</string>
     <string name="download_retry_hint">Maaaring nag-expire na ang download link. Subukang i-update ito gamit ang &#8220;I-update ang download link&#8221; sa menu ng item, o gamitin ang &#8220;I-update ang download link sa browser&#8221; para makakuha ng bago.</string>
-    <string name="pref_updates_summary">Awtomatikong pag-check, metered network, at mga tala ng release</string>
-    <string name="check_update_on_launch_title">I-check ang mga update sa pag-launch</string>
-    <string name="check_update_on_launch_summary">Awtomatikong maghanap ng bagong bersyon tuwing bubuksan ang app</string>
-    <string name="skip_update_on_metered_title">Laktawan ang pag-check ng update sa pag-launch kapag naka-mobile data o metered ang koneksyon</string>
-    <string name="skip_update_on_metered_summary">Hindi magche-check ng update sa pag-launch kapag metered o mobile data ang gamit na koneksyon</string>
-    <string name="check_for_updates_title">I-check ang mga update</string>
-    <string name="check_for_updates_summary">Tingnan ngayon kung may bagong stable release</string>
     <string name="view_changelog_title">Tingnan ang Changelog</string>
-    <string name="view_changelog_summary">Tingnan kung ano ang bago sa bawat release</string>
     <string name="open_in_app_dialog_title">Buksan sa app?</string>
     <string name="open_in_app_dialog_message">Gustong buksan ng %1$s ang %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Manatili dito</string>
@@ -1137,7 +1129,6 @@
     <string name="site_section_permissions">PERMISSIONS</string>
     <string name="site_section_desktop_mode">DESKTOP MODE</string>
 
-    <string name="update_section_updates">MGA UPDATE</string>
 
     <string name="misc_section_app">APP</string>
 
@@ -1909,19 +1900,9 @@
     <string name="update_install_permission_message">I-enable ang \u201cMag-install ng mga hindi kilalang app\u201d para sa ModaFox sa mga setting ng system, pagkatapos ay bumalik at i-tap ang I-install.</string>
     <string name="update_open_settings">Buksan ang Settings</string>
     <string name="update_install_now">I-install</string>
-    <string name="update_status_version">ModaFox v%1$s \u00b7 %2$s</string>
-    <string name="update_status_checking">Sinusuri ang mga update\u2026</string>
-    <string name="update_status_up_to_date">Nasa pinakabagong bersyon ka</string>
-    <string name="update_status_available">Handa nang i-download ang v%1$s</string>
-    <string name="update_status_failed">Hindi maabot ang server ng update</string>
-    <string name="update_skipped_notice">Nilaktawan ang v%1$s</string>
-    <string name="update_skipped_notice_generic">May nilaktawang update</string>
-    <string name="update_reset_skipped">I-reset</string>
     <string name="update_sha256_verified">Na-verify ang SHA-256</string>
     <string name="update_download_verifying">Bine-verify ang checksum na SHA-256\u2026</string>
     <string name="update_version_transition">v%1$s \u2192 v%2$s</string>
-    <string name="update_last_checked_pill">Sinuri: %1$s</string>
-    <string name="update_last_checked_never">hindi pa kailanman</string>
     <string name="setup_welcome_title">Maligayang pagdating sa ModaFox</string>
     <string name="setup_welcome_tagline">Mabilis, pribado, at ginawa para sa iyo.\nMas pinahusay ang pagba-browse.</string>
     <string name="setup_welcome_tos_text">Sa pagpapatuloy, sumasang-ayon ka sa %1$s.</string>

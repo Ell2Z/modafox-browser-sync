@@ -356,15 +356,7 @@
     <string name="download_status_retrying">Retrying&#8230;</string>
     <string name="download_status_retrying_in">Retrying in %1$ds&#8230;</string>
     <string name="download_retry_hint">The download link may have expired  try updating it via the &#8220;Update link&#8221; option in the item menu, or use &#8220;Update link in browser&#8221; to grab a fresh one.</string>
-    <string name="pref_updates_summary">Automatic checks, metered networks, and release notes</string>
-    <string name="check_update_on_launch_title">Check for updates on launch</string>
-    <string name="check_update_on_launch_summary">Automatically check for a new version each time the app starts</string>
-    <string name="skip_update_on_metered_title">Skip update check on launch when on mobile data or metered connection</string>
-    <string name="skip_update_on_metered_summary">Don\u2019t check for updates on launch when using a metered or mobile data connection</string>
-    <string name="check_for_updates_title">Check for updates</string>
-    <string name="check_for_updates_summary">Check now for the latest stable release</string>
     <string name="view_changelog_title">View Changelog</string>
-    <string name="view_changelog_summary">See what\u2019s new in each release</string>
     <string name="open_in_app_dialog_title">Open in app?</string>
     <string name="open_in_app_dialog_message">%1$s wants to open %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Stay here</string>
@@ -627,19 +619,9 @@
     <string name="update_install_permission_message">Enable \u201cInstall unknown apps\u201d for ModaFox in system settings, then return and tap Install.</string>
     <string name="update_open_settings">Open Settings</string>
     <string name="update_install_now">Install</string>
-    <string name="update_status_version">ModaFox v%1$s \u00b7 %2$s</string>
-    <string name="update_status_checking">Checking for updates\u2026</string>
-    <string name="update_status_up_to_date">You\'re on the latest version</string>
-    <string name="update_status_available">v%1$s is ready to download</string>
-    <string name="update_status_failed">Couldn\'t reach update server</string>
-    <string name="update_skipped_notice">Skipped v%1$s</string>
-    <string name="update_skipped_notice_generic">An update was skipped</string>
-    <string name="update_reset_skipped">Reset</string>
     <string name="update_sha256_verified">SHA-256 verified</string>
     <string name="update_download_verifying">Verifying SHA-256 checksum\u2026</string>
     <string name="update_version_transition">v%1$s \u2192 v%2$s</string>
-    <string name="update_last_checked_pill">Checked %1$s</string>
-    <string name="update_last_checked_never">never</string>
 
     <string name="download_status_progress">%1$d%%  \u2022  %2$s / %3$s</string>
     <string name="download_status_progress_unknown_total">%1$d%%  \u2022  %2$s / ?</string>
@@ -1308,7 +1290,6 @@
     <string name="site_section_permissions">PERMISSIONS</string>
     <string name="site_section_desktop_mode">DESKTOP MODE</string>
 
-    <string name="update_section_updates">UPDATES</string>
 
     <string name="misc_section_app">APP</string>
 

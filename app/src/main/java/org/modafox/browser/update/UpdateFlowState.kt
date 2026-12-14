@@ -32,12 +32,6 @@ sealed interface UpdateFlowStep {
     data class InstallPermissionRequired(val apkFile: File) : UpdateFlowStep
 }
 
-sealed interface UpdateCheckOutcome {
-    data object UpToDate : UpdateCheckOutcome
-    data class Available(val update: UpdateFlowStep.Available) : UpdateCheckOutcome
-    data object Failed : UpdateCheckOutcome
-}
-
 class DownloadProgressState {
     var statusText by mutableStateOf("")
     var isIndeterminate by mutableStateOf(true)

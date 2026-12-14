@@ -50,8 +50,6 @@ import org.modafox.browser.settings.site.SiteSettingsScreen
 import org.modafox.browser.settings.site.SiteSettingsUiState
 import org.modafox.browser.settings.sitepermissions.SitePermissionActivity
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
-import org.modafox.browser.settings.update.UpdateSettingsScreen
-import org.modafox.browser.settings.update.UpdateSettingsUiState
 import org.modafox.browser.ui.ModaFoxTimePickerDialog
 import org.modafox.browser.ui.DocumentViewer
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
@@ -63,11 +61,6 @@ private const val PREF_CUSTOM_USER_AGENT = "custom_user_agent"
 private const val PREF_HTTPS_ONLY = "https_only"
 private const val DEFAULT_CUSTOM_USER_AGENT = true
 private const val DEFAULT_HTTPS_ONLY = true
-
-private const val PREF_CHECK_UPDATE_ON_LAUNCH = "check_update_on_launch"
-private const val PREF_SKIP_UPDATE_ON_METERED = "skip_update_on_metered"
-private const val DEFAULT_CHECK_UPDATE_ON_LAUNCH = true
-private const val DEFAULT_SKIP_UPDATE_ON_METERED = true
 
 @Composable
 private fun OnResume(action: () -> Unit) {
@@ -661,77 +654,6 @@ fun AccessibilityPane(activity: SettingsActivity) {
     )
 }
 
-@Composable
-fun UpdateSettingsPane(activity: SettingsActivity) {
-    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
-    val uiState = remember {
-        val versionName = runCatching {
-            activity.packageManager.getPackageInfo(activity.packageName, 0).versionName.orEmpty()
-        }.getOrDefault("")
-        UpdateSettingsUiState(
-            initialCheckOnLaunch = prefs.getBoolean(PREF_CHECK_UPDATE_ON_LAUNCH, DEFAULT_CHECK_UPDATE_ON_LAUNCH),
-            initialSkipOnMetered = prefs.getBoolean(PREF_SKIP_UPDATE_ON_METERED, DEFAULT_SKIP_UPDATE_ON_METERED),
-            versionName = versionName.ifEmpty { "1.0.0" },
-            initialArchLabel = android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "universal",
-            initialLastCheckedAt = org.modafox.browser.update.UpdateChecker.lastCheckedAt(activity),
-            initialSkippedVersionName = org.modafox.browser.update.UpdateChecker.skippedVersionName(activity)
-        )
-    }
-    androidx.compose.runtime.LaunchedEffect(activity) {
-        uiState.archLabel = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            org.modafox.browser.update.UpdateChecker.installedArchLabel(activity)
-        }
-    }
-
-    fun toggle(prefKey: String, current: Boolean, apply: (Boolean) -> Unit) {
-        val newValue = !current
-        prefs.edit().putBoolean(prefKey, newValue).apply()
-        apply(newValue)
-    }
-
-    fun refreshSkipped() {
-        uiState.skippedVersionName = org.modafox.browser.update.UpdateChecker.skippedVersionName(activity)
-    }
-
-    UpdateSettingsScreen(
-        state = uiState,
-        onCheckOnLaunchClick = { toggle(PREF_CHECK_UPDATE_ON_LAUNCH, uiState.checkOnLaunch) { uiState.checkOnLaunch = it } },
-        onSkipOnMeteredClick = {
-            if (uiState.checkOnLaunch) toggle(PREF_SKIP_UPDATE_ON_METERED, uiState.skipOnMetered) { uiState.skipOnMetered = it }
-        },
-        onCheckForUpdatesClick = {
-            if (uiState.isChecking) return@UpdateSettingsScreen
-            uiState.isChecking = true
-            org.modafox.browser.update.UpdateChecker.check(
-                activity = activity,
-                silent = false,
-                inline = true,
-                onOutcome = { outcome -> uiState.checkOutcome = outcome },
-                onSkipped = { refreshSkipped() },
-                onFinished = {
-                    uiState.isChecking = false
-                    uiState.lastCheckedAt = org.modafox.browser.update.UpdateChecker.lastCheckedAt(activity)
-                    refreshSkipped()
-                }
-            )
-        },
-        onOpenAvailableUpdate = { available ->
-            org.modafox.browser.update.UpdateChecker.showAvailable(
-                activity = activity,
-                available = available,
-                onSkipped = { refreshSkipped() }
-            )
-        },
-        onResetSkippedClick = {
-            org.modafox.browser.update.UpdateChecker.clearSkippedVersion(activity)
-            uiState.skippedVersionName = null
-        },
-        onViewChangelogClick = {
-            DocumentViewer.show(activity, activity.getString(R.string.document_viewer_changelog_title), DocumentViewer.CHANGELOG_URL)
-        }
-    )
-}
-
 private fun defaultBrowserSummaryText(context: Context): String {
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://"))
     val resolveInfo = context.packageManager.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
@@ -739,7 +661,7 @@ private fun defaultBrowserSummaryText(context: Context): String {
 }
 
 @Composable
-fun AboutPane(activity: SettingsActivity, onUpdatesClick: () -> Unit = {}) {
+fun AboutPane(activity: SettingsActivity) {
     var buildInfo by remember { mutableStateOf(aboutBuildInfo(activity)) }
     androidx.compose.runtime.LaunchedEffect(activity) {
         val detectedArch = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -766,7 +688,9 @@ fun AboutPane(activity: SettingsActivity, onUpdatesClick: () -> Unit = {}) {
             val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
             clipboard.setPrimaryClip(android.content.ClipData.newPlainText(activity.getString(R.string.app_name), text))
         },
-        onUpdatesClick = onUpdatesClick,
+        onUpdatesClick = {
+            org.modafox.browser.update.UpdateChecker.check(activity, silent = false)
+        },
         onChangelogClick = {
             DocumentViewer.show(activity, activity.getString(R.string.document_viewer_changelog_title), DocumentViewer.CHANGELOG_URL)
         },

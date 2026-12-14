@@ -56,7 +56,6 @@ import org.modafox.browser.settings.main.MainSettingsEntry
 import org.modafox.browser.settings.main.MainSettingsScreen
 import org.modafox.browser.settings.search.SettingsSearchResults
 import org.modafox.browser.settings.search.SettingsSearchToolbar
-import org.modafox.browser.ui.DocumentViewer
 import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.LocalModaFoxColors
@@ -71,7 +70,6 @@ internal const val DEST_ACCESSIBILITY = "accessibility"
 internal const val DEST_DOWNLOADS = "downloads"
 internal const val DEST_DOWNLOAD_ENGINE = "download_engine"
 internal const val DEST_EXTENSIONS = "extensions"
-internal const val DEST_UPDATES = "updates"
 internal const val DEST_TRANSLATIONS = "translations"
 internal const val DEST_FIND_IN_PAGE = "find_in_page"
 internal const val DEST_HOMEPAGE = "homepage"
@@ -177,15 +175,7 @@ private fun SettingsNavHost(activity: SettingsActivity, initialDestination: Stri
 
     val navigate: (String, String?) -> Unit = { destination, targetTitle ->
         searchTarget = targetTitle?.let { SettingsSearchTarget(it) }
-        when {
-            destination == DEST_UPDATES && BuildConfig.IS_FOSS ->
-                DocumentViewer.show(
-                    activity,
-                    activity.getString(R.string.document_viewer_changelog_title),
-                    DocumentViewer.CHANGELOG_URL
-                )
-            else -> selectedDestination = destination
-        }
+        selectedDestination = destination
     }
 
     val listPane: @Composable (onNavigate: (String, String?) -> Unit) -> Unit = { onNavigate ->
@@ -331,12 +321,11 @@ private fun SettingsDetailPane(
                     DEST_SITE_SETTINGS -> SiteSettingsPane(activity)
                     DEST_DOWNLOADS -> DownloadSettingsPane(activity, onEngineClick = { onNavigate(DEST_DOWNLOAD_ENGINE) })
                     DEST_DOWNLOAD_ENGINE -> DownloadEnginePane(activity)
-                    DEST_UPDATES -> UpdateSettingsPane(activity)
                     DEST_TRANSLATIONS -> org.modafox.browser.settings.translations.TranslationsSettingsPane(activity)
                     DEST_FIND_IN_PAGE -> org.modafox.browser.settings.find.FindSettingsPane(activity)
                     DEST_HOMEPAGE -> org.modafox.browser.settings.browser.HomepageSettingsPane(activity)
                     DEST_SUGGESTIONS -> org.modafox.browser.settings.browser.SuggestionsSettingsPane(activity)
-                    DEST_ABOUT -> AboutPane(activity, onUpdatesClick = { onNavigate(DEST_UPDATES) })
+                    DEST_ABOUT -> AboutPane(activity)
                 }
             }
         }
@@ -352,7 +341,7 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
     DEST_PRIVACY -> MainSettingsEntry.PRIVACY
     DEST_SITE_SETTINGS -> MainSettingsEntry.SITE_SETTINGS
     DEST_DOWNLOADS, DEST_DOWNLOAD_ENGINE -> MainSettingsEntry.DOWNLOADS
-    DEST_ABOUT, DEST_UPDATES -> MainSettingsEntry.ABOUT
+    DEST_ABOUT -> MainSettingsEntry.ABOUT
     else -> null
 }
 
@@ -361,7 +350,6 @@ private fun parentDestination(destination: String): String? = when (destination)
     DEST_HOMEPAGE -> DEST_APPEARANCE
     DEST_SUGGESTIONS -> DEST_SEARCH
     DEST_DOWNLOAD_ENGINE -> DEST_DOWNLOADS
-    DEST_UPDATES -> DEST_ABOUT
     else -> null
 }
 
@@ -375,7 +363,6 @@ private fun destinationTitleRes(destination: String): Int = when (destination) {
     DEST_SITE_SETTINGS -> R.string.site_settings
     DEST_DOWNLOADS -> R.string.download_settings_title
     DEST_DOWNLOAD_ENGINE -> R.string.download_engine_title
-    DEST_UPDATES -> R.string.pref_updates_title
     DEST_TRANSLATIONS -> R.string.translation_settings_title
     DEST_FIND_IN_PAGE -> R.string.find_settings_title
     DEST_HOMEPAGE -> R.string.homepage_title

@@ -337,15 +337,7 @@
     <string name="download_status_retrying">Mencoba lagi&#8230;</string>
     <string name="download_status_retrying_in">Mencoba lagi dalam %1$d dtk&#8230;</string>
     <string name="download_retry_hint">Link download mungkin sudah kedaluwarsa. Coba perbarui melalui opsi &#8220;Perbarui link&#8221; di menu item, atau gunakan &#8220;Perbarui link di browser&#8221; untuk mendapatkan link baru.</string>
-    <string name="pref_updates_summary">Pemeriksaan otomatis, jaringan berkuota, dan catatan rilis</string>
-    <string name="check_update_on_launch_title">Periksa pembaruan saat aplikasi dibuka</string>
-    <string name="check_update_on_launch_summary">Otomatis memeriksa versi baru setiap kali aplikasi dibuka</string>
-    <string name="skip_update_on_metered_title">Lewati pemeriksaan pembaruan saat membuka aplikasi jika memakai data seluler atau koneksi berkuota</string>
-    <string name="skip_update_on_metered_summary">Jangan periksa pembaruan saat aplikasi dibuka jika memakai data seluler atau koneksi berkuota</string>
-    <string name="check_for_updates_title">Periksa pembaruan</string>
-    <string name="check_for_updates_summary">Periksa sekarang rilis stabil terbaru</string>
     <string name="view_changelog_title">Lihat Log Perubahan</string>
-    <string name="view_changelog_summary">Lihat apa saja yang baru di setiap rilis</string>
     <string name="open_in_app_dialog_title">Buka di aplikasi?</string>
     <string name="open_in_app_dialog_message">%1$s ingin membuka %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Tetap di sini</string>
@@ -1126,7 +1118,6 @@
     <string name="site_section_permissions">IZIN</string>
     <string name="site_section_desktop_mode">MODE DESKTOP</string>
 
-    <string name="update_section_updates">PEMBARUAN</string>
 
     <string name="misc_section_app">APLIKASI</string>
 
@@ -1869,19 +1860,9 @@
     <string name="update_install_permission_message">Aktifkan \u201cInstal aplikasi yang tidak dikenal\u201d untuk ModaFox di setelan sistem, lalu kembali dan ketuk Instal.</string>
     <string name="update_open_settings">Buka Setelan</string>
     <string name="update_install_now">Instal</string>
-    <string name="update_status_version">ModaFox v%1$s \u00b7 %2$s</string>
-    <string name="update_status_checking">Memeriksa pembaruan\u2026</string>
-    <string name="update_status_up_to_date">Anda menggunakan versi terbaru</string>
-    <string name="update_status_available">v%1$s siap diunduh</string>
-    <string name="update_status_failed">Tidak dapat menghubungi server pembaruan</string>
-    <string name="update_skipped_notice">v%1$s dilewati</string>
-    <string name="update_skipped_notice_generic">Sebuah pembaruan dilewati</string>
-    <string name="update_reset_skipped">Reset</string>
     <string name="update_sha256_verified">SHA-256 terverifikasi</string>
     <string name="update_download_verifying">Memverifikasi checksum SHA-256\u2026</string>
     <string name="update_version_transition">v%1$s \u2192 v%2$s</string>
-    <string name="update_last_checked_pill">Diperiksa %1$s</string>
-    <string name="update_last_checked_never">belum pernah</string>
     <string name="setup_welcome_title">Selamat datang di ModaFox</string>
     <string name="setup_welcome_tagline">Cepat, privat, dan dibuat untuk Anda.\nMenjelajah jadi lebih baik.</string>
     <string name="setup_welcome_tos_text">Dengan melanjutkan, Anda menyetujui %1$s.</string>

@@ -100,7 +100,6 @@ import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Password
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Reorder
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Restore
@@ -157,7 +156,6 @@ import org.modafox.browser.settings.DEST_APPEARANCE
 import org.modafox.browser.settings.DEST_PRIVACY
 import org.modafox.browser.settings.DEST_SITE_SETTINGS
 import org.modafox.browser.settings.DEST_TRANSLATIONS
-import org.modafox.browser.settings.DEST_UPDATES
 import org.modafox.browser.ui.listscreen.ModaFoxSearchField
 import org.modafox.browser.ui.rememberMaxContentWidth
 import org.modafox.browser.ui.theme.LocalModaFoxColors
@@ -249,11 +247,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     category(DEST_DOWNLOADS, R.string.download_settings_title, R.string.download_settings_summary, Icons.Filled.Download)
     category(DEST_DOWNLOAD_ENGINE, R.string.download_engine_title, R.string.download_engine_summary, Icons.Filled.Tune)
     category(DEST_EXTENSIONS, R.string.ext_title, R.string.ext_settings_summary, Icons.Filled.Extension)
-    if (BuildConfig.IS_FOSS) {
-        category(DEST_UPDATES, R.string.view_changelog_title, R.string.view_changelog_summary, Icons.Filled.Update)
-    } else {
-        category(DEST_UPDATES, R.string.pref_updates_title, R.string.pref_updates_summary, Icons.Filled.Update)
-    }
     category(DEST_ABOUT, R.string.about, null, Icons.Filled.Info)
 
     page(DEST_APPEARANCE, R.string.pref_category_appearance, Icons.Filled.Palette) {
@@ -462,15 +455,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         }
     }
 
-    if (!BuildConfig.IS_FOSS) {
-        page(DEST_UPDATES, R.string.pref_updates_title, Icons.Filled.Update) {
-            item(R.string.check_update_on_launch_title, R.string.check_update_on_launch_summary, R.string.update_section_updates, icon = Icons.Filled.Refresh)
-            item(R.string.skip_update_on_metered_title, R.string.skip_update_on_metered_summary, R.string.update_section_updates, icon = Icons.Filled.Wifi)
-            item(R.string.check_for_updates_title, R.string.check_for_updates_summary, R.string.update_section_updates, icon = Icons.Filled.Update)
-            item(R.string.view_changelog_title, R.string.view_changelog_summary, R.string.update_section_updates, icon = Icons.Filled.History)
-        }
-    }
-
     page(DEST_TRANSLATIONS, R.string.translation_settings_title, Icons.Filled.Translate) {
         item(R.string.translation_offer_title, R.string.translation_offer_summary, R.string.translation_section_general)
         item(R.string.translation_button_title, R.string.translation_button_summary, R.string.translation_section_general)
@@ -494,6 +478,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
 
     page(DEST_ABOUT, R.string.about, Icons.Filled.Info) {
         item(R.string.about_section_version)
+        item(if (BuildConfig.IS_FOSS) R.string.view_changelog_title else R.string.pref_updates_title, section = R.string.about_section_version, icon = Icons.Filled.Update)
         item(R.string.about_section_repository, section = R.string.about_section_project)
         item(R.string.about_report_issue_title, R.string.about_report_issue_summary, section = R.string.about_section_project)
         item(R.string.about_section_license, section = R.string.about_section_legal)

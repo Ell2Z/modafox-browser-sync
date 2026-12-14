@@ -341,15 +341,7 @@
     <string name="download_status_retrying">दोबारा कोशिश हो रही है&#8230;</string>
     <string name="download_status_retrying_in">%1$d सेकंड में दोबारा कोशिश&#8230;</string>
     <string name="download_retry_hint">हो सकता है डाउनलोड लिंक की समय-सीमा खत्म हो गई हो. आइटम मेन्यू में &#8220;लिंक अपडेट करें&#8221; से इसे अपडेट करके देखें, या नया लिंक पाने के लिए &#8220;ब्राउज़र में लिंक अपडेट करें&#8221; इस्तेमाल करें.</string>
-    <string name="pref_updates_summary">अपने-आप जांच, मीटर्ड नेटवर्क और रिलीज़ नोट्स</string>
-    <string name="check_update_on_launch_title">ऐप खुलने पर अपडेट जांचें</string>
-    <string name="check_update_on_launch_summary">ऐप शुरू होने पर हर बार नए वर्शन की जांच अपने-आप करें</string>
-    <string name="skip_update_on_metered_title">मोबाइल डेटा या मीटर्ड कनेक्शन पर, ऐप खुलने पर अपडेट न जांचें</string>
-    <string name="skip_update_on_metered_summary">मीटर्ड या मोबाइल डेटा कनेक्शन इस्तेमाल करते समय, ऐप खुलने पर अपडेट की जांच न करें</string>
-    <string name="check_for_updates_title">अपडेट जांचें</string>
-    <string name="check_for_updates_summary">नए स्टेबल वर्शन की अभी जांच करें</string>
     <string name="view_changelog_title">बदलावों की सूची देखें</string>
-    <string name="view_changelog_summary">देखें कि हर वर्शन में क्या नया है</string>
     <string name="open_in_app_dialog_title">ऐप में खोलना है?</string>
     <string name="open_in_app_dialog_message">%1$s, %2$s खोलना चाहता है.</string>
     <string name="open_in_app_dialog_stay_here">यहीं रहें</string>
@@ -1142,7 +1134,6 @@
     <string name="site_section_permissions">अनुमतियां</string>
     <string name="site_section_desktop_mode">डेस्कटॉप मोड</string>
 
-    <string name="update_section_updates">अपडेट</string>
 
     <string name="misc_section_app">ऐप</string>
 
@@ -1889,19 +1880,9 @@
     <string name="update_install_permission_message">सिस्टम सेटिंग में ModaFox के लिए \u201cअज्ञात ऐप इंस्टॉल करें\u201d चालू करें, फिर वापस आकर इंस्टॉल करें पर टैप करें.</string>
     <string name="update_open_settings">सेटिंग खोलें</string>
     <string name="update_install_now">इंस्टॉल करें</string>
-    <string name="update_status_version">ModaFox v%1$s \u00b7 %2$s</string>
-    <string name="update_status_checking">अपडेट जांचे जा रहे हैं\u2026</string>
-    <string name="update_status_up_to_date">आप नवीनतम वर्शन पर हैं</string>
-    <string name="update_status_available">v%1$s डाउनलोड के लिए तैयार है</string>
-    <string name="update_status_failed">अपडेट सर्वर से संपर्क नहीं हो सका</string>
-    <string name="update_skipped_notice">v%1$s छोड़ा गया</string>
-    <string name="update_skipped_notice_generic">एक अपडेट छोड़ा गया था</string>
-    <string name="update_reset_skipped">रीसेट करें</string>
     <string name="update_sha256_verified">SHA-256 सत्यापित</string>
     <string name="update_download_verifying">SHA-256 चेकसम सत्यापित किया जा रहा है\u2026</string>
     <string name="update_version_transition">v%1$s \u2192 v%2$s</string>
-    <string name="update_last_checked_pill">जांचा गया: %1$s</string>
-    <string name="update_last_checked_never">कभी नहीं</string>
     <string name="setup_welcome_title">ModaFox में आपका स्वागत है</string>
     <string name="setup_welcome_tagline">तेज़, निजी और आपके लिए बनाया गया.\nब्राउज़िंग अब और भी बेहतर हो गई है.</string>
     <string name="setup_welcome_tos_text">जारी रखकर, आप %1$s से सहमत होते हैं.</string>

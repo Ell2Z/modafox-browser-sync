@@ -432,12 +432,6 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             ModaFoxDownloadManager.init(this)
             createWebNotificationChannel()
             org.modafox.browser.shortcuts.ShortcutPinner.migrateLaunchIntents(this)
-            if (!BuildConfig.IS_FOSS && prefs.getBoolean("check_update_on_launch", true)) {
-                val skipOnMetered = prefs.getBoolean("skip_update_on_metered", true)
-                if (!skipOnMetered || !isNetworkMetered()) {
-                    UpdateChecker.check(this, silent = true)
-                }
-            }
         }
         val isWebNotifClick = intent.action == org.modafox.browser.browser.webview.GeckoWebNotifications.ACTION_CLICK
         val isRefreshLinkMode = intent.getBooleanExtra(EXTRA_REFRESH_LINK_MODE, false)
@@ -637,6 +631,13 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         super.onStart()
         org.modafox.browser.browser.webview.ModaFoxGecko.setActivityDelegate(geckoActivityDelegate)
         tabManager.activeTab?.webView?.onResume()
+        if (!isFinishing && !BuildConfig.IS_FOSS && prefs.getBoolean("setup_complete", false)) {
+            window.decorView.post {
+                if (!isFinishing && !isDestroyed) {
+                    UpdateChecker.check(this, silent = true)
+                }
+            }
+        }
     }
 
     override fun onUserLeaveHint() {

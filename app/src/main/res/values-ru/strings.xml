@@ -349,15 +349,7 @@
     <string name="download_status_retrying">Повторная попытка&#8230;</string>
     <string name="download_status_retrying_in">Повтор через %1$d с&#8230;</string>
     <string name="download_retry_hint">Ссылка на загрузку могла устареть — попробуйте обновить её через пункт \u201cОбновить ссылку\u201d в меню элемента, либо используйте \u201cОбновить ссылку в браузере\u201d, чтобы получить новую.</string>
-    <string name="pref_updates_summary">Автопроверка, лимитные сети и список изменений</string>
-    <string name="check_update_on_launch_title">Проверять обновления при запуске</string>
-    <string name="check_update_on_launch_summary">Автоматически проверять наличие новой версии при каждом запуске приложения</string>
-    <string name="skip_update_on_metered_title">Пропускать проверку обновлений при запуске в мобильной сети или лимитном соединении</string>
-    <string name="skip_update_on_metered_summary">Не проверять обновления при запуске, если используется лимитное или мобильное соединение</string>
-    <string name="check_for_updates_title">Проверить обновления</string>
-    <string name="check_for_updates_summary">Проверить сейчас наличие последней стабильной версии</string>
     <string name="view_changelog_title">Посмотреть журнал изменений</string>
-    <string name="view_changelog_summary">Узнать, что нового в каждой версии</string>
     <string name="open_in_app_dialog_title">Открыть в приложении?</string>
     <string name="open_in_app_dialog_message">%1$s хочет открыть %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Остаться здесь</string>
@@ -1174,7 +1166,6 @@
     <string name="site_section_permissions">РАЗРЕШЕНИЯ</string>
     <string name="site_section_desktop_mode">РЕЖИМ ПК</string>
 
-    <string name="update_section_updates">ОБНОВЛЕНИЯ</string>
 
     <string name="misc_section_app">ПРИЛОЖЕНИЕ</string>
 
@@ -1954,19 +1945,9 @@
     <string name="update_install_permission_message">Включите «Установка неизвестных приложений» для ModaFox в системных настройках, затем вернитесь и нажмите «Установить».</string>
     <string name="update_open_settings">Открыть настройки</string>
     <string name="update_install_now">Установить</string>
-    <string name="update_status_version">ModaFox v%1$s · %2$s</string>
-    <string name="update_status_checking">Проверка обновлений…</string>
-    <string name="update_status_up_to_date">У вас установлена последняя версия</string>
-    <string name="update_status_available">Версия v%1$s готова к загрузке</string>
-    <string name="update_status_failed">Не удалось подключиться к серверу обновлений</string>
-    <string name="update_skipped_notice">Версия v%1$s пропущена</string>
-    <string name="update_skipped_notice_generic">Обновление было пропущено</string>
-    <string name="update_reset_skipped">Сбросить</string>
     <string name="update_sha256_verified">SHA-256 проверен</string>
     <string name="update_download_verifying">Проверка контрольной суммы SHA-256…</string>
     <string name="update_version_transition">v%1$s → v%2$s</string>
-    <string name="update_last_checked_pill">Проверено %1$s</string>
-    <string name="update_last_checked_never">никогда</string>
     <string name="setup_welcome_title">Добро пожаловать в ModaFox</string>
     <string name="setup_welcome_tagline">Быстрый, приватный и созданный для вас.\nИнтернет-сёрфинг стал ещё лучше.</string>
     <string name="setup_welcome_tos_text">Продолжая, вы соглашаетесь с %1$s.</string>

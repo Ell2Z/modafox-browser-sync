@@ -341,15 +341,7 @@
     <string name="download_status_retrying">Tentando novamente&#8230;</string>
     <string name="download_status_retrying_in">Nova tentativa em %1$d s&#8230;</string>
     <string name="download_retry_hint">O link de download pode ter expirado. Tente atualizá-lo pela opção &#8220;Atualizar link&#8221; no menu do item ou use &#8220;Atualizar link no navegador&#8221; para pegar um link novo.</string>
-    <string name="pref_updates_summary">Verificações automáticas, redes limitadas e notas de lançamento</string>
-    <string name="check_update_on_launch_title">Verificar atualizações ao abrir</string>
-    <string name="check_update_on_launch_summary">Verificar automaticamente se há uma nova versão sempre que o app for aberto</string>
-    <string name="skip_update_on_metered_title">Não verificar atualizações ao abrir quando estiver em dados móveis ou conexão limitada</string>
-    <string name="skip_update_on_metered_summary">Não verificar atualizações ao abrir o app quando estiver usando dados móveis ou uma conexão limitada</string>
-    <string name="check_for_updates_title">Verificar atualizações</string>
-    <string name="check_for_updates_summary">Verificar agora a versão estável mais recente</string>
     <string name="view_changelog_title">Ver novidades</string>
-    <string name="view_changelog_summary">Veja o que há de novo em cada versão</string>
     <string name="open_in_app_dialog_title">Abrir no app?</string>
     <string name="open_in_app_dialog_message">%1$s quer abrir %2$s.</string>
     <string name="open_in_app_dialog_stay_here">Ficar aqui</string>
@@ -1142,7 +1134,6 @@
     <string name="site_section_permissions">PERMISSÕES</string>
     <string name="site_section_desktop_mode">MODO DESKTOP</string>
 
-    <string name="update_section_updates">ATUALIZAÇÕES</string>
 
     <string name="misc_section_app">APP</string>
 
@@ -1892,19 +1883,9 @@
     <string name="update_install_permission_message">Ative “Instalar apps desconhecidos” para o ModaFox nas configurações do sistema, depois volte e toque em Instalar.</string>
     <string name="update_open_settings">Abrir configurações</string>
     <string name="update_install_now">Instalar</string>
-    <string name="update_status_version">ModaFox v%1$s · %2$s</string>
-    <string name="update_status_checking">Verificando atualizações…</string>
-    <string name="update_status_up_to_date">Você está na versão mais recente</string>
-    <string name="update_status_available">A versão v%1$s está pronta para baixar</string>
-    <string name="update_status_failed">Não foi possível acessar o servidor de atualizações</string>
-    <string name="update_skipped_notice">Versão v%1$s ignorada</string>
-    <string name="update_skipped_notice_generic">Uma atualização foi ignorada</string>
-    <string name="update_reset_skipped">Redefinir</string>
     <string name="update_sha256_verified">SHA-256 verificado</string>
     <string name="update_download_verifying">Verificando soma SHA-256…</string>
     <string name="update_version_transition">v%1$s → v%2$s</string>
-    <string name="update_last_checked_pill">Verificado %1$s</string>
-    <string name="update_last_checked_never">nunca</string>
     <string name="setup_welcome_title">Boas-vindas ao ModaFox</string>
     <string name="setup_welcome_tagline">Rápido, privado e feito para você.\nNavegar ficou ainda melhor.</string>
     <string name="setup_welcome_tos_text">Ao continuar, você concorda com os %1$s.</string>

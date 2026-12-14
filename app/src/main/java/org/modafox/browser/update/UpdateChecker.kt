@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.CacheControl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -44,7 +45,7 @@ object UpdateChecker {
     private const val KEY_LAST_CHECKED_AT = "last_checked_at"
     private const val ARCH_UNIVERSAL = "universal"
 
-    private const val SILENT_CHECK_COOLDOWN_MS = 6L * 60L * 60L * 1000L
+    private const val SILENT_CHECK_COOLDOWN_MS = 3L * 60L * 60L * 1000L
     private const val PROGRESS_UI_THROTTLE_BYTES = 65536L
     private const val SPEED_SAMPLE_INTERVAL_MS = 400L
 
@@ -64,44 +65,9 @@ object UpdateChecker {
     private fun isActivityAlive(activity: Activity): Boolean =
         !activity.isFinishing && !activity.isDestroyed
 
-    fun lastCheckedAt(context: Context): Long =
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getLong(KEY_LAST_CHECKED_AT, 0L)
-
     fun installedArchLabel(context: Context): String = getInstalledAppArch(context).first
 
-    fun skippedVersionName(context: Context): String? {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val skippedCode = prefs.getLong(KEY_SKIPPED_VERSION_CODE, -1L)
-        if (skippedCode <= 0L) return null
-        val currentCode = runCatching {
-            PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
-        }.getOrDefault(0L)
-        if (skippedCode <= currentCode) {
-            prefs.edit().remove(KEY_SKIPPED_VERSION_CODE).remove(KEY_SKIPPED_VERSION_NAME).apply()
-            return null
-        }
-        return prefs.getString(KEY_SKIPPED_VERSION_NAME, "").orEmpty()
-    }
-
-    fun clearSkippedVersion(context: Context) {
-        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .remove(KEY_SKIPPED_VERSION_CODE)
-            .remove(KEY_SKIPPED_VERSION_NAME)
-            .apply()
-    }
-
-    fun showAvailable(
-        activity: Activity,
-        available: UpdateFlowStep.Available,
-        onSkipped: (() -> Unit)? = null
-    ) {
-        if (!isActivityAlive(activity)) return
-        val state = mountFlow(activity, onSkipped)
-        state.step = available
-    }
-
-    private fun mountFlow(activity: Activity, onSkipped: (() -> Unit)? = null): UpdateFlowState {
+    private fun mountFlow(activity: Activity): UpdateFlowState {
         val host = activity as? OverlayHostActivity
             ?: return UpdateFlowState(hideStatusBar = false, hideSystemNavigation = false)
         val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
@@ -129,7 +95,6 @@ object UpdateChecker {
                             .putLong(KEY_SKIPPED_VERSION_CODE, versionCode)
                             .putString(KEY_SKIPPED_VERSION_NAME, versionName)
                             .apply()
-                        onSkipped?.invoke()
                         dismiss()
                     },
                     onDownload = { version, url, versionCode, expectedSha256 ->
@@ -162,28 +127,22 @@ object UpdateChecker {
 
     fun check(
         activity: Activity,
-        silent: Boolean,
-        inline: Boolean = false,
-        onOutcome: ((UpdateCheckOutcome) -> Unit)? = null,
-        onSkipped: (() -> Unit)? = null,
-        onFinished: (() -> Unit)? = null
+        silent: Boolean
     ) {
         val updatePrefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (silent) {
             val elapsed = System.currentTimeMillis() - updatePrefs.getLong(KEY_LAST_CHECKED_AT, 0L)
             if (elapsed in 0 until SILENT_CHECK_COOLDOWN_MS) {
-                onFinished?.invoke()
                 return
             }
         }
 
         if (!checking.compareAndSet(false, true)) {
-            onFinished?.invoke()
             return
         }
 
-        val flowState = if (!silent && !inline && isActivityAlive(activity)) {
-            mountFlow(activity, onSkipped).apply { step = UpdateFlowStep.Checking }
+        val flowState = if (!silent && isActivityAlive(activity)) {
+            mountFlow(activity).apply { step = UpdateFlowStep.Checking }
         } else {
             null
         }
@@ -222,6 +181,7 @@ object UpdateChecker {
                 if (!isActivityAlive(activity)) return@launch
 
                 if (hasUpdate && !isSkipped) {
+                    if (silent && (activity as? OverlayHostActivity)?.overlayContent != null) return@launch
                     val available = UpdateFlowStep.Available(
                         version = remoteVersion,
                         currentVersion = currentVersionName,
@@ -230,38 +190,32 @@ object UpdateChecker {
                         downloadUrl = downloadUrl,
                         expectedSha256 = expectedSha256
                     )
-                    onOutcome?.invoke(UpdateCheckOutcome.Available(available))
-                    if (!inline) {
-                        val state = flowState ?: mountFlow(activity, onSkipped)
-                        state.step = available
-                    }
-                } else {
-                    onOutcome?.invoke(UpdateCheckOutcome.UpToDate)
-                    if (!silent && !inline) {
-                        val state = flowState ?: mountFlow(activity, onSkipped)
-                        state.step = UpdateFlowStep.NoUpdate
-                    }
+                    val state = flowState ?: mountFlow(activity)
+                    state.step = available
+                } else if (!silent) {
+                    val state = flowState ?: mountFlow(activity)
+                    state.step = UpdateFlowStep.NoUpdate
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
-                if (isActivityAlive(activity)) {
-                    onOutcome?.invoke(UpdateCheckOutcome.Failed)
-                    if (!silent && !inline) {
-                        val state = flowState ?: mountFlow(activity, onSkipped)
-                        state.step = UpdateFlowStep.CheckFailed
-                    }
+                if (isActivityAlive(activity) && !silent) {
+                    val state = flowState ?: mountFlow(activity)
+                    state.step = UpdateFlowStep.CheckFailed
                 }
             } finally {
                 checking.set(false)
-                onFinished?.invoke()
             }
         }
         flowState?.checkJob = job
     }
 
     private fun fetchJson(url: String): JSONObject {
-        val request = Request.Builder().url(url).build()
+        val request = Request.Builder()
+            .url(url)
+            .cacheControl(CacheControl.FORCE_NETWORK)
+            .header("Cache-Control", "no-cache")
+            .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             val body = response.body.string()
