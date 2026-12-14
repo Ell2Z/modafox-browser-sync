@@ -1064,8 +1064,6 @@
     <string name="tab_closed_toast">%1$s geschlossen</string>
     <string name="no_tabs_open">Keine Tabs geöffnet</string>
     <string name="tap_plus_to_open_tab">Tippe auf +, um einen neuen Tab zu öffnen</string>
-    <string name="tab_menu_search_hint">Tabs durchsuchen</string>
-    <string name="tab_menu_search_no_results">Keine Tabs entsprechen deiner Suche</string>
     <string name="tab_menu_recently_closed">Zuletzt geschlossen</string>
     <string name="recently_closed_empty">Keine kürzlich geschlossenen Tabs</string>
     <string name="recently_closed_clear_all">Alle löschen</string>

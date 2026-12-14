@@ -1094,8 +1094,6 @@
     <string name="tab_closed_toast">Se cerró %1$s</string>
     <string name="no_tabs_open">No hay pestañas abiertas</string>
     <string name="tap_plus_to_open_tab">Toca + para abrir una nueva pestaña</string>
-    <string name="tab_menu_search_hint">Buscar pestañas</string>
-    <string name="tab_menu_search_no_results">Ninguna pestaña coincide con tu búsqueda</string>
     <string name="tab_menu_recently_closed">Cerradas recientemente</string>
     <string name="recently_closed_empty">No hay pestañas cerradas recientemente</string>
     <string name="recently_closed_clear_all">Borrar todo</string>

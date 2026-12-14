@@ -1073,8 +1073,6 @@
     <string name="tab_closed_toast">Menutup %1$s</string>
     <string name="no_tabs_open">Tidak ada tab terbuka</string>
     <string name="tap_plus_to_open_tab">Ketuk + untuk membuka tab baru</string>
-    <string name="tab_menu_search_hint">Cari tab</string>
-    <string name="tab_menu_search_no_results">Tidak ada tab yang cocok dengan penelusuran Anda</string>
     <string name="tab_menu_recently_closed">Baru saja ditutup</string>
     <string name="recently_closed_empty">Tidak ada tab yang baru saja ditutup</string>
     <string name="recently_closed_clear_all">Hapus semua</string>

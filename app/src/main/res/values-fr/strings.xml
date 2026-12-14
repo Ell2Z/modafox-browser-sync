@@ -1064,8 +1064,6 @@
     <string name="tab_closed_toast">%1$s fermé</string>
     <string name="no_tabs_open">Aucun onglet ouvert</string>
     <string name="tap_plus_to_open_tab">Appuyez sur + pour ouvrir un nouvel onglet</string>
-    <string name="tab_menu_search_hint">Rechercher des onglets</string>
-    <string name="tab_menu_search_no_results">Aucun onglet ne correspond à votre recherche</string>
     <string name="tab_menu_recently_closed">Fermés récemment</string>
     <string name="recently_closed_empty">Aucun onglet fermé récemment</string>
     <string name="recently_closed_clear_all">Tout effacer</string>

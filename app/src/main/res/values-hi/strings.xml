@@ -1088,8 +1088,6 @@
     <string name="tab_closed_toast">%1$s बंद किया गया</string>
     <string name="no_tabs_open">कोई टैब खुला नहीं है</string>
     <string name="tap_plus_to_open_tab">नया टैब खोलने के लिए + पर टैप करें</string>
-    <string name="tab_menu_search_hint">टैब खोजें</string>
-    <string name="tab_menu_search_no_results">आपकी खोज से मेल खाता कोई टैब नहीं मिला</string>
     <string name="tab_menu_recently_closed">हाल ही में बंद किए गए</string>
     <string name="recently_closed_empty">हाल ही में बंद किया गया कोई टैब नहीं है</string>
     <string name="recently_closed_clear_all">सभी साफ़ करें</string>

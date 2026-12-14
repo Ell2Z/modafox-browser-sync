@@ -1083,8 +1083,6 @@
     <string name="tab_closed_toast">Isinara ang %1$s</string>
     <string name="no_tabs_open">Walang bukas na tab</string>
     <string name="tap_plus_to_open_tab">I-tap ang + upang magbukas ng bagong tab</string>
-    <string name="tab_menu_search_hint">Maghanap ng tab</string>
-    <string name="tab_menu_search_no_results">Walang tab na tumugma sa hinanap mo</string>
     <string name="tab_menu_recently_closed">Kamakailang isinara</string>
     <string name="recently_closed_empty">Walang kamakailang isinarang tab</string>
     <string name="recently_closed_clear_all">Burahin lahat</string>

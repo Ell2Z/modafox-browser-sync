@@ -81,11 +81,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.modafox.browser.R
+import org.modafox.browser.browser.AddressBarPosition
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.delegates.closeTabsWithUndo
 import org.modafox.browser.browser.delegates.createTabGroupWithNewTab
 import org.modafox.browser.browser.delegates.onTabGroupsChanged
 import org.modafox.browser.browser.delegates.openNewTabInGroup
+import org.modafox.browser.browser.delegates.openSearchOverlayForNewTab
 import org.modafox.browser.browser.delegates.saveTabs
 import org.modafox.browser.browser.delegates.suspendBackgroundTabs
 import org.modafox.browser.browser.delegates.suspendTabs
@@ -93,7 +95,6 @@ import org.modafox.browser.browser.delegates.toggleTabMute
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.TabMenuOverflowMenu
 import org.modafox.browser.ui.TabSelectionOverflowMenu
-import org.modafox.browser.ui.listscreen.ModaFoxSearchField
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 private val GridEdgePadding = 7.dp
@@ -201,9 +202,6 @@ private fun visibleGroups(tabs: List<TabPreview>, groups: List<TabGroup>): List<
     return groups.filter { it.id in used }.sortedBy { if (it.isIncognito) 1 else 0 }
 }
 
-private fun TabPreview.matchesQuery(query: String): Boolean =
-    title.contains(query, ignoreCase = true) || url.contains(query, ignoreCase = true)
-
 private fun canMergeTabs(dragged: TabPreview, target: TabPreview): Boolean =
     dragged.id != target.id && dragged.isIncognito == target.isIncognito &&
         (target.groupId == null || target.groupId != dragged.groupId)
@@ -226,8 +224,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
     var showRecentlyClosed by remember { mutableStateOf(false) }
     var closeAllRequest by remember { mutableStateOf<Pair<List<String>, Boolean>?>(null) }
     var scrollToGroupId by remember { mutableStateOf<String?>(null) }
-    var searchActive by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
     var activeToast by remember { mutableStateOf<TabMenuToast?>(null) }
     val focusGroupId = remember {
         val requested = activity.uiState.tabMenuFocusGroupId
@@ -290,11 +286,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
 
     DisposableEffect(Unit) {
         onDispose { activeToast = null }
-    }
-
-    fun closeSearch() {
-        searchActive = false
-        searchQuery = ""
     }
 
     fun syncFromManager() {
@@ -368,7 +359,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         when {
             openGroupId != null -> openGroupId = null
             uiState.selectionMode -> uiState.exitSelectionMode()
-            searchActive -> closeSearch()
             else -> dismissMenu()
         }
     }
@@ -569,27 +559,24 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         val dragState = remember(gridState) { TabDragState(gridState) }
         val renderList by remember(columns) {
             derivedStateOf {
-                val query = searchQuery.trim()
                 val scoped = if (selectedIncognito) tabs.filter { it.isIncognito } else tabs.filter { !it.isIncognito }
                 buildRenderList(
-                    if (query.isEmpty()) scoped else scoped.filter { it.matchesQuery(query) },
+                    scoped,
                     groups,
                     columns,
                     forceCollapsed = dragState.draggingGroupId != null,
-                    forceExpanded = query.isNotEmpty(),
-                    groupAsCard = query.isEmpty()
+                    groupAsCard = true
                 )
             }
         }
-        val searching = searchQuery.isNotBlank()
-        val dragAllowed = !uiState.selectionMode && !searching
+        val dragAllowed = !uiState.selectionMode
         val draggingPreview = dragState.draggingId?.let { id -> tabs.find { it.id == id } }
         val collapsedGroupIds = groups.filter { it.collapsed }.map { it.id }.toSet()
         SideEffect {
             dragState.collapsedGroupIds = collapsedGroupIds
             dragState.columns = columns
             dragState.mergeEnabled = groupsEnabled
-            dragState.groupIsTile = !searching
+            dragState.groupIsTile = true
         }
 
         var previousMode by remember { mutableStateOf(selectedIncognito) }
@@ -815,7 +802,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             TabMenuTopBar(
                 metrics = metrics,
                 normalCount = normalTabs.size,
-                incognitoCount = incognitoTabs.size,
                 selectedIncognito = selectedIncognito,
                 onSelectMode = { incognito ->
                     if (selectedIncognito != incognito) {
@@ -828,32 +814,23 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 selectedCount = uiState.selectedIds.size,
                 onExitSelectionMode = { uiState.exitSelectionMode() },
                 groupsEnabled = groupsEnabled,
-                searchActive = searchActive,
-                searchQuery = searchQuery,
-                onSearchQueryChange = { searchQuery = it },
-                onOpenSearch = { searchActive = true },
-                onCloseSearch = { closeSearch() },
+                onOpenSearch = {
+                    activeToast = null
+                    activity.openSearchOverlayForNewTab(
+                        isBottom = activity.uiState.addressBarPosition == AddressBarPosition.BOTTOM,
+                        isIncognito = selectedIncognito
+                    )
+                    onDismiss()
+                },
                 onSortTabs = if (modeTabs.size >= 2) ({ showSortDialog = true }) else null,
                 onGroupBySite = if (groupsEnabled && modeTabs.size >= 2) ({ groupBySiteWithUndo() }) else null,
                 onRecentlyClosed = { showRecentlyClosed = true },
                 onToggleSelectionMode = if (modeTabs.isNotEmpty()) ({ uiState.selectionMode = true }) else null,
                 onSelectAll = {
-                    val selectableIds = if (searching) {
-                        val query = searchQuery.trim()
-                        modeTabs.filter { it.matchesQuery(query) }.map { it.id }
-                    } else {
-                        modeTabs.map { it.id }
-                    }
-                    uiState.selectAll(selectableIds)
+                    uiState.selectAll(modeTabs.map { it.id })
                 },
                 onInvertSelection = {
-                    val selectableIds = if (searching) {
-                        val query = searchQuery.trim()
-                        modeTabs.filter { it.matchesQuery(query) }.map { it.id }
-                    } else {
-                        modeTabs.map { it.id }
-                    }
-                    uiState.invertSelection(selectableIds)
+                    uiState.invertSelection(modeTabs.map { it.id })
                 },
                 onSuspendSelected = if (!selectedIncognito && uiState.selectedIds.any { it != activeTabId }) ({
                     val count = activity.suspendTabs(uiState.selectedIds.toList())
@@ -901,12 +878,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     TabMenuEmptyState(
                         isIncognito = selectedIncognito,
                         modifier = Modifier.align(Alignment.Center)
-                    )
-                } else if (renderList.isEmpty()) {
-                    Text(
-                        stringResource(R.string.tab_menu_search_no_results),
-                        color = colors.secondaryText,
-                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp)
                     )
                 } else {
                     LazyVerticalGrid(
@@ -963,7 +934,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                             modifier = Modifier
                                                 .padding(top = 6.dp, bottom = if (group.collapsed) 6.dp else 0.dp)
                                                 .alpha(headerAlpha),
-                                            dragHandleModifier = if (searching) null else Modifier
+                                            dragHandleModifier = Modifier
                                                 .onGloballyPositioned { dragState.handleOrigins[groupHeaderKey(group.id)] = it.positionInRoot() }
                                                 .pointerInput(group.id) {
                                                     detectDragGestures(
@@ -1363,18 +1334,13 @@ private fun LazyGridItemScope.AnimatedGridItem(content: @Composable () -> Unit) 
 private fun TabMenuTopBar(
     metrics: TabMenuMetrics,
     normalCount: Int,
-    incognitoCount: Int,
     selectedIncognito: Boolean,
     onSelectMode: (Boolean) -> Unit,
     selectionMode: Boolean,
     selectedCount: Int,
     onExitSelectionMode: () -> Unit,
     groupsEnabled: Boolean,
-    searchActive: Boolean,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
     onOpenSearch: () -> Unit,
-    onCloseSearch: () -> Unit,
     onSortTabs: (() -> Unit)?,
     onGroupBySite: (() -> Unit)?,
     onRecentlyClosed: () -> Unit,
@@ -1393,33 +1359,13 @@ private fun TabMenuTopBar(
     val colors = LocalModaFoxColors.current
     var overflowMenuExpanded by remember { mutableStateOf(false) }
 
-    val topBarMode = when {
-        searchActive && !selectionMode -> 1
-        selectionMode -> 2
-        else -> 0
-    }
-
     AnimatedContent(
-        targetState = topBarMode,
+        targetState = selectionMode,
         transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
         label = "tabMenuTopBar"
-    ) { mode ->
-        when (mode) {
-            1 -> Row(
-                Modifier
-                    .fillMaxWidth()
-                    .height(metrics.topBarHeight)
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ModaFoxSearchField(
-                    query = searchQuery,
-                    onQueryChange = onSearchQueryChange,
-                    hint = stringResource(R.string.tab_menu_search_hint),
-                    onClose = onCloseSearch
-                )
-            }
-            2 -> Row(
+    ) { inSelectionMode ->
+        if (inSelectionMode) {
+            Row(
                 Modifier
                     .fillMaxWidth()
                     .height(metrics.topBarHeight)
@@ -1461,7 +1407,8 @@ private fun TabMenuTopBar(
                     )
                 }
             }
-            else -> Box(
+        } else {
+            Box(
                 Modifier
                     .fillMaxWidth()
                     .height(metrics.topBarHeight)
@@ -1473,7 +1420,7 @@ private fun TabMenuTopBar(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_tab_menu_search),
-                        contentDescription = stringResource(R.string.tab_menu_search_hint),
+                        contentDescription = stringResource(R.string.pref_category_search),
                         tint = colors.onSurface,
                         modifier = Modifier.size(metrics.topSearchIconSize)
                     )
@@ -1481,7 +1428,6 @@ private fun TabMenuTopBar(
 
                 TabModeSwitch(
                     normalCount = normalCount,
-                    incognitoCount = incognitoCount,
                     selectedIncognito = selectedIncognito,
                     onSelectMode = onSelectMode,
                     metrics = metrics,

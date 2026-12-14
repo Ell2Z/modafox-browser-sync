@@ -1049,8 +1049,6 @@
     <string name="tab_closed_toast">Đã đóng %1$s</string>
     <string name="no_tabs_open">Không có thẻ nào đang mở</string>
     <string name="tap_plus_to_open_tab">Chạm + để mở thẻ mới</string>
-    <string name="tab_menu_search_hint">Tìm thẻ</string>
-    <string name="tab_menu_search_no_results">Không có thẻ nào khớp với tìm kiếm của bạn</string>
     <string name="tab_menu_recently_closed">Mới đóng gần đây</string>
     <string name="recently_closed_empty">Không có thẻ nào mới đóng gần đây</string>
     <string name="recently_closed_clear_all">Xóa tất cả</string>

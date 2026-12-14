@@ -1124,8 +1124,6 @@
     <string name="tab_closed_toast">تم إغلاق %1$s</string>
     <string name="no_tabs_open">لا توجد علامات تبويب مفتوحة</string>
     <string name="tap_plus_to_open_tab">اضغط على + لفتح علامة تبويب جديدة</string>
-    <string name="tab_menu_search_hint">بحث في علامات التبويب</string>
-    <string name="tab_menu_search_no_results">لا توجد علامات تبويب مطابقة لبحثك</string>
     <string name="tab_menu_recently_closed">أُغلقت مؤخرًا</string>
     <string name="recently_closed_empty">لا توجد علامات تبويب أُغلقت مؤخرًا</string>
     <string name="recently_closed_clear_all">مسح الكل</string>

@@ -1088,8 +1088,6 @@
     <string name="tab_closed_toast">Fechou %1$s</string>
     <string name="no_tabs_open">Nenhuma aba aberta</string>
     <string name="tap_plus_to_open_tab">Toque em + para abrir uma nova aba</string>
-    <string name="tab_menu_search_hint">Pesquisar abas</string>
-    <string name="tab_menu_search_no_results">Nenhuma aba corresponde à sua pesquisa</string>
     <string name="tab_menu_recently_closed">Fechadas recentemente</string>
     <string name="recently_closed_empty">Nenhuma aba fechada recentemente</string>
     <string name="recently_closed_clear_all">Limpar tudo</string>

@@ -1049,8 +1049,6 @@
     <string name="tab_closed_toast">已关闭 %1$s</string>
     <string name="no_tabs_open">没有打开的标签页</string>
     <string name="tap_plus_to_open_tab">点按 + 打开新标签页</string>
-    <string name="tab_menu_search_hint">搜索标签页</string>
-    <string name="tab_menu_search_no_results">暂无内容</string>
     <string name="tab_menu_recently_closed">最近关闭</string>
     <string name="recently_closed_empty">没有最近关闭的标签页</string>
     <string name="recently_closed_clear_all">全部清除</string>

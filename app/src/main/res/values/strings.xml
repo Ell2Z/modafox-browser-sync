@@ -1238,8 +1238,6 @@
     <string name="tab_closed_toast">Closed %1$s</string>
     <string name="no_tabs_open">No tabs open</string>
     <string name="tap_plus_to_open_tab">Tap + to open a new tab</string>
-    <string name="tab_menu_search_hint">Search tabs</string>
-    <string name="tab_menu_search_no_results">No tabs match your search</string>
     <string name="tab_menu_recently_closed">Recently closed</string>
     <string name="recently_closed_empty">No recently closed tabs</string>
     <string name="recently_closed_clear_all">Clear all</string>

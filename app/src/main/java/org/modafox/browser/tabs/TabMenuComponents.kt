@@ -96,6 +96,7 @@ import org.modafox.browser.ui.IncognitoIcon
 import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.FaviconCache
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+import org.modafox.browser.ui.theme.ModaFoxPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -108,7 +109,7 @@ private val IncognitoCardBackground = Color(0xFF26262C)
 private val IncognitoOnCard = Color(0xFFEDEDF2)
 private val IncognitoOnCardSecondary = Color(0xFFAEAEBB)
 internal const val TabMenuCardAspectRatio = 0.78f
-internal val IncognitoAccent = Color(0xFF9D8CF5)
+internal val IncognitoAccent = ModaFoxPalette.incognitoAccent
 
 internal data class TabMenuToast(
     val token: Long,
@@ -648,7 +649,6 @@ internal fun TabMenuSectionHeader(isIncognitoSection: Boolean, modifier: Modifie
 @Composable
 internal fun TabModeSwitch(
     normalCount: Int,
-    incognitoCount: Int,
     selectedIncognito: Boolean,
     onSelectMode: (Boolean) -> Unit,
     metrics: TabMenuMetrics,
@@ -695,32 +695,6 @@ internal fun TabModeSwitch(
                 tint = incogTint,
                 modifier = Modifier.size(metrics.incognitoIconSize)
             )
-            if (incognitoCount > 0) {
-                val incogLabel = if (incognitoCount > 99) "∞" else incognitoCount.toString()
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 2.dp, end = 2.dp)
-                        .defaultMinSize(minWidth = 14.dp, minHeight = 14.dp)
-                        .clip(CircleShape)
-                        .background(if (selectedIncognito) Color.Black.copy(alpha = 0.28f) else IncognitoAccent)
-                        .padding(horizontal = 3.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = incogLabel,
-                        color = Color.White,
-                        fontSize = 8.5.sp,
-                        lineHeight = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false,
-                        style = LocalTextStyle.current.copy(
-                            platformStyle = PlatformTextStyle(includeFontPadding = false)
-                        )
-                    )
-                }
-            }
         }
     }
 }
@@ -899,7 +873,6 @@ internal fun TabMenuToastHost(
         val accent = if (isIncognitoAccent) IncognitoAccent else colors.primary
         val containerColor = if (isIncognitoAccent) IncognitoCardBackground else colors.popupBackground
         val contentColor = if (isIncognitoAccent) IncognitoOnCard else colors.popupText
-        val borderColor = if (isIncognitoAccent) IncognitoAccent.copy(alpha = 0.32f) else colors.popupStroke
         key(current.token) {
             SwipeToCloseContainer(
                 enabled = toast != null,
@@ -908,7 +881,6 @@ internal fun TabMenuToastHost(
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = containerColor,
-                    border = BorderStroke(1.dp, borderColor),
                     shadowElevation = 8.dp,
                     tonalElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()

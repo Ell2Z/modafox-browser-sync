@@ -1118,8 +1118,6 @@
     <string name="tab_closed_toast">Закрыта: %1$s</string>
     <string name="no_tabs_open">Нет открытых вкладок</string>
     <string name="tap_plus_to_open_tab">Нажмите +, чтобы открыть новую вкладку</string>
-    <string name="tab_menu_search_hint">Поиск по вкладкам</string>
-    <string name="tab_menu_search_no_results">Ничего не найдено среди вкладок</string>
     <string name="tab_menu_recently_closed">Недавно закрытые</string>
     <string name="recently_closed_empty">Нет недавно закрытых вкладок</string>
     <string name="recently_closed_clear_all">Очистить всё</string>
