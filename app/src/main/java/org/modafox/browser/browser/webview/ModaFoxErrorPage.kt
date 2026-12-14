@@ -24,63 +24,14 @@ import org.mozilla.geckoview.WebRequestError
 
 internal object ModaFoxErrorPage {
 
-    private enum class Icon(val svg: String) {
-        OFFLINE(
-            "<path d=\"M2 8.82a15 15 0 0 1 4.17-2.65\" class=\"ill-stroke\"/>" +
-                "<path d=\"M10.66 5c4.01-.36 8.14.9 11.34 3.76\" class=\"ill-stroke\"/>" +
-                "<path d=\"M16.85 11.25a10 10 0 0 1 2.22 1.68\" class=\"ill-stroke\"/>" +
-                "<path d=\"M5 12.86a10 10 0 0 1 5.17-2.69\" class=\"ill-stroke\"/>" +
-                "<path d=\"M8.5 16.43a5 5 0 0 1 7 0\" class=\"ill-stroke\"/>" +
-                "<path d=\"M12 20h.01\" class=\"ill-accent\"/>" +
-                "<path d=\"M2 2l20 20\" class=\"ill-accent\"/>"
-        ),
-        GLOBE(
-            "<circle cx=\"12\" cy=\"12\" r=\"9\" class=\"ill-stroke\"/>" +
-                "<ellipse cx=\"12\" cy=\"12\" rx=\"4\" ry=\"9\" class=\"ill-stroke\"/>" +
-                "<path d=\"M3 12h18\" class=\"ill-stroke\"/>" +
-                "<circle cx=\"18.5\" cy=\"18.5\" r=\"4.5\" class=\"ill-badge\"/>" +
-                "<path d=\"M17 17l3 3M20 17l-3 3\" class=\"ill-badge-fg\"/>"
-        ),
-        CLOCK(
-            "<circle cx=\"12\" cy=\"12\" r=\"9\" class=\"ill-fill ill-stroke\"/>" +
-                "<path d=\"M12 7v5l3.5 2.2\" class=\"ill-accent\"/>"
-        ),
-        LOCK(
-            "<path d=\"M12 3l7.5 3v5.8c0 4.9-3.2 8.5-7.5 10.2-4.3-1.7-7.5-5.3-7.5-10.2V6L12 3z\" class=\"ill-fill ill-stroke\"/>" +
-                "<path d=\"M12 8.8v4.2\" class=\"ill-accent\"/>" +
-                "<circle cx=\"12\" cy=\"15.8\" r=\"1\" class=\"ill-accent-fill\"/>"
-        ),
-        WARNING(
-            "<path d=\"M10.3 4.3L2.8 17.4A2 2 0 0 0 4.5 20.4h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z\" class=\"ill-fill ill-stroke\"/>" +
-                "<path d=\"M12 9.5v4.3\" class=\"ill-accent\"/>" +
-                "<circle cx=\"12\" cy=\"16.8\" r=\"1\" class=\"ill-accent-fill\"/>"
-        ),
-        LOOP(
-            "<path d=\"M17 4l3 3-3 3\" class=\"ill-accent\"/>" +
-                "<path d=\"M4 11V10a3 3 0 0 1 3-3h13\" class=\"ill-stroke\"/>" +
-                "<path d=\"M7 20l-3-3 3-3\" class=\"ill-accent\"/>" +
-                "<path d=\"M20 13v1a3 3 0 0 1-3 3H4\" class=\"ill-stroke\"/>"
-        ),
-        LINK_OFF(
-            "<path d=\"M14.2 9.8l2.8-2.8a3.8 3.8 0 0 0-5.4-5.4L8.8 4.4\" class=\"ill-stroke\"/>" +
-                "<path d=\"M9.8 14.2L7 17a3.8 3.8 0 0 0 5.4 5.4l2.8-2.8\" class=\"ill-stroke\"/>" +
-                "<path d=\"M4 4l16 16\" class=\"ill-accent\"/>"
-        ),
-        FILE(
-            "<path d=\"M6 3h8l5 5v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\" class=\"ill-fill ill-stroke\"/>" +
-                "<path d=\"M14 3v5h5\" class=\"ill-stroke\"/>" +
-                "<path d=\"M9.5 13l5 5M14.5 13l-5 5\" class=\"ill-accent\"/>"
-        ),
-        ERROR(
-            "<circle cx=\"12\" cy=\"12\" r=\"9\" class=\"ill-fill ill-stroke\"/>" +
-                "<path d=\"M12 8v4.6\" class=\"ill-accent\"/>" +
-                "<circle cx=\"12\" cy=\"16\" r=\"1\" class=\"ill-accent-fill\"/>"
-        )
+    private enum class Illustration(val svg: String) {
+        PLUG(ModaFoxErrorIllustrations.PLUG_ERROR_SVG),
+        ALERT(ModaFoxErrorIllustrations.ALERT_FOX_SVG)
     }
 
     private class Spec(
         val code: String,
-        val icon: Icon,
+        val illustration: Illustration,
         val title: Int,
         val message: Int,
         val messageHasHost: Boolean = true,
@@ -97,7 +48,7 @@ internal object ModaFoxErrorPage {
     private val connectionTips = listOf(R.string.error_page_tip_connection, R.string.error_page_tip_later)
 
     private fun offlineSpec(code: String) = Spec(
-        code, Icon.OFFLINE, R.string.error_page_offline_title, R.string.error_page_offline_message,
+        code, Illustration.PLUG, R.string.error_page_offline_title, R.string.error_page_offline_message,
         messageHasHost = false,
         tips = listOf(R.string.error_page_tip_airplane, R.string.error_page_tip_connection),
         offline = true,
@@ -125,134 +76,134 @@ internal object ModaFoxErrorPage {
     private fun specForCode(error: WebRequestError, strictCertificates: Boolean): Spec = when (error.code) {
         WebRequestError.ERROR_OFFLINE -> offlineSpec("ERROR_OFFLINE")
         WebRequestError.ERROR_UNKNOWN_HOST -> Spec(
-            "ERROR_UNKNOWN_HOST", Icon.GLOBE, R.string.error_page_dns_title, R.string.error_page_dns_message,
+            "ERROR_UNKNOWN_HOST", Illustration.PLUG, R.string.error_page_dns_title, R.string.error_page_dns_message,
             tips = listOf(R.string.error_page_tip_spelling, R.string.error_page_tip_connection, R.string.error_page_tip_secure_dns),
             autoRetry = true,
             searchFallback = true
         )
         WebRequestError.ERROR_CONNECTION_REFUSED -> Spec(
-            "ERROR_CONNECTION_REFUSED", Icon.GLOBE, R.string.error_page_connection_title, R.string.error_page_refused_message,
+            "ERROR_CONNECTION_REFUSED", Illustration.PLUG, R.string.error_page_connection_title, R.string.error_page_refused_message,
             tips = connectionTips,
             autoRetry = true,
             searchFallback = true
         )
         WebRequestError.ERROR_NET_RESET -> Spec(
-            "ERROR_NET_RESET", Icon.GLOBE, R.string.error_page_connection_title, R.string.error_page_reset_message,
+            "ERROR_NET_RESET", Illustration.PLUG, R.string.error_page_connection_title, R.string.error_page_reset_message,
             tips = connectionTips,
             autoRetry = true,
             searchFallback = true
         )
         WebRequestError.ERROR_NET_INTERRUPT -> Spec(
-            "ERROR_NET_INTERRUPT", Icon.GLOBE, R.string.error_page_connection_title, R.string.error_page_interrupted_message,
+            "ERROR_NET_INTERRUPT", Illustration.PLUG, R.string.error_page_connection_title, R.string.error_page_interrupted_message,
             tips = connectionTips,
             autoRetry = true,
             searchFallback = true
         )
         WebRequestError.ERROR_UNKNOWN_SOCKET_TYPE -> Spec(
-            "ERROR_UNKNOWN_SOCKET_TYPE", Icon.GLOBE, R.string.error_page_connection_title, R.string.error_page_message,
+            "ERROR_UNKNOWN_SOCKET_TYPE", Illustration.PLUG, R.string.error_page_connection_title, R.string.error_page_message,
             tips = connectionTips,
             autoRetry = true
         )
         WebRequestError.ERROR_NET_TIMEOUT -> Spec(
-            "ERROR_NET_TIMEOUT", Icon.CLOCK, R.string.error_page_timeout_title, R.string.error_page_timeout_message,
+            "ERROR_NET_TIMEOUT", Illustration.PLUG, R.string.error_page_timeout_title, R.string.error_page_timeout_message,
             tips = connectionTips,
             autoRetry = true,
             searchFallback = true
         )
         WebRequestError.ERROR_REDIRECT_LOOP -> Spec(
-            "ERROR_REDIRECT_LOOP", Icon.LOOP, R.string.error_page_redirect_title, R.string.error_page_redirect_message,
+            "ERROR_REDIRECT_LOOP", Illustration.ALERT, R.string.error_page_redirect_title, R.string.error_page_redirect_message,
             tips = listOf(R.string.error_page_tip_cookies)
         )
         WebRequestError.ERROR_PROXY_CONNECTION_REFUSED -> Spec(
-            "ERROR_PROXY_CONNECTION_REFUSED", Icon.GLOBE, R.string.error_page_proxy_title, R.string.error_page_proxy_message,
+            "ERROR_PROXY_CONNECTION_REFUSED", Illustration.PLUG, R.string.error_page_proxy_title, R.string.error_page_proxy_message,
             messageHasHost = false,
             tips = listOf(R.string.error_page_tip_proxy)
         )
         WebRequestError.ERROR_UNKNOWN_PROXY_HOST -> Spec(
-            "ERROR_UNKNOWN_PROXY_HOST", Icon.GLOBE, R.string.error_page_proxy_title, R.string.error_page_proxy_message,
+            "ERROR_UNKNOWN_PROXY_HOST", Illustration.PLUG, R.string.error_page_proxy_title, R.string.error_page_proxy_message,
             messageHasHost = false,
             tips = listOf(R.string.error_page_tip_proxy)
         )
         WebRequestError.ERROR_SECURITY_BAD_CERT -> Spec(
-            "ERROR_SECURITY_BAD_CERT", Icon.LOCK, R.string.error_page_cert_title,
+            "ERROR_SECURITY_BAD_CERT", Illustration.ALERT, R.string.error_page_cert_title,
             if (strictCertificates) R.string.error_page_cert_strict_message else R.string.error_page_cert_message,
             danger = true,
             proceed = !strictCertificates
         )
         WebRequestError.ERROR_SECURITY_SSL -> Spec(
-            "ERROR_SECURITY_SSL", Icon.LOCK, R.string.error_page_ssl_title, R.string.error_page_ssl_message,
+            "ERROR_SECURITY_SSL", Illustration.ALERT, R.string.error_page_ssl_title, R.string.error_page_ssl_message,
             danger = true
         )
         WebRequestError.ERROR_BAD_HSTS_CERT -> Spec(
-            "ERROR_BAD_HSTS_CERT", Icon.LOCK, R.string.error_page_ssl_title, R.string.error_page_hsts_message,
+            "ERROR_BAD_HSTS_CERT", Illustration.ALERT, R.string.error_page_ssl_title, R.string.error_page_hsts_message,
             danger = true
         )
         WebRequestError.ERROR_HTTPS_ONLY -> Spec(
-            "ERROR_HTTPS_ONLY", Icon.LOCK, R.string.error_page_https_only_title, R.string.error_page_https_only_message
+            "ERROR_HTTPS_ONLY", Illustration.ALERT, R.string.error_page_https_only_title, R.string.error_page_https_only_message
         )
         WebRequestError.ERROR_SAFEBROWSING_MALWARE_URI -> Spec(
-            "ERROR_SAFEBROWSING_MALWARE_URI", Icon.WARNING, R.string.error_page_malware_title, R.string.error_page_malware_message,
+            "ERROR_SAFEBROWSING_MALWARE_URI", Illustration.ALERT, R.string.error_page_malware_title, R.string.error_page_malware_message,
             danger = true
         )
         WebRequestError.ERROR_SAFEBROWSING_UNWANTED_URI -> Spec(
-            "ERROR_SAFEBROWSING_UNWANTED_URI", Icon.WARNING, R.string.error_page_malware_title, R.string.error_page_unwanted_message,
+            "ERROR_SAFEBROWSING_UNWANTED_URI", Illustration.ALERT, R.string.error_page_malware_title, R.string.error_page_unwanted_message,
             danger = true
         )
         WebRequestError.ERROR_SAFEBROWSING_HARMFUL_URI -> Spec(
-            "ERROR_SAFEBROWSING_HARMFUL_URI", Icon.WARNING, R.string.error_page_malware_title, R.string.error_page_harmful_message,
+            "ERROR_SAFEBROWSING_HARMFUL_URI", Illustration.ALERT, R.string.error_page_malware_title, R.string.error_page_harmful_message,
             danger = true
         )
         WebRequestError.ERROR_SAFEBROWSING_PHISHING_URI -> Spec(
-            "ERROR_SAFEBROWSING_PHISHING_URI", Icon.WARNING, R.string.error_page_phishing_title, R.string.error_page_phishing_message,
+            "ERROR_SAFEBROWSING_PHISHING_URI", Illustration.ALERT, R.string.error_page_phishing_title, R.string.error_page_phishing_message,
             danger = true
         )
         WebRequestError.ERROR_HARMFULADDON_URI -> Spec(
-            "ERROR_HARMFULADDON_URI", Icon.WARNING, R.string.error_page_harmful_addon_title, R.string.error_page_harmful_addon_message,
+            "ERROR_HARMFULADDON_URI", Illustration.ALERT, R.string.error_page_harmful_addon_title, R.string.error_page_harmful_addon_message,
             messageHasHost = false,
             danger = true
         )
         WebRequestError.ERROR_CORRUPTED_CONTENT -> Spec(
-            "ERROR_CORRUPTED_CONTENT", Icon.ERROR, R.string.error_page_content_title, R.string.error_page_content_message
+            "ERROR_CORRUPTED_CONTENT", Illustration.ALERT, R.string.error_page_content_title, R.string.error_page_content_message
         )
         WebRequestError.ERROR_INVALID_CONTENT_ENCODING -> Spec(
-            "ERROR_INVALID_CONTENT_ENCODING", Icon.ERROR, R.string.error_page_content_title, R.string.error_page_content_message
+            "ERROR_INVALID_CONTENT_ENCODING", Illustration.ALERT, R.string.error_page_content_title, R.string.error_page_content_message
         )
         WebRequestError.ERROR_UNSAFE_CONTENT_TYPE -> Spec(
-            "ERROR_UNSAFE_CONTENT_TYPE", Icon.ERROR, R.string.error_page_content_title, R.string.error_page_unsafe_type_message
+            "ERROR_UNSAFE_CONTENT_TYPE", Illustration.ALERT, R.string.error_page_content_title, R.string.error_page_unsafe_type_message
         )
         WebRequestError.ERROR_CONTENT_CRASHED -> Spec(
-            "ERROR_CONTENT_CRASHED", Icon.ERROR, R.string.error_page_crashed_title, R.string.error_page_crashed_message,
+            "ERROR_CONTENT_CRASHED", Illustration.ALERT, R.string.error_page_crashed_title, R.string.error_page_crashed_message,
             messageHasHost = false
         )
         WebRequestError.ERROR_MALFORMED_URI -> Spec(
-            "ERROR_MALFORMED_URI", Icon.LINK_OFF, R.string.error_page_invalid_address_title, R.string.error_page_invalid_address_message,
+            "ERROR_MALFORMED_URI", Illustration.ALERT, R.string.error_page_invalid_address_title, R.string.error_page_invalid_address_message,
             messageHasHost = false
         )
         WebRequestError.ERROR_UNKNOWN_PROTOCOL -> Spec(
-            "ERROR_UNKNOWN_PROTOCOL", Icon.LINK_OFF, R.string.error_page_protocol_title, R.string.error_page_protocol_message,
+            "ERROR_UNKNOWN_PROTOCOL", Illustration.ALERT, R.string.error_page_protocol_title, R.string.error_page_protocol_message,
             messageHasHost = false
         )
         WebRequestError.ERROR_DATA_URI_TOO_LONG -> Spec(
-            "ERROR_DATA_URI_TOO_LONG", Icon.LINK_OFF, R.string.error_page_too_long_title, R.string.error_page_too_long_message,
+            "ERROR_DATA_URI_TOO_LONG", Illustration.ALERT, R.string.error_page_too_long_title, R.string.error_page_too_long_message,
             messageHasHost = false
         )
         WebRequestError.ERROR_FILE_NOT_FOUND -> Spec(
-            "ERROR_FILE_NOT_FOUND", Icon.FILE, R.string.error_page_file_title, R.string.error_page_file_message,
+            "ERROR_FILE_NOT_FOUND", Illustration.ALERT, R.string.error_page_file_title, R.string.error_page_file_message,
             messageHasHost = false
         )
         WebRequestError.ERROR_FILE_ACCESS_DENIED -> Spec(
-            "ERROR_FILE_ACCESS_DENIED", Icon.FILE, R.string.error_page_file_denied_title, R.string.error_page_file_denied_message,
+            "ERROR_FILE_ACCESS_DENIED", Illustration.ALERT, R.string.error_page_file_denied_title, R.string.error_page_file_denied_message,
             messageHasHost = false
         )
         WebRequestError.ERROR_PORT_BLOCKED -> Spec(
-            "ERROR_PORT_BLOCKED", Icon.WARNING, R.string.error_page_port_title, R.string.error_page_port_message,
+            "ERROR_PORT_BLOCKED", Illustration.ALERT, R.string.error_page_port_title, R.string.error_page_port_message,
             messageHasHost = false
         )
         WebRequestError.ERROR_LOCAL_NETWORK_ACCESS_DENIED -> Spec(
-            "ERROR_LOCAL_NETWORK_ACCESS_DENIED", Icon.WARNING, R.string.error_page_local_network_title, R.string.error_page_local_network_message
+            "ERROR_LOCAL_NETWORK_ACCESS_DENIED", Illustration.ALERT, R.string.error_page_local_network_title, R.string.error_page_local_network_message
         )
         else -> Spec(
-            "ERROR_UNKNOWN", Icon.ERROR, R.string.error_page_title, R.string.error_page_message
+            "ERROR_UNKNOWN", Illustration.ALERT, R.string.error_page_title, R.string.error_page_message
         )
     }
 
@@ -313,7 +264,7 @@ internal object ModaFoxErrorPage {
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">" +
             "<meta name=\"color-scheme\" content=\"${theme.colorScheme}\">" +
             "<title>${enc(title)}</title><style>${theme.palette}$STYLE</style></head><body$bodyClass><main>" +
-            "<div class=\"illustration\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">${spec.icon.svg}</svg></div>" +
+            "<div class=\"illustration\">${spec.illustration.svg}</div>" +
             "<h1>${enc(title)}</h1>" +
             "<p class=\"msg\">${enc(message)}</p>" +
             autoRetryNote +
@@ -352,15 +303,13 @@ internal object ModaFoxErrorPage {
 
     private fun enc(value: String): String = TextUtils.htmlEncode(value)
 
-    private fun css(color: Color, alphaOverride: Float? = null): String {
+    private fun css(color: Color): String {
         val argb = color.toArgb()
-        val alpha = alphaOverride ?: (((argb ushr 24) and 0xFF) / 255f)
+        val alpha = ((argb ushr 24) and 0xFF) / 255f
         return "rgba(${(argb shr 16) and 0xFF},${(argb shr 8) and 0xFF},${argb and 0xFF},${"%.3f".format(java.util.Locale.US, alpha)})"
     }
 
     private fun cssVars(colors: ModaFoxColors): String {
-        val softFill = if (colors.isLight) 0.11f else 0.16f
-        val innerFill = if (colors.isLight) 0.08f else 0.12f
         val onError = if (colors.colorError.luminance() > 0.45f) Color(0xFF1C1B1F) else Color.White
         return "--bg:${css(colors.background)};" +
             "--panel:${css(colors.cardBackground)};" +
@@ -373,11 +322,7 @@ internal object ModaFoxErrorPage {
             "--error:${css(colors.colorError)};" +
             "--on-error:${css(onError)};" +
             "--error-bg:${css(colors.colorErrorContainer)};" +
-            "--on-error-bg:${css(colors.colorOnErrorContainer)};" +
-            "--ill-bg:${css(colors.primary, softFill)};" +
-            "--ill-fill:${css(colors.primary, innerFill)};" +
-            "--ill-danger-bg:${css(colors.colorError, softFill)};" +
-            "--ill-danger-fill:${css(colors.colorError, innerFill)};"
+            "--on-error-bg:${css(colors.colorOnErrorContainer)};"
     }
 
     private fun script(uri: String, autoRetryOnline: Boolean): String {
@@ -400,22 +345,11 @@ internal object ModaFoxErrorPage {
             "html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg)}" +
             "body{min-height:100dvh;font-family:system-ui,-apple-system,Roboto,\"Noto Sans\",sans-serif;font-size:1rem;line-height:1.55;" +
             "padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}" +
-            "main{width:100%;max-width:480px;margin:0 auto;padding-top:min(11vh,84px)}" +
-            ".illustration{width:52px;height:52px;border-radius:16px;background:var(--ill-bg);display:grid;place-items:center;margin-bottom:20px}" +
-            ".illustration svg{width:28px;height:28px;display:block}" +
-            ".ill-fill{fill:var(--ill-fill)}" +
-            ".ill-stroke{fill:none;stroke:var(--fg);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}" +
-            ".ill-accent{fill:none;stroke:var(--primary);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}" +
-            ".ill-accent-fill{fill:var(--primary)}" +
-            ".ill-badge{fill:var(--primary)}" +
-            ".ill-badge-fg{fill:none;stroke:var(--on-primary);stroke-width:2;stroke-linecap:round}" +
-            "body.danger .illustration{background:var(--ill-danger-bg)}" +
-            "body.danger .ill-fill{fill:var(--ill-danger-fill)}" +
-            "body.danger .ill-stroke{stroke:var(--error)}" +
-            "body.danger .ill-accent{stroke:var(--error)}" +
-            "body.danger .ill-accent-fill{fill:var(--error)}" +
-            "body.danger .ill-badge{fill:var(--error)}" +
-            "body.danger .ill-badge-fg{stroke:var(--on-error)}" +
+            "main{width:100%;max-width:480px;margin:0 auto;padding-top:min(6vh,48px)}" +
+            ".illustration{display:flex;justify-content:center;margin-bottom:22px}" +
+            ".illustration svg{display:block;height:auto;max-width:100%}" +
+            ".illustration svg.ill-wide{width:176px}" +
+            ".illustration svg.ill-square{width:140px}" +
             "h1{font-size:1.45rem;line-height:1.25;font-weight:600;letter-spacing:-.02em;margin:0 0 10px;overflow-wrap:anywhere}" +
             ".msg{margin:0 0 16px;color:var(--fg2);font-size:.94rem;line-height:1.55;overflow-wrap:anywhere}" +
             ".auto-retry{display:flex;align-items:center;gap:8px;margin:-4px 0 18px;color:var(--fg2);font-size:.84rem;line-height:1.4}" +
@@ -448,7 +382,7 @@ internal object ModaFoxErrorPage {
             ".code{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;font-weight:600;color:var(--fg)}" +
             ".url{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.76rem;line-height:1.45;color:var(--fg2);word-break:break-all}" +
             ".proceed{margin-top:6px;align-self:flex-start;background:var(--error-bg);color:var(--on-error-bg);min-height:40px;font-size:.86rem}" +
-            "@media (min-width:600px){main{max-width:520px;padding-top:min(14vh,112px)}h1{font-size:1.65rem}}" +
-            "@media (max-height:480px){main{padding-top:12px}.illustration{width:44px;height:44px;border-radius:14px;margin-bottom:14px}.illustration svg{width:24px;height:24px}}" +
+            "@media (min-width:600px){main{max-width:520px;padding-top:min(9vh,76px)}h1{font-size:1.65rem}}" +
+            "@media (max-height:480px){main{padding-top:12px}.illustration{margin-bottom:12px}.illustration svg.ill-wide{width:116px}.illustration svg.ill-square{width:96px}}" +
             "@media (prefers-reduced-motion:reduce){.btn,.chev{transition:none}.dot{animation:none}}"
 }
