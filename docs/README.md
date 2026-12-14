@@ -1,10 +1,18 @@
 # ModaFox Documentation
 
-| Document | Contents |
-| --- | --- |
-| [index.html](index.html) | Lightweight GitHub Pages landing page (`https://abidhasansojib.github.io/modafox-browser/`). |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Stack, build flavors, GeckoView & WebExtension architecture, package map, R8 invariants. |
-| [FEATURES.md](FEATURES.md) | Implemented features, roadmap, and intentionally removed upstream components. |
-| [DEVELOPMENT.md](DEVELOPMENT.md) | Workstation setup, Wireless ADB loop, CI/CD, and GeckoView updates. |
+## Technical Docs
 
-Root files: [README.md](../README.md) · [AGENTS.md](../AGENTS.md) · [CHANGELOG.md](../CHANGELOG.md) · [Contributing.md](../Contributing.md) · [Attribution.md](../Attribution.md)
+| Document | Description |
+| --- | --- |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Stack, build flavors, runtime layers, package map, and R8 invariants. |
+| [FEATURES.md](FEATURES.md) | Implemented features and intentionally removed upstream components. |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | Local SDK setup, Wireless ADB workflow, CI/CD, and GeckoView updates. |
+| [index.html](index.html) | GitHub Pages site (`https://abidhasansojib.github.io/modafox-browser/`). |
+
+## Repository Docs
+
+- [README.md](../README.md) — Project overview, downloads, and screenshots.
+- [AGENTS.md](../AGENTS.md) — Coding standards and rules for AI agents.
+- [Contributing.md](../Contributing.md) — Bug reports, pull requests, and translations.
+- [CHANGELOG.md](../CHANGELOG.md) — Release history.
+- [PRIVACY_POLICY.md](../PRIVACY_POLICY.md) · [TERMS_OF_SERVICE.md](../TERMS_OF_SERVICE.md) · [Attribution.md](../Attribution.md) — Legal and third-party notices.

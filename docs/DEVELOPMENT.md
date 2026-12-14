@@ -1,19 +1,21 @@
 # Development Guide
 
-Local environment setup, Wireless ADB testing, CI/CD, and GeckoView updates.
+Local setup, Wireless ADB workflow, CI/CD, and GeckoView update rules.
 
 ## 1. Local Setup (Linux / Arch / CachyOS)
 
-Verify existing tools first: `java -version`, `adb version`, `echo $ANDROID_HOME`, `gh auth status`.
+Check what is already installed first: `java -version`, `adb version`, `echo $ANDROID_HOME`, `gh auth status`.
 
 ### System Packages
+
 ```bash
 sudo pacman -S --needed jdk17-openjdk android-tools github-cli git unzip curl
 sudo archlinux-java set java-17-openjdk
 ```
 
 ### Lean Android SDK (No Emulators or NDK)
-ModaFox has no native C++ build and is tested on physical devices over ADB. Only platform tools, SDK 37, and build-tools are needed:
+
+ModaFox has no C++/NDK code and is tested on physical devices over ADB. Only `platform-tools`, Android 37 platform, and build-tools are required:
 
 ```bash
 # Extract Android command-line tools into $HOME/Android/Sdk/cmdline-tools/latest
@@ -26,12 +28,14 @@ yes | sdkmanager --licenses
 sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
 ```
 
-Create `local.properties` in the repo root (gitignored):
+Create a gitignored `local.properties` in the repo root:
+
 ```properties
 sdk.dir=/home/<user>/Android/Sdk
 ```
 
-For local signed release builds, optionally add:
+Optional block for local signed release builds:
+
 ```properties
 signingConfig.storeFile=app/release_keystore.jks
 signingConfig.storePassword=<password>
@@ -41,7 +45,7 @@ signingConfig.keyPassword=<password>
 
 ## 2. Build & Wireless ADB Loop
 
-Enable **Developer Options → Wireless debugging** on the phone:
+Enable **Developer Options → Wireless debugging** on your device:
 
 ```bash
 # Pair once, then connect
@@ -55,26 +59,30 @@ adb connect <PHONE_IP>:<CONNECT_PORT>
 ./gradlew installGithubDebug -PonlyAbi=arm64-v8a
 adb shell monkey -p org.modafox.browser.debug -c android.intent.category.LAUNCHER 1
 
-# Stream live logs
+# Stream app logs
 adb logcat --pid=$(adb shell pidof -s org.modafox.browser.debug)
 ```
 
-Run `./gradlew clean` if `app/build/` grows large on disk.
+Useful extras:
+- Release build check: `./gradlew assembleGithubRelease` (add `-PskipMinify` to skip R8 while debugging).
+- Reclaim build disk space: `./gradlew clean`.
 
 ## 3. CI/CD Workflows
 
-All workflows run on GitHub-hosted `ubuntu-latest` with JDK 17:
+All workflows run on `ubuntu-latest` (JDK 17 for Android builds):
 
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
-| `.github/workflows/pr-check.yml` | PRs & pushes to `main` (ignores `**.md`, `Update/**`) | Builds `arm64-v8a` debug APK. |
-| `.github/workflows/release.yml` | Push of `v*` tags or manual `workflow_dispatch` (`patch`/`minor`/`major` or explicit version) | Derives SemVer `versionCode`, builds signed release APKs, syncs `app/build.gradle.kts`, updates `Update/Stable.json`, uses manual `CHANGELOG.md` sections or auto-generates them from Conventional Commits, and publishes a GitHub Release. |
+| `.github/workflows/pr-check.yml` | PRs to `main` (ignores `**.md`, `Update/**`) & `workflow_dispatch` | Builds and uploads the `arm64-v8a` debug APK. |
+| `.github/workflows/release.yml` | Push of `v*` tags or `workflow_dispatch` (`patch`/`minor`/`major` or explicit version) | Computes SemVer `versionCode`, builds signed APKs, syncs `app/build.gradle.kts`, updates `Update/Stable.json` and `CHANGELOG.md`, and publishes a GitHub Release. |
+| `.github/workflows/pages.yml` | Pushes to `main` touching `docs/**` or `pages.yml`, plus `workflow_dispatch` | Deploys `docs/` to GitHub Pages. |
 
-Required repository secrets for releases: `BASE_64_SIGNING_KEY`, `LOCAL_PROPERTIES`, `GIT_USERNAME`, `GIT_EMAIL`, `PERSONAL_GITHUB_TOKEN`.
+**Release details:**
+- **Secrets:** `BASE_64_SIGNING_KEY`, `LOCAL_PROPERTIES`, `GIT_USERNAME`, `GIT_EMAIL` (and optional `PERSONAL_GITHUB_TOKEN` to push commits/tags; falls back to `GITHUB_TOKEN`).
+- **`versionCode` formula:** `MAJOR * 1_000_000 + MINOR * 10_000 + PATCH * 100 + offset` (`99` for stable, `1..98` for `-betaN`).
+- **Changelog:** Uses an existing `# vX.Y.Z` section in `CHANGELOG.md` verbatim; otherwise auto-generates one from `feat:`, `fix:`, and `perf:` commits since the previous tag.
 
-Release `versionCode` is derived deterministically from SemVer: `MAJOR * 1_000_000 + MINOR * 10_000 + PATCH * 100 + offset` (`offset = 99` for stable, `1..98` for `-betaN`). If `CHANGELOG.md` already contains a `# vX.Y.Z` section, `release.yml` uses it verbatim; otherwise it groups `feat:`, `fix:`, and `perf:` commits since the previous tag and commits the new section back to `main`.
+## 4. Updating GeckoView
 
-## 4. GeckoView Updates
-
-- Always pin the **stable** channel artifact (`org.mozilla.geckoview:geckoview` from `https://maven.mozilla.org/maven2/`), never `geckoview-beta` or `geckoview-nightly`.
-- Before bumping GeckoView, review the official [GeckoView API Changelog](https://mozilla.github.io/geckoview/javadoc/mozilla-central/org/mozilla/geckoview/doc-files/CHANGELOG) for the target version's breaking changes, deprecations, and API updates, and update ModaFox callers/delegates accordingly.
+- Always pin the **stable** artifact (`org.mozilla.geckoview:geckoview` from `https://maven.mozilla.org/maven2/`) — never `geckoview-beta` or `geckoview-nightly`.
+- Before bumping, check the [GeckoView API Changelog](https://mozilla.github.io/geckoview/javadoc/mozilla-central/org/mozilla/geckoview/doc-files/CHANGELOG) for breaking changes, deprecations, and new APIs, and update ModaFox delegates accordingly.
