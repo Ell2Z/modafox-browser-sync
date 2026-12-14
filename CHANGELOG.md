@@ -2,6 +2,27 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.4.0
+
+### Features
+
+- **translation:** Make address-bar translate button flat and appear faster
+- **tabs:** Render New Tab homepage previews and add tab open micro-animations
+- **video:** Auto-fade floating toolbar and sync wake on video tap
+- **video:** Polish player overlay, borderless bar, and Prev/Next switching
+- **core:** Adapt downloader, Gecko recovery, and Custom Tab upgrades
+- **tabs:** Drop close-toast border, separate tab counts, and open search overlay
+
+### Bug Fixes
+
+- **search:** Validate URLs with HttpUrl and known public suffixes
+- **security:** Harden external intents, NotificationBridge, backups, thumbnails, and updates
+- **update:** Check on start with cache bypass and replace Updates page with dialog
+
+### Performance
+
+- **core:** Optimize memory pressure trimming, caches, WAL databases, and cold startup
+
 # v1.3.2
 
 ### Features
