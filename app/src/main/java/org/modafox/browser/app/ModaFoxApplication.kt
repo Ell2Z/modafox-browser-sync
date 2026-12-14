@@ -61,13 +61,19 @@ class ModaFoxApplication : Application() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (mainProcess) ModaFoxGecko.trimMemory(level)
+        if (mainProcess) {
+            org.modafox.browser.browser.delegates.trimAppBitmapCaches(level)
+            ModaFoxGecko.trimMemory(level)
+        }
     }
 
     @Suppress("DEPRECATION")
     override fun onLowMemory() {
         super.onLowMemory()
-        if (mainProcess) ModaFoxGecko.trimMemory(TRIM_MEMORY_COMPLETE)
+        if (mainProcess) {
+            org.modafox.browser.browser.delegates.trimAppBitmapCaches(TRIM_MEMORY_COMPLETE)
+            ModaFoxGecko.trimMemory(TRIM_MEMORY_COMPLETE)
+        }
     }
 
     private fun isForegroundLaunch(): Boolean = runCatching {

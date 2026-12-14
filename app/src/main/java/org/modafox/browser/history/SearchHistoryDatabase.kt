@@ -7,6 +7,10 @@ import android.database.sqlite.SQLiteOpenHelper
 internal class SearchHistoryDatabase(context: Context) :
     SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
 
+    init {
+        setWriteAheadLoggingEnabled(true)
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         createTable(db, TABLE)
         db.execSQL("CREATE INDEX idx_search_history_profile_id ON $TABLE($COL_PROFILE_ID)")

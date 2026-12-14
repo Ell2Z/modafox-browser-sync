@@ -1,20 +1,30 @@
 package org.modafox.browser.ui
 
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
+import android.util.LruCache
 import android.os.Handler
 import android.os.Looper
 import java.io.File
 import java.net.URL
 import java.security.MessageDigest
-import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 object FaviconCache {
 
-    private val memoryCache = HashMap<String, Bitmap>()
-    private val executor = Executors.newCachedThreadPool()
+    private const val MAX_MEMORY_BYTES = 4 * 1024 * 1024
+
+    private val memoryCache = object : LruCache<String, Bitmap>(MAX_MEMORY_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
+    }
+    private val executor = ThreadPoolExecutor(4, 4, 30L, TimeUnit.SECONDS, LinkedBlockingQueue()) { runnable ->
+        Thread(runnable, "favicon-io").apply { priority = Thread.MIN_PRIORITY }
+    }.apply { allowCoreThreadTimeOut(true) }
     private val mainHandler = Handler(Looper.getMainLooper())
 
     fun faviconUrlFor(pageUrl: String): String {
@@ -30,13 +40,13 @@ object FaviconCache {
             return
         }
         val key = keyFor(faviconUrl)
-        memoryCache[key]?.let { onResult(it); return }
+        memoryCache.get(key)?.let { onResult(it); return }
         val appContext = context.applicationContext
         executor.execute {
             val file = diskFile(appContext, key)
             val cached = if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
             if (cached != null) {
-                memoryCache[key] = cached
+                memoryCache.put(key, cached)
                 mainHandler.post { onResult(cached) }
                 return@execute
             }
@@ -46,7 +56,7 @@ object FaviconCache {
             }
             val bmp = tryFetch(faviconUrl) ?: tryFetch(fallbackUrlFor(faviconUrl))
             if (bmp != null) {
-                memoryCache[key] = bmp
+                memoryCache.put(key, bmp)
                 runCatching {
                     file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
@@ -61,10 +71,10 @@ object FaviconCache {
             return
         }
         val key = keyFor(faviconUrl)
-        memoryCache[key]?.let { onResult(it); return }
+        memoryCache.get(key)?.let { onResult(it); return }
         executor.execute {
             val bmp = tryFetch(faviconUrl) ?: tryFetch(fallbackUrlFor(faviconUrl))
-            if (bmp != null) memoryCache[key] = bmp
+            if (bmp != null) memoryCache.put(key, bmp)
             mainHandler.post { onResult(bmp) }
         }
     }
@@ -74,7 +84,18 @@ object FaviconCache {
         if (faviconUrl.isEmpty()) return
         val key = keyFor(faviconUrl)
         memoryCache.remove(key)
-        diskFile(context.applicationContext, key).delete()
+        val appContext = context.applicationContext
+        executor.execute { runCatching { diskFile(appContext, key).delete() } }
+    }
+
+    @Suppress("DEPRECATION")
+    fun trimMemory(level: Int) {
+        when {
+            level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE ||
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> memoryCache.evictAll()
+            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> memoryCache.trimToSize(memoryCache.maxSize() / 2)
+        }
     }
 
     private fun tryFetch(url: String): Bitmap? {

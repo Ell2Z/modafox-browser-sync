@@ -38,11 +38,14 @@ internal fun MainActivity.applyAddressBarPosition() {
     updateMainContentInsets()
 }
 
-internal fun MainActivity.setupAddressBar() {
-    suggestionFetcher = SuggestionFetcher()
-    val bgThread = android.os.HandlerThread("ModaFoxSuggestions").also { it.start() }
-    suggestionsBgThread = bgThread
-    suggestionsBgHandler = android.os.Handler(bgThread.looper)
+private fun MainActivity.ensureSuggestionsWorker(): android.os.Handler {
+    suggestionsBgHandler?.let { return it }
+    if (suggestionFetcher == null) suggestionFetcher = SuggestionFetcher()
+    val bgThread = suggestionsBgThread ?: android.os.HandlerThread("ModaFoxSuggestions").also {
+        it.start()
+        suggestionsBgThread = it
+    }
+    return android.os.Handler(bgThread.looper).also { suggestionsBgHandler = it }
 }
 
 private fun suggestionHost(url: String): String =
@@ -210,7 +213,7 @@ internal fun MainActivity.closeSearchOverlay() {
 
 internal fun MainActivity.onSearchQueryChanged(query: String) {
     uiState.searchQuery = query
-    val bgHandler = suggestionsBgHandler ?: return
+    val bgHandler = ensureSuggestionsWorker()
     val activeTab = tabManager.activeTab
     val effectiveIncognito = if (uiState.searchOverlayOpenInNewTab) uiState.searchOverlayNewTabIncognito else activeTab?.isIncognito == true
     val openTabs = if (prefs.getBoolean(PREF_SUGGESTIONS_SHOW_TABS, true)) {
@@ -274,7 +277,7 @@ internal fun MainActivity.onSuggestionHistoryDelete(query: String) {
 }
 
 private fun MainActivity.deleteSuggestionHistory(query: String) {
-    val bgHandler = suggestionsBgHandler ?: return
+    val bgHandler = ensureSuggestionsWorker()
     val profileId = activeProfileId()
     bgHandler.post {
         SearchHistoryManager.delete(this, query)
@@ -302,7 +305,8 @@ internal fun MainActivity.onSearchSubmitted(input: String, engine: String? = nul
     uiState.suggestions = emptyList()
     val isIncognito = if (openInNewTab) newTabIncognito else tabManager.activeTab?.isIncognito == true
     if (!isIncognito) {
-        Thread { SearchHistoryManager.add(this, trimmed) }.start()
+        val appContext = applicationContext
+        ModaFoxGecko.io.execute { SearchHistoryManager.add(appContext, trimmed) }
     }
     if (openInNewTab) {
         openNewTab(isIncognito = newTabIncognito, url = formatted)
@@ -324,7 +328,8 @@ internal fun MainActivity.onSuggestionChosen(query: String) {
     uiState.suggestions = emptyList()
     val isIncognito = if (openInNewTab) newTabIncognito else tabManager.activeTab?.isIncognito == true
     if (!isIncognito) {
-        SearchHistoryManager.add(this, query)
+        val appContext = applicationContext
+        ModaFoxGecko.io.execute { SearchHistoryManager.add(appContext, query) }
     }
     if (openInNewTab) {
         openNewTab(isIncognito = newTabIncognito, url = formatted)
@@ -493,12 +498,13 @@ internal fun MainActivity.onPageFinished(url: String) {
     val activeTab = tabManager.activeTab
     if (activeTab?.isIncognito != true && url.startsWith("http") && !isModaFoxHomeUrl(url) && !SearchHistoryManager.isSearchEngineUrl(applicationContext, url)) {
         val title = activeTab?.webView?.title ?: ""
-        Thread {
-            SearchHistoryManager.add(applicationContext, url, title)
-            if (org.modafox.browser.bookmarks.BookmarkManager.isBookmarked(applicationContext, url)) {
-                org.modafox.browser.bookmarks.BookmarkManager.updateLastVisit(applicationContext, url)
+        val appContext = applicationContext
+        ModaFoxGecko.io.execute {
+            SearchHistoryManager.add(appContext, url, title)
+            if (BookmarkManager.isBookmarked(appContext, url)) {
+                BookmarkManager.updateLastVisit(appContext, url)
             }
-        }.start()
+        }
     }
 }
 
@@ -515,7 +521,24 @@ internal fun MainActivity.resetProgressBar() {
 internal fun MainActivity.updateBookmarkIcon() {
     val url = tabManager.activeTab?.webView?.url?.takeUnless { isModaFoxHomeUrl(it) } ?: ""
     uiState.hasActiveUrl = url.isNotEmpty()
-    uiState.isBookmarked = url.isNotEmpty() && BookmarkManager.isBookmarked(this, url)
+    if (url.isEmpty()) {
+        uiState.isBookmarked = false
+        return
+    }
+    val cached = BookmarkManager.isBookmarkedCached(this, url)
+    if (cached != null) {
+        uiState.isBookmarked = cached
+        return
+    }
+    val appContext = applicationContext
+    ModaFoxGecko.io.execute {
+        val bookmarked = BookmarkManager.isBookmarked(appContext, url)
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed && tabManager.activeTab?.webView?.url == url) {
+                uiState.isBookmarked = bookmarked
+            }
+        }
+    }
 }
 
 internal fun MainActivity.updateNavigationState() {

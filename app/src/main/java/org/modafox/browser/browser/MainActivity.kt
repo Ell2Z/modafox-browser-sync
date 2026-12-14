@@ -58,8 +58,10 @@ import org.modafox.browser.update.UpdateChecker
 class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, DownloadFolderPickerHost {
 
     companion object {
+        private const val TRIM_MEMORY_UI_HIDDEN_LEVEL = 20
         private const val TRIM_MEMORY_BACKGROUND_LEVEL = 40
         private const val TRIM_MEMORY_MODERATE_LEVEL = 60
+        private const val SOFT_BACKGROUND_TRIM_DELAY_MS = 15000L
         private const val DEEP_BACKGROUND_TRIM_DELAY_MS = 60000L
         const val EXTRA_REFRESH_LINK_MODE = "extra_refresh_link_mode"
         const val EXTRA_REFRESH_LINK_DOWNLOAD_ID = "extra_refresh_link_download_id"
@@ -407,6 +409,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         ModaFoxDownloadManager.incognitoSource = downloadIncognitoSource
         setupExtensions()
         org.modafox.browser.browser.webview.ModaFoxGecko.setCookiePolicy(org.modafox.browser.privacy.PrivacyPrefs.cookiePolicy(prefs))
+        syncWebDarkModeGlobal()
         lifecycleScope.launch(Dispatchers.IO) {
             syncBaseScripts()
             syncGlobalScripts()
@@ -434,7 +437,6 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         migrateScrollHideMode()
         migrateLegacyTabMenuStyle()
         setupSwipeRefresh()
-        setupAddressBar()
         applyAddressBarPosition()
         if (savedInstanceState == null && org.modafox.browser.privacy.PrivacyPrefs.closesTabsOnExit(prefs)) discardSavedTabs()
         org.modafox.browser.privacy.IncognitoNotification.closeTabsHandler = closeIncognitoTabsHandler
@@ -601,8 +603,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         if (isFinishing) return
         ModaFoxDownloadManager.resumeTimeoutPaused(this)
         org.modafox.browser.extensions.ModaFoxExtensions.reassertActiveSession()
-        addBackgroundPlaybackScript()
-        addVideoTakeoverScript()
+        lifecycleScope.launch(Dispatchers.IO) {
+            addBackgroundPlaybackScript()
+            addVideoTakeoverScript()
+        }
         syncFramelessShortcuts()
         val storedProfile = org.modafox.browser.profiles.ActiveProfile.id(this)
         if (storedProfile != tabManager.activeProfileId) switchProfile(storedProfile)
@@ -641,14 +645,30 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         if (hasFocus) applySystemUiVisibility()
     }
 
+    private val softBackgroundTrim = Runnable {
+        if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+            trimBackgroundTabs(BACKGROUND_TRIM_KEEP_LIVE)
+        }
+    }
+
     private val deepBackgroundTrim = Runnable {
         trimBackgroundTabs(0)
         hibernateActiveTabIfHidden()
     }
 
+    private fun scheduleBackgroundTrims(includeSoftTrim: Boolean) {
+        val main = org.modafox.browser.browser.webview.ModaFoxGecko.main
+        main.removeCallbacks(softBackgroundTrim)
+        main.removeCallbacks(deepBackgroundTrim)
+        if (includeSoftTrim) main.postDelayed(softBackgroundTrim, SOFT_BACKGROUND_TRIM_DELAY_MS)
+        main.postDelayed(deepBackgroundTrim, DEEP_BACKGROUND_TRIM_DELAY_MS)
+    }
+
     override fun onStart() {
         super.onStart()
-        org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(deepBackgroundTrim)
+        val main = org.modafox.browser.browser.webview.ModaFoxGecko.main
+        main.removeCallbacks(softBackgroundTrim)
+        main.removeCallbacks(deepBackgroundTrim)
         org.modafox.browser.browser.webview.ModaFoxGecko.setActivityDelegate(geckoActivityDelegate)
         tabManager.activeTab?.webView?.onResume()
         if (!isFinishing && !BuildConfig.IS_FOSS && prefs.getBoolean("setup_complete", false)) {
@@ -680,6 +700,9 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             saveTabs()
         }
         tabManager.activeTab?.webView?.onBackground()
+        if (!isChangingConfigurations && !isInPictureInPictureMode && !uiState.video.inPip) {
+            scheduleBackgroundTrims(includeSoftTrim = true)
+        }
         if (refreshLinkSession != null) {
             cleanupRefreshLinkTabs()
             refreshLinkSession = null
@@ -690,15 +713,14 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         super.onTrimMemory(level)
         when {
             level >= TRIM_MEMORY_MODERATE_LEVEL -> {
+                org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(softBackgroundTrim)
+                org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(deepBackgroundTrim)
                 trimBackgroundTabs(0)
                 hibernateActiveTabIfHidden()
             }
-            level >= TRIM_MEMORY_BACKGROUND_LEVEL -> {
+            level >= TRIM_MEMORY_BACKGROUND_LEVEL || level >= TRIM_MEMORY_UI_HIDDEN_LEVEL -> {
                 trimBackgroundTabs(BACKGROUND_TRIM_KEEP_LIVE)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(deepBackgroundTrim)
-                    org.modafox.browser.browser.webview.ModaFoxGecko.main.postDelayed(deepBackgroundTrim, DEEP_BACKGROUND_TRIM_DELAY_MS)
-                }
+                scheduleBackgroundTrims(includeSoftTrim = false)
             }
             level == 10 || level == 15 -> trimBackgroundTabs(0)
         }
@@ -742,6 +764,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         if (org.modafox.browser.privacy.IncognitoNotification.closeTabsHandler === closeIncognitoTabsHandler) {
             org.modafox.browser.privacy.IncognitoNotification.closeTabsHandler = null
         }
+        org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(softBackgroundTrim)
+        org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(deepBackgroundTrim)
         tabManager.destroyAll()
         org.modafox.browser.privacy.IncognitoNotification.sync(this, false)
         suggestionFetcher?.cancel()

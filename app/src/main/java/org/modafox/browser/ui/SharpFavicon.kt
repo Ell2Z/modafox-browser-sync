@@ -1,5 +1,6 @@
 package org.modafox.browser.ui
 
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.LruCache
@@ -29,6 +30,16 @@ object SharpFavicon {
     }.getOrNull()
 
     fun cached(pageUrl: String): Bitmap? = originOf(pageUrl)?.let { memory.get(it) }
+
+    @Suppress("DEPRECATION")
+    fun trimMemory(level: Int) {
+        when {
+            level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE ||
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> memory.evictAll()
+            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> memory.trimToSize(memory.maxSize() / 2)
+        }
+    }
 
     suspend fun load(context: Context, pageUrl: String): Bitmap? {
         val origin = originOf(pageUrl) ?: return null

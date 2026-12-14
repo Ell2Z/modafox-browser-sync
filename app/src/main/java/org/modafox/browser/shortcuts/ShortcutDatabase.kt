@@ -9,6 +9,10 @@ import org.modafox.browser.profiles.WebProfiles
 internal class ShortcutDatabase(context: Context) :
     SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
 
+    init {
+        setWriteAheadLoggingEnabled(true)
+    }
+
     private val appContext: Context = context.applicationContext
 
     override fun onCreate(db: SQLiteDatabase) {

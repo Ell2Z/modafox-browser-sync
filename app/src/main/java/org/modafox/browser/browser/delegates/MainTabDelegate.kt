@@ -195,6 +195,7 @@ internal fun MainActivity.captureActiveTabThumbnail() {
 }
 
 private fun MainActivity.migrateTabsFromPrefsIfNeeded() {
+    if (!prefs.contains("saved_tab_urls")) return
     if (!TabSessionManager.isEmpty(this)) return
     val savedUrls = prefs.getString("saved_tab_urls", null)
         ?.split("\n")
@@ -233,7 +234,8 @@ internal fun MainActivity.openNewTabSilent(
 ) {
     val resolvedProfile = if (isIncognito) WebProfiles.DEFAULT_ID else WebProfiles.resolve(this, profileId)
     val shouldDefer = deferLoad && !isIncognito
-    val webView = createModaFoxWebView(isIncognito, resolvedProfile, shouldDefer)
+    val deferSessionOpen = shouldDefer || org.modafox.browser.browser.home.isModaFoxHomeUrl(url)
+    val webView = createModaFoxWebView(isIncognito, resolvedProfile, deferSessionOpen)
     val tab = BrowserTab(
         id = id,
         url = url,
@@ -405,7 +407,8 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         ?.let { tabManager.effectiveShortcutId(it) } != null
     if (!isIncognito && !inShortcut && resolvedProfile != tabManager.activeProfileId) applyActiveProfile(resolvedProfile)
     val adoptSession = popupWindow?.session
-    val webView = createModaFoxWebView(isIncognito, resolvedProfile, adoptSession = adoptSession)
+    val deferHomeOpen = adoptSession == null && org.modafox.browser.browser.home.isModaFoxHomeUrl(url)
+    val webView = createModaFoxWebView(isIncognito, resolvedProfile, deferOpen = deferHomeOpen, adoptSession = adoptSession)
     val tab = BrowserTab(isIncognito = isIncognito, openerTabId = openerTabId, shortcutId = shortcutId, previousTabId = previousTabId, profileId = WebProfiles.profileOf(webView), groupId = resolvedGroupId, webView = webView)
     val index = tabManager.add(tab)
     if (isDesktopMode) addDesktopScript(tab)

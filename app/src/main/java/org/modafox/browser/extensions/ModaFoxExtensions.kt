@@ -368,8 +368,8 @@ object ModaFoxExtensions {
         val previous = activeSession
         if (previous === session) return
         activeSession = session
-        previous?.let { runCatching { c.setTabActive(it, false) } }
-        session?.let { runCatching { c.setTabActive(it, true) } }
+        previous?.let { if (it.isOpen) runCatching { c.setTabActive(it, false) } }
+        session?.let { if (it.isOpen) runCatching { c.setTabActive(it, true) } }
         actionVersion++
     }
 

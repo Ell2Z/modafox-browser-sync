@@ -39,6 +39,7 @@ object ModaFoxGecko {
     private const val READY_TIMEOUT_MS = 8000L
     private const val MAX_PENDING_BINDINGS = 64
     private const val RUNNING_CRITICAL = 15
+    private const val TRIM_MEMORY_UI_HIDDEN_LEVEL = 20
     private const val TRIM_MEMORY_BACKGROUND_LEVEL = 40
     private const val TRIM_MEMORY_MODERATE_LEVEL = 60
     private const val TRIM_DEBOUNCE_MS = 5000L
@@ -371,10 +372,10 @@ object ModaFoxGecko {
 
     fun trimMemory(level: Int) {
         if (runtimeRef == null) return
-        if (level >= TRIM_MEMORY_BACKGROUND_LEVEL) runtimeJs = null
+        if (level >= TRIM_MEMORY_UI_HIDDEN_LEVEL) runtimeJs = null
         when {
             level >= TRIM_MEMORY_MODERATE_LEVEL || level == RUNNING_CRITICAL -> clearImageCache()
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && level >= TRIM_MEMORY_BACKGROUND_LEVEL -> {
+            level >= TRIM_MEMORY_UI_HIDDEN_LEVEL -> {
                 main.removeCallbacks(backgroundImageTrim)
                 main.postDelayed(backgroundImageTrim, BACKGROUND_IMAGE_TRIM_DELAY_MS)
             }
@@ -895,7 +896,12 @@ object ModaFoxGecko {
             .put(android.graphics.Color.blue(primary) / 255.0)
     }
 
+    @Volatile
+    private var lastDarkMode: Int = -1
+
     fun setDarkMode(mode: Int) {
+        if (lastDarkMode == mode) return
+        lastDarkMode = mode
         runtime.settings.preferredColorScheme = when (mode) {
             1 -> GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
             2 -> GeckoRuntimeSettings.COLOR_SCHEME_DARK

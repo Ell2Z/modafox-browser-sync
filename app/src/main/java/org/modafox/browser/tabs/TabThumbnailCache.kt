@@ -1,35 +1,42 @@
 package org.modafox.browser.tabs
 
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.PaintFlagsDrawFilter
+import android.graphics.Rect
 import android.os.Build
 import android.util.LruCache
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import java.io.File
 import java.io.FileOutputStream
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 object TabThumbnailCache {
     private const val MAX_DIMENSION_PX = 512
     const val DIR_NAME = "tab_thumbnails"
-    private const val WEBP_QUALITY = 85
+    private const val WEBP_QUALITY = 82
+    private const val MIN_CACHE_BYTES = 6 * 1024 * 1024
+    private const val MAX_CACHE_BYTES = 20 * 1024 * 1024
+    private const val MAX_INCOGNITO_BYTES = 8 * 1024 * 1024
 
     private val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "tab-thumbnail-io").apply { priority = Thread.MIN_PRIORITY }
     }
 
     private val cache = object : LruCache<String, Bitmap>(
-        (Runtime.getRuntime().maxMemory() / 10L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        (Runtime.getRuntime().maxMemory() / 16L)
+            .coerceIn(MIN_CACHE_BYTES.toLong(), MAX_CACHE_BYTES.toLong())
+            .toInt()
     ) {
-        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
     }
 
-    private val incognitoCache = ConcurrentHashMap<String, Bitmap>()
+    private val incognitoCache = object : LruCache<String, Bitmap>(MAX_INCOGNITO_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount.coerceAtLeast(1)
+    }
 
     fun capture(tabId: String, webView: ModaFoxWebView, isIncognito: Boolean = false) {
         if (webView.width <= 0 || webView.height <= 0) return
@@ -44,22 +51,22 @@ object TabThumbnailCache {
         val height = source.height
         if (width <= 0 || height <= 0) return
         val scale = (MAX_DIMENSION_PX.toFloat() / maxOf(width, height)).coerceAtMost(1f)
+        val targetW = (width * scale).toInt().coerceAtLeast(1)
+        val targetH = (height * scale).toInt().coerceAtLeast(1)
         runCatching {
-            val bitmap = if (scale < 1f) {
-                Bitmap.createScaledBitmap(
-                    source,
-                    (width * scale).toInt().coerceAtLeast(1),
-                    (height * scale).toInt().coerceAtLeast(1),
-                    true
-                )
-            } else {
-                source.copy(Bitmap.Config.ARGB_8888, false)
-            }
+            val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565)
+            val canvas = Canvas(bitmap)
+            canvas.drawBitmap(
+                source,
+                Rect(0, 0, width, height),
+                Rect(0, 0, targetW, targetH),
+                Paint(Paint.FILTER_BITMAP_FLAG)
+            )
             store(context.applicationContext, tabId, bitmap, isIncognito)
         }
     }
 
-    fun peek(tabId: String): Bitmap? = incognitoCache[tabId] ?: cache.get(tabId)
+    fun peek(tabId: String): Bitmap? = incognitoCache.get(tabId) ?: cache.get(tabId)
 
     fun get(context: Context, tabId: String): Bitmap? {
         peek(tabId)?.let { return it }
@@ -81,7 +88,26 @@ object TabThumbnailCache {
 
     fun clear() {
         cache.evictAll()
-        incognitoCache.clear()
+        incognitoCache.evictAll()
+    }
+
+    @Suppress("DEPRECATION")
+    fun trimMemory(level: Int) {
+        when {
+            level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE ||
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> {
+                cache.evictAll()
+                incognitoCache.trimToSize(incognitoCache.maxSize() / 4)
+            }
+            level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
+                cache.evictAll()
+                incognitoCache.trimToSize(incognitoCache.maxSize() / 2)
+            }
+            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
+                cache.trimToSize(cache.maxSize() / 2)
+            }
+        }
     }
 
     fun pruneDisk(context: Context, keepTabIds: Set<String>) {
@@ -97,7 +123,7 @@ object TabThumbnailCache {
 
     private fun store(context: Context, tabId: String, bitmap: Bitmap, isIncognito: Boolean) {
         if (isIncognito) {
-            incognitoCache[tabId] = bitmap
+            incognitoCache.put(tabId, bitmap)
             return
         }
         cache.put(tabId, bitmap)
@@ -133,6 +159,7 @@ object TabThumbnailCache {
 
     private fun readFromDisk(context: Context, tabId: String): Bitmap? {
         val file = diskFiles(context, tabId).firstOrNull { it.exists() } ?: return null
-        return runCatching { BitmapFactory.decodeFile(file.absolutePath) }.getOrNull()
+        val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
+        return runCatching { BitmapFactory.decodeFile(file.absolutePath, opts) }.getOrNull()
     }
 }

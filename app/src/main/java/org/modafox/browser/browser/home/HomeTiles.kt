@@ -1,5 +1,6 @@
 package org.modafox.browser.browser.home
 
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -375,6 +376,22 @@ internal object HomeTileIconFetcher {
     }
 
     fun cached(pageUrl: String): Bitmap? = originOf(pageUrl)?.let { memory.get(keyFor(it)) }
+
+    @Suppress("DEPRECATION")
+    fun trimMemory(level: Int) {
+        when {
+            level >= ComponentCallbacks2.TRIM_MEMORY_MODERATE ||
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+                level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> {
+                memory.evictAll()
+                titleCache.evictAll()
+            }
+            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> {
+                memory.trimToSize(memory.maxSize() / 2)
+                titleCache.trimToSize(titleCache.maxSize() / 2)
+            }
+        }
+    }
 
     suspend fun load(context: Context, pageUrl: String): Bitmap? = withContext(Dispatchers.IO) {
         val origin = originOf(pageUrl) ?: return@withContext null

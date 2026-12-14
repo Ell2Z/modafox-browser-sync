@@ -19,7 +19,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @SuppressLint("SetJavaScriptEnabled")
 internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: String = WebProfiles.DEFAULT_ID, deferOpen: Boolean = false, adoptSession: org.mozilla.geckoview.GeckoSession? = null): ModaFoxWebView {
-    val webView = ModaFoxWebView(this, isIncognito, if (isIncognito || profileId == WebProfiles.DEFAULT_ID) null else profileId, deferOpen && !isIncognito && adoptSession == null, adoptSession)
+    val webView = ModaFoxWebView(this, isIncognito, if (isIncognito || profileId == WebProfiles.DEFAULT_ID) null else profileId, deferOpen && adoptSession == null, adoptSession)
     if (!isIncognito) WebProfiles.bind(webView, profileId)
     val settings = webView.settings
     settings.javaScriptEnabled = prefs.getBoolean("javascript_enabled", true)
@@ -232,7 +232,7 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
             }
         }
     }
-    applyWebDarkMode(webView)
+    applyTabLoadingBackground(webView)
     setupImageLongPress(webView)
     return webView
 }
@@ -261,16 +261,24 @@ internal fun MainActivity.buildUserAgent(): String {
     return "Mozilla/5.0 (X11; Linux x86_64; rv:$major.0) Gecko/20100101 Firefox/$major.0"
 }
 
-internal fun android.content.Context.applyWebDarkMode(webView: ModaFoxWebView) {
+private fun android.content.Context.resolveLoadingBackgroundColor(): Int {
     val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
     val theme = prefs.getString("app_theme", "system") ?: "system"
-    val chrome = org.modafox.browser.ui.theme.resolveThemeChrome(
+    return org.modafox.browser.ui.theme.resolveThemeChrome(
         this,
         if (ThemeMode.isLight(theme)) "light" else "dark",
         prefs.getString("accent_color", "material_you") ?: "material_you",
         prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
-    )
-    webView.setLoadingBackground(chrome.background, true)
+    ).background
+}
+
+internal fun android.content.Context.applyTabLoadingBackground(webView: ModaFoxWebView, color: Int = resolveLoadingBackgroundColor()) {
+    webView.setLoadingBackground(color, true)
+}
+
+internal fun android.content.Context.syncWebDarkModeGlobal() {
+    val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+    val theme = prefs.getString("app_theme", "system") ?: "system"
     ModaFoxGecko.setDarkMode(
         when {
             ThemeMode.isLight(theme) -> 1
@@ -281,8 +289,15 @@ internal fun android.content.Context.applyWebDarkMode(webView: ModaFoxWebView) {
     ModaFoxGecko.applyColorFilter(this)
 }
 
+internal fun android.content.Context.applyWebDarkMode(webView: ModaFoxWebView) {
+    applyTabLoadingBackground(webView)
+    syncWebDarkModeGlobal()
+}
+
 internal fun MainActivity.applyWebDarkModeToAllTabs() {
-    tabManager.tabs.forEach { applyWebDarkMode(it.webView) }
+    val backgroundColor = resolveLoadingBackgroundColor()
+    tabManager.tabs.forEach { applyTabLoadingBackground(it.webView, backgroundColor) }
+    syncWebDarkModeGlobal()
 }
 
 internal fun MainActivity.applyJavaScript() {
@@ -407,13 +422,17 @@ internal fun isRelatedToSession(
     return newDownloadDomain in originalDomains || newPageDomain in originalDomains
 }
 
-internal fun MainActivity.addBackgroundPlaybackScript() {
+@Volatile private var lastBackgroundPlaybackEnabled: Boolean? = null
+
+internal fun MainActivity.addBackgroundPlaybackScript(force: Boolean = false) {
     val enabled = org.modafox.browser.media.MediaPlaybackSettings.isBackgroundPlaybackEnabled(this)
+    if (!force && lastBackgroundPlaybackEnabled == enabled) return
+    lastBackgroundPlaybackEnabled = enabled
     ModaFoxGecko.setScript("backgroundPlayback", if (enabled) loadJsAsset("background_playback.js") else null)
 }
 
 internal fun MainActivity.syncGlobalScripts() {
-    addBackgroundPlaybackScript()
-    addVideoTakeoverScript()
+    addBackgroundPlaybackScript(force = true)
+    addVideoTakeoverScript(force = true)
     addDesktopScript()
 }

@@ -1,13 +1,24 @@
 package org.modafox.browser.browser.delegates
 
 import android.app.ActivityManager
+import android.content.ComponentCallbacks2
+import android.os.SystemClock
 import org.modafox.browser.browser.MainActivity
+import org.modafox.browser.browser.home.HomeTileIconFetcher
+import org.modafox.browser.downloads.DownloadThumbnailLoader
+import org.modafox.browser.tabs.TabThumbnailCache
+import org.modafox.browser.ui.FaviconCache
+import org.modafox.browser.ui.SharpFavicon
 
-internal const val MAX_LIVE_BACKGROUND_TABS = 6
+internal const val MAX_LIVE_BACKGROUND_TABS = 5
 internal const val BACKGROUND_TRIM_KEEP_LIVE = 2
 private const val GIB = 1024L * 1024L * 1024L
+private const val PRESSURE_CHECK_INTERVAL_MS = 2000L
+private const val TRIM_LEVEL_CRITICAL = 80
 
 private var cachedLiveTabBudget = -1
+private var lastPressureCheckAt = 0L
+private var cachedPressureCap = MAX_LIVE_BACKGROUND_TABS
 
 internal fun MainActivity.liveBackgroundTabBudget(): Int {
     if (cachedLiveTabBudget < 0) {
@@ -15,22 +26,58 @@ internal fun MainActivity.liveBackgroundTabBudget(): Int {
         val memory = ActivityManager.MemoryInfo()
         manager?.getMemoryInfo(memory)
         cachedLiveTabBudget = when {
-            manager == null -> MAX_LIVE_BACKGROUND_TABS
-            manager.isLowRamDevice -> 1
-            memory.totalMem < 3 * GIB -> 2
-            memory.totalMem < 5 * GIB -> 4
+            manager == null -> 3
+            manager.isLowRamDevice || memory.totalMem < 3 * GIB -> 1
+            memory.totalMem < 5 * GIB -> 2
+            memory.totalMem < 7 * GIB -> 3
+            memory.totalMem < 11 * GIB -> 4
             else -> MAX_LIVE_BACKGROUND_TABS
         }
     }
     return cachedLiveTabBudget
 }
 
+private fun MainActivity.effectiveLiveTabBudget(): Int {
+    val base = liveBackgroundTabBudget()
+    val now = SystemClock.elapsedRealtime()
+    if (now - lastPressureCheckAt >= PRESSURE_CHECK_INTERVAL_MS) {
+        lastPressureCheckAt = now
+        val manager = getSystemService(ActivityManager::class.java)
+        if (manager != null) {
+            val memory = ActivityManager.MemoryInfo()
+            manager.getMemoryInfo(memory)
+            cachedPressureCap = when {
+                memory.lowMemory -> {
+                    trimAppBitmapCaches(TRIM_LEVEL_CRITICAL)
+                    0
+                }
+                memory.threshold > 0L && memory.availMem <= (memory.threshold * 7L) / 4L -> {
+                    trimAppBitmapCaches(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
+                    1
+                }
+                memory.totalMem > 0L && memory.availMem < memory.totalMem / 7L -> 2
+                else -> MAX_LIVE_BACKGROUND_TABS
+            }
+        }
+    }
+    return minOf(base, cachedPressureCap)
+}
+
+internal fun trimAppBitmapCaches(level: Int) {
+    TabThumbnailCache.trimMemory(level)
+    FaviconCache.trimMemory(level)
+    SharpFavicon.trimMemory(level)
+    HomeTileIconFetcher.trimMemory(level)
+    DownloadThumbnailLoader.trimMemory(level)
+}
+
 internal fun MainActivity.trimBackgroundTabs(keepLive: Int = MAX_LIVE_BACKGROUND_TABS) {
     val activeId = tabManager.activeTab?.id
+    val budget = if (keepLive <= 0) 0 else minOf(keepLive, effectiveLiveTabBudget())
     tabManager.tabs
         .filter { it.id != activeId && it.webView.canHibernate() }
         .sortedWith(compareByDescending<org.modafox.browser.tabs.BrowserTab> { it.isPinned }.thenByDescending { it.lastActiveAt })
-        .drop(minOf(keepLive, liveBackgroundTabBudget()))
+        .drop(budget)
         .forEach { it.webView.hibernate() }
 }
 

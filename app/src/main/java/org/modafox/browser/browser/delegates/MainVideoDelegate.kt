@@ -33,16 +33,20 @@ import org.json.JSONObject
 
 private val CANDIDATE_ID = Regex("[a-z0-9-]{1,48}")
 
-internal fun MainActivity.addVideoTakeoverScript() {
+@Volatile private var lastVideoTakeoverEnabled: Boolean? = null
+
+internal fun MainActivity.addVideoTakeoverScript(force: Boolean = false) {
     val enabled = VideoPlayerSettings.isEnabled(this)
+    if (!force && lastVideoTakeoverEnabled == enabled) return
+    lastVideoTakeoverEnabled = enabled
     val code = if (enabled) loadJsAsset("video_takeover.js") else null
     ModaFoxGecko.setScript("videoTakeover", code)
     runOnUiThread {
         if (enabled) {
-            tabManager.tabs.forEach { it.webView.ensureVideoTakeover() }
+            tabManager.tabs.forEach { if (it.pendingUrl == null && it.webView.session.isOpen) it.webView.ensureVideoTakeover() }
         } else {
             uiState.video.candidate = null
-            tabManager.tabs.forEach { it.webView.broadcastScript("window.__modafoxVt&&window.__modafoxVt.release()") }
+            tabManager.tabs.forEach { if (it.pendingUrl == null && it.webView.session.isOpen) it.webView.broadcastScript("window.__modafoxVt&&window.__modafoxVt.release()") }
         }
     }
 }

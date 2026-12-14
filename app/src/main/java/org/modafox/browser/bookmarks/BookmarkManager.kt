@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import org.modafox.browser.profiles.ActiveProfile
 import org.json.JSONArray
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 object BookmarkManager {
 
@@ -25,6 +26,7 @@ object BookmarkManager {
     )
 
     @Volatile private var db: BookmarkDatabase? = null
+    private val urlSetCache = ConcurrentHashMap<String, Set<String>>()
 
     private fun pid(context: Context): String = ActiveProfile.id(context)
 
@@ -34,14 +36,34 @@ object BookmarkManager {
         return db ?: synchronized(this) {
             db ?: BookmarkDatabase(context.applicationContext).also {
                 db = it
-                migrateLegacyPrefs(context, it.writableDatabase)
+                migrateLegacyPrefs(context, it)
             }
         }
     }
 
-    private fun migrateLegacyPrefs(context: Context, writable: SQLiteDatabase) {
+    private fun invalidateUrlCache(profileId: String) {
+        urlSetCache.remove(profileId)
+    }
+
+    private fun loadUrlSet(context: Context, profileId: String): Set<String> {
+        val cursor = db(context).readableDatabase.query(
+            BookmarkDatabase.TABLE,
+            arrayOf(BookmarkDatabase.COL_URL),
+            IN_PROFILE,
+            arrayOf(profileId),
+            null, null, null
+        )
+        val urls = HashSet<String>()
+        cursor.use { while (it.moveToNext()) urls.add(it.getString(0)) }
+        urlSetCache[profileId] = urls
+        return urls
+    }
+
+    private fun migrateLegacyPrefs(context: Context, database: BookmarkDatabase) {
         val prefs = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+        if (!prefs.contains(LEGACY_KEY)) return
         val json = prefs.getString(LEGACY_KEY, null) ?: return
+        val writable = database.writableDatabase
         runCatching {
             val array = JSONArray(json)
             for (i in 0 until array.length()) {
@@ -140,6 +162,7 @@ object BookmarkManager {
         } finally {
             writable.endTransaction()
         }
+        invalidateUrlCache(pid(context))
     }
 
     private fun deleteFolderInternal(writable: SQLiteDatabase, folderId: Long) {
@@ -166,39 +189,46 @@ object BookmarkManager {
     }
 
     fun updateBookmark(context: Context, oldUrl: String, newTitle: String, newUrl: String): Boolean {
+        val profileId = pid(context)
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_TITLE, newTitle)
             put(BookmarkDatabase.COL_URL, newUrl)
         }
         return runCatching {
-            db(context).writableDatabase.update(
+            val updated = db(context).writableDatabase.update(
                 BookmarkDatabase.TABLE, values,
-                "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE", arrayOf(oldUrl, pid(context))
+                "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE", arrayOf(oldUrl, profileId)
             ) > 0
+            if (updated) invalidateUrlCache(profileId)
+            updated
         }.getOrDefault(false)
     }
 
     fun add(context: Context, bookmark: Bookmark) {
+        val profileId = pid(context)
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_URL, bookmark.url)
             put(BookmarkDatabase.COL_TITLE, bookmark.title)
             put(BookmarkDatabase.COL_FAVICON_URL, bookmark.faviconUrl)
             put(BookmarkDatabase.COL_ADDED_AT, System.currentTimeMillis())
-            put(BookmarkDatabase.COL_PROFILE_ID, pid(context))
+            put(BookmarkDatabase.COL_PROFILE_ID, profileId)
             put(BookmarkDatabase.COL_LAST_VISIT, bookmark.lastVisit)
             if (bookmark.folderId == null) putNull(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID) else put(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID, bookmark.folderId)
         }
         db(context).writableDatabase.insertWithOnConflict(
             BookmarkDatabase.TABLE, null, values, SQLiteDatabase.CONFLICT_IGNORE
         )
+        invalidateUrlCache(profileId)
     }
 
     fun remove(context: Context, url: String) {
+        val profileId = pid(context)
         db(context).writableDatabase.delete(
             BookmarkDatabase.TABLE,
             "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE",
-            arrayOf(url, pid(context))
+            arrayOf(url, profileId)
         )
+        invalidateUrlCache(profileId)
     }
 
     fun updateLastVisit(context: Context, url: String) {
@@ -228,36 +258,37 @@ object BookmarkManager {
         return list
     }
 
+    fun isBookmarkedCached(context: Context, url: String): Boolean? =
+        urlSetCache[pid(context)]?.contains(url)
+
     fun isBookmarked(context: Context, url: String): Boolean {
-        val cursor = db(context).readableDatabase.query(
-            BookmarkDatabase.TABLE,
-            arrayOf(BookmarkDatabase.COL_ID),
-            "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE",
-            arrayOf(url, pid(context)),
-            null, null, null, "1"
-        )
-        return cursor.use { it.moveToFirst() }
+        val profileId = pid(context)
+        val cached = urlSetCache[profileId] ?: loadUrlSet(context, profileId)
+        return url in cached
     }
 
     fun restoreBookmark(context: Context, bookmark: Bookmark) {
+        val profileId = pid(context)
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_URL, bookmark.url)
             put(BookmarkDatabase.COL_TITLE, bookmark.title)
             put(BookmarkDatabase.COL_FAVICON_URL, bookmark.faviconUrl)
             put(BookmarkDatabase.COL_ADDED_AT, if (bookmark.addedAt > 0) bookmark.addedAt else System.currentTimeMillis())
-            put(BookmarkDatabase.COL_PROFILE_ID, pid(context))
+            put(BookmarkDatabase.COL_PROFILE_ID, profileId)
             put(BookmarkDatabase.COL_LAST_VISIT, bookmark.lastVisit)
             if (bookmark.folderId == null) putNull(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID) else put(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID, bookmark.folderId)
         }
         db(context).writableDatabase.insertWithOnConflict(
             BookmarkDatabase.TABLE, null, values, SQLiteDatabase.CONFLICT_IGNORE
         )
+        invalidateUrlCache(profileId)
     }
 
     fun removeProfile(context: Context, profileId: String) {
         val writable = db(context).writableDatabase
         writable.delete(BookmarkDatabase.TABLE, IN_PROFILE, arrayOf(profileId))
         writable.delete(BookmarkDatabase.FOLDER_TABLE, "${BookmarkDatabase.COL_FOLDER_PROFILE_ID} = ?", arrayOf(profileId))
+        invalidateUrlCache(profileId)
     }
 
     fun checkpointAndGetDatabaseFile(context: Context): File {

@@ -548,8 +548,7 @@ class ModaFoxWebView(
         rawUrl = "about:blank"
         currentTitle = context.getString(R.string.new_tab)
         lastFailedUrl = null
-        ensureOpen()
-        session.loadUri("about:blank")
+        if (session.isOpen) session.loadUri("about:blank")
         ModaFoxGecko.main.post {
             if (destroyed) return@post
             webViewClient?.onPageStarted(this, MODAFOX_HOME_URL)
@@ -664,7 +663,7 @@ class ModaFoxWebView(
     }
 
     val isSuspended: Boolean
-        get() = !destroyed && (recoveryPending || (!session.isOpen && !neverOpened))
+        get() = !destroyed && !homeShown && (recoveryPending || (!session.isOpen && !neverOpened))
 
     fun canHibernate(force: Boolean = false): Boolean =
         !destroyed && !isPrivate && session.isOpen && !recoveryPending &&
@@ -1173,6 +1172,7 @@ class ModaFoxWebView(
         extensionAttached = false
         ModaFoxGecko.registerView(this)
         org.modafox.browser.extensions.ModaFoxExtensions.onSessionReopened(session)
+        if (isWindowActive() && !paused) activateSession()
     }
 
     private fun recoverNow() {
