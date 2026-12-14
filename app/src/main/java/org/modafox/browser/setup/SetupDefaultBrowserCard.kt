@@ -1,39 +1,19 @@
 package org.modafox.browser.setup
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
@@ -87,10 +67,12 @@ internal fun DefaultBrowserOnboardingCard(
     ) {
         Spacer(Modifier.height(if (isSmallHeight) 10.dp else 26.dp))
 
-        ModaFoxDefaultBrowserIllustration(
-            isDefault = isDefault,
-            palette = palette,
-            width = illustrationWidth
+        OnboardingCheckedIllustration(
+            drawableRes = R.drawable.illustration_default_browser_fox,
+            aspectRatio = 78f / 53f,
+            width = illustrationWidth,
+            checked = isDefault,
+            palette = palette
         )
 
         Spacer(Modifier.height(if (isSmallHeight) 18.dp else 26.dp))
@@ -124,56 +106,6 @@ internal fun DefaultBrowserOnboardingCard(
         )
 
         Spacer(Modifier.weight(1f, fill = true))
-    }
-}
-
-@Composable
-private fun ModaFoxDefaultBrowserIllustration(
-    isDefault: Boolean,
-    palette: OnboardingPalette,
-    width: Dp,
-    modifier: Modifier = Modifier
-) {
-    val checkScale by animateFloatAsState(
-        targetValue = if (isDefault) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.48f, stiffness = 320f),
-        label = "check_scale"
-    )
-
-    Box(
-        modifier = modifier
-            .width(width)
-            .aspectRatio(78f / 53f),
-        contentAlignment = Alignment.Center
-    ) {
-        Image(
-            painter = painterResource(R.drawable.illustration_default_browser_fox),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize()
-        )
-        if (checkScale > 0.01f) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 6.dp, bottom = 2.dp)
-                    .graphicsLayer {
-                        scaleX = checkScale
-                        scaleY = checkScale
-                    }
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(palette.success)
-                    .border(3.dp, palette.card, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Check,
-                    contentDescription = null,
-                    tint = Color(0xFF0A2614),
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
     }
 }
 
