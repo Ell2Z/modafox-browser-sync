@@ -8,6 +8,9 @@
     <img src="https://img.shields.io/badge/GeckoView-162-FF7139?style=flat-square" alt="GeckoView 162" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" alt="GPLv3" /></a>
   </p>
+  <p>
+    <img src="docs/assets/github-social-preview.png" alt="ModaFox — Privacy-Focused Android Browser" width="100%" />
+  </p>
 </div>
 
 ## Download
@@ -26,6 +29,9 @@ Signed APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) with SHA-256 che
 
 ## Screenshots
 
+<details>
+<summary>View app screenshots (6)</summary>
+
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="135" alt="Home screen" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="135" alt="Web browsing" />
@@ -34,6 +40,8 @@ Signed APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) with SHA-256 che
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="135" alt="Firefox add-ons" />
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="135" alt="Downloads" />
 </p>
+
+</details>
 
 ## Build from Source
 
