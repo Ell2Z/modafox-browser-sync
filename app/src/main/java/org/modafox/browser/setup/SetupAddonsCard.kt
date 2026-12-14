@@ -2,19 +2,12 @@ package org.modafox.browser.setup
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,10 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -96,19 +84,12 @@ internal fun AddonsOnboardingCard(
             )
         }
     ) {
-        Spacer(Modifier.height(if (isSmallHeight) 2.dp else 8.dp))
-
-        ModaFoxExtensionsBadge(
-            palette = palette,
-            modifier = Modifier.size(if (isSmallHeight) 56.dp else 72.dp)
-        )
-
-        Spacer(Modifier.height(if (isSmallHeight) 10.dp else 14.dp))
+        Spacer(Modifier.height(if (isSmallHeight) 4.dp else 12.dp))
 
         Text(
             text = stringResource(R.string.setup_card_addons_title),
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontSize = if (isSmallHeight) 19.sp else 21.sp,
+                fontSize = if (isSmallHeight) 20.sp else 22.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.2).sp
             ),
@@ -117,31 +98,32 @@ internal fun AddonsOnboardingCard(
             modifier = Modifier.semantics { heading() }
         )
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
 
         Text(
             text = stringResource(R.string.setup_card_addons_body),
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 13.5.sp,
-                lineHeight = 19.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp
             ),
             color = palette.body,
             textAlign = TextAlign.Center
         )
 
-        Spacer(Modifier.height(if (isSmallHeight) 14.dp else 18.dp))
+        Spacer(Modifier.height(if (isSmallHeight) 16.dp else 22.dp))
 
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            SetupAddons.forEach { addon ->
+            SetupAddons.forEachIndexed { idx, addon ->
                 val installed = isAddonInstalled(addon)
                 val installing = addon.id in addonRequests && !installed
                 OnboardingAddonRow(
                     addon = addon,
                     installed = installed,
                     installing = installing,
+                    shape = onboardingListItemShape(idx, SetupAddons.size),
                     palette = palette,
                     onAddClick = {
                         if (!installed && !installing) {
@@ -152,6 +134,8 @@ internal fun AddonsOnboardingCard(
                 )
             }
         }
+
+        Spacer(Modifier.weight(1f, fill = true))
     }
 }
 
@@ -162,6 +146,7 @@ private fun OnboardingAddonRow(
     addon: SetupAddon,
     installed: Boolean,
     installing: Boolean,
+    shape: RoundedCornerShape,
     palette: OnboardingPalette,
     onAddClick: () -> Unit
 ) {
@@ -170,18 +155,10 @@ private fun OnboardingAddonRow(
         installing -> AddonChipState.INSTALLING
         else -> AddonChipState.IDLE
     }
-    val borderColor by animateColorAsState(
-        when (chipState) {
-            AddonChipState.INSTALLED -> palette.success.copy(alpha = 0.7f)
-            AddonChipState.INSTALLING -> palette.link
-            AddonChipState.IDLE -> palette.cardBorder
-        },
-        label = "addon_row_border"
-    )
     val bgColor by animateColorAsState(
         when (chipState) {
             AddonChipState.INSTALLED -> palette.success.copy(alpha = if (palette.isLight) 0.10f else 0.14f)
-            AddonChipState.INSTALLING -> palette.link.copy(alpha = if (palette.isLight) 0.10f else 0.16f)
+            AddonChipState.INSTALLING -> palette.link.copy(alpha = if (palette.isLight) 0.10f else 0.15f)
             AddonChipState.IDLE -> palette.cardInner
         },
         label = "addon_row_bg"
@@ -192,33 +169,29 @@ private fun OnboardingAddonRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(shape)
             .background(bgColor)
-            .border(if (chipState != AddonChipState.IDLE) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(16.dp))
             .clickable(enabled = chipState == AddonChipState.IDLE, role = Role.Button, onClick = onAddClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(palette.card.copy(alpha = 0.85f))
+            modifier = Modifier.size(30.dp)
         ) {
             if (iconBitmap != null) {
                 Image(
                     bitmap = iconBitmap,
                     contentDescription = null,
                     modifier = Modifier
-                        .size(26.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(7.dp))
                 )
             } else {
                 Icon(
                     imageVector = addon.icon,
                     contentDescription = null,
                     tint = if (installed) palette.success else palette.link,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
@@ -234,8 +207,8 @@ private fun OnboardingAddonRow(
                 Text(
                     text = stringResource(addon.nameRes),
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Medium
                     ),
                     color = palette.title,
                     maxLines = 1,
@@ -247,14 +220,14 @@ private fun OnboardingAddonRow(
                         text = stringResource(R.string.setup_card_addons_recommended),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Medium
                         ),
-                        color = Color(0xFFFFA94D),
+                        color = palette.body,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(Color(0xFFFF8C24).copy(alpha = 0.16f))
+                            .background(palette.card.copy(alpha = 0.72f))
                             .padding(horizontal = 7.dp, vertical = 2.dp)
                     )
                 }
@@ -286,7 +259,7 @@ private fun OnboardingAddonRow(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(palette.success.copy(alpha = 0.18f))
+                            .background(palette.success.copy(alpha = 0.16f))
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Icon(
@@ -326,7 +299,7 @@ private fun OnboardingAddonRow(
                         horizontalArrangement = Arrangement.spacedBy(3.dp),
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(palette.link.copy(alpha = if (palette.isLight) 0.14f else 0.22f))
+                            .background(palette.link.copy(alpha = if (palette.isLight) 0.12f else 0.18f))
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Icon(
@@ -347,59 +320,6 @@ private fun OnboardingAddonRow(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ModaFoxExtensionsBadge(
-    palette: OnboardingPalette,
-    modifier: Modifier = Modifier
-) {
-    val idle = rememberInfiniteTransition(label = "ext_badge")
-    val pulse by idle.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "ext_pulse"
-    )
-    Box(contentAlignment = Alignment.Center, modifier = modifier) {
-        Canvas(modifier = Modifier.matchParentSize()) {
-            val c = center
-            val r = size.minDimension * 0.46f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        palette.link.copy(alpha = 0.28f + pulse * 0.08f),
-                        Color(0xFFFF8C24).copy(alpha = 0.14f),
-                        Color.Transparent
-                    ),
-                    center = c,
-                    radius = r * 1.12f
-                ),
-                radius = r * 1.12f,
-                center = c
-            )
-            drawCircle(color = palette.cardInner, radius = r * 0.74f, center = c)
-            drawCircle(
-                brush = Brush.linearGradient(
-                    colors = listOf(palette.link, Color(0xFFFF8C24)),
-                    start = Offset(c.x - r, c.y - r),
-                    end = Offset(c.x + r, c.y + r)
-                ),
-                radius = r * 0.74f,
-                center = c,
-                style = Stroke(width = 2.dp.toPx())
-            )
-        }
-        Icon(
-            imageVector = Icons.Outlined.Extension,
-            contentDescription = null,
-            tint = Color(0xFFFF9F1C),
-            modifier = Modifier.size(26.dp)
-        )
     }
 }
 

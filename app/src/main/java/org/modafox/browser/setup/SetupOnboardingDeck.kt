@@ -435,3 +435,14 @@ internal fun OnboardingCheckedIllustration(
         }
     }
 }
+
+internal fun onboardingListItemShape(index: Int, count: Int): RoundedCornerShape {
+    val outer = 16.dp
+    val inner = 4.dp
+    return when {
+        count <= 1 -> RoundedCornerShape(outer)
+        index == 0 -> RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
+        index == count - 1 -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
+        else -> RoundedCornerShape(inner)
+    }
+}

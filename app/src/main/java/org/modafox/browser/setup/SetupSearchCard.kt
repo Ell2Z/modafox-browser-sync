@@ -1,16 +1,8 @@
 package org.modafox.browser.setup
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +23,8 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,12 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -125,19 +114,12 @@ internal fun SearchOnboardingCard(
             )
         }
     ) {
-        Spacer(Modifier.height(if (isSmallHeight) 2.dp else 8.dp))
-
-        ModaFoxSearchBadge(
-            palette = palette,
-            modifier = Modifier.size(if (isSmallHeight) 56.dp else 72.dp)
-        )
-
-        Spacer(Modifier.height(if (isSmallHeight) 10.dp else 14.dp))
+        Spacer(Modifier.height(if (isSmallHeight) 4.dp else 12.dp))
 
         Text(
             text = stringResource(R.string.setup_card_search_title),
             style = MaterialTheme.typography.headlineSmall.copy(
-                fontSize = if (isSmallHeight) 19.sp else 21.sp,
+                fontSize = if (isSmallHeight) 20.sp else 22.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.2).sp
             ),
@@ -146,31 +128,33 @@ internal fun SearchOnboardingCard(
             modifier = Modifier.semantics { heading() }
         )
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
 
         Text(
             text = stringResource(R.string.setup_card_search_body),
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 13.5.sp,
-                lineHeight = 19.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp
             ),
             color = palette.body,
             textAlign = TextAlign.Center
         )
 
-        Spacer(Modifier.height(if (isSmallHeight) 14.dp else 18.dp))
+        Spacer(Modifier.height(if (isSmallHeight) 16.dp else 22.dp))
 
+        val totalRows = OnboardingSearchEngines.size + 1
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            OnboardingSearchEngines.forEach { engine ->
+            OnboardingSearchEngines.forEachIndexed { idx, engine ->
                 SearchEngineOptionRow(
                     title = stringResource(engine.titleRes),
                     subtitle = stringResource(engine.descRes),
                     faviconUrl = engine.homeUrl,
                     selected = state.engine == engine.key,
                     recommended = engine.recommended,
+                    shape = onboardingListItemShape(idx, totalRows),
                     palette = palette,
                     onClick = { select(engine.key) }
                 )
@@ -182,6 +166,7 @@ internal fun SearchOnboardingCard(
                 faviconUrl = if (hasCustom) state.customEngineUrl else null,
                 selected = state.engine == "custom",
                 recommended = false,
+                shape = onboardingListItemShape(totalRows - 1, totalRows),
                 palette = palette,
                 trailingEdit = if (hasCustom) {
                     {
@@ -203,6 +188,8 @@ internal fun SearchOnboardingCard(
                 }
             )
         }
+
+        Spacer(Modifier.weight(1f, fill = true))
     }
 }
 
@@ -213,16 +200,13 @@ private fun SearchEngineOptionRow(
     faviconUrl: String?,
     selected: Boolean,
     recommended: Boolean,
+    shape: RoundedCornerShape,
     palette: OnboardingPalette,
     trailingEdit: (@Composable () -> Unit)? = null,
     onClick: () -> Unit
 ) {
-    val borderColor by animateColorAsState(
-        if (selected) palette.link else palette.cardBorder,
-        label = "search_row_border"
-    )
     val bgColor by animateColorAsState(
-        if (selected) palette.link.copy(alpha = if (palette.isLight) 0.12f else 0.18f) else palette.cardInner,
+        if (selected) palette.link.copy(alpha = if (palette.isLight) 0.12f else 0.16f) else palette.cardInner,
         label = "search_row_bg"
     )
     val favicon = faviconUrl?.let { rememberModaFoxFavicon(it) }
@@ -231,31 +215,29 @@ private fun SearchEngineOptionRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(shape)
             .background(bgColor)
-            .border(if (selected) 2.dp else 1.dp, borderColor, RoundedCornerShape(16.dp))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(palette.card.copy(alpha = 0.85f))
+            modifier = Modifier.size(28.dp)
         ) {
             if (favicon != null) {
                 Image(
                     bitmap = favicon.asImageBitmap(),
                     contentDescription = null,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(RoundedCornerShape(6.dp))
                 )
             } else {
                 Icon(
                     imageVector = if (faviconUrl == null) Icons.Outlined.Language else Icons.Outlined.Search,
                     contentDescription = null,
                     tint = if (selected) palette.link else palette.body,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(22.dp)
                 )
             }
         }
@@ -271,8 +253,8 @@ private fun SearchEngineOptionRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall.copy(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontSize = 14.5.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                     ),
                     color = palette.title,
                     maxLines = 1,
@@ -284,14 +266,14 @@ private fun SearchEngineOptionRow(
                         text = stringResource(R.string.setup_card_search_recommended),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Medium
                         ),
-                        color = palette.link,
+                        color = palette.body,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(palette.link.copy(alpha = 0.16f))
+                            .background(palette.card.copy(alpha = 0.72f))
                             .padding(horizontal = 7.dp, vertical = 2.dp)
                     )
                 }
@@ -314,91 +296,14 @@ private fun SearchEngineOptionRow(
             Spacer(Modifier.width(4.dp))
         }
 
-        // Custom crisp radio indicator
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(20.dp)
-                .clip(CircleShape)
-                .border(
-                    width = if (selected) 2.dp else 1.5.dp,
-                    color = if (selected) palette.link else palette.body.copy(alpha = 0.45f),
-                    shape = CircleShape
-                )
-        ) {
-            if (selected) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(palette.link)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ModaFoxSearchBadge(
-    palette: OnboardingPalette,
-    modifier: Modifier = Modifier
-) {
-    val idle = rememberInfiniteTransition(label = "search_badge")
-    val pulse by idle.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "search_pulse"
-    )
-    Canvas(modifier = modifier) {
-        val c = center
-        val r = size.minDimension * 0.46f
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFFFF8C24).copy(alpha = 0.25f + pulse * 0.08f),
-                    palette.link.copy(alpha = 0.14f),
-                    Color.Transparent
-                ),
-                center = c,
-                radius = r * 1.12f
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = palette.link,
+                unselectedColor = palette.body.copy(alpha = 0.55f)
             ),
-            radius = r * 1.12f,
-            center = c
-        )
-        drawCircle(
-            color = palette.cardInner,
-            radius = r * 0.74f,
-            center = c
-        )
-        drawCircle(
-            brush = Brush.linearGradient(
-                colors = listOf(Color(0xFFFFA62B), palette.link),
-                start = Offset(c.x - r, c.y - r),
-                end = Offset(c.x + r, c.y + r)
-            ),
-            radius = r * 0.74f,
-            center = c,
-            style = Stroke(width = 2.dp.toPx())
-        )
-        // Minimal magnifying glass
-        val glassR = r * 0.26f
-        val glassCenter = Offset(c.x - glassR * 0.28f, c.y - glassR * 0.28f)
-        drawCircle(
-            brush = Brush.linearGradient(listOf(Color(0xFFFFB703), Color(0xFFFF7A18))),
-            radius = glassR,
-            center = glassCenter,
-            style = Stroke(width = 2.8.dp.toPx())
-        )
-        drawLine(
-            brush = Brush.linearGradient(listOf(Color(0xFFFF7A18), palette.link)),
-            start = Offset(glassCenter.x + glassR * 0.72f, glassCenter.y + glassR * 0.72f),
-            end = Offset(c.x + r * 0.36f, c.y + r * 0.36f),
-            strokeWidth = 3.dp.toPx(),
-            cap = StrokeCap.Round
+            modifier = Modifier.size(20.dp)
         )
     }
 }

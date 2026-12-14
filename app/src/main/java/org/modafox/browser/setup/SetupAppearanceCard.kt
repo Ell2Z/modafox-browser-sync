@@ -6,7 +6,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BrightnessAuto
@@ -32,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -117,14 +114,13 @@ internal fun AppearanceOnboardingCard(
 
         Spacer(Modifier.height(if (isSmallHeight) 16.dp else 24.dp))
 
-        // Theme section
         OnboardingSectionHeader(
             text = stringResource(R.string.setup_section_theme),
             palette = palette
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             OnboardingThemes.forEach { option ->
@@ -146,12 +142,11 @@ internal fun AppearanceOnboardingCard(
 
         Spacer(Modifier.height(if (isSmallHeight) 18.dp else 24.dp))
 
-        // Address bar position section
         OnboardingSectionHeader(
             text = stringResource(R.string.setup_section_address_bar),
             palette = palette
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth()
@@ -205,13 +200,12 @@ internal fun OnboardingSectionHeader(
     modifier: Modifier = Modifier
 ) {
     Text(
-        text = text.uppercase(),
-        style = MaterialTheme.typography.labelSmall.copy(
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.9.sp
+        text = text,
+        style = MaterialTheme.typography.labelLarge.copy(
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium
         ),
-        color = palette.link,
+        color = palette.body,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 2.dp)
@@ -228,11 +222,11 @@ private fun ThemeChoiceTile(
     modifier: Modifier = Modifier
 ) {
     val borderColor by animateColorAsState(
-        if (selected) palette.link else palette.cardBorder,
+        if (selected) palette.link else palette.cardBorder.copy(alpha = 0.55f),
         label = "theme_tile_border"
     )
     val bgColor by animateColorAsState(
-        if (selected) palette.link.copy(alpha = if (palette.isLight) 0.12f else 0.18f) else palette.cardInner,
+        if (selected) palette.link.copy(alpha = if (palette.isLight) 0.12f else 0.16f) else palette.cardInner,
         label = "theme_tile_bg"
     )
     val iconTint by animateColorAsState(
@@ -242,35 +236,25 @@ private fun ThemeChoiceTile(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(bgColor)
-            .border(if (selected) 2.dp else 1.dp, borderColor, RoundedCornerShape(16.dp))
+            .border(if (selected) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = 14.dp, horizontal = 6.dp)
+            .padding(vertical = 13.dp, horizontal = 6.dp)
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(
-                    if (selected) palette.link.copy(alpha = 0.20f) else palette.card.copy(alpha = 0.65f)
-                )
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(20.dp)
+        )
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
                 fontSize = 13.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
             ),
             color = if (selected) palette.title else palette.body,
             maxLines = 1,
@@ -290,11 +274,11 @@ private fun ToolbarChoiceTile(
     modifier: Modifier = Modifier
 ) {
     val borderColor by animateColorAsState(
-        if (selected) palette.link else palette.cardBorder,
+        if (selected) palette.link else palette.cardBorder.copy(alpha = 0.55f),
         label = "toolbar_tile_border"
     )
     val bgColor by animateColorAsState(
-        if (selected) palette.link.copy(alpha = if (palette.isLight) 0.12f else 0.18f) else palette.cardInner,
+        if (selected) palette.link.copy(alpha = if (palette.isLight) 0.12f else 0.16f) else palette.cardInner,
         label = "toolbar_tile_bg"
     )
 
@@ -302,9 +286,9 @@ private fun ToolbarChoiceTile(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(bgColor)
-            .border(if (selected) 2.dp else 1.dp, borderColor, RoundedCornerShape(16.dp))
+            .border(if (selected) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 8.dp)
     ) {
@@ -312,13 +296,13 @@ private fun ToolbarChoiceTile(
             position = key,
             selected = selected,
             palette = palette,
-            modifier = Modifier.size(width = 48.dp, height = if (isSmallHeight) 66.dp else 78.dp)
+            modifier = Modifier.size(width = 50.dp, height = if (isSmallHeight) 66.dp else 76.dp)
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium.copy(
                 fontSize = 13.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
             ),
             color = if (selected) palette.title else palette.body,
             maxLines = 1,
@@ -339,51 +323,49 @@ private fun MiniPhoneToolbarPreview(
         val h = size.height
         val r = 9.dp.toPx()
 
-        // Mini phone screen body
         drawRoundRect(
             color = if (palette.isLight) Color(0xFFFFFFFF) else Color(0xFF1F1D27),
             cornerRadius = CornerRadius(r, r)
         )
         drawRoundRect(
-            color = if (selected) palette.link.copy(alpha = 0.85f) else palette.cardBorder,
+            color = if (selected) palette.link.copy(alpha = 0.75f) else palette.cardBorder.copy(alpha = 0.6f),
             cornerRadius = CornerRadius(r, r),
-            style = Stroke(width = 1.4.dp.toPx())
+            style = Stroke(width = 1.2.dp.toPx())
         )
 
-        // Subtle mock webpage content lines in center
-        val contentColor = palette.body.copy(alpha = 0.22f)
-        val midY = h * 0.44f
+        val contentColor = palette.body.copy(alpha = 0.20f)
+        val midY = h * 0.48f
         drawRoundRect(
             color = contentColor,
-            topLeft = Offset(w * 0.20f, midY - 6.dp.toPx()),
-            size = Size(w * 0.60f, 4.dp.toPx()),
+            topLeft = Offset(w * 0.18f, midY - 5.dp.toPx()),
+            size = Size(w * 0.64f, 3.5.dp.toPx()),
             cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
         )
         drawRoundRect(
             color = contentColor,
-            topLeft = Offset(w * 0.20f, midY + 2.dp.toPx()),
-            size = Size(w * 0.44f, 4.dp.toPx()),
+            topLeft = Offset(w * 0.18f, midY + 2.dp.toPx()),
+            size = Size(w * 0.44f, 3.5.dp.toPx()),
             cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
         )
 
-        val barBrush = if (selected) {
-            Brush.horizontalGradient(listOf(Color(0xFFFF8C24), palette.link))
-        } else {
-            Brush.horizontalGradient(listOf(palette.body.copy(alpha = 0.55f), palette.body.copy(alpha = 0.55f)))
-        }
-        val barH = 7.dp.toPx()
+        val barColor = if (selected) palette.link else palette.body.copy(alpha = 0.42f)
+        val barH = 8.dp.toPx()
         val barX = w * 0.14f
         val barW = w * 0.72f
         val barR = CornerRadius(barH / 2f, barH / 2f)
+        val barY = if (position == "bottom") h - barH - 6.dp.toPx() else 6.dp.toPx()
 
-        when (position) {
-            "bottom" -> {
-                drawRoundRect(brush = barBrush, topLeft = Offset(barX, h - barH - 7.dp.toPx()), size = Size(barW, barH), cornerRadius = barR)
-            }
-            else -> {
-                drawRoundRect(brush = barBrush, topLeft = Offset(barX, 7.dp.toPx()), size = Size(barW, barH), cornerRadius = barR)
-            }
-        }
+        drawRoundRect(
+            color = barColor,
+            topLeft = Offset(barX, barY),
+            size = Size(barW, barH),
+            cornerRadius = barR
+        )
+        drawCircle(
+            color = if (palette.isLight) Color.White.copy(alpha = 0.75f) else Color(0xFF1A1429).copy(alpha = 0.65f),
+            radius = 1.6.dp.toPx(),
+            center = Offset(barX + 5.dp.toPx(), barY + barH / 2f)
+        )
     }
 }
 
