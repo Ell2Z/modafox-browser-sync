@@ -461,14 +461,14 @@ internal fun DownloadsEmptyState(title: String, hint: String?, actionLabel: Stri
     val colors = LocalModaFoxColors.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(Modifier.padding(horizontal = 32.dp).padding(bottom = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            FoxInBoxIllustration(Modifier.width(220.dp))
+            FoxInBoxIllustration(Modifier.width(176.dp))
             Text(
-                title, color = colors.onSurface, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 16.dp)
+                title, color = colors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 14.dp)
             )
             if (hint != null) {
                 Text(
-                    hint, color = colors.secondaryText, fontSize = 15.sp, lineHeight = 20.sp, textAlign = TextAlign.Center,
+                    hint, color = colors.secondaryText, fontSize = 14.sp, lineHeight = 19.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 6.dp)
                 )
             }
