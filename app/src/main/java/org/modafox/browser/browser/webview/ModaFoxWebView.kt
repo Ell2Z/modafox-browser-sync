@@ -130,6 +130,15 @@ class ModaFoxWebView(
     private var localDocumentSourceUri: String? = null
     private var awaitingLocalDataUri = false
     internal val isLocalDocument: Boolean get() = localDocumentDisplayUrl != null
+
+    internal fun isOwnLocalDocumentUri(uri: String): Boolean {
+        if (localDocumentDisplayUrl == null) return false
+        if (awaitingLocalDataUri && uri.startsWith("data:", ignoreCase = true)) return true
+        val base = uri.substringBefore('#')
+        val allowed = allowedContentUri?.substringBefore('#')
+        val source = localDocumentSourceUri?.substringBefore('#')
+        return (allowed != null && base == allowed) || (source != null && base == source)
+    }
     var selectPromptHandler: ((String, List<org.modafox.browser.browser.dialogs.SelectPickerOption>, Boolean, (List<String>) -> Unit, () -> Unit) -> Unit)? = null
     var autofillAllowed: Boolean = true
         set(value) {
@@ -1083,6 +1092,10 @@ class ModaFoxWebView(
                 return GeckoResult.fromValue(AllowOrDeny.DENY)
             }
             if (request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW) {
+                if (isLocalDocument) {
+                    val s = Uri.parse(request.uri).scheme?.lowercase()
+                    if (s != "http" && s != "https") return GeckoResult.fromValue(AllowOrDeny.DENY)
+                }
                 return GeckoResult.fromValue(AllowOrDeny.ALLOW)
             }
             val client = webViewClient ?: return GeckoResult.fromValue(AllowOrDeny.ALLOW)

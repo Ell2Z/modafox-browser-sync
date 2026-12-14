@@ -760,7 +760,8 @@ internal object MarkdownRenderer {
                 }
             }
             if (attrCount < 16) {
-                attrs[attrName] = attrValue
+                // Strip internal inline-code placeholder sentinel so backticks inside HTML attributes cannot inject <code>.
+                attrs[attrName] = attrValue.replace("\u0002", "")
                 attrCount++
             }
         }

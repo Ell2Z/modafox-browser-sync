@@ -110,13 +110,14 @@ class ModaFoxWebViewClient(
     fun shouldOverrideUrlLoading(view: ModaFoxWebView, uri: Uri, isRedirect: Boolean): Boolean {
         val scheme = uri.scheme?.lowercase() ?: return true
 
+        if (view.isLocalDocument) {
+            if (view.isOwnLocalDocumentUri(uri.toString()) || uri.toString() == "about:blank") return false
+            if (scheme != "http" && scheme != "https") return true
+        }
+
         if (scheme == "content" && uri.toString() == view.allowedContentUri) return false
 
         if (scheme in internalSchemes) return false
-
-        if (view.isLocalDocument && scheme != "http" && scheme != "https") {
-            return true
-        }
 
         if (scheme == "intent") {
             return handleIntentScheme(view, uri.toString())
