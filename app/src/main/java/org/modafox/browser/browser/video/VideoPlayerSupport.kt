@@ -38,6 +38,8 @@ internal interface VideoPlayerController {
     fun selectQuality(id: String)
     fun selectAudio(id: String)
     fun selectSubtitle(id: String)
+    fun playPrevious() {}
+    fun playNext() {}
     fun downloadMedia() {}
 }
 

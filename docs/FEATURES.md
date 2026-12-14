@@ -8,9 +8,9 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 - **GeckoView Engine:** Mozilla GeckoView `162.x` with telemetry, studies, and captive portal checks disabled.
 - **Address Bar & Search:** Top or Bottom bar placement with a quick New Tab (`+`) toolbar button; horizontal tab-swipe with threshold haptics and adjacent-tab preview; Brave Search default with custom engines; Search Suggestions auto-matched to the active engine; Search Overlay with clean input + clickable current-page quick card (`Share`/`Copy`/`Edit URL`), quick Home button, cached IME position, and a privacy-safe clipboard card (`Link you copied` / `Text you copied`) with preview reveal and search-bar fill actions.
 - **Homepage:** Single clean responsive homepage with Fox-M hero branding, customizable shortcut grid (with folders & drag-reorder), and optional Recently Visited card.
-- **Error Pages (`ModaFoxErrorPage`):** Material-themed error pages with hero fox illustrations (`ModaFoxErrorIllustrations`), `ConnectivityManager` auto-retry when back online, and web-search fallback on DNS/connection failures.
+- **Error Pages (`ModaFoxErrorPage`):** Material-themed error pages with hero fox illustrations (`ModaFoxErrorIllustrations`), `ConnectivityManager` auto-retry when back online, crash-loop detection with `SessionState` recovery, and web-search fallback on DNS/connection failures.
 - **Reader Mode (`browser/reader/`):** Mozilla Readability extraction with article header and live typography/theme controls.
-- **Web Platform:** Android 14+ Credential Manager WebAuthn passkeys and Autofill (`ModaFoxAutofill`), native Gecko Web Notifications (`GeckoWebNotifications`), unified queued Material 3 web permission bottom sheet (`WebPermissionDialog`) for camera/mic/location/notifications/clipboard/local-network/storage-access, Web Share API, form resubmission confirmation, folder upload prompts, Desktop Mode, Find in Page, Site Info, Cookies Control, and Android Custom Tabs.
+- **Web Platform:** Android 14+ Credential Manager WebAuthn passkeys and Autofill (`ModaFoxAutofill`), native Gecko Web Notifications (`GeckoWebNotifications`), unified queued Material 3 web permission bottom sheet (`WebPermissionDialog`) for camera/mic/location/notifications/clipboard/local-network/storage-access, Web Share API, form resubmission confirmation, folder upload prompts, Desktop Mode, Find in Page, Site Info, Cookies Control, and Android Custom Tabs (with downloads, file uploads, JS dialogs, fullscreen video, and per-site Desktop Mode).
 - **Bookmarks (`bookmarks/`):** Nested folder hierarchy with live recursive folder search, create/edit bookmark and create/rename/move folder dialogs, item & folder context menus, multi-select batch actions, sort controls, and HTML/JSON import & export (`BookmarkManager`).
 
 ### Tabs & Groups (`tabs/`)
@@ -20,17 +20,17 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 
 ### Extensions (`extensions/`)
 - Install from Mozilla Add-ons (AMO) or local `.xpi` files (including direct `ACTION_VIEW` intents).
-- Isolated extension process with crash recovery dialog, `onPageAction`, full `SessionTabDelegate` (`onCloseTab`, `onUpdateTab`, private `onNewTab`), `openOptionsPageInTab`, popup back navigation, per-extension incognito toggle, per-profile state, and WorkManager background auto-updates (`ExtensionUpdateWorker`).
+- Isolated extension process with foreground auto-respawn and crash recovery dialog, `onPageAction`, full `SessionTabDelegate` (`onCloseTab`, `onUpdateTab`, private `onNewTab`), `openOptionsPageInTab`, popup back navigation, per-extension incognito toggle, per-profile state, and WorkManager background auto-updates (`ExtensionUpdateWorker`).
 
 ### Translations (`translation/`)
 - On-device GeckoView translations with startup engine/language warmup and metadata caching (`ModaFoxTranslations.warmup`), Auto-Detect → Target flow, `Translate Into` picker, auto-translate toggle, `preferredLanguages` filtering, quiet address-bar indicator by default (with optional automatic popup), bottom-aware `TranslateBar` with one-tap swap, mobile-data model download prompt, storage management, and suspended-tab recovery.
 
 ### Download Manager (`downloads/`)
 - Unified Queue + Library list (`DownloadsScreen`), category filter tabs, Material 3 add-download bottom sheet (`DownloadRequestDialog`) with auto-detected external downloader handoff (excluding browsers/ModaFox), Material 3 manual add-download sheet, and direct system APK installer launch.
-- Multi-part `ParallelDownloader` with automatic splitting/threading (`DownloadAutoTuner`), pause/resume/cancel notifications, stall monitor, speed & per-host limiters, scheduler, custom SAF folders, and MEGA link downloads.
+- Multi-part `ParallelDownloader` with automatic splitting/threading (`DownloadAutoTuner`), background disk writing (`DownloadFileWriter`), range probing, non-resumable stall recovery, pause/resume/cancel notifications, stall monitor, speed & per-host limiters, scheduler, custom SAF folders, Android 14+ transfer progress reporting, and MEGA link downloads.
 
 ### Media Capture & Playback (`mediacapture/`, `media/`, `browser/video/`)
-- Detects webpage video, audio, subtitle, HLS/M3U8, and DASH streams; probes resolution/codecs; previews media; and downloads/muxes streams with Media3 via the floating video player bar, fullscreen video overlay, and browser menu fallback (with toggle in General Settings).
+- Detects webpage video, audio, subtitle, HLS/M3U8, and DASH streams; probes resolution/codecs; previews media; and downloads/muxes streams with Media3 via the borderless floating video player bar, custom fullscreen overlay (frosted play/pause, previous/next video switching across MediaSession, YouTube/site navigation, and multi-video pages), and browser menu fallback (with toggle in General Settings).
 - Background audio/video playback (`MediaPlaybackService`) with media notification controls and built-in Picture-in-Picture player.
 
 ### Privacy, Profiles, Theming & Updates

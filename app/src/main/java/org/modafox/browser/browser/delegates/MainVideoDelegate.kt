@@ -101,6 +101,9 @@ internal fun MainActivity.onVideoState(webView: ModaFoxWebView, json: String?) {
     video.videoWidth = o.optInt("w")
     video.videoHeight = o.optInt("h")
     video.active = true
+    video.pageVideoCount = o.optInt("vc", 1)
+    video.pageVideoIndex = o.optInt("vi", 0)
+    updateVideoSwitchAvailability(webView)
     video.subtitles = pageSubtitleOptions(o.optJSONArray("tt"))
     updateCaptureTrackOptions()
     if (video.paused) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -118,9 +121,30 @@ internal fun MainActivity.onVideoState(webView: ModaFoxWebView, json: String?) {
     }
 }
 
+internal fun MainActivity.onVideoNavState(webView: ModaFoxWebView, json: String?) {
+    if (!isActiveWebView(webView) || !uiState.isFullscreen) return
+    val o = runCatching { JSONObject(json ?: return) }.getOrNull() ?: return
+    uiState.video.navPrevious = o.optBoolean("p", false)
+    uiState.video.navNext = o.optBoolean("n", false)
+    updateVideoSwitchAvailability(webView)
+}
+
+private fun MainActivity.updateVideoSwitchAvailability(webView: ModaFoxWebView) {
+    val video = uiState.video
+    val vc = video.pageVideoCount
+    val vi = video.pageVideoIndex
+    video.canPrevious = org.modafox.browser.media.MediaPlaybackController.supportsPrevious(webView) ||
+        (vc > 1 && vi > 0) ||
+        video.navPrevious
+    video.canNext = org.modafox.browser.media.MediaPlaybackController.supportsNext(webView) ||
+        (vc > 1 && vi in 0 until vc - 1) ||
+        video.navNext
+}
+
 internal fun MainActivity.onVideoPlaybackChanged() {
     val video = uiState.video
     val webView = tabManager.activeTab?.webView ?: return
+    if (video.active && uiState.isFullscreen) updateVideoSwitchAvailability(webView)
     val playing = org.modafox.browser.media.MediaPlaybackController.playingState(webView) ?: return
     if (!video.active) {
         if (playing && video.candidate == null && VideoPlayerSettings.isEnabled(this)) {
@@ -302,6 +326,22 @@ internal fun MainActivity.videoPlayerController(): VideoPlayerController = objec
         videoCommand("sub", index.toString())
     }
     override fun downloadMedia() = downloadPlayingVideo()
+    override fun playPrevious() {
+        val webView = tabManager.activeTab?.webView ?: return
+        if (org.modafox.browser.media.MediaPlaybackController.supportsPrevious(webView)) {
+            org.modafox.browser.media.MediaPlaybackController.previousFor(webView)
+        } else {
+            videoCommand("switch", "-1")
+        }
+    }
+    override fun playNext() {
+        val webView = tabManager.activeTab?.webView ?: return
+        if (org.modafox.browser.media.MediaPlaybackController.supportsNext(webView)) {
+            org.modafox.browser.media.MediaPlaybackController.nextFor(webView)
+        } else {
+            videoCommand("switch", "1")
+        }
+    }
 }
 
 private const val CAPTURE_PREFIX = "cap:"

@@ -13,6 +13,7 @@ import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.delegates.onVideoCandidates
 import org.modafox.browser.browser.delegates.onVideoDetached
+import org.modafox.browser.browser.delegates.onVideoNavState
 import org.modafox.browser.browser.delegates.onVideoState
 import org.modafox.browser.browser.webview.ModaFoxWebView
 
@@ -90,6 +91,12 @@ internal class VideoUiState {
     var qualities by mutableStateOf<List<VideoTrackOption>>(emptyList())
     var audioTracks by mutableStateOf<List<VideoTrackOption>>(emptyList())
     var subtitles by mutableStateOf<List<VideoTrackOption>>(emptyList())
+    var canPrevious by mutableStateOf(false)
+    var canNext by mutableStateOf(false)
+    var pageVideoCount = 1
+    var pageVideoIndex = 0
+    var navPrevious = false
+    var navNext = false
     var pipPending = false
     var pipRequestedAt = 0L
     var resumeAfterPip = false
@@ -106,6 +113,12 @@ internal class VideoUiState {
         qualities = emptyList()
         audioTracks = emptyList()
         subtitles = emptyList()
+        canPrevious = false
+        canNext = false
+        pageVideoCount = 1
+        pageVideoIndex = 0
+        navPrevious = false
+        navNext = false
         pipPending = false
         resumeAfterPip = false
     }
@@ -125,5 +138,10 @@ internal class VideoTakeoverBridge(private val activity: MainActivity, private v
     @JavascriptInterface
     fun detached(frame: String?) {
         activity.runOnUiThread { activity.onVideoDetached(webView) }
+    }
+
+    @JavascriptInterface
+    fun nav(json: String?) {
+        activity.runOnUiThread { activity.onVideoNavState(webView, json) }
     }
 }

@@ -269,6 +269,20 @@ object MediaPlaybackController {
         runCatching { current()?.session?.previousTrack() }
     }
 
+    fun supportsNext(view: ModaFoxWebView): Boolean =
+        ((entries[view]?.features ?: 0L) and MediaSession.Feature.NEXT_TRACK) != 0L
+
+    fun supportsPrevious(view: ModaFoxWebView): Boolean =
+        ((entries[view]?.features ?: 0L) and MediaSession.Feature.PREVIOUS_TRACK) != 0L
+
+    fun nextFor(view: ModaFoxWebView) {
+        runCatching { entries[view]?.session?.nextTrack() }
+    }
+
+    fun previousFor(view: ModaFoxWebView) {
+        runCatching { entries[view]?.session?.previousTrack() }
+    }
+
     fun seekForward() {
         runCatching { current()?.session?.seekForward() }
     }

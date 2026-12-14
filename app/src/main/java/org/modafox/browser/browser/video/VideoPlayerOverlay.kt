@@ -3,14 +3,20 @@ package org.modafox.browser.browser.video
 import android.content.Context
 import android.media.AudioManager
 import android.os.Build
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,6 +25,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
@@ -30,12 +37,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -43,8 +53,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
@@ -61,16 +74,16 @@ import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -112,7 +125,6 @@ import org.modafox.browser.browser.delegates.enterVideoTakeover
 import org.modafox.browser.browser.delegates.isYouTubeUrl
 import org.modafox.browser.mediacapture.MediaCaptureStore
 import org.modafox.browser.mediacapture.formatMediaPreviewClock
-import org.modafox.browser.ui.ModaFoxSlider
 import org.modafox.browser.ui.status.formatCompactCount
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.delay
@@ -122,9 +134,13 @@ import kotlin.math.roundToInt
 
 private val SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
 
-private val LocalPlayerIconColor = compositionLocalOf { Color.White }
-
 private enum class VideoPanel { SPEED, FIT, QUALITY, AUDIO, SUBTITLES }
+
+private sealed interface PlayerFeedback {
+    data class Skip(val forward: Boolean, val text: String) : PlayerFeedback
+    data class Level(val icon: ImageVector, val text: String, val fraction: Float) : PlayerFeedback
+    data class Seek(val text: String) : PlayerFeedback
+}
 
 private fun formatRate(rate: Float): String =
     NumberFormat.getInstance().apply { maximumFractionDigits = 2 }.format(rate)
@@ -211,7 +227,6 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
         Surface(
             color = colors.popupBackground.copy(alpha = 0.94f),
             shape = RoundedCornerShape(50),
-            border = BorderStroke(1.dp, colors.popupStroke.copy(alpha = 0.72f)),
             shadowElevation = dragElevation,
             modifier = Modifier
                 .offset { IntOffset(x, y) }
@@ -392,53 +407,47 @@ private fun MediaDownloadPillButton(
 
 @Composable
 internal fun VideoPlayerOverlay(video: VideoUiState, controller: VideoPlayerController) {
-    val colors = LocalModaFoxColors.current
-    CompositionLocalProvider(LocalPlayerIconColor provides colors.primary) {
-        VideoPlayerOverlayContent(video, controller)
-    }
+    VideoPlayerOverlayContent(video, controller)
 }
 
 @Composable
 private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlayerController) {
     val colors = LocalModaFoxColors.current
     val context = LocalContext.current
-    val iconColor = LocalPlayerIconColor.current
-    val activeColor = Color.White
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVolume = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     val skip = VideoPlayerSettings.DEFAULT_SKIP_SECONDS
     val hideDelayMs = VideoPlayerSettings.DEFAULT_HIDE_DELAY_MS
-    val skipBackIcon = Icons.Filled.Replay10
-    val skipForwardIcon = Icons.Filled.Forward10
     val canPip = controller.canPip
     val canBackground = controller.canBackground
     val canRotate = Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || LocalConfiguration.current.smallestScreenWidthDp < 600
     var controlsVisible by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf<VideoPanel?>(null) }
-    var feedback by remember { mutableStateOf<String?>(null) }
+    var feedback by remember { mutableStateOf<PlayerFeedback?>(null) }
     var feedbackStamp by remember { mutableIntStateOf(0) }
     var touchStamp by remember { mutableIntStateOf(0) }
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     var boosting by remember { mutableStateOf(false) }
     var boostRestore by remember { mutableFloatStateOf(1f) }
     val title = controller.title
+    val overlayInsets = WindowInsets.displayCutout.union(WindowInsets.navigationBars)
 
-    LaunchedEffect(controlsVisible, video.paused, touchStamp, panel, locked) {
-        if (controlsVisible && panel == null && (locked || !video.paused)) {
+    LaunchedEffect(controlsVisible, video.paused, touchStamp, panel, locked, scrubMs) {
+        if (controlsVisible && panel == null && scrubMs == null && (locked || !video.paused)) {
             delay(if (locked) 2000L else hideDelayMs)
             controlsVisible = false
         }
     }
     LaunchedEffect(feedbackStamp) {
         if (feedback != null) {
-            delay(800)
+            delay(850)
             feedback = null
         }
     }
 
-    fun showFeedback(text: String) {
-        feedback = text
+    fun showFeedback(next: PlayerFeedback) {
+        feedback = next
         feedbackStamp++
     }
 
@@ -456,7 +465,15 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         onDoubleTap = if (locked) null else ({ offset ->
                             val forward = offset.x > size.width / 2f
                             controller.skip(if (forward) skip else -skip)
-                            showFeedback(context.getString(if (forward) R.string.video_player_skip_forward else R.string.video_player_skip_back, skip))
+                            showFeedback(
+                                PlayerFeedback.Skip(
+                                    forward = forward,
+                                    text = context.getString(
+                                        if (forward) R.string.video_player_skip_forward else R.string.video_player_skip_back,
+                                        skip
+                                    )
+                                )
+                            )
                         }),
                         onLongPress = if (locked) null else ({
                             if (!video.paused && !boosting) {
@@ -514,17 +531,34 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 1 -> {
                                     val target = (startPosition + (total.x / size.width * 90_000f).toLong()).coerceIn(0L, video.durationMs.coerceAtLeast(0L))
                                     scrubMs = target
-                                    showFeedback(context.getString(R.string.video_player_time, formatMediaPreviewClock(target), formatMediaPreviewClock(video.durationMs)))
+                                    showFeedback(
+                                        PlayerFeedback.Seek(
+                                            context.getString(R.string.video_player_time, formatMediaPreviewClock(target), formatMediaPreviewClock(video.durationMs))
+                                        )
+                                    )
                                 }
                                 2 -> {
                                     val value = (startBrightness - total.y / size.height).coerceIn(0.01f, 1f)
                                     controller.setBrightness(value)
-                                    showFeedback(context.getString(R.string.video_player_brightness, (value * 100).roundToInt()))
+                                    showFeedback(
+                                        PlayerFeedback.Level(
+                                            Icons.Filled.BrightnessHigh,
+                                            context.getString(R.string.video_player_brightness, (value * 100).roundToInt()),
+                                            value
+                                        )
+                                    )
                                 }
                                 3 -> {
                                     val value = (startVolume - total.y / size.height * maxVolume * 1.2f).roundToInt().coerceIn(0, maxVolume)
                                     runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) }
-                                    showFeedback(context.getString(R.string.video_player_volume, value * 100 / maxVolume))
+                                    val icon = if (value == 0) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp
+                                    showFeedback(
+                                        PlayerFeedback.Level(
+                                            icon,
+                                            context.getString(R.string.video_player_volume, value * 100 / maxVolume),
+                                            value.toFloat() / maxVolume
+                                        )
+                                    )
                                 }
                             }
                         }
@@ -534,8 +568,8 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
 
         AnimatedVisibility(
             visible = controlsVisible && !locked,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(180)),
             modifier = Modifier.fillMaxSize()
         ) {
             Box(Modifier.fillMaxSize()) {
@@ -544,15 +578,28 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)))
-                        .windowInsetsPadding(WindowInsets.displayCutout)
-                        .padding(horizontal = 4.dp, vertical = 8.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.78f),
+                                0.65f to Color.Black.copy(alpha = 0.34f),
+                                1f to Color.Transparent
+                            )
+                        )
+                        .windowInsetsPadding(overlayInsets)
+                        .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 24.dp)
                 ) {
-                    PlayerIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.video_player_exit)) { controller.exit() }
+                    PlayerCircleIconButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        description = stringResource(R.string.video_player_exit),
+                        touchSize = 44.dp,
+                        wellSize = 38.dp
+                    ) { controller.exit() }
+                    Spacer(Modifier.width(6.dp))
                     Text(
-                        title,
+                        text = title,
                         color = Color.White,
                         fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(end = 8.dp)
@@ -564,10 +611,13 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     )
                     trackButtons.forEach { (button, options) ->
                         if (options.size > 1) {
-                            PlayerIcon(
-                                button.second,
-                                stringResource(button.third),
-                                tint = if (panel == button.first) activeColor else iconColor
+                            Spacer(Modifier.width(4.dp))
+                            PlayerCircleIconButton(
+                                icon = button.second,
+                                description = stringResource(button.third),
+                                active = panel == button.first,
+                                touchSize = 44.dp,
+                                wellSize = 36.dp
                             ) {
                                 touchStamp++
                                 panel = if (panel == button.first) null else button.first
@@ -577,29 +627,58 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                 }
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(32.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.align(Alignment.Center)
                 ) {
-                    PlayerIcon(skipBackIcon, stringResource(R.string.video_player_rewind)) {
+                    PlayerCircleIconButton(
+                        icon = Icons.Filled.Replay10,
+                        description = stringResource(R.string.video_player_rewind),
+                        touchSize = 52.dp,
+                        wellSize = 46.dp,
+                        iconSize = 26.dp,
+                        wellAlpha = 0.36f
+                    ) {
                         touchStamp++
                         controller.skip(-skip)
                     }
-                    IconButton(
+                    Surface(
                         onClick = {
                             touchStamp++
                             controller.setPaused(!video.paused)
                         },
-                        modifier = Modifier.size(64.dp).clip(CircleShape).background(colors.primary)
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.56f),
+                        border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.28f)),
+                        shadowElevation = 10.dp,
+                        modifier = Modifier.size(68.dp)
                     ) {
-                        Icon(
-                            if (video.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                            stringResource(if (video.paused) R.string.media_action_play else R.string.media_action_pause),
-                            tint = colors.onPrimary,
-                            modifier = Modifier.size(36.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            AnimatedContent(
+                                targetState = video.paused,
+                                transitionSpec = {
+                                    (fadeIn(tween(130)) + scaleIn(initialScale = 0.84f, animationSpec = tween(130)))
+                                        .togetherWith(fadeOut(tween(110)) + scaleOut(targetScale = 0.84f, animationSpec = tween(110)))
+                                },
+                                label = "play_pause_icon"
+                            ) { paused ->
+                                Icon(
+                                    imageVector = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                                    contentDescription = stringResource(if (paused) R.string.media_action_play else R.string.media_action_pause),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(38.dp)
+                                )
+                            }
+                        }
                     }
-                    PlayerIcon(skipForwardIcon, stringResource(R.string.video_player_forward)) {
+                    PlayerCircleIconButton(
+                        icon = Icons.Filled.Forward10,
+                        description = stringResource(R.string.video_player_forward),
+                        touchSize = 52.dp,
+                        wellSize = 46.dp,
+                        iconSize = 26.dp,
+                        wellAlpha = 0.36f
+                    ) {
                         touchStamp++
                         controller.skip(skip)
                     }
@@ -609,134 +688,237 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
-                        .windowInsetsPadding(WindowInsets.displayCutout)
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.35f to Color.Black.copy(alpha = 0.42f),
+                                1f to Color.Black.copy(alpha = 0.84f)
+                            )
+                        )
+                        .windowInsetsPadding(overlayInsets)
+                        .padding(start = 14.dp, end = 14.dp, top = 28.dp, bottom = 10.dp)
                 ) {
-                    when (panel) {
-                        VideoPanel.SPEED -> ChoiceRow(
-                            options = SPEEDS,
-                            selected = { it == video.rate },
-                            label = { stringResource(R.string.video_player_speed_value, formatRate(it)) },
-                            onSelect = {
-                                touchStamp++
-                                controller.setRate(it)
+                    AnimatedVisibility(
+                        visible = panel != null,
+                        enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(tween(150)),
+                        exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut(tween(120))
+                    ) {
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.72f),
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                        ) {
+                            Box(Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
+                                when (panel) {
+                                    VideoPanel.SPEED -> ChoiceRow(
+                                        options = SPEEDS,
+                                        selected = { it == video.rate },
+                                        label = { stringResource(R.string.video_player_speed_value, formatRate(it)) },
+                                        onSelect = {
+                                            touchStamp++
+                                            controller.setRate(it)
+                                        }
+                                    )
+                                    VideoPanel.FIT -> ChoiceRow(
+                                        options = VideoFit.entries,
+                                        selected = { it == video.fit },
+                                        label = { stringResource(it.label) },
+                                        onSelect = {
+                                            touchStamp++
+                                            controller.setFit(it)
+                                        }
+                                    )
+                                    VideoPanel.QUALITY -> TrackChoiceRow(video.qualities) {
+                                        touchStamp++
+                                        controller.selectQuality(it)
+                                    }
+                                    VideoPanel.AUDIO -> TrackChoiceRow(video.audioTracks) {
+                                        touchStamp++
+                                        controller.selectAudio(it)
+                                    }
+                                    VideoPanel.SUBTITLES -> TrackChoiceRow(video.subtitles) {
+                                        touchStamp++
+                                        controller.selectSubtitle(it)
+                                    }
+                                    null -> Unit
+                                }
                             }
-                        )
-                        VideoPanel.FIT -> ChoiceRow(
-                            options = VideoFit.entries,
-                            selected = { it == video.fit },
-                            label = { stringResource(it.label) },
-                            onSelect = {
-                                touchStamp++
-                                controller.setFit(it)
-                            }
-                        )
-                        VideoPanel.QUALITY -> TrackChoiceRow(video.qualities) {
-                            touchStamp++
-                            controller.selectQuality(it)
                         }
-                        VideoPanel.AUDIO -> TrackChoiceRow(video.audioTracks) {
-                            touchStamp++
-                            controller.selectAudio(it)
-                        }
-                        VideoPanel.SUBTITLES -> TrackChoiceRow(video.subtitles) {
-                            touchStamp++
-                            controller.selectSubtitle(it)
-                        }
-                        null -> Unit
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp)
+                    ) {
                         val position = scrubMs ?: video.positionMs
                         if (video.durationMs > 0) {
-                            Text(
-                                stringResource(R.string.video_player_time, formatMediaPreviewClock(position), formatMediaPreviewClock(video.durationMs)),
-                                color = Color.White,
-                                fontSize = 12.sp
+                            val timeStyle = LocalTextStyle.current.copy(
+                                fontFeatureSettings = "tnum",
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
                             )
-                            Spacer(Modifier.width(12.dp))
-                            ModaFoxSlider(
-                                value = (position.toFloat() / video.durationMs).coerceIn(0f, 1f),
-                                onValueChange = {
+                            Text(
+                                text = formatMediaPreviewClock(position),
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                style = timeStyle
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            VideoSeekBar(
+                                progress = (position.toFloat() / video.durationMs).coerceIn(0f, 1f),
+                                bufferedProgress = (video.bufferedMs.toFloat() / video.durationMs).coerceIn(0f, 1f),
+                                scrubbing = scrubMs != null,
+                                onSeekChange = { fraction ->
                                     touchStamp++
-                                    scrubMs = (it * video.durationMs).toLong()
+                                    scrubMs = (fraction * video.durationMs).toLong()
                                 },
-                                onValueChangeFinished = {
+                                onSeekFinished = {
                                     scrubMs?.let { controller.seek(it) }
                                     scrubMs = null
                                 },
                                 modifier = Modifier.weight(1f)
                             )
-                        } else {
+                            Spacer(Modifier.width(10.dp))
                             Text(
-                                stringResource(R.string.video_player_live),
-                                color = colors.onPrimary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
+                        text = formatMediaPreviewClock(video.durationMs),
+                        color = Color.White.copy(alpha = 0.78f),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Normal,
+                        style = timeStyle
+                    )
+                        } else {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(colors.primary)
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                            )
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Color.Black.copy(alpha = 0.55f))
+                                    .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(50))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFEF5350))
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    stringResource(R.string.video_player_live),
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                             Spacer(Modifier.weight(1f))
                         }
                     }
+
+                    Spacer(Modifier.height(6.dp))
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            stringResource(R.string.video_player_speed_value, formatRate(video.rate)),
-                            color = if (panel == VideoPanel.SPEED) activeColor else iconColor,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable {
-                                    touchStamp++
-                                    panel = if (panel == VideoPanel.SPEED) null else VideoPanel.SPEED
-                                }
-                                .padding(horizontal = 12.dp, vertical = 12.dp)
-                        )
-                        PlayerIcon(
-                            Icons.Filled.AspectRatio,
-                            stringResource(R.string.video_player_fit),
-                            tint = if (panel == VideoPanel.FIT) activeColor else iconColor
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())
                         ) {
-                            touchStamp++
-                            panel = if (panel == VideoPanel.FIT) null else VideoPanel.FIT
-                        }
-                        val mediaTabId = controller.mediaTabId
-                        val fullscreenMedia by if (controller.canDownloadMedia && mediaTabId != null) {
-                            MediaCaptureStore.observe(mediaTabId).collectAsState()
-                        } else {
-                            remember { mutableStateOf(emptyList()) }
-                        }
-                        if (controller.canDownloadMedia && (fullscreenMedia.isNotEmpty() || controller.isYouTubePage)) {
-                            MediaDownloadPillButton(
-                                count = fullscreenMedia.size,
-                                fillColor = iconColor.copy(alpha = 0.16f),
-                                strokeColor = iconColor.copy(alpha = 0.34f),
-                                iconTint = iconColor,
-                                badgeBorderColor = Color.Black.copy(alpha = 0.85f),
-                                touchSize = 44.dp,
+                            PlayerCircleIconButton(
+                                icon = Icons.Filled.SkipPrevious,
+                                description = stringResource(R.string.media_action_previous),
+                                enabled = video.canPrevious,
+                                touchSize = 40.dp,
                                 wellSize = 34.dp,
-                                onClick = {
+                                iconSize = 20.dp
+                            ) {
+                                touchStamp++
+                                controller.playPrevious()
+                            }
+                            PlayerCircleIconButton(
+                                icon = Icons.Filled.SkipNext,
+                                description = stringResource(R.string.media_action_next),
+                                enabled = video.canNext,
+                                touchSize = 40.dp,
+                                wellSize = 34.dp,
+                                iconSize = 20.dp
+                            ) {
+                                touchStamp++
+                                controller.playNext()
+                            }
+                            PlayerControlPill(
+                                label = stringResource(R.string.video_player_speed_value, formatRate(video.rate)),
+                                icon = Icons.Filled.Speed,
+                                active = panel == VideoPanel.SPEED || video.rate != 1f
+                            ) {
+                                touchStamp++
+                                panel = if (panel == VideoPanel.SPEED) null else VideoPanel.SPEED
+                            }
+                            PlayerControlPill(
+                                label = stringResource(video.fit.label),
+                                icon = Icons.Filled.AspectRatio,
+                                active = panel == VideoPanel.FIT || video.fit != VideoFit.FIT
+                            ) {
+                                touchStamp++
+                                panel = if (panel == VideoPanel.FIT) null else VideoPanel.FIT
+                            }
+                        }
+
+                        Spacer(Modifier.width(8.dp))
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val mediaTabId = controller.mediaTabId
+                            val fullscreenMedia by if (controller.canDownloadMedia && mediaTabId != null) {
+                                MediaCaptureStore.observe(mediaTabId).collectAsState()
+                            } else {
+                                remember { mutableStateOf(emptyList()) }
+                            }
+                            if (controller.canDownloadMedia && (fullscreenMedia.isNotEmpty() || controller.isYouTubePage)) {
+                                MediaDownloadPillButton(
+                                    count = fullscreenMedia.size,
+                                    fillColor = colors.primary.copy(alpha = 0.24f),
+                                    strokeColor = colors.primary.copy(alpha = 0.55f),
+                                    iconTint = Color.White,
+                                    badgeBorderColor = Color.Black.copy(alpha = 0.85f),
+                                    touchSize = 42.dp,
+                                    wellSize = 34.dp,
+                                    onClick = {
+                                        touchStamp++
+                                        controller.downloadMedia()
+                                    }
+                                )
+                            }
+                            if (canPip) {
+                                PlayerCircleIconButton(
+                                    icon = Icons.Filled.PictureInPictureAlt,
+                                    description = stringResource(R.string.video_player_popup),
+                                    touchSize = 42.dp,
+                                    wellSize = 36.dp
+                                ) { controller.enterPip() }
+                            }
+                            if (canBackground) {
+                                PlayerCircleIconButton(
+                                    icon = Icons.Filled.Headphones,
+                                    description = stringResource(R.string.video_player_background),
+                                    touchSize = 42.dp,
+                                    wellSize = 36.dp
+                                ) { controller.playInBackground() }
+                            }
+                            if (canRotate) {
+                                PlayerCircleIconButton(
+                                    icon = Icons.Filled.ScreenRotation,
+                                    description = stringResource(R.string.video_player_rotate),
+                                    touchSize = 42.dp,
+                                    wellSize = 36.dp
+                                ) {
                                     touchStamp++
-                                    controller.downloadMedia()
+                                    controller.toggleRotation()
                                 }
-                            )
-                        }
-                        if (canPip) {
-                            PlayerIcon(Icons.Filled.PictureInPictureAlt, stringResource(R.string.video_player_popup)) { controller.enterPip() }
-                        }
-                        if (canBackground) {
-                            PlayerIcon(Icons.Filled.Headphones, stringResource(R.string.video_player_background)) { controller.playInBackground() }
-                        }
-                        if (canRotate) PlayerIcon(Icons.Filled.ScreenRotation, stringResource(R.string.video_player_rotate)) {
-                            touchStamp++
-                            controller.toggleRotation()
+                            }
                         }
                     }
                 }
@@ -745,46 +927,268 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
 
         AnimatedVisibility(
             visible = controlsVisible,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(180)),
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .windowInsetsPadding(WindowInsets.displayCutout)
-                .padding(end = 16.dp)
+                .windowInsetsPadding(overlayInsets)
+                .padding(end = 14.dp)
         ) {
-            IconButton(
-                onClick = {
-                    locked = !locked
-                    panel = null
-                    touchStamp++
-                },
-                modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
+            PlayerCircleIconButton(
+                icon = if (locked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                description = stringResource(if (locked) R.string.video_player_unlock else R.string.video_player_lock),
+                active = locked,
+                touchSize = 48.dp,
+                wellSize = 44.dp,
+                iconSize = 21.dp
             ) {
-                Icon(
-                    if (locked) Icons.Filled.Lock else Icons.Filled.LockOpen,
-                    stringResource(if (locked) R.string.video_player_unlock else R.string.video_player_lock),
-                    tint = if (locked) activeColor else iconColor
-                )
+                locked = !locked
+                panel = null
+                touchStamp++
             }
         }
 
-        if (boosting) {
+        AnimatedVisibility(
+            visible = boosting,
+            enter = fadeIn(tween(120)),
+            exit = fadeOut(tween(120)),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(overlayInsets)
+                .padding(top = 56.dp)
+        ) {
             OverlayChip(
                 text = stringResource(R.string.video_player_speed_value, formatRate(2f)),
-                icon = Icons.Filled.FastForward,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 56.dp)
+                icon = Icons.Filled.FastForward
             )
         }
-        feedback?.let {
-            OverlayChip(text = it, modifier = Modifier.align(Alignment.TopCenter).padding(top = if (boosting) 104.dp else 56.dp))
+
+        when (val activeFeedback = feedback) {
+            is PlayerFeedback.Skip -> {
+                OverlayChip(
+                    text = activeFeedback.text,
+                    icon = if (activeFeedback.forward) Icons.Filled.Forward10 else Icons.Filled.Replay10,
+                    modifier = Modifier
+                        .align(if (activeFeedback.forward) Alignment.CenterEnd else Alignment.CenterStart)
+                        .windowInsetsPadding(overlayInsets)
+                        .padding(horizontal = 84.dp)
+                )
+            }
+            is PlayerFeedback.Level -> {
+                GestureLevelChip(
+                    icon = activeFeedback.icon,
+                    text = activeFeedback.text,
+                    fraction = activeFeedback.fraction,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .windowInsetsPadding(overlayInsets)
+                        .padding(top = if (boosting) 104.dp else 56.dp)
+                )
+            }
+            is PlayerFeedback.Seek -> {
+                OverlayChip(
+                    text = activeFeedback.text,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(bottom = 112.dp)
+                )
+            }
+            null -> Unit
         }
     }
 }
 
 @Composable
-private fun PlayerIcon(icon: ImageVector, description: String, tint: Color = LocalPlayerIconColor.current, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(icon, description, tint = tint)
+private fun VideoSeekBar(
+    progress: Float,
+    bufferedProgress: Float,
+    scrubbing: Boolean,
+    onSeekChange: (Float) -> Unit,
+    onSeekFinished: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalModaFoxColors.current
+    var trackWidthPx by remember { mutableIntStateOf(1) }
+    var dragging by remember { mutableStateOf(false) }
+    val active = scrubbing || dragging
+    val trackHeight by animateDpAsState(if (active) 5.5.dp else 3.5.dp, tween(140), label = "seek_track_h")
+    val thumbSize by animateDpAsState(if (active) 16.dp else 11.dp, tween(140), label = "seek_thumb_sz")
+    val haloSize by animateDpAsState(if (active) 28.dp else 0.dp, tween(140), label = "seek_halo_sz")
+    val fraction = progress.coerceIn(0f, 1f)
+    val buffered = bufferedProgress.coerceIn(fraction, 1f)
+    val latestOnSeekChange by rememberUpdatedState(onSeekChange)
+    val latestOnSeekFinished by rememberUpdatedState(onSeekFinished)
+
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = modifier
+            .height(34.dp)
+            .onSizeChanged { trackWidthPx = it.width.coerceAtLeast(1) }
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val f = (offset.x / trackWidthPx).coerceIn(0f, 1f)
+                    latestOnSeekChange(f)
+                    latestOnSeekFinished()
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        dragging = true
+                        latestOnSeekChange((offset.x / trackWidthPx).coerceIn(0f, 1f))
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        latestOnSeekFinished()
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        latestOnSeekFinished()
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        latestOnSeekChange((change.position.x / trackWidthPx).coerceIn(0f, 1f))
+                    }
+                )
+            }
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(trackHeight)
+                .clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.24f))
+        ) {
+            if (buffered > 0f) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(buffered)
+                        .fillMaxHeight()
+                        .background(Color.White.copy(alpha = 0.44f))
+                )
+            }
+            if (fraction > 0f) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(fraction)
+                        .fillMaxHeight()
+                        .background(colors.primary)
+                )
+            }
+        }
+        val thumbCenterX = (fraction * trackWidthPx).roundToInt()
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .offset { IntOffset(thumbCenterX - with(this) { 14.dp.roundToPx() }, 0) }
+                .size(28.dp)
+        ) {
+            if (haloSize > 0.dp) {
+                Box(
+                    Modifier
+                        .size(haloSize)
+                        .clip(CircleShape)
+                        .background(colors.primary.copy(alpha = 0.28f))
+                )
+            }
+            Box(
+                Modifier
+                    .size(thumbSize)
+                    .clip(CircleShape)
+                    .background(colors.primary)
+                    .border(1.5.dp, Color.White, CircleShape)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerCircleIconButton(
+    icon: ImageVector,
+    description: String,
+    active: Boolean = false,
+    enabled: Boolean = true,
+    touchSize: Dp = 44.dp,
+    wellSize: Dp = 38.dp,
+    iconSize: Dp = 20.dp,
+    wellAlpha: Float = 0.42f,
+    onClick: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    val contentAlpha = if (enabled) 1f else 0.38f
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(touchSize)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(wellSize)
+                .clip(CircleShape)
+                .background(
+                    when {
+                        active -> colors.primary
+                        else -> Color.Black.copy(alpha = if (enabled) wellAlpha else wellAlpha * 0.65f)
+                    }
+                )
+                .border(
+                    1.dp,
+                    if (active) colors.primary.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.16f * contentAlpha),
+                    CircleShape
+                )
+        ) {
+            Icon(
+                icon,
+                contentDescription = description,
+                tint = (if (active) colors.onPrimary else Color.White).copy(alpha = contentAlpha),
+                modifier = Modifier.size(iconSize)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerControlPill(
+    label: String,
+    icon: ImageVector,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .height(34.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (active) colors.primary.copy(alpha = 0.28f) else Color.Black.copy(alpha = 0.42f))
+            .border(
+                1.dp,
+                if (active) colors.primary.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.16f),
+                RoundedCornerShape(50)
+            )
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 11.dp)
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (active) colors.primary else Color.White,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(5.dp))
+        Text(
+            text = label,
+            color = Color.White,
+            fontSize = 12.5.sp,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+            style = LocalTextStyle.current.copy(
+                fontFeatureSettings = "tnum",
+                platformStyle = PlatformTextStyle(includeFontPadding = false)
+            )
+        )
     }
 }
 
@@ -794,14 +1198,61 @@ private fun OverlayChip(text: String, modifier: Modifier = Modifier, icon: Image
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(Color.Black.copy(alpha = 0.6f))
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .background(Color.Black.copy(alpha = 0.72f))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(50))
+            .padding(horizontal = 15.dp, vertical = 8.dp)
     ) {
         if (icon != null) {
             Icon(icon, null, tint = LocalModaFoxColors.current.primary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
-        Text(text, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+        )
+    }
+}
+
+@Composable
+private fun GestureLevelChip(icon: ImageVector, text: String, fraction: Float, modifier: Modifier = Modifier) {
+    val colors = LocalModaFoxColors.current
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.Black.copy(alpha = 0.74f))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = colors.primary, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(7.dp))
+            Text(
+                text = text,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum")
+            )
+        }
+        Spacer(Modifier.height(7.dp))
+        Box(
+            Modifier
+                .width(120.dp)
+                .height(4.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color.White.copy(alpha = 0.22f))
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                    .fillMaxHeight()
+                    .background(colors.primary)
+            )
+        }
     }
 }
 
@@ -836,12 +1287,17 @@ private fun <T> ChoiceRow(
                 label(option),
                 color = if (isSelected) colors.onPrimary else Color.White,
                 fontSize = 13.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(if (isSelected) colors.primary else Color.White.copy(alpha = 0.16f))
+                    .background(if (isSelected) colors.primary else Color.White.copy(alpha = 0.14f))
+                    .border(
+                        1.dp,
+                        if (isSelected) colors.primary else Color.White.copy(alpha = 0.12f),
+                        RoundedCornerShape(50)
+                    )
                     .clickable { onSelect(option) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
             )
         }
     }

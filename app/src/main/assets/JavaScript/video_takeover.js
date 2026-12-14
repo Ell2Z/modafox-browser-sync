@@ -13,6 +13,10 @@
   var seq = 0, cand = null, candId = "", act = null, lastAct = null, pinned = false, saved = null, fit = "fit", timer = 0, scrollTimer = 0, scrolling = false, last = "";
   var frames = {};
   var want = "play", resumeTimer = 0;
+  var lastNavSent = "";
+  var ytHost = /(^|\.)youtube\.com$|^(www\.)?youtu\.be$/i;
+  var ytStack = [];
+  var ytLastUrl = location.href;
   var nativePlay = HTMLMediaElement.prototype.play;
   var nativePause = HTMLMediaElement.prototype.pause;
   var seenVideos = [];
@@ -144,6 +148,7 @@
   }
 
   function report() {
+    reportNav();
     var mine = own();
     var combined = [];
     if (mine) combined.push(mine);
@@ -209,13 +214,187 @@
     return false;
   }
 
+  function switchableVideos() {
+    var list = collectVideos(document), out = [];
+    for (var i = 0; i < list.length; i++) {
+      var v = list[i];
+      if (v === act) { out.push(v); continue; }
+      if ((v.muted && v.loop) || v.readyState < 1) continue;
+      var r = v.getBoundingClientRect();
+      if (r.width < 120 && r.height < 68 && !v.currentSrc && !v.src) continue;
+      out.push(v);
+    }
+    return out;
+  }
+
+  function trackSpaNav() {
+    if (!isTop) return;
+    var cur = location.href;
+    if (cur !== ytLastUrl) {
+      if (ytHost.test(location.hostname) && ytLastUrl.indexOf("/watch") >= 0 && cur.indexOf("/watch") >= 0 && cur !== ytLastUrl) {
+        if (ytStack.length === 0 || ytStack[ytStack.length - 1] !== ytLastUrl) ytStack.push(ytLastUrl);
+        if (ytStack.length > 20) ytStack.shift();
+      }
+      ytLastUrl = cur;
+    }
+  }
+
+  function isEnabledEl(el) {
+    if (!el || el.disabled) return false;
+    if (el.getAttribute && el.getAttribute("aria-disabled") === "true") return false;
+    var cls = String(el.className || "");
+    if (/\b(disabled|inactive|ytp-button-disabled)\b/i.test(cls)) return false;
+    return true;
+  }
+
+  function currentYtId(href) {
+    try {
+      var u = new URL(href, location.href);
+      return u.searchParams.get("v") || "";
+    } catch (e) { return ""; }
+  }
+
+  function findYtNav(dir) {
+    if (!ytHost.test(location.hostname)) return null;
+    var wantNext = dir > 0;
+    var mp = document.getElementById("movie_player");
+    if (mp) {
+      try {
+        var btn = mp.querySelector(wantNext ? ".ytp-next-button" : ".ytp-prev-button");
+        if (btn && isEnabledEl(btn) && btn.style.display !== "none") {
+          return function () { btn.click(); };
+        }
+      } catch (e) {}
+      try {
+        if (typeof mp.getPlaylist === "function" && typeof mp.getPlaylistIndex === "function") {
+          var pl = mp.getPlaylist(), idx = mp.getPlaylistIndex();
+          if (Array.isArray(pl) && pl.length > 1) {
+            if (wantNext && idx >= 0 && idx < pl.length - 1 && typeof mp.nextVideo === "function") {
+              return function () { mp.nextVideo(); };
+            }
+            if (!wantNext && idx > 0 && typeof mp.previousVideo === "function") {
+              return function () { mp.previousVideo(); };
+            }
+          }
+        }
+      } catch (e) {}
+    }
+    var btnSelectors = wantNext
+      ? "button[aria-label*='Next' i], [role='button'][aria-label*='Next' i], a[aria-label*='Next' i]"
+      : "button[aria-label*='Previous' i], [role='button'][aria-label*='Previous' i], a[aria-label*='Previous' i]";
+    var ctrlRoots = document.querySelectorAll("#player-control-overlay, .player-controls-content, .player-controls-middle, ytm-custom-control, #movie_player");
+    for (var c = 0; c < ctrlRoots.length; c++) {
+      var ctrl = ctrlRoots[c].querySelector(btnSelectors);
+      if (ctrl && isEnabledEl(ctrl)) return function () { ctrl.click(); };
+    }
+    var plItems = document.querySelectorAll("ytm-playlist-panel-video-renderer, ytd-playlist-panel-video-renderer");
+    if (plItems.length > 1) {
+      var selIdx = -1;
+      for (var p = 0; p < plItems.length; p++) {
+        if (plItems[p].hasAttribute("selected") || plItems[p].getAttribute("aria-selected") === "true") { selIdx = p; break; }
+      }
+      if (selIdx >= 0) {
+        var targetItem = plItems[selIdx + (wantNext ? 1 : -1)];
+        var link = targetItem && targetItem.querySelector("a[href*='/watch?v=']");
+        if (link && link.href) return function () { link.click(); };
+      }
+    }
+    var curId = currentYtId(location.href);
+    if (wantNext && curId) {
+      var watchLinks = document.querySelectorAll(
+        "ytm-watch-next-secondary-results-renderer a[href*='/watch?v='], " +
+        "ytm-item-section-renderer ytm-video-with-context-renderer a[href*='/watch?v='], " +
+        "ytm-compact-video-renderer a[href*='/watch?v='], " +
+        "#related a[href*='/watch?v=']"
+      );
+      for (var w = 0; w < watchLinks.length; w++) {
+        var wl = watchLinks[w], wid = currentYtId(wl.href);
+        if (wid && wid !== curId) {
+          return (function (el) { return function () { el.click(); }; })(wl);
+        }
+      }
+    }
+    if (!wantNext && ytStack.length > 0) {
+      return function () {
+        ytStack.pop();
+        history.back();
+      };
+    }
+    return null;
+  }
+
+  function findGenericNav(dir) {
+    var wantNext = dir > 0;
+    var rel = wantNext ? "next" : "prev";
+    var aRel = document.querySelector("a[rel~='" + rel + "' i]");
+    if (aRel && aRel.href && isEnabledEl(aRel)) return function () { aRel.click(); };
+    var linkRel = document.querySelector("link[rel~='" + rel + "' i][href]");
+    if (linkRel && linkRel.href) return function () { location.href = linkRel.href; };
+    var libSel = wantNext
+      ? ".ytp-next-button, .jw-icon-next, .vjs-next-control, [data-plyr='next'], [data-action='next']"
+      : ".ytp-prev-button, .jw-icon-prev, .vjs-previous-control, [data-plyr='prev'], [data-action='prev'], [data-action='previous']";
+    var libBtn = document.querySelector(libSel);
+    if (libBtn && isEnabledEl(libBtn)) return function () { libBtn.click(); };
+
+    var labelRx = wantNext
+      ? /^(next(\s*(episode|ep|video|track|part))?|ep\.?\s*next)$/i
+      : /^(prev(ious)?(\s*(episode|ep|video|track|part))?|ep\.?\s*prev(ious)?)$/i;
+    var attrRx = wantNext
+      ? /\b(next[-_]?(ep(isode)?|video|track|btn|button)|ep[-_]?next|nxt[-_]?ep)\b/i
+      : /\b(prev(ious)?[-_]?(ep(isode)?|video|track|btn|button)|ep[-_]?prev(ious)?)\b/i;
+    var ignoreRx = /\b(carousel|slick|swiper|slider|gallery|page|pager|pagination|comment)\b/i;
+    var nodes = document.querySelectorAll("a[href], button, [role='button']");
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!isEnabledEl(el)) continue;
+      if (el.tagName === "A" && (!el.getAttribute("href") || el.getAttribute("href").indexOf("javascript:") === 0 || el.getAttribute("href") === "#")) continue;
+      var clsId = (String(el.className || "") + " " + String(el.id || "")).trim();
+      if (ignoreRx.test(clsId)) continue;
+      var aria = (el.getAttribute("aria-label") || el.getAttribute("title") || "").trim();
+      var txt = (el.textContent || "").trim();
+      if ((aria && labelRx.test(aria)) || (txt.length <= 24 && labelRx.test(txt)) || attrRx.test(clsId)) {
+        return (function (target) { return function () { target.click(); }; })(el);
+      }
+    }
+    return null;
+  }
+
+  function findNavAction(dir) {
+    return findYtNav(dir) || findGenericNav(dir);
+  }
+
+  function reportNav() {
+    if (!isTop) return;
+    trackSpaNav();
+    if (!act && !fsEl()) return;
+    var hp = !!findNavAction(-1), hn = !!findNavAction(1);
+    var s = JSON.stringify({ p: hp, n: hn });
+    if (s !== lastNavSent) {
+      lastNavSent = s;
+      call("nav", s);
+    }
+  }
+
+  function triggerNav(dir) {
+    trackSpaNav();
+    var fn = findNavAction(dir);
+    if (!fn) return false;
+    want = "play";
+    try { fn(); } catch (e) { return false; }
+    setTimeout(reportNav, 400);
+    return true;
+  }
+
   function push() {
     if (retarget()) return;
     var v = act;
     if (!v) return;
     fitPin();
+    reportNav();
     var d = v.duration, b = 0;
     try { if (v.buffered.length) b = v.buffered.end(v.buffered.length - 1); } catch (e) {}
+    var vids = switchableVideos();
+    var vi = vids.indexOf(v);
     var tt = [];
     try {
       for (var i = 0; i < v.textTracks.length; i++) {
@@ -233,7 +412,9 @@
       r: v.playbackRate || 1,
       w: v.videoWidth || 0,
       h: v.videoHeight || 0,
-      f: fit
+      f: fit,
+      vc: vids.length,
+      vi: vi
     }));
   }
 
@@ -264,6 +445,7 @@
     if (!act) return;
     var v = act;
     act = null;
+    lastNavSent = "";
     clearInterval(timer);
     clearTimeout(resumeTimer);
     try { delete v.pause; } catch (e) {}
@@ -346,6 +528,30 @@
       else if (c === "skip") v.currentTime = Math.max(0, (v.currentTime || 0) + x);
       else if (c === "rate") v.playbackRate = x;
       else if (c === "fit") { fit = String(x); v.setAttribute("data-modafox-vt", fit); }
+      else if (c === "switch") {
+        var dir = x < 0 ? -1 : 1;
+        var v = act;
+        if (v) {
+          var vids = switchableVideos();
+          var vi = vids.indexOf(v);
+          var nextIdx = vi + dir;
+          if (vi >= 0 && nextIdx >= 0 && nextIdx < vids.length) {
+            var nextV = vids[nextIdx];
+            want = "pause";
+            clearTimeout(resumeTimer);
+            nativePause.call(v);
+            attach(nextV);
+            want = "play";
+            resume(true);
+            return;
+          }
+          if (isTop) triggerNav(dir);
+          else {
+            try { window.top.postMessage({ __modafoxVtNavReq: dir }, "*"); } catch (e) {}
+          }
+          return;
+        }
+      }
       else if (c === "sub") {
         for (var j = 0; j < v.textTracks.length; j++) {
           var t = v.textTracks[j];
@@ -396,6 +602,10 @@
   window.addEventListener("message", function (e) {
     var m = e.data;
     if (!m || typeof m !== "object") return;
+    if (isTop && (m.__modafoxVtNavReq === -1 || m.__modafoxVtNavReq === 1)) {
+      triggerNav(m.__modafoxVtNavReq);
+      return;
+    }
     if (m.__modafoxVtPing && !isTop && e.source === window.parent) {
       refresh();
       return;

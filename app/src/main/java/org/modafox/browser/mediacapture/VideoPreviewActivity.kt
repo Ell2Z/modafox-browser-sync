@@ -11,13 +11,18 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -153,6 +159,8 @@ class VideoPreviewActivity : ModaFoxActivity() {
     private var previewTitle = ""
     private var currentMedia: DetectedMedia? = null
     private var alternates: List<DetectedMedia> = emptyList()
+    private var playlist: List<DetectedMedia> = emptyList()
+    private var allDetectedMedia: List<DetectedMedia> = emptyList()
     private var pendingVideo: DetectedMedia? = null
     private var pendingAudio: DetectedMedia? = null
     private var buffering by mutableStateOf(false)
@@ -205,6 +213,8 @@ class VideoPreviewActivity : ModaFoxActivity() {
                 else trackOverride(id)?.let { params.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(it) }
             }
         }
+        override fun playPrevious() = stepPlaylist(-1)
+        override fun playNext() = stepPlaylist(1)
     }
 
     private fun updateParameters(block: (androidx.media3.common.TrackSelectionParameters.Builder) -> Unit) {
@@ -222,6 +232,48 @@ class VideoPreviewActivity : ModaFoxActivity() {
         val group = player?.currentTracks?.groups?.getOrNull(groupIndex) ?: return null
         if (trackIndex !in 0 until group.length) return null
         return TrackSelectionOverride(group.mediaTrackGroup, trackIndex)
+    }
+
+    private fun loadPlaylistItem(media: DetectedMedia, audio: DetectedMedia? = null, startMs: Long = 0L, autoQuality: Boolean = false) {
+        val manifestUrl = media.groupUrl?.takeIf { media.format.uppercase(java.util.Locale.ROOT) in setOf("HLS", "DASH") }
+        val playMedia = if (manifestUrl != null) media.copy(url = manifestUrl) else media
+        val playAudio = if (manifestUrl != null) null else audio
+        currentMedia = media
+        if (manifestUrl != null) {
+            pendingVideo = if (autoQuality) null else media
+            pendingAudio = audio
+            alternates = emptyList()
+        } else {
+            pendingVideo = null
+            pendingAudio = null
+            val mediaSeconds = media.durationSeconds
+            alternates = allDetectedMedia.filter { item ->
+                val seconds = item.durationSeconds
+                item.kind == MediaKind.VIDEO && item.groupUrl == null &&
+                    (seconds == null || mediaSeconds == null || seconds <= 0.0 || mediaSeconds <= 0.0 || kotlin.math.abs(seconds - mediaSeconds) < 3.0)
+            }.sortedWith(compareByDescending<DetectedMedia> { it.height ?: 0 }.thenByDescending { it.bandwidthBitsPerSec ?: 0L })
+        }
+        previewTitle = media.label?.takeIf { it.isNotBlank() }
+            ?: runCatching { Uri.parse(media.url).lastPathSegment }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: media.format
+        val idx = playlist.indexOfFirst { it.id == media.id }
+        video.canPrevious = idx > 0
+        video.canNext = idx in 0 until playlist.lastIndex
+        val p = player ?: return
+        hasError = false
+        video.positionMs = startMs
+        video.durationMs = -1L
+        p.setMediaSource(buildCombinedMediaPreviewSource(this, playMedia, playAudio), startMs)
+        p.prepare()
+        p.playWhenReady = true
+        updateTrackOptions(p.currentTracks)
+    }
+
+    private fun stepPlaylist(delta: Int) {
+        val current = currentMedia ?: return
+        val idx = playlist.indexOfFirst { it.id == current.id }
+        val target = playlist.getOrNull(idx + delta) ?: return
+        loadPlaylistItem(target)
     }
 
     private fun switchMedia(mediaId: String) {
@@ -341,6 +393,7 @@ class VideoPreviewActivity : ModaFoxActivity() {
         val audioMediaId = intent.getStringExtra(EXTRA_AUDIO_MEDIA_ID)
         val directUrl = intent.getStringExtra(EXTRA_DIRECT_URL)?.takeIf { it.isNotBlank() }
         val detected = if (directUrl != null) emptyList<DetectedMedia>() else tabId?.let { id -> MediaCaptureStore.observe(id).value }.orEmpty()
+        allDetectedMedia = detected
         val media = if (directUrl != null) directMedia(directUrl) else detected.firstOrNull { it.id == mediaId }
         if (media == null) {
             finish()
@@ -349,34 +402,15 @@ class VideoPreviewActivity : ModaFoxActivity() {
         val audio = audioMediaId?.let { id -> detected.firstOrNull { it.id == id && it.kind == MediaKind.AUDIO } }
         val startMs = intent.getLongExtra(EXTRA_START_MS, 0L).coerceAtLeast(0L)
         val autoQuality = intent.getBooleanExtra(EXTRA_AUTO_QUALITY, false)
-        val manifestUrl = media.groupUrl?.takeIf { media.format.uppercase(java.util.Locale.ROOT) in setOf("HLS", "DASH") }
-        val playMedia = if (manifestUrl != null) media.copy(url = manifestUrl) else media
-        val playAudio = if (manifestUrl != null) null else audio
-        currentMedia = media
-        if (manifestUrl != null) {
-            pendingVideo = if (autoQuality) null else media
-            pendingAudio = audio
-        } else {
-            val mediaSeconds = media.durationSeconds
-            alternates = detected.filter { item ->
-                val seconds = item.durationSeconds
-                item.kind == MediaKind.VIDEO && item.groupUrl == null &&
-                    (seconds == null || mediaSeconds == null || seconds <= 0.0 || mediaSeconds <= 0.0 || kotlin.math.abs(seconds - mediaSeconds) < 3.0)
-            }.sortedWith(compareByDescending<DetectedMedia> { it.height ?: 0 }.thenByDescending { it.bandwidthBitsPerSec ?: 0L })
-        }
-        previewTitle = media.label?.takeIf { it.isNotBlank() }
-            ?: runCatching { Uri.parse(media.url).lastPathSegment }.getOrNull()?.takeIf { it.isNotBlank() }
-            ?: media.format
-
-        requestedOrientation = orientationFor(media.width, media.height)
 
         val exo = ExoPlayer.Builder(this).build().apply {
-            setMediaSource(buildCombinedMediaPreviewSource(this@VideoPreviewActivity, playMedia, playAudio), startMs)
             addListener(playerListener)
-            prepare()
-            playWhenReady = true
         }
         player = exo
+        playlist = if (directUrl != null) emptyList() else buildDistinctPlaylist(detected, media)
+        loadPlaylistItem(media, audio, startMs, autoQuality)
+
+        requestedOrientation = orientationFor(media.width, media.height)
         video.paused = false
         video.fit = VideoPlayerSettings.fit(this)
 
@@ -386,6 +420,22 @@ class VideoPreviewActivity : ModaFoxActivity() {
             ModaFoxComposeTheme(theme = theme) {
                 PreviewScreen(exo)
             }
+        }
+    }
+
+    private fun buildDistinctPlaylist(detected: List<DetectedMedia>, current: DetectedMedia): List<DetectedMedia> {
+        val videos = detected.filter { it.kind == MediaKind.VIDEO }
+        if (videos.size <= 1) return videos
+        val curSec = current.durationSeconds
+        val curUngroupedAlt = videos.filter { item ->
+            current.groupUrl == null && item.groupUrl == null &&
+                (item.durationSeconds == null || curSec == null || item.durationSeconds <= 0.0 || curSec <= 0.0 || kotlin.math.abs(item.durationSeconds - curSec) < 3.0)
+        }.map { it.id }.toSet()
+        return videos.groupBy { item ->
+            item.groupUrl ?: if (item.id in curUngroupedAlt) "__cur__" else item.id
+        }.values.mapNotNull { group ->
+            group.firstOrNull { it.id == current.id }
+                ?: group.maxWithOrNull(compareBy<DetectedMedia> { it.height ?: 0 }.thenBy { it.bandwidthBitsPerSec ?: 0L })
         }
     }
 
@@ -544,20 +594,36 @@ class VideoPreviewActivity : ModaFoxActivity() {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             PreviewSurface(exo, video.fit, video.videoWidth, video.videoHeight)
             if (buffering && !hasError) {
-                CircularProgressIndicator(
-                    color = colors.primary,
-                    trackColor = colors.primary.copy(alpha = 0.25f),
-                    modifier = Modifier.align(Alignment.Center)
-                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(64.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(Color.Black.copy(alpha = 0.56f))
+                ) {
+                    CircularProgressIndicator(
+                        color = colors.primary,
+                        trackColor = Color.White.copy(alpha = 0.22f),
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
             }
             if (hasError) {
-                Text(
-                    stringResource(R.string.media_capture_video_preview_error),
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp)
-                )
+                Surface(
+                    color = Color.Black.copy(alpha = 0.78f),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.media_capture_video_preview_error),
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                    )
+                }
             }
             if (!video.inPip) VideoPlayerOverlay(video, controller)
         }
