@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,12 +41,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -116,7 +118,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.unit.Dp
@@ -219,6 +220,7 @@ internal fun SearchOverlay(
     onOpenCurrentPage: () -> Unit = {},
     onCopyCurrentPage: () -> Unit = {},
     onShareCurrentPage: () -> Unit = {},
+    collapsedEndPaddingDp: Int = 10,
     isVisible: Boolean = true
 ) {
     val colors = LocalModaFoxColors.current
@@ -307,16 +309,28 @@ internal fun SearchOverlay(
         }
     }
 
+    val expandedEndPadding = 10f
+    val startEndPadding = collapsedEndPaddingDp.coerceAtLeast(10).toFloat()
+    val pillEndPadding = remember(collapsedEndPaddingDp) { Animatable(if (isVisible) startEndPadding else expandedEndPadding) }
+    LaunchedEffect(isVisible, startEndPadding) {
+        if (isVisible) {
+            pillEndPadding.snapTo(startEndPadding)
+            pillEndPadding.animateTo(expandedEndPadding, tween(durationMillis = 220, easing = FastOutSlowInEasing))
+        } else {
+            pillEndPadding.animateTo(startEndPadding, tween(durationMillis = 130, easing = FastOutSlowInEasing))
+        }
+    }
+
     val fieldRow = @Composable {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = SuggestionContentMaxWidth)
                 .padding(
-                    start = if (showHomeButton) 6.dp else 12.dp,
-                    end = 12.dp,
-                    top = 8.dp,
-                    bottom = 8.dp
+                    start = if (showHomeButton) 4.dp else 10.dp,
+                    end = pillEndPadding.value.dp,
+                    top = 6.dp,
+                    bottom = 6.dp
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -324,9 +338,8 @@ internal fun SearchOverlay(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .padding(end = 2.dp)
-                        .size(40.dp)
-                        .clip(CircleShape)
+                        .size(width = 40.dp, height = 46.dp)
+                        .clip(RoundedCornerShape(50))
                         .clickable(
                             onClickLabel = stringResource(R.string.home),
                             onClick = {
@@ -358,19 +371,19 @@ internal fun SearchOverlay(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .height(36.dp)
+                                .height(38.dp)
                                 .clip(CircleShape)
-                                .background(colors.background)
+                                .background(colors.background.copy(alpha = 0.72f))
                                 .clickable { engineMenuOpen = true }
                                 .semantics { contentDescription = activeEngine.name }
-                                .padding(start = 6.dp, end = 6.dp)
+                                .padding(start = 5.dp, end = 4.dp)
                         ) {
-                            EngineIcon(activeEngine, 22.dp)
+                            EngineIcon(activeEngine, 20.dp)
                             Icon(
-                                imageVector = Icons.Filled.ExpandMore,
+                                imageVector = Icons.Filled.KeyboardArrowDown,
                                 contentDescription = null,
                                 tint = colors.secondaryText,
-                                modifier = Modifier.padding(start = 2.dp).size(18.dp)
+                                modifier = Modifier.padding(start = 2.dp).size(16.dp)
                             )
                         }
                         DropdownMenu(
@@ -402,14 +415,14 @@ internal fun SearchOverlay(
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.size(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                 }
                 Box(modifier = Modifier.weight(1f)) {
                     if (fieldState.text.isEmpty()) {
                         Text(
                             text = fieldHint,
                             color = colors.secondaryText,
-                            fontSize = 16.sp,
+                            fontSize = 15.5.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -419,7 +432,7 @@ internal fun SearchOverlay(
                             state = fieldState,
                             inputTransformation = withoutAutoSpaceAfterPeriod,
                             lineLimits = TextFieldLineLimits.SingleLine,
-                            textStyle = TextStyle(color = colors.onSurface, fontSize = 16.sp),
+                            textStyle = TextStyle(color = colors.onSurface, fontSize = 15.5.sp),
                             cursorBrush = SolidColor(colors.primary),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                             onKeyboardAction = { submit(fieldState.text.toString().trim()) },
@@ -430,7 +443,12 @@ internal fun SearchOverlay(
                 if (fieldState.text.isNotEmpty()) {
                     FieldIconButton(Icons.Filled.Close, stringResource(R.string.action_clear_search)) { fill("") }
                 } else {
-                    FieldIconButton(Icons.Filled.Mic, stringResource(R.string.voice_search), onVoiceSearch)
+                    FieldIconButton(
+                        icon = Icons.Outlined.Mic,
+                        description = stringResource(R.string.voice_search),
+                        tint = colors.onSurface.copy(alpha = 0.86f),
+                        onClick = onVoiceSearch
+                    )
                 }
             }
         }
@@ -679,17 +697,24 @@ private fun rankMixed(items: List<SuggestionItem>, query: String): List<Suggesti
 }
 
 @Composable
-private fun FieldIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
-    val colors = LocalModaFoxColors.current
+private fun FieldIconButton(
+    icon: ImageVector,
+    description: String,
+    tint: androidx.compose.ui.graphics.Color = LocalModaFoxColors.current.secondaryText,
+    onClick: () -> Unit
+) {
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick)
+        modifier = Modifier
+            .size(width = 38.dp, height = 42.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = description,
-            tint = colors.secondaryText,
-            modifier = Modifier.size(20.dp)
+            tint = tint,
+            modifier = Modifier.size(21.dp)
         )
     }
 }

@@ -247,16 +247,25 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         )
 
         AnimatedVisibility(
+            visible = tabSwitcherOpen,
+            enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.92f, animationSpec = tween(220)),
+            exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.94f, animationSpec = tween(160))
+        ) {
+            TabMenuScreen(activity = activity, onDismiss = { state.tabSwitcherOpen = false })
+        }
+
+        AnimatedVisibility(
             visible = state.searchOverlayOpen,
-            enter = fadeIn(tween(110)),
-            exit = fadeOut(tween(90)),
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(140)),
             modifier = Modifier.align(if (state.searchOverlayIsBottom) Alignment.BottomStart else Alignment.TopStart)
         ) {
-            val currentEngine = remember(state.isIncognito, state.searchOverlayOpen) {
-                searchEngineFor(activity.prefs, state.isIncognito)
+            val overlayIncognito = if (state.searchOverlayOpenInNewTab) state.searchOverlayNewTabIncognito else state.isIncognito
+            val currentEngine = remember(overlayIncognito, state.searchOverlayOpen) {
+                searchEngineFor(activity.prefs, overlayIncognito)
             }
-            val customEngine = remember(state.isIncognito, state.searchOverlayOpen) {
-                customSearchEngineName(activity.prefs, state.isIncognito)
+            val customEngine = remember(overlayIncognito, state.searchOverlayOpen) {
+                customSearchEngineName(activity.prefs, overlayIncognito)
             }
             val braveName = engineDisplayName("brave", customEngine)
             val duckName = engineDisplayName("duckduckgo", customEngine)
@@ -288,11 +297,23 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     }
                 }
             }
-            val activeTab = remember(state.activeTabId, state.searchOverlayOpen, state.isHomePage) {
-                activity.tabManager.activeTab?.takeUnless { state.isHomePage || org.modafox.browser.browser.home.isModaFoxHomeUrl(it.url) }
+            val activeTab = remember(state.activeTabId, state.searchOverlayOpen, state.isHomePage, state.searchOverlayOpenInNewTab) {
+                if (state.searchOverlayOpenInNewTab) null
+                else activity.tabManager.activeTab?.takeUnless { state.isHomePage || org.modafox.browser.browser.home.isModaFoxHomeUrl(it.url) }
             }
             val currentPageUrl = activeTab?.webView?.url?.takeUnless { org.modafox.browser.browser.home.isModaFoxHomeUrl(it) }.orEmpty()
             val currentPageTitle = activeTab?.title.orEmpty()
+            val overlayEndPaddingDp = if (state.searchOverlayOpenInNewTab) {
+                10
+            } else {
+                addressBarRightChromeDp(
+                    screenWidthDp = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp,
+                    showHomeButton = state.showHomeButton,
+                    isIncognito = overlayIncognito,
+                    hasSiteInfo = currentPageUrl.isNotEmpty(),
+                    visibleButtons = state.toolbarLayout.visibleButtons
+                )
+            }
             SearchOverlay(
                 fieldShape = RoundedCornerShape(50),
                 initialText = state.searchQuery,
@@ -318,7 +339,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 },
                 onSuggestionDelete = { activity.onSuggestionHistoryDelete(it) },
                 modifier = Modifier.fillMaxSize(),
-                incognitoKeyboard = state.isIncognito && org.modafox.browser.privacy.IncognitoKeyboard.isEnabled(activity),
+                incognitoKeyboard = overlayIncognito && org.modafox.browser.privacy.IncognitoKeyboard.isEnabled(activity),
                 engines = engines,
                 currentEngine = currentEngine,
                 onSearchWithEngine = { query, engine -> activity.onSearchSubmitted(query, engine) },
@@ -327,7 +348,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     withContext(Dispatchers.IO) { runCatching { activity.clipboardText() }.getOrNull() }
                 },
                 isUrlCheck = { text -> activity.isClipboardTextUrl(text) },
-                showHomeButton = state.showHomeButton,
+                showHomeButton = state.showHomeButton && !state.searchOverlayOpenInNewTab,
                 onHomeClick = {
                     activity.closeSearchOverlay()
                     activity.navGoHome()
@@ -344,16 +365,9 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onShareCurrentPage = {
                     activity.onMenuShare()
                 },
+                collapsedEndPaddingDp = overlayEndPaddingDp,
                 isVisible = state.searchOverlayOpen
             )
-        }
-
-        AnimatedVisibility(
-            visible = tabSwitcherOpen,
-            enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.92f, animationSpec = tween(220)),
-            exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.94f, animationSpec = tween(160))
-        ) {
-            TabMenuScreen(activity = activity, onDismiss = { state.tabSwitcherOpen = false })
         }
 
         state.imageLongPressRequest?.let { req ->

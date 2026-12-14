@@ -3,6 +3,7 @@ package org.modafox.browser.ui.theme
 import androidx.compose.ui.graphics.Color
 
 object ModaFoxPalette {
+    val incognitoAccent = Color(0xFF9D8CF5)
     val onSurface = Color(0xFFFFFFFF)
     val onSurfaceMedium = Color(0x99FFFFFF)
     val darkThemeBackground = Color(0xFF121212)

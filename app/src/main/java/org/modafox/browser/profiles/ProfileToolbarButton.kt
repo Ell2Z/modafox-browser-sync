@@ -5,7 +5,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -33,8 +33,8 @@ internal fun ProfileToolbarButton(activity: MainActivity) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
+            .size(width = 38.dp, height = 46.dp)
+            .clip(RoundedCornerShape(50))
             .combinedClickable(
                 onClick = { activity.uiState.profilePickerOpen = true },
                 onLongClickLabel = if (ids.size > 1) stringResource(R.string.profiles_switch_next) else null,
@@ -47,6 +47,6 @@ internal fun ProfileToolbarButton(activity: MainActivity) {
                 } else null
             )
     ) {
-        ProfileAvatar(name, color, 28)
+        ProfileAvatar(name, color, 30)
     }
 }

@@ -99,6 +99,7 @@ import org.modafox.browser.profiles.WebProfiles
 import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.tabs.TabThumbnailCache
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+import org.modafox.browser.ui.theme.ModaFoxPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -440,14 +441,14 @@ internal fun HomeHero(isIncognito: Boolean, compact: Boolean) {
                 modifier = Modifier
                     .size(if (compact) 56.dp else 68.dp)
                     .clip(CircleShape)
-                    .background(colors.primary.copy(alpha = 0.16f))
-                    .border(1.dp, colors.primary.copy(alpha = 0.30f), CircleShape),
+                    .background(ModaFoxPalette.incognitoAccent.copy(alpha = 0.16f))
+                    .border(1.dp, ModaFoxPalette.incognitoAccent.copy(alpha = 0.30f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = IncognitoIcon,
                     contentDescription = null,
-                    tint = colors.primary,
+                    tint = ModaFoxPalette.incognitoAccent,
                     modifier = Modifier.size(if (compact) 28.dp else 34.dp)
                 )
             }

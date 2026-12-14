@@ -106,6 +106,7 @@ import org.modafox.browser.extensions.ExtensionInfo
 import org.modafox.browser.extensions.ExtensionStatus
 import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+import org.modafox.browser.ui.theme.ModaFoxPalette
 import kotlin.math.abs
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -208,26 +209,27 @@ internal fun AddressBarRow(
     val isLoading = activity.uiState.isPageLoading && hasSiteInfo
 
     val hasNewTabButton = org.modafox.browser.browser.toolbar.ToolbarButton.NEW_TAB in activity.uiState.toolbarLayout.visibleButtons
-    val actionTouch = if (hasSiteInfo || hasNewTabButton) 36.dp else 40.dp
+    val actionWidth = if (hasSiteInfo || hasNewTabButton) 38.dp else 40.dp
+    val actionHeight = 46.dp
+    val pillButtonShape = RoundedCornerShape(50)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                start = if (showHomeButton) 6.dp else 12.dp,
+                start = if (showHomeButton) 4.dp else 10.dp,
                 end = 4.dp,
-                top = 8.dp,
-                bottom = 8.dp
+                top = 6.dp,
+                bottom = 6.dp
             )
     ) {
         if (showHomeButton) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .padding(end = 2.dp)
-                    .size(40.dp)
-                    .clip(CircleShape)
+                    .size(width = 40.dp, height = actionHeight)
+                    .clip(pillButtonShape)
                     .clickable(
                         onClickLabel = stringResource(R.string.home),
                         onClick = onHomeClick
@@ -260,16 +262,16 @@ internal fun AddressBarRow(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .height(36.dp)
+                                .height(38.dp)
                                 .clip(CircleShape)
                                 .background(colors.background.copy(alpha = 0.72f))
                                 .clickable(
                                     onClickLabel = activeEngine.name,
                                     onClick = { engineMenuOpen = true }
                                 )
-                                .padding(start = 6.dp, end = 6.dp)
+                                .padding(start = 5.dp, end = 4.dp)
                         ) {
-                            EngineIcon(activeEngine, 22.dp)
+                            EngineIcon(activeEngine, 20.dp)
                             Icon(
                                 imageVector = Icons.Filled.KeyboardArrowDown,
                                 contentDescription = null,
@@ -309,8 +311,8 @@ internal fun AddressBarRow(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
+                            .size(width = 36.dp, height = 42.dp)
+                            .clip(pillButtonShape)
                             .clickable(
                                 onClickLabel = stringResource(R.string.site_info_title),
                                 onClick = onSiteInfoClick
@@ -329,7 +331,7 @@ internal fun AddressBarRow(
                     Icon(
                         imageVector = org.modafox.browser.ui.IncognitoIcon,
                         contentDescription = stringResource(R.string.incognito),
-                        tint = colors.primary,
+                        tint = ModaFoxPalette.incognitoAccent,
                         modifier = Modifier
                             .padding(start = 6.dp)
                             .size(18.dp)
@@ -398,7 +400,7 @@ internal fun AddressBarRow(
                                 if (distance >= openTabsThresholdPx || (distance > 0f && fling >= openTabsFlingPx)) onTabCountClick()
                             }
                         )
-                        .padding(start = if (hasSiteInfo) 6.dp else 10.dp, end = 4.dp)
+                        .padding(start = if (hasSiteInfo) 6.dp else 8.dp, end = 4.dp)
                 ) {
                     if (showEditMenu) {
                         AddressBarEditMenu(
@@ -518,8 +520,8 @@ internal fun AddressBarRow(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
+                            .size(width = 38.dp, height = 42.dp)
+                            .clip(pillButtonShape)
                             .clickable(
                                 onClickLabel = stringResource(R.string.voice_search),
                                 onClick = { activity.handleVoiceSearchTap() }
@@ -529,7 +531,7 @@ internal fun AddressBarRow(
                             imageVector = Icons.Outlined.Mic,
                             contentDescription = stringResource(R.string.voice_search),
                             tint = colors.onSurface.copy(alpha = 0.86f),
-                            modifier = Modifier.size(23.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 } else {
@@ -547,8 +549,8 @@ internal fun AddressBarRow(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
+                                .size(width = 38.dp, height = 42.dp)
+                                .clip(pillButtonShape)
                                 .then(
                                     if (accentTranslate) {
                                         Modifier.background(colors.primary.copy(alpha = 0.14f))
@@ -573,7 +575,7 @@ internal fun AddressBarRow(
                                     contentDescription = stringResource(R.string.translation_menu_translate),
                                     tint = if (accentTranslate) colors.primary else colors.iconTint,
                                     modifier = Modifier
-                                        .size(21.dp)
+                                        .size(20.dp)
                                         .graphicsLayer {
                                             scaleX = pulseScale.value
                                             scaleY = pulseScale.value
@@ -585,8 +587,8 @@ internal fun AddressBarRow(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
+                            .size(width = 36.dp, height = 42.dp)
+                            .clip(pillButtonShape)
                             .clickable(
                                 onClickLabel = stringResource(R.string.refresh),
                                 onClick = { activity.navRefreshOrStop() }
@@ -603,13 +605,22 @@ internal fun AddressBarRow(
             }
         }
 
-        Spacer(modifier = Modifier.width(if (hasSiteInfo) 4.dp else 6.dp))
+        Spacer(modifier = Modifier.width(2.dp))
 
         activity.uiState.toolbarLayout.visibleButtons.forEach { button ->
             when (button) {
                 org.modafox.browser.browser.toolbar.ToolbarButton.EXTENSIONS -> {
-                    val pinnedLimit = ModaFoxExtensions.pinnedLimit(LocalConfiguration.current.screenWidthDp)
+                    val screenWidthDp = LocalConfiguration.current.screenWidthDp
                     val pinnedExtensions = visiblePinnedExtensions(isIncognito)
+                    val pinnedLimit = maxVisiblePinnedExtensions(
+                        screenWidthDp = screenWidthDp,
+                        showHomeButton = showHomeButton,
+                        isIncognito = isIncognito,
+                        hasSiteInfo = hasSiteInfo,
+                        visibleButtons = activity.uiState.toolbarLayout.visibleButtons,
+                        pinnedCount = pinnedExtensions.size,
+                        buttonPinned = ModaFoxExtensions.buttonPinned
+                    )
                     val overflowIds = pinnedExtensions.drop(pinnedLimit).map { it.id }.toSet()
                     PinnedExtensionButtons(activity, pinnedExtensions.take(pinnedLimit))
                     if (ModaFoxExtensions.buttonPinned || overflowIds.isNotEmpty()) {
@@ -624,8 +635,8 @@ internal fun AddressBarRow(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(actionTouch)
-                            .clip(CircleShape)
+                            .size(width = actionWidth, height = actionHeight)
+                            .clip(pillButtonShape)
                             .clickable(
                                 onClickLabel = newTabLabel,
                                 onClick = { if (isIncognito) activity.onNewIncognitoTab() else activity.onNewTab() }
@@ -634,18 +645,18 @@ internal fun AddressBarRow(
                         Icon(
                             imageVector = Icons.Filled.Add,
                             contentDescription = newTabLabel,
-                            tint = if (isIncognito) colors.primary else iconTint,
-                            modifier = Modifier.size(24.dp)
+                            tint = if (isIncognito) ModaFoxPalette.incognitoAccent else iconTint,
+                            modifier = Modifier.size(26.dp)
                         )
                     }
                 }
                 org.modafox.browser.browser.toolbar.ToolbarButton.TAB_COUNT -> {
-                    val tabBoxColor = if (isIncognito) colors.primary else iconTint
+                    val tabBoxColor = if (isIncognito) ModaFoxPalette.incognitoAccent else iconTint
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(actionTouch)
-                            .clip(CircleShape)
+                            .size(width = actionWidth, height = actionHeight)
+                            .clip(pillButtonShape)
                             .combinedClickable(
                                 onClick = onTabCountClick,
                                 onLongClickLabel = stringResource(if (isIncognito) R.string.new_incognito_tab else R.string.new_tab),
@@ -659,12 +670,12 @@ internal fun AddressBarRow(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .defaultMinSize(
-                                    minWidth = 26.dp,
-                                    minHeight = 24.dp
+                                    minWidth = 27.dp,
+                                    minHeight = 25.dp
                                 )
                                 .clip(RoundedCornerShape(7.dp))
                                 .border(
-                                    width = 1.8.dp,
+                                    width = 1.9.dp,
                                     color = tabBoxColor,
                                     shape = RoundedCornerShape(7.dp)
                                 )
@@ -673,8 +684,8 @@ internal fun AddressBarRow(
                             Text(
                                 text = tabCountText,
                                 color = tabBoxColor,
-                                fontSize = 13.sp,
-                                lineHeight = 13.sp,
+                                fontSize = 13.5.sp,
+                                lineHeight = 13.5.sp,
                                 letterSpacing = 0.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 textAlign = TextAlign.Center,
@@ -695,14 +706,96 @@ internal fun AddressBarRow(
                     org.modafox.browser.browser.menu.MenuTriggerButton(
                         activity = activity,
                         compact = true,
-                        iconSize = 24.dp,
-                        touchSize = actionTouch
+                        iconSize = 26.dp,
+                        touchWidth = 40.dp,
+                        touchHeight = actionHeight
                     )
                 }
             }
         }
     }
 }
+
+private data class RightChromeMetrics(
+    val rightChromeDp: Int,
+    val inlinePinnedCount: Int
+)
+
+private fun computeRightChromeMetrics(
+    screenWidthDp: Int,
+    showHomeButton: Boolean,
+    isIncognito: Boolean,
+    hasSiteInfo: Boolean,
+    visibleButtons: List<org.modafox.browser.browser.toolbar.ToolbarButton>,
+    pinnedCount: Int,
+    buttonPinned: Boolean
+): RightChromeMetrics {
+    val staticLimit = ModaFoxExtensions.pinnedLimit(screenWidthDp)
+    val hasNewTab = org.modafox.browser.browser.toolbar.ToolbarButton.NEW_TAB in visibleButtons
+    val tabWidth = if (hasSiteInfo || hasNewTab) 38 else 40
+    var baseRightDp = 2 + 4
+    visibleButtons.forEach { button ->
+        baseRightDp += when (button) {
+            org.modafox.browser.browser.toolbar.ToolbarButton.EXTENSIONS -> 0
+            org.modafox.browser.browser.toolbar.ToolbarButton.PROFILE -> if (isIncognito) 0 else 38
+            org.modafox.browser.browser.toolbar.ToolbarButton.NEW_TAB -> 38
+            org.modafox.browser.browser.toolbar.ToolbarButton.TAB_COUNT -> tabWidth
+            org.modafox.browser.browser.toolbar.ToolbarButton.MENU -> 40
+        }
+    }
+    if (org.modafox.browser.browser.toolbar.ToolbarButton.EXTENSIONS !in visibleButtons || pinnedCount == 0) {
+        val extButtonDp = if (org.modafox.browser.browser.toolbar.ToolbarButton.EXTENSIONS in visibleButtons && buttonPinned) 38 else 0
+        return RightChromeMetrics(baseRightDp + extButtonDp, 0)
+    }
+    val startChromeDp = if (showHomeButton) 44 else 10
+    val minPillDp = 164
+    val extBudgetDp = (screenWidthDp - startChromeDp - baseRightDp - minPillDp).coerceAtLeast(0)
+    val slotDp = 38
+    val maxSlots = extBudgetDp / slotDp
+    val inlineCap = if (!buttonPinned && pinnedCount <= maxSlots) {
+        pinnedCount
+    } else {
+        ((extBudgetDp - slotDp) / slotDp).coerceAtLeast(0)
+    }
+    val shownInline = minOf(staticLimit, inlineCap)
+    val hasOverflowButton = buttonPinned || shownInline < pinnedCount
+    val extTotalDp = shownInline * slotDp + if (hasOverflowButton) slotDp else 0
+    return RightChromeMetrics(baseRightDp + extTotalDp, shownInline)
+}
+
+internal fun addressBarRightChromeDp(
+    screenWidthDp: Int,
+    showHomeButton: Boolean,
+    isIncognito: Boolean,
+    hasSiteInfo: Boolean,
+    visibleButtons: List<org.modafox.browser.browser.toolbar.ToolbarButton>
+): Int = computeRightChromeMetrics(
+    screenWidthDp = screenWidthDp,
+    showHomeButton = showHomeButton,
+    isIncognito = isIncognito,
+    hasSiteInfo = hasSiteInfo,
+    visibleButtons = visibleButtons,
+    pinnedCount = visiblePinnedExtensions(isIncognito).size,
+    buttonPinned = ModaFoxExtensions.buttonPinned
+).rightChromeDp
+
+private fun maxVisiblePinnedExtensions(
+    screenWidthDp: Int,
+    showHomeButton: Boolean,
+    isIncognito: Boolean,
+    hasSiteInfo: Boolean,
+    visibleButtons: List<org.modafox.browser.browser.toolbar.ToolbarButton>,
+    pinnedCount: Int,
+    buttonPinned: Boolean
+): Int = computeRightChromeMetrics(
+    screenWidthDp = screenWidthDp,
+    showHomeButton = showHomeButton,
+    isIncognito = isIncognito,
+    hasSiteInfo = hasSiteInfo,
+    visibleButtons = visibleButtons,
+    pinnedCount = pinnedCount,
+    buttonPinned = buttonPinned
+).inlinePinnedCount
 
 private fun visiblePinnedExtensions(isIncognito: Boolean): List<ExtensionInfo> {
     val pinnedIds = ModaFoxExtensions.pinnedIds
@@ -723,13 +816,13 @@ private fun PinnedExtensionButtons(activity: MainActivity, pinned: List<Extensio
         val bitmap = ModaFoxExtensions.actionIcons[info.id] ?: ModaFoxExtensions.icons[info.id]
         Box(
             modifier = Modifier
-                .size(32.dp)
+                .size(width = 38.dp, height = 46.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(50))
                     .combinedClickable(
                         onClickLabel = info.name,
                         onClick = { activity.onMenuExtensionClick(info.id, actionable) },
@@ -741,10 +834,10 @@ private fun PinnedExtensionButtons(activity: MainActivity, pinned: List<Extensio
                         bitmap = bitmap,
                         contentDescription = info.name,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(20.dp).alpha(if (actionable || action == null) 1f else 0.5f)
+                        modifier = Modifier.size(22.dp).alpha(if (actionable || action == null) 1f else 0.5f)
                     )
                 } else {
-                    ExtensionIconTile(null, info.id, info.name, 20.dp)
+                    ExtensionIconTile(null, info.id, info.name, 22.dp)
                 }
             }
             if (badge != null) {
@@ -752,7 +845,7 @@ private fun PinnedExtensionButtons(activity: MainActivity, pinned: List<Extensio
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 1.dp, y = (-1).dp)
+                        .offset(x = (-1).dp, y = 5.dp)
                         .defaultMinSize(minWidth = 13.dp)
                         .height(13.dp)
                         .clip(RoundedCornerShape(6.5.dp))

@@ -99,6 +99,16 @@ private fun combineSuggestions(
 
 internal fun MainActivity.openSearchOverlay(isBottom: Boolean) {
     uiState.find.voicePending = false
+    uiState.searchOverlayOpenInNewTab = false
+    uiState.searchOverlayIsBottom = isBottom
+    uiState.searchOverlayOpen = true
+    onSearchQueryChanged("")
+}
+
+internal fun MainActivity.openSearchOverlayForNewTab(isBottom: Boolean, isIncognito: Boolean) {
+    uiState.find.voicePending = false
+    uiState.searchOverlayOpenInNewTab = true
+    uiState.searchOverlayNewTabIncognito = isIncognito
     uiState.searchOverlayIsBottom = isBottom
     uiState.searchOverlayOpen = true
     onSearchQueryChanged("")
@@ -171,6 +181,7 @@ internal fun MainActivity.clipboardText(): String? {
 
 internal fun MainActivity.pasteIntoSearch(isBottom: Boolean) {
     val text = clipboardText() ?: return
+    uiState.searchOverlayOpenInNewTab = false
     uiState.searchOverlayIsBottom = isBottom
     uiState.searchOverlayOpen = true
     onSearchQueryChanged(text)
@@ -183,26 +194,39 @@ internal fun MainActivity.pasteAndGo(isBottom: Boolean) {
 }
 
 internal fun MainActivity.closeSearchOverlay() {
+    val wasNewTab = uiState.searchOverlayOpenInNewTab
+    val newTabIncognito = uiState.searchOverlayNewTabIncognito
     uiState.searchOverlayOpen = false
+    uiState.searchOverlayOpenInNewTab = false
     suggestionFetcher?.cancel()
     lastOnlineSuggestions = emptyList()
     uiState.suggestions = emptyList()
-    updateAddressBar(tabManager.activeTab?.url ?: "")
+    if (wasNewTab && tabManager.previews().isEmpty()) {
+        if (newTabIncognito) onNewIncognitoTab() else onNewTab()
+    } else {
+        updateAddressBar(tabManager.activeTab?.url ?: "")
+    }
 }
 
 internal fun MainActivity.onSearchQueryChanged(query: String) {
     uiState.searchQuery = query
     val bgHandler = suggestionsBgHandler ?: return
     val activeTab = tabManager.activeTab
+    val effectiveIncognito = if (uiState.searchOverlayOpenInNewTab) uiState.searchOverlayNewTabIncognito else activeTab?.isIncognito == true
     val openTabs = if (prefs.getBoolean(PREF_SUGGESTIONS_SHOW_TABS, true)) {
         tabManager.tabs
-            .filter { it !== activeTab && it.isIncognito == activeTab?.isIncognito && !tabManager.isGhostTab(it) && isWebAddress(it.url) }
+            .filter {
+                (uiState.searchOverlayOpenInNewTab || it !== activeTab) &&
+                    it.isIncognito == effectiveIncognito &&
+                    !tabManager.isGhostTab(it) &&
+                    isWebAddress(it.url)
+            }
             .map { SuggestionItem(it.url, it.title.ifBlank { it.url }, SuggestionType.TAB, it.id) }
     } else emptyList()
-    val findItems = findSuggestionFor(query)
+    val findItems = if (uiState.searchOverlayOpenInNewTab) emptyList() else findSuggestionFor(query)
     bgHandler.removeCallbacksAndMessages(null)
     bgHandler.post {
-        val isIncognito = activeTab?.isIncognito == true
+        val isIncognito = effectiveIncognito
         val incognitoHistoryAllowed = prefs.getBoolean("incognito_search_history_enabled", false)
         val historyAllowed = prefs.getBoolean(PREF_SUGGESTIONS_SHOW_HISTORY, true) && (!isIncognito || incognitoHistoryAllowed)
         val bookmarksAllowed = prefs.getBoolean(PREF_SUGGESTIONS_SHOW_BOOKMARKS, true)
@@ -269,28 +293,46 @@ internal fun MainActivity.onSearchSubmitted(input: String, engine: String? = nul
     if (trimmed.isEmpty()) return
     val target = if (engine != null && formatUrl(trimmed) == getSearchQueryUrl(trimmed)) getSearchQueryUrl(trimmed, engine = engine) else trimmed
     val formatted = formatUrl(target)
-    setAddressBarText(formatted, isBottom = uiState.searchOverlayIsBottom)
+    val openInNewTab = uiState.searchOverlayOpenInNewTab
+    val newTabIncognito = uiState.searchOverlayNewTabIncognito
     uiState.searchOverlayOpen = false
+    uiState.searchOverlayOpenInNewTab = false
     suggestionFetcher?.cancel()
     lastOnlineSuggestions = emptyList()
     uiState.suggestions = emptyList()
-    if (tabManager.activeTab?.isIncognito != true) {
+    val isIncognito = if (openInNewTab) newTabIncognito else tabManager.activeTab?.isIncognito == true
+    if (!isIncognito) {
         Thread { SearchHistoryManager.add(this, trimmed) }.start()
     }
-    loadUrl(target)
+    if (openInNewTab) {
+        openNewTab(isIncognito = newTabIncognito, url = formatted)
+        hideKeyboardOnly()
+    } else {
+        setAddressBarText(formatted, isBottom = uiState.searchOverlayIsBottom)
+        loadUrl(target)
+    }
 }
 
 internal fun MainActivity.onSuggestionChosen(query: String) {
     val formatted = formatUrl(query)
-    setAddressBarText(formatted, isBottom = uiState.searchOverlayIsBottom)
+    val openInNewTab = uiState.searchOverlayOpenInNewTab
+    val newTabIncognito = uiState.searchOverlayNewTabIncognito
     uiState.searchOverlayOpen = false
+    uiState.searchOverlayOpenInNewTab = false
     suggestionFetcher?.cancel()
     lastOnlineSuggestions = emptyList()
     uiState.suggestions = emptyList()
-    if (tabManager.activeTab?.isIncognito != true) {
+    val isIncognito = if (openInNewTab) newTabIncognito else tabManager.activeTab?.isIncognito == true
+    if (!isIncognito) {
         SearchHistoryManager.add(this, query)
     }
-    loadUrl(query)
+    if (openInNewTab) {
+        openNewTab(isIncognito = newTabIncognito, url = formatted)
+        hideKeyboardOnly()
+    } else {
+        setAddressBarText(formatted, isBottom = uiState.searchOverlayIsBottom)
+        loadUrl(query)
+    }
 }
 
 private fun isSecureAddress(url: String): Boolean = url.startsWith("https://")
@@ -484,7 +526,8 @@ internal fun MainActivity.updateNavigationState() {
 }
 
 internal fun MainActivity.updateTabCount() {
-    val count = tabManager.previews().size
+    val activeIncognito = tabManager.activeTab?.isIncognito ?: uiState.isIncognito
+    val count = tabManager.previews().count { it.isIncognito == activeIncognito }
     uiState.tabCountText = if (count > 99) ":D" else count.toString()
     val activeTabId = tabManager.activeTab?.id
     org.modafox.browser.privacy.BrowsingDataCleaner.openTabs = tabManager.tabs

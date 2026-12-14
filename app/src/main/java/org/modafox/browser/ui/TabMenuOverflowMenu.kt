@@ -22,10 +22,11 @@ import org.modafox.browser.R
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+import org.modafox.browser.ui.theme.ModaFoxPalette
 
 private val IncognitoMenuBg = Color(0xFF26262C)
 private val IncognitoMenuText = Color(0xFFEDEDF2)
-private val IncognitoMenuAccent = Color(0xFF9D8CF5)
+private val IncognitoMenuAccent = ModaFoxPalette.incognitoAccent
 
 @Composable
 fun TabMenuOverflowMenu(

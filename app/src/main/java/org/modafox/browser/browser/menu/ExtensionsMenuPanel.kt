@@ -314,15 +314,15 @@ internal fun ExtensionsSearchBarButton(activity: MainActivity, topIds: Set<Strin
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
+            .size(width = 38.dp, height = 46.dp)
+            .clip(RoundedCornerShape(50))
             .clickable(onClick = { expanded = true })
     ) {
         Icon(
             Icons.Filled.Extension,
             contentDescription = stringResource(R.string.ext_title),
             tint = colors.iconTint,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(23.dp)
         )
         DropdownMenu(
             expanded = expanded,

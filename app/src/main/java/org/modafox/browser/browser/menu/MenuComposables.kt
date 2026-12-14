@@ -221,7 +221,9 @@ internal fun MenuTriggerButton(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     iconSize: Dp = 24.dp,
-    touchSize: Dp = 40.dp
+    touchSize: Dp = 40.dp,
+    touchWidth: Dp = touchSize,
+    touchHeight: Dp = touchSize
 ) {
     var expanded by remember { mutableStateOf(false) }
     var snapshot by remember { mutableStateOf<BrowserMenuSnapshot?>(null) }
@@ -245,8 +247,8 @@ internal fun MenuTriggerButton(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(touchSize)
-                    .clip(CircleShape)
+                    .size(width = touchWidth, height = touchHeight)
+                    .clip(RoundedCornerShape(50))
                     .clickable(onClickLabel = stringResource(R.string.menu), onClick = openMenu)
             ) {
                 Icon(
