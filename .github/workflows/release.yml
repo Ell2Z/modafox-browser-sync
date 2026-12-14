@@ -7,14 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Version bump (ignored when explicit version is provided)'
+        description: 'Version bump from v1.3.2 (ignored when explicit version is provided)'
         type: choice
         required: true
-        default: 'patch (X.Y.Z+1 — fixes & polish)'
+        default: 'patch (1.3.3 — fixes & polish)'
         options:
-          - 'patch (X.Y.Z+1 — fixes & polish)'
-          - 'minor (X.Y+1.0 — new features)'
-          - 'major (X+1.0.0 — major release)'
+          - 'patch (1.3.3 — fixes & polish)'
+          - 'minor (1.4.0 — new features)'
+          - 'major (2.0.0 — major release)'
       version:
         description: 'Optional explicit version override (e.g. 1.2.0)'
         type: string
@@ -452,6 +452,7 @@ jobs:
           GIT_USERNAME: ${{ secrets.GIT_USERNAME }}
           GIT_EMAIL: ${{ secrets.GIT_EMAIL }}
           PUSH_TOKEN: ${{ secrets.PERSONAL_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          HAS_PAT: ${{ secrets.PERSONAL_GITHUB_TOKEN != '' }}
           TAG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MANIFEST: ${{ steps.info.outputs.manifest }}
           TAG: ${{ steps.info.outputs.tag }}
@@ -515,12 +516,50 @@ jobs:
                       updated = changelog_raw.rstrip() + f"\n\n{section_block}\n"
                   with open("CHANGELOG.md", "w", encoding="utf-8") as fh:
                       fh.write(updated)
+
+          # Sync workflow_dispatch bump preview options when PERSONAL_GITHUB_TOKEN (workflow scope) is configured
+          if os.environ.get("HAS_PAT") == "true":
+              m_ver = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-beta\.?(\d+))?$", version)
+              if m_ver:
+                  maj, min_v, pat = int(m_ver.group(1)), int(m_ver.group(2)), int(m_ver.group(3))
+                  beta_n = int(m_ver.group(4)) if m_ver.group(4) is not None else None
+                  next_patch = f"{maj}.{min_v}.{pat}" if beta_n is not None else f"{maj}.{min_v}.{pat + 1}"
+                  next_minor = f"{maj}.{min_v}.0" if (beta_n is not None and pat == 0) else f"{maj}.{min_v + 1}.0"
+                  next_major = f"{maj}.0.0" if (beta_n is not None and min_v == 0 and pat == 0) else f"{maj + 1}.0.0"
+                  wf_path = ".github/workflows/release.yml"
+                  with open(wf_path, "r", encoding="utf-8") as fh:
+                      wf_text = fh.read()
+                  new_bump_block = (
+                      "      bump:\n"
+                      f"        description: 'Version bump from {tag} (ignored when explicit version is provided)'\n"
+                      "        type: choice\n"
+                      "        required: true\n"
+                      f"        default: 'patch ({next_patch} — fixes & polish)'\n"
+                      "        options:\n"
+                      f"          - 'patch ({next_patch} — fixes & polish)'\n"
+                      f"          - 'minor ({next_minor} — new features)'\n"
+                      f"          - 'major ({next_major} — major release)'"
+                  )
+                  wf_updated, n_wf = re.subn(
+                      r"(?ms)^      bump:\n.*?(?=\n      version:)",
+                      new_bump_block,
+                      wf_text,
+                      count=1,
+                  )
+                  if n_wf == 1 and wf_updated != wf_text:
+                      with open(wf_path, "w", encoding="utf-8") as fh:
+                          fh.write(wf_updated)
           PYEOF
           rm -f /tmp/generated_section.md
 
           git config user.name "${GIT_USERNAME:-github-actions[bot]}"
           git config user.email "${GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
           git add "$MANIFEST" app/build.gradle.kts CHANGELOG.md
+          if [ "$HAS_PAT" = "true" ]; then
+            git add .github/workflows/release.yml
+          else
+            echo "Note: PERSONAL_GITHUB_TOKEN is not set; skipping .github/workflows/release.yml bump label sync."
+          fi
           if git diff --cached --quiet; then
             echo "No release file changes to commit."
           else
