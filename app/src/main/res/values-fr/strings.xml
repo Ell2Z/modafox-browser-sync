@@ -562,6 +562,7 @@
     <string name="download_error_saf_create_failed">Impossible de créer le fichier dans le dossier de téléchargement</string>
     <string name="download_error_saf_no_stream">Impossible d\'ouvrir le flux de sortie pour le dossier de téléchargement</string>
     <string name="download_error_blob_expired">Les données de l\'image intégrée ne sont plus disponibles</string>
+    <string name="download_error_connection_stalled">Connexion bloquée : le serveur a cessé d\'envoyer des données</string>
     <string name="download_status_allocating">Allocation en cours&#8230; %1$d %%</string>
     <string name="download_status_segment_progress">Segment %1$d sur %2$d</string>
     <string name="download_status_decrypting">Déchiffrement en cours&#8230;</string>
@@ -1699,7 +1700,7 @@
     <string name="address_bar_paste">Coller</string>
     <string name="address_bar_paste_and_go">Coller et aller</string>
     <string name="video_player_title">Lecteur vidéo</string>
-    <string name="video_player_summary">Afficher des commandes rapides sur les vidéos et les lire en plein écran avec des gestes, la vitesse et des options d\'étirement</string>
+    <string name="video_player_summary">Afficher des commandes rapides à masquage automatique sur les vidéos et les lire en plein écran avec des gestes, le changement de vidéo, la vitesse et les options d\'ajustement de l\'écran</string>
     <string name="video_player_popup">Lecteur flottant</string>
     <string name="video_player_fullscreen">Plein écran</string>
     <string name="video_player_exit">Quitter le lecteur</string>

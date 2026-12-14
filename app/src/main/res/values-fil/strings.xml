@@ -570,6 +570,7 @@
     <string name="download_error_saf_create_failed">Nabigong gumawa ng file sa download folder</string>
     <string name="download_error_saf_no_stream">Hindi mabuksan ang output stream para sa download folder</string>
     <string name="download_error_blob_expired">Hindi na available ang embedded na image data</string>
+    <string name="download_error_connection_stalled">Nahinto ang koneksyon: tumigil ang server sa pagpapadala ng data</string>
     <string name="download_status_allocating">Naglalaan ng espasyo&#8230; %1$d%%</string>
     <string name="download_status_segment_progress">Segment %1$d ng %2$d</string>
     <string name="download_status_decrypting">Dine-decrypt&#8230;</string>
@@ -1751,7 +1752,7 @@
     <string name="address_bar_paste">I-paste</string>
     <string name="address_bar_paste_and_go">I-paste at pumunta</string>
     <string name="video_player_title">Video player</string>
-    <string name="video_player_summary">Magpakita ng mabilisang controls sa mga video at panoorin ang mga ito nang fullscreen na may gestures, bilis, at stretch</string>
+    <string name="video_player_summary">Magpakita ng auto-hiding na quick controls sa mga video at mag-play nang fullscreen gamit ang gestures, pagpapalit ng video, bilis, at screen fit options</string>
     <string name="video_player_popup">Pop-up player</string>
     <string name="video_player_fullscreen">Fullscreen</string>
     <string name="video_player_exit">Lumabas sa player</string>

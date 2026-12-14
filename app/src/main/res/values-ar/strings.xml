@@ -578,6 +578,7 @@
     <string name="download_error_saf_create_failed">تعذّر إنشاء الملف في مجلد التنزيل</string>
     <string name="download_error_saf_no_stream">يتعذّر فتح مجرى الإخراج لمجلد التنزيل</string>
     <string name="download_error_blob_expired">بيانات الصورة المضمّنة لم تعد متاحة</string>
+    <string name="download_error_connection_stalled">توقف الاتصال: توقف الخادم عن إرسال البيانات</string>
     <string name="download_status_allocating">جارٍ تخصيص المساحة&#8230; %1$d%%</string>
     <string name="download_status_segment_progress">الجزء %1$d من %2$d</string>
     <string name="download_status_decrypting">جارٍ فك التشفير&#8230;</string>
@@ -1779,7 +1780,7 @@
     <string name="address_bar_paste">لصق</string>
     <string name="address_bar_paste_and_go">لصق وانتقال</string>
     <string name="video_player_title">مشغّل الفيديو</string>
-    <string name="video_player_summary">إظهار عناصر تحكم سريعة على مقاطع الفيديو وتشغيلها بملء الشاشة مع الإيماءات وخيارات السرعة والتمديد</string>
+    <string name="video_player_summary">إظهار عناصر تحكم سريعة تختفي تلقائيًا على مقاطع الفيديو وتشغيلها بملء الشاشة مع الإيماءات وتبديل الفيديو وخيارات السرعة وملاءمة الشاشة</string>
     <string name="video_player_popup">مشغّل منبثق</string>
     <string name="video_player_fullscreen">ملء الشاشة</string>
     <string name="video_player_exit">إغلاق المشغّل</string>

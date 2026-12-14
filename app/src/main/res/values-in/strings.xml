@@ -566,6 +566,7 @@
     <string name="download_error_saf_create_failed">Gagal membuat file di folder download</string>
     <string name="download_error_saf_no_stream">Tidak dapat membuka output stream untuk folder download</string>
     <string name="download_error_blob_expired">Data gambar sematan sudah tidak tersedia</string>
+    <string name="download_error_connection_stalled">Koneksi terhenti: server berhenti mengirim data</string>
     <string name="download_status_allocating">Menyiapkan ruang&#8230; %1$d%%</string>
     <string name="download_status_segment_progress">Segmen %1$d dari %2$d</string>
     <string name="download_status_decrypting">Mendekripsi&#8230;</string>
@@ -1711,7 +1712,7 @@
     <string name="address_bar_paste">Tempel</string>
     <string name="address_bar_paste_and_go">Tempel dan buka</string>
     <string name="video_player_title">Pemutar video</string>
-    <string name="video_player_summary">Tampilkan kontrol cepat di video dan putar dalam layar penuh dengan gestur, kecepatan, dan opsi regangkan</string>
+    <string name="video_player_summary">Tampilkan kontrol cepat yang tersembunyi otomatis pada video dan putar layar penuh dengan gestur, ganti video, kecepatan, dan opsi penyesuaian layar</string>
     <string name="video_player_popup">Pemutar pop-up</string>
     <string name="video_player_fullscreen">Layar penuh</string>
     <string name="video_player_exit">Keluar dari pemutar</string>

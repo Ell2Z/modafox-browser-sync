@@ -558,6 +558,7 @@
     <string name="download_error_saf_create_failed">在下载文件夹中创建文件失败</string>
     <string name="download_error_saf_no_stream">无法打开下载文件夹的输出流</string>
     <string name="download_error_blob_expired">内嵌图片数据已失效</string>
+    <string name="download_error_connection_stalled">连接停滞：服务器已停止发送数据</string>
     <string name="download_status_allocating">正在分配空间… %1$d%%</string>
     <string name="download_status_segment_progress">第 %1$d 段，共 %2$d 段</string>
     <string name="download_status_decrypting">正在解密…</string>
@@ -1679,7 +1680,7 @@
     <string name="address_bar_paste">粘贴</string>
     <string name="address_bar_paste_and_go">粘贴并前往</string>
     <string name="video_player_title">视频播放器</string>
-    <string name="video_player_summary">在视频上显示快捷控件，并以全屏方式播放，支持手势、倍速和画面拉伸选项</string>
+    <string name="video_player_summary">在视频上显示自动隐藏的快捷控件，并以全屏方式播放，支持手势、切换视频、倍速和画面适配选项</string>
     <string name="video_player_popup">弹出式播放器</string>
     <string name="video_player_fullscreen">全屏</string>
     <string name="video_player_exit">退出播放器</string>

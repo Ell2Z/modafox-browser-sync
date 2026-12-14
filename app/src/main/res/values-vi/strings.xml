@@ -558,6 +558,7 @@
     <string name="download_error_saf_create_failed">Không thể tạo tệp trong thư mục tải xuống</string>
     <string name="download_error_saf_no_stream">Không thể mở luồng đầu ra cho thư mục tải xuống</string>
     <string name="download_error_blob_expired">Dữ liệu hình ảnh nhúng không còn khả dụng</string>
+    <string name="download_error_connection_stalled">Kết nối bị treo: máy chủ đã ngừng gửi dữ liệu</string>
     <string name="download_status_allocating">Đang cấp phát&#8230; %1$d%%</string>
     <string name="download_status_segment_progress">Phân đoạn %1$d trên %2$d</string>
     <string name="download_status_decrypting">Đang giải mã&#8230;</string>
@@ -1679,7 +1680,7 @@
     <string name="address_bar_paste">Dán</string>
     <string name="address_bar_paste_and_go">Dán &amp; Mở</string>
     <string name="video_player_title">Trình phát video</string>
-    <string name="video_player_summary">Hiện các nút điều khiển nhanh trên video và phát toàn màn hình với cử chỉ, tốc độ và tùy chọn kéo giãn</string>
+    <string name="video_player_summary">Hiển thị các nút điều khiển nhanh tự động ẩn trên video và phát toàn màn hình với cử chỉ, chuyển video, tốc độ và tùy chọn vừa màn hình</string>
     <string name="video_player_popup">Trình phát cửa sổ nhỏ</string>
     <string name="video_player_fullscreen">Toàn màn hình</string>
     <string name="video_player_exit">Thoát trình phát</string>

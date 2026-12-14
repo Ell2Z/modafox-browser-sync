@@ -578,6 +578,7 @@
     <string name="download_error_saf_create_failed">Не удалось создать файл в папке загрузок</string>
     <string name="download_error_saf_no_stream">Не удалось открыть поток вывода для папки загрузок</string>
     <string name="download_error_blob_expired">Встроенные данные изображения больше недоступны</string>
+    <string name="download_error_connection_stalled">Соединение прервалось: сервер перестал отправлять данные</string>
     <string name="download_status_allocating">Выделение места&#8230; %1$d%%</string>
     <string name="download_status_segment_progress">Сегмент %1$d из %2$d</string>
     <string name="download_status_decrypting">Расшифровка&#8230;</string>
@@ -1796,7 +1797,7 @@
     <string name="address_bar_paste">Вставить</string>
     <string name="address_bar_paste_and_go">Вставить и перейти</string>
     <string name="video_player_title">Видеоплеер</string>
-    <string name="video_player_summary">Быстрые кнопки на видео и полноэкранный просмотр с жестами, выбором скорости и растягиванием</string>
+    <string name="video_player_summary">Автоскрытие быстрых элементов управления на видео и полноэкранный режим с жестами, переключением видео, скоростью и настройкой экрана</string>
     <string name="video_player_popup">Всплывающий плеер</string>
     <string name="video_player_fullscreen">Во весь экран</string>
     <string name="video_player_exit">Закрыть плеер</string>

@@ -570,6 +570,7 @@
     <string name="download_error_saf_create_failed">डाउनलोड फ़ोल्डर में फ़ाइल नहीं बनाई जा सकी</string>
     <string name="download_error_saf_no_stream">डाउनलोड फ़ोल्डर के लिए आउटपुट स्ट्रीम नहीं खोली जा सकी</string>
     <string name="download_error_blob_expired">एम्बेड किया गया इमेज डेटा अब उपलब्ध नहीं है</string>
+    <string name="download_error_connection_stalled">कनेक्शन रुक गया: सर्वर ने डेटा भेजना बंद कर दिया</string>
     <string name="download_status_allocating">जगह बनाई जा रही है&#8230; %1$d%%</string>
     <string name="download_status_segment_progress">%2$d में से सेगमेंट %1$d</string>
     <string name="download_status_decrypting">डिक्रिप्ट हो रहा है&#8230;</string>
@@ -1731,7 +1732,7 @@
     <string name="address_bar_paste">पेस्ट करें</string>
     <string name="address_bar_paste_and_go">पेस्ट करके खोलें</string>
     <string name="video_player_title">वीडियो प्लेयर</string>
-    <string name="video_player_summary">वीडियो पर तुरंत कंट्रोल दिखाएं और उन्हें जेस्चर, स्पीड और स्ट्रेच विकल्पों के साथ फ़ुलस्क्रीन में चलाएं</string>
+    <string name="video_player_summary">वीडियो पर अपने आप छिपने वाले त्वरित कंट्रोल दिखाएं और जेस्चर, वीडियो बदलने, गति और स्क्रीन फ़िट विकल्पों के साथ फ़ुलस्क्रीन में चलाएं</string>
     <string name="video_player_popup">पॉप-अप प्लेयर</string>
     <string name="video_player_fullscreen">फ़ुलस्क्रीन</string>
     <string name="video_player_exit">प्लेयर से बाहर निकलें</string>

@@ -574,6 +574,7 @@
     <string name="download_error_saf_create_failed">No se pudo crear el archivo en la carpeta de descarga</string>
     <string name="download_error_saf_no_stream">No se puede abrir el flujo de salida para la carpeta de descarga</string>
     <string name="download_error_blob_expired">Los datos de la imagen incrustada ya no están disponibles</string>
+    <string name="download_error_connection_stalled">Conexión estancada: el servidor dejó de enviar datos</string>
     <string name="download_status_allocating">Reservando espacio&#8230; %1$d%%</string>
     <string name="download_status_segment_progress">Segmento %1$d de %2$d</string>
     <string name="download_status_decrypting">Descifrando&#8230;</string>
@@ -1766,7 +1767,7 @@
     <string name="address_bar_paste">Pegar</string>
     <string name="address_bar_paste_and_go">Pegar e ir</string>
     <string name="video_player_title">Reproductor de video</string>
-    <string name="video_player_summary">Muestra controles rápidos en los videos y ábrelos en pantalla completa con gestos, velocidad y opción para estirar la imagen</string>
+    <string name="video_player_summary">Muestra controles rápidos que se ocultan automáticamente en los videos y reprodúcelos en pantalla completa con gestos, cambio de video, velocidad y opciones de ajuste de pantalla</string>
     <string name="video_player_popup">Reproductor flotante</string>
     <string name="video_player_fullscreen">Pantalla completa</string>
     <string name="video_player_exit">Salir del reproductor</string>

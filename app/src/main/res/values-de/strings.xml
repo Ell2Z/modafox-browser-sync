@@ -562,6 +562,7 @@
     <string name="download_error_saf_create_failed">Die Datei konnte im Download-Ordner nicht erstellt werden</string>
     <string name="download_error_saf_no_stream">Für den Download-Ordner kann kein Ausgabestream geöffnet werden</string>
     <string name="download_error_blob_expired">Die eingebetteten Bilddaten sind nicht mehr verfügbar</string>
+    <string name="download_error_connection_stalled">Verbindung unterbrochen: Der Server sendet keine Daten mehr</string>
     <string name="download_status_allocating">Speicher wird reserviert&#8230; %1$d%%</string>
     <string name="download_status_segment_progress">Segment %1$d von %2$d</string>
     <string name="download_status_decrypting">Wird entschlüsselt&#8230;</string>
@@ -1699,7 +1700,7 @@
     <string name="address_bar_paste">Einfügen</string>
     <string name="address_bar_paste_and_go">Einfügen und öffnen</string>
     <string name="video_player_title">Videoplayer</string>
-    <string name="video_player_summary">Schnellsteuerung für Videos anzeigen und sie mit Gesten, Geschwindigkeits- und Dehnungsoptionen im Vollbild abspielen</string>
+    <string name="video_player_summary">Automatisch ausblendende Schnellsteuerung auf Videos anzeigen und im Vollbild mit Gesten, Videowechsel, Geschwindigkeits- und Bildanpassungsoptionen abspielen</string>
     <string name="video_player_popup">Pop-up-Player</string>
     <string name="video_player_fullscreen">Vollbild</string>
     <string name="video_player_exit">Player beenden</string>

@@ -570,6 +570,7 @@
     <string name="download_error_saf_create_failed">Não foi possível criar o arquivo na pasta de download</string>
     <string name="download_error_saf_no_stream">Não é possível abrir o fluxo de saída para a pasta de download</string>
     <string name="download_error_blob_expired">Os dados da imagem incorporada não estão mais disponíveis</string>
+    <string name="download_error_connection_stalled">Conexão travada: o servidor parou de enviar dados</string>
     <string name="download_status_allocating">Reservando espaço&#8230; %1$d%%</string>
     <string name="download_status_segment_progress">Segmento %1$d de %2$d</string>
     <string name="download_status_decrypting">Descriptografando&#8230;</string>
@@ -1734,7 +1735,7 @@
     <string name="address_bar_paste">Colar</string>
     <string name="address_bar_paste_and_go">Colar e acessar</string>
     <string name="video_player_title">Player de vídeo</string>
-    <string name="video_player_summary">Mostra controles rápidos nos vídeos e abre em tela cheia com gestos, velocidade e opção de esticar a imagem</string>
+    <string name="video_player_summary">Mostre controles rápidos com ocultação automática nos vídeos e reproduza em tela cheia com gestos, troca de vídeo, velocidade e opções de ajuste de tela</string>
     <string name="video_player_popup">Player flutuante</string>
     <string name="video_player_fullscreen">Tela cheia</string>
     <string name="video_player_exit">Sair do player</string>
