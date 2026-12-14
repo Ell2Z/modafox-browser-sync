@@ -2,6 +2,7 @@ package org.modafox.browser.settings.about
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -93,11 +97,22 @@ fun AboutScreen(
                 .settingsSearchHighlight(stringResource(R.string.about_section_version), colors.primary),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Image(
-                painter = painterResource(R.drawable.ic_modafox_logo),
-                contentDescription = stringResource(R.string.app_name),
-                modifier = Modifier.size(76.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(76.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colorResource(R.color.ic_launcher_bg))
+                    .border(1.dp, Color(0xFF27272A), RoundedCornerShape(20.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
+                    contentDescription = stringResource(R.string.app_name),
+                    modifier = Modifier
+                        .size(76.dp)
+                        .graphicsLayer(scaleX = 1.35f, scaleY = 1.35f)
+                )
+            }
             Spacer(Modifier.height(14.dp))
             Text(
                 text = stringResource(R.string.app_name),

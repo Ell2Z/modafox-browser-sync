@@ -1972,7 +1972,7 @@
     <string name="clipboard_card_preview_desc">Show copied content</string>
     <string name="clipboard_card_hide_desc">Hide copied content</string>
     <string name="video_player_title">Video player</string>
-    <string name="video_player_summary">Show quick controls on videos and play them fullscreen with gestures, speed and stretch options</string>
+    <string name="video_player_summary">Show auto-hiding quick controls on videos and play fullscreen with gestures, video switching, speed and screen fit options</string>
     <string name="video_player_popup">Pop-up player</string>
     <string name="video_player_fullscreen">Fullscreen</string>
     <string name="video_player_exit">Exit player</string>

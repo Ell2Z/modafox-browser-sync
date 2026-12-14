@@ -1,9 +1,11 @@
 package org.modafox.browser.browser.delegates
 
+import androidx.activity.ComponentActivity
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.webview.ModaFoxPopupWindow
 import org.modafox.browser.browser.webview.isSameOriginUrl
+import org.modafox.browser.ui.SnackbarHostActivity
 import org.modafox.browser.ui.showModaFoxDestinationSnackbar
 
 internal fun MainActivity.showPopupAlertDialog(popup: ModaFoxPopupWindow, isIncognito: Boolean, sourceTabId: String? = null) {
@@ -11,14 +13,10 @@ internal fun MainActivity.showPopupAlertDialog(popup: ModaFoxPopupWindow, isInco
         popup.decline()
         return
     }
-    val newUrl = popup.url
     val sourceTab = sourceTabId?.let { id -> tabManager.tabs.firstOrNull { it.id == id } } ?: tabManager.activeTab
     val sourceUrl = sourceTab?.webView?.url
-    val sourceHost = sourceUrl
-        ?.let { android.net.Uri.parse(it).host?.takeIf { h -> h.isNotEmpty() } ?: it }
-        ?: getString(R.string.popup_alert_source_unknown)
-
-    val onAllow: () -> Unit = {
+    showPopupWindowPrompt(popup, sourceUrl) {
+        val newUrl = popup.url
         val uri = android.net.Uri.parse(newUrl)
         val scheme = uri.scheme?.lowercase()
         val activeWebView = tabManager.activeTab?.webView
@@ -29,11 +27,22 @@ internal fun MainActivity.showPopupAlertDialog(popup: ModaFoxPopupWindow, isInco
             openNewTab(isIncognito = isIncognito, url = newUrl, openerTabId = sourceTabId, popupWindow = popup)
         }
     }
+}
 
+/** Prompts before opening cross-origin popup windows while auto-allowing trusted or same-origin targets. */
+internal fun <A> A.showPopupWindowPrompt(
+    popup: ModaFoxPopupWindow,
+    sourceUrl: String?,
+    onAllow: () -> Unit
+) where A : ComponentActivity, A : SnackbarHostActivity {
+    val newUrl = popup.url
     if (popup.skipPrompt || isSameOriginUrl(sourceUrl, newUrl)) {
         onAllow()
         return
     }
+    val sourceHost = sourceUrl
+        ?.let { android.net.Uri.parse(it).host?.takeIf { h -> h.isNotEmpty() } ?: it }
+        ?: getString(R.string.popup_alert_source_unknown)
 
     showModaFoxDestinationSnackbar(
         message = getString(R.string.popup_alert_snackbar_message, sourceHost),

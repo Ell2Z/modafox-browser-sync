@@ -60,6 +60,7 @@ import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.delegates.DownloadFolderPickerHost
 import org.modafox.browser.browser.delegates.applyWebDarkMode
 import org.modafox.browser.browser.delegates.downloadFolderPickerIntent
+import org.modafox.browser.browser.delegates.showPopupWindowPrompt
 import org.modafox.browser.browser.dialogs.JsDialog
 import org.modafox.browser.browser.dialogs.JsDialogRequest
 import org.modafox.browser.browser.webview.CustomViewCallback
@@ -145,6 +146,21 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
             onProgressChanged = { pageProgress = it },
             onUrlChanged = { if (it.isNotEmpty()) pageUrl = it },
             onNewWindowRequest = { view.loadUrl(it) },
+            onPopupWindowRequest = { popup ->
+                if (isFullscreen) {
+                    popup.decline()
+                } else {
+                    showPopupWindowPrompt(popup, view.url) {
+                        val uri = Uri.parse(popup.url)
+                        val scheme = uri.scheme?.lowercase()
+                        val client = view.webViewClient
+                        popup.decline()
+                        if ((scheme != "http" && scheme != "https") || client == null || !client.tryOpenInApp(view, uri)) {
+                            view.loadUrl(popup.url)
+                        }
+                    }
+                }
+            },
             onFullscreenShow = { _, callback -> enterFullscreen(callback) },
             onFullscreenHide = { leaveFullscreen() },
             isFullscreenActive = { isFullscreen },
