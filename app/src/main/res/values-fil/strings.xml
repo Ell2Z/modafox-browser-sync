@@ -2030,6 +2030,7 @@
     <string name="search_overlay_edit_url">I-edit ang URL</string>
     <string name="error_page_search_web">Maghanap sa web</string>
     <string name="error_page_auto_retry_waiting">Naghihintay ng koneksyon — awtomatikong magre-reload</string>
+    <string name="local_file_open_failed">Hindi mabuksan ang file</string>
     <plurals name="reader_minutes_read">
         <item quantity="one">%d min pagbasa</item>
         <item quantity="other">%d min pagbasa</item>

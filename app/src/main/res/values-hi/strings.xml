@@ -2010,6 +2010,7 @@
     <string name="search_overlay_edit_url">URL संपादित करें</string>
     <string name="error_page_search_web">वेब पर खोजें</string>
     <string name="error_page_auto_retry_waiting">कनेक्शन की प्रतीक्षा है — अपने-आप फिर से लोड होगा</string>
+    <string name="local_file_open_failed">फ़ाइल नहीं खोली जा सकी</string>
     <plurals name="reader_minutes_read">
         <item quantity="one">%d मिनट का पठन</item>
         <item quantity="other">%d मिनट का पठन</item>

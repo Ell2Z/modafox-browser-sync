@@ -2075,6 +2075,7 @@
     <string name="search_overlay_edit_url">Изменить URL</string>
     <string name="error_page_search_web">Искать в интернете</string>
     <string name="error_page_auto_retry_waiting">Ожидание подключения — страница обновится автоматически</string>
+    <string name="local_file_open_failed">Не удалось открыть файл</string>
     <plurals name="reader_minutes_read">
         <item quantity="one">%d мин. чтения</item>
         <item quantity="few">%d мин. чтения</item>

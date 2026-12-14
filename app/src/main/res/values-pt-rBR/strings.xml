@@ -2013,6 +2013,7 @@
     <string name="search_overlay_edit_url">Editar URL</string>
     <string name="error_page_search_web">Pesquisar na web</string>
     <string name="error_page_auto_retry_waiting">Aguardando conexão — a página será recarregada automaticamente</string>
+    <string name="local_file_open_failed">Não foi possível abrir o arquivo</string>
     <plurals name="reader_minutes_read">
         <item quantity="one">%d min de leitura</item>
         <item quantity="other">%d min de leitura</item>

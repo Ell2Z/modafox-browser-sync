@@ -1958,6 +1958,7 @@
     <string name="search_overlay_edit_url">Sửa URL</string>
     <string name="error_page_search_web">Tìm trên web</string>
     <string name="error_page_auto_retry_waiting">Đang chờ kết nối — sẽ tự động tải lại</string>
+    <string name="local_file_open_failed">Không thể mở tệp</string>
     <plurals name="reader_minutes_read">
         <item quantity="other">%d phút đọc</item>
     </plurals>

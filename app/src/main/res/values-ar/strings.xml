@@ -2058,6 +2058,7 @@
     <string name="search_overlay_edit_url">تعديل الرابط URL</string>
     <string name="error_page_search_web">البحث في الويب</string>
     <string name="error_page_auto_retry_waiting">بانتظار الاتصال — سيتم إعادة التحميل تلقائيًا</string>
+    <string name="local_file_open_failed">تعذر فتح الملف</string>
     <plurals name="reader_minutes_read">
         <item quantity="zero">%d دقيقة للقراءة</item>
         <item quantity="one">%d دقيقة للقراءة</item>

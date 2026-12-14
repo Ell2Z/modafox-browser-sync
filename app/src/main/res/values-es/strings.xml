@@ -2045,6 +2045,7 @@
     <string name="search_overlay_edit_url">Editar URL</string>
     <string name="error_page_search_web">Buscar en la web</string>
     <string name="error_page_auto_retry_waiting">Esperando conexión — se recargará automáticamente</string>
+    <string name="local_file_open_failed">No se pudo abrir el archivo</string>
     <plurals name="reader_minutes_read">
         <item quantity="one">%d min de lectura</item>
         <item quantity="other">%d min de lectura</item>

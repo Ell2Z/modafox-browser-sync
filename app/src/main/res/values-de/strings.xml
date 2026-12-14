@@ -1978,6 +1978,7 @@
     <string name="search_overlay_edit_url">URL bearbeiten</string>
     <string name="error_page_search_web">Im Web suchen</string>
     <string name="error_page_auto_retry_waiting">Warten auf Verbindung — Seite wird automatisch neu geladen</string>
+    <string name="local_file_open_failed">Datei konnte nicht geöffnet werden</string>
     <plurals name="reader_minutes_read">
         <item quantity="one">%d Min. Lesezeit</item>
         <item quantity="other">%d Min. Lesezeit</item>

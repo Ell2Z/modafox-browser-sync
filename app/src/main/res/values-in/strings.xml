@@ -1990,6 +1990,7 @@
     <string name="search_overlay_edit_url">Edit URL</string>
     <string name="error_page_search_web">Telusuri web</string>
     <string name="error_page_auto_retry_waiting">Menunggu koneksi — akan dimuat ulang otomatis</string>
+    <string name="local_file_open_failed">Tidak dapat membuka file</string>
     <plurals name="reader_minutes_read">
         <item quantity="other">%d menit baca</item>
     </plurals>
