@@ -1,1 +1,1 @@
-Browser GeckoView privat dengan ekstensi, tangkap media, dan pengelola unduhan.
+Browser GeckoView kaya fitur dengan ekstensi, tangkap media, dan unduhan.

@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/assets/logo.svg" width="96" height="96" alt="ModaFox Logo" />
   <h1>ModaFox</h1>
-  <p>Privacy-focused Android browser built on Mozilla GeckoView with Firefox add-ons, media capture, and a built-in download manager.</p>
+  <p>Feature-rich Android browser built on Mozilla GeckoView with Firefox add-ons, media capture, and a built-in download manager.</p>
   <p>
     <a href="https://github.com/abidhasansojib/modafox-browser/releases/latest"><img src="https://img.shields.io/github/v/release/abidhasansojib/modafox-browser?style=flat-square&logo=github&color=F97316&label=Release" alt="Latest Release" /></a>
     <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square" alt="Android 8.0+" />
@@ -9,7 +9,7 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" alt="GPLv3" /></a>
   </p>
   <p>
-    <img src="docs/assets/preview.png" alt="ModaFox — Privacy-Focused Android Browser" width="100%" />
+    <img src="docs/assets/preview.png" alt="ModaFox — Feature-Rich Android Browser" width="100%" />
   </p>
 </div>
 

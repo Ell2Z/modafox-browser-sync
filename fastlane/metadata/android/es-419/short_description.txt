@@ -1,1 +1,1 @@
-Navegador GeckoView privado con extensiones, captura de medios y descargas.
+Navegador GeckoView completo con extensiones, captura de medios y descargas.

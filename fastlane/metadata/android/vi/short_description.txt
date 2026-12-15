@@ -1,1 +1,1 @@
-Trình duyệt GeckoView riêng tư với tiện ích, bắt phương tiện và quản lý tải.
+Trình duyệt GeckoView nhiều tính năng với tiện ích, bắt media và tải xuống.

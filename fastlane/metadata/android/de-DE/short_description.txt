@@ -1,1 +1,1 @@
-Privater GeckoView-Browser mit Add-ons, Medienerfassung & Download-Manager.
+Funktionsreicher GeckoView-Browser mit Add-ons, Medienerfassung & Downloads.

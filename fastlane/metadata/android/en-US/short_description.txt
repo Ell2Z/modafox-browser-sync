@@ -1,1 +1,1 @@
-Private GeckoView browser with extensions, media capture, and download manager.
+Feature-rich GeckoView browser with add-ons, media capture, and downloads.

@@ -1,6 +1,6 @@
-ModaFox is an open-source, privacy-focused Android browser powered by Mozilla GeckoView — with built-in Firefox extension support, a multi-part download manager, and stream media capture.
+ModaFox is a feature-rich, open-source Android browser powered by Mozilla GeckoView — with built-in Firefox extension support, a multi-part download manager, and stream media capture.
 
-Privacy comes first. ModaFox disables GeckoView and Mozilla telemetry, has no backend or analytics servers, and keeps your browsing data on your device.
+ModaFox disables GeckoView and Mozilla telemetry, has no backend or analytics servers, and keeps your browsing data on your device.
 
 <b>GECKO ENGINE</b>
 • Powered by GeckoView, the Firefox engine

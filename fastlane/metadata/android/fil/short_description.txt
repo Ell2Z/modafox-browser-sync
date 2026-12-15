@@ -1,1 +1,1 @@
-Pribadong GeckoView browser na may extensions, media capture, at downloads.
+Feature-rich GeckoView browser na may extensions, media capture, at downloads.
