@@ -1100,16 +1100,22 @@ class ModaFoxWebView(
             }
             val client = webViewClient ?: return GeckoResult.fromValue(AllowOrDeny.ALLOW)
             val deny = runCatching {
-                client.shouldOverrideUrlLoading(this@ModaFoxWebView, Uri.parse(request.uri), request.isRedirect)
+                client.shouldOverrideUrlLoading(
+                    this@ModaFoxWebView,
+                    Uri.parse(request.uri),
+                    request.isRedirect,
+                    request.hasUserGesture
+                )
             }.getOrDefault(false)
             return GeckoResult.fromValue(if (deny) AllowOrDeny.DENY else AllowOrDeny.ALLOW)
         }
 
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
             val chrome = webChromeClient ?: return GeckoResult.fromValue(null)
-            if (destroyed || !chrome.acceptsNewWindow(uri)) return GeckoResult.fromValue(null)
+            val targetUri = uri.ifBlank { "about:blank" }
+            if (destroyed || !chrome.acceptsNewWindow(targetUri)) return GeckoResult.fromValue(null)
             val trusted = org.modafox.browser.extensions.ModaFoxExtensions.hasRequestBlocker(isPrivate)
-            val (popup, result) = createPopupWindow(uri, skipPrompt = trusted)
+            val (popup, result) = createPopupWindow(targetUri, skipPrompt = trusted)
             chrome.onPopupWindow(popup)
             return result
         }

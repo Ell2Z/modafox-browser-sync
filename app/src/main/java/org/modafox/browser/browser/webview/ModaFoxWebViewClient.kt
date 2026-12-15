@@ -107,7 +107,17 @@ class ModaFoxWebViewClient(
         onTabUrlUpdatedCallback(view, url)
     }
 
-    fun shouldOverrideUrlLoading(view: ModaFoxWebView, uri: Uri, isRedirect: Boolean): Boolean {
+    fun suppressInitialOpenInApp(url: String) {
+        val host = runCatching { Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return
+        startCooldown(host)
+    }
+
+    fun shouldOverrideUrlLoading(
+        view: ModaFoxWebView,
+        uri: Uri,
+        isRedirect: Boolean,
+        hasUserGesture: Boolean = true
+    ): Boolean {
         val scheme = uri.scheme?.lowercase() ?: return true
 
         if (view.isLocalDocument) {
@@ -120,11 +130,11 @@ class ModaFoxWebViewClient(
         if (scheme in internalSchemes) return false
 
         if (scheme == "intent") {
-            return handleIntentScheme(view, uri.toString())
+            return handleIntentScheme(view, uri.toString(), hasUserGesture)
         }
 
         if (scheme != "http" && scheme != "https") {
-            return handleCustomScheme(view, uri)
+            return handleCustomScheme(view, uri, hasUserGesture)
         }
 
         if (onOverrideHttpUrl?.invoke(uri.toString()) == true) {
@@ -140,7 +150,7 @@ class ModaFoxWebViewClient(
             }
         }
 
-        if (prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.STRIP_TRACKING_PARAMS, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_STRIP_TRACKING_PARAMS)) {
+        if (!isRedirect && prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.STRIP_TRACKING_PARAMS, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_STRIP_TRACKING_PARAMS)) {
             val original = uri.toString()
             val cleaned = org.modafox.browser.privacy.TrackingParams.strip(original)
             if (cleaned != original) {
@@ -149,7 +159,7 @@ class ModaFoxWebViewClient(
             }
         }
 
-        if (!view.isLocalDocument && tryOpenInApp(view, uri)) return true
+        if (hasUserGesture && !view.isLocalDocument && tryOpenInApp(view, uri)) return true
 
         return false
     }
@@ -175,12 +185,13 @@ class ModaFoxWebViewClient(
         intent: Intent,
         resolveInfo: ResolveInfo,
         sourceHost: String,
-        pageHost: String?
+        pageHost: String?,
+        onStayHereFallback: (() -> Unit)? = null
     ) {
         val open: () -> Unit = { try { activity.startActivity(intent) } catch (_: ActivityNotFoundException) {} }
         when (resolveOpenInAppMode(activity, pageHost)) {
             SitePermissionDatabase.STATE_OPEN -> activity.runOnUiThread { open() }
-            SitePermissionDatabase.STATE_STAY -> Unit
+            SitePermissionDatabase.STATE_STAY -> activity.runOnUiThread { onStayHereFallback?.invoke() }
             else -> {
                 val pm = activity.packageManager
                 val appName = resolveInfo.loadLabel(pm).toString()
@@ -199,6 +210,7 @@ class ModaFoxWebViewClient(
                             onStayHere = { remember ->
                                 view.resumeTimers()
                                 if (remember) rememberOpenInApp(activity, pageHost, SitePermissionDatabase.STATE_STAY)
+                                onStayHereFallback?.invoke()
                             },
                             onOpenApp = { _, remember ->
                                 view.resumeTimers()
@@ -212,10 +224,22 @@ class ModaFoxWebViewClient(
         }
     }
 
-    private fun handleIntentScheme(view: ModaFoxWebView, uriString: String): Boolean {
+    private fun extractHttpFallbackUrl(intent: Intent): String? {
+        val raw = intent.getStringExtra("browser_fallback_url")?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        val scheme = runCatching { Uri.parse(raw).scheme?.lowercase() }.getOrNull()
+        return if (scheme == "http" || scheme == "https") raw else null
+    }
+
+    private fun handleIntentScheme(view: ModaFoxWebView, uriString: String, hasUserGesture: Boolean): Boolean {
         return try {
             val intent = Intent.parseUri(uriString, Intent.URI_INTENT_SCHEME).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val fallbackUrl = extractHttpFallbackUrl(intent)
+            if (!hasUserGesture) {
+                if (fallbackUrl != null) view.loadUrlDeferred(fallbackUrl)
+                return true
             }
             val pm = view.context.packageManager
             val resolveInfo = resolveActivityCompat(pm, intent)
@@ -224,10 +248,10 @@ class ModaFoxWebViewClient(
             if (resolveInfo != null && activity != null) {
                 val pageHost = view.url?.let { runCatching { Uri.parse(it).host }.getOrNull() }
                 val sourceHost = pageHost ?: activity.getString(R.string.open_in_app_dialog_source_fallback)
-                launchOrPromptExternalApp(view, activity, intent, resolveInfo, sourceHost, pageHost)
-            } else {
-                val fallbackUrl = intent.getStringExtra("browser_fallback_url")
-                if (!fallbackUrl.isNullOrEmpty()) view.loadUrlDeferred(fallbackUrl)
+                val onStayHereFallback: (() -> Unit)? = fallbackUrl?.let { fb -> { view.loadUrlDeferred(fb) } }
+                launchOrPromptExternalApp(view, activity, intent, resolveInfo, sourceHost, pageHost, onStayHereFallback)
+            } else if (fallbackUrl != null) {
+                view.loadUrlDeferred(fallbackUrl)
             }
             true
         } catch (_: Exception) {
@@ -235,7 +259,8 @@ class ModaFoxWebViewClient(
         }
     }
 
-    private fun handleCustomScheme(view: ModaFoxWebView, uri: Uri): Boolean {
+    private fun handleCustomScheme(view: ModaFoxWebView, uri: Uri, hasUserGesture: Boolean): Boolean {
+        if (!hasUserGesture) return true
         val context = view.context
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {

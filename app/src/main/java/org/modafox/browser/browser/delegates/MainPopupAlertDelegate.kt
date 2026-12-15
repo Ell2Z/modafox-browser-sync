@@ -36,7 +36,7 @@ internal fun <A> A.showPopupWindowPrompt(
     onAllow: () -> Unit
 ) where A : ComponentActivity, A : SnackbarHostActivity {
     val newUrl = popup.url
-    if (popup.skipPrompt || isSameOriginUrl(sourceUrl, newUrl)) {
+    if (popup.skipPrompt || newUrl == "about:blank" || isSameOriginUrl(sourceUrl, newUrl)) {
         onAllow()
         return
     }

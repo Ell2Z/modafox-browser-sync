@@ -79,9 +79,11 @@ object PrivacyPrefs {
     fun applyGeckoPrefs(context: Context) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val fingerprinting = prefs.getBoolean(FINGERPRINTING_PROTECTION, DEFAULT_FINGERPRINTING_PROTECTION)
+        val strictEtp = etpLevel(prefs) == ETP_LEVEL_STRICT
         val webrtc = prefs.getBoolean(WEBRTC_PROTECTION, DEFAULT_WEBRTC_PROTECTION)
         val gpc = prefs.getBoolean(GLOBAL_PRIVACY_CONTROL, DEFAULT_GLOBAL_PRIVACY_CONTROL)
-        setBoolean("privacy.fingerprintingProtection", fingerprinting)
+        // Standard ETP relies on list-based fingerprinting blocking; reserve global FPP API spoofing for Strict mode like Firefox.
+        setBoolean("privacy.fingerprintingProtection", fingerprinting && strictEtp)
         setBoolean("privacy.trackingprotection.fingerprinting.enabled", fingerprinting)
         setBoolean("media.peerconnection.ice.default_address_only", webrtc)
         setBoolean("media.peerconnection.ice.no_host", webrtc)

@@ -840,6 +840,7 @@ object ModaFoxGecko {
                 .setStrictSocialTrackingProtection(level == org.modafox.browser.privacy.PrivacyPrefs.ETP_LEVEL_STRICT)
                 .setEmailTrackerBlockingPrivateBrowsing(level != org.modafox.browser.privacy.PrivacyPrefs.ETP_LEVEL_OFF)
         }
+        org.modafox.browser.privacy.PrivacyPrefs.applyGeckoPrefs(context)
     }
 
     fun applyFontSize(context: Context) {

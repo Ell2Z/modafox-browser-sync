@@ -505,7 +505,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 setIntent(android.content.Intent())
                 if (!intentUrl.isNullOrEmpty()) {
                     restoreTabs(deferAll = true)
-                    openNewTab(isIncognito = false, url = intentUrl)
+                    openNewTab(isIncognito = false, url = intentUrl, skipInitialAppPrompt = true)
                 } else {
                     val restored = restoreTabs()
                     if (shouldReopenInIncognito()) {
@@ -608,7 +608,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
         if (!url.isNullOrEmpty()) {
             uiState.tabSwitcherOpen = false
-            openNewTab(isIncognito = false, url = url)
+            openNewTab(isIncognito = false, url = url, skipInitialAppPrompt = true)
         }
     }
 

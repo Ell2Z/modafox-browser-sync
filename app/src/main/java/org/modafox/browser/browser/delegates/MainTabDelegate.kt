@@ -397,7 +397,7 @@ internal fun MainActivity.wipeTemporaryIfUnused(profileId: String) {
     org.modafox.browser.profiles.ProfileWiper.eraseData(this, profileId, keepDownloads = false)
 }
 
-internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ModaFoxPopupWindow? = null, localFile: LocalFilePayload? = null, pendingLocalFileName: String? = null): BrowserTab {
+internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ModaFoxPopupWindow? = null, localFile: LocalFilePayload? = null, pendingLocalFileName: String? = null, skipInitialAppPrompt: Boolean = false): BrowserTab {
     captureActiveTabThumbnail()
     val resolvedGroupId = groupId ?: openerTabId
         ?.let { id -> tabManager.tabs.firstOrNull { it.id == id } }
@@ -492,6 +492,7 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         webView.bindAdoptedSession(url, popupWindow.title, popupWindow.isLoaded)
     } else {
         popupWindow?.decline()
+        if (skipInitialAppPrompt) webView.webViewClient?.suppressInitialOpenInApp(url)
         loadUrl(url)
     }
     return tab

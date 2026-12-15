@@ -90,7 +90,7 @@ class ModaFoxWebChromeClient(
     fun acceptsNewWindow(uri: String): Boolean {
         val hijackedFullscreenExit = SystemClock.elapsedRealtime() - fullscreenExitedAtMs < FULLSCREEN_EXIT_POPUP_GUARD_MS
         if (isFullscreenActive() || hijackedFullscreenExit) return false
-        return !(uri.isBlank() || uri == "about:blank")
+        return uri.isNotBlank()
     }
 
     fun onCloseWindow() {
