@@ -349,7 +349,8 @@
     for (var i = 0; i < nodes.length; i++) {
       var el = nodes[i];
       if (!isEnabledEl(el)) continue;
-      if (el.tagName === "A" && (!el.getAttribute("href") || el.getAttribute("href").indexOf("javascript:") === 0 || el.getAttribute("href") === "#")) continue;
+      var href = el.getAttribute("href");
+      if (el.tagName === "A" && (!href || /^\s*(javascript|data|vbscript):/i.test(href) || href === "#")) continue;
       var clsId = (String(el.className || "") + " " + String(el.id || "")).trim();
       if (ignoreRx.test(clsId)) continue;
       var aria = (el.getAttribute("aria-label") || el.getAttribute("title") || "").trim();

@@ -57,12 +57,11 @@ var mediaScan = (function () {
   }
 
   function normalize(text) {
-    return text
-      .replace(/\\u002[fF]/g, "/")
-      .replace(/\\u0026/g, "&")
-      .replace(/\\u003[dD]/g, "=")
-      .replace(/\\\//g, "/")
-      .replace(/&amp;/g, "&");
+    return text.replace(/\\u002[fF]|\\u0026|\\u003[dD]|\\\/|&amp;/g, function (m) {
+      if (m === "&amp;" || m === "\\u0026") return "&";
+      if (m === "\\u003d" || m === "\\u003D") return "=";
+      return "/";
+    });
   }
 
   function scanText(out, text, quoted) {
