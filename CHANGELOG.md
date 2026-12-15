@@ -2,6 +2,22 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.4.3
+
+### Features
+
+- **localfile:** Support opening local HTML, PDF, Markdown, SVG, XML, and JSON files with hardened GFM renderer
+
+### Bug Fixes
+
+- **webview:** Align app-link, redirect, popup, and FPP handling with browser standards
+- **security:** Resolve CodeQL JS scheme and double-escaping alerts
+- **favicon:** Support sub-path sites, two-tier caching, live-DOM icons, and incognito isolation
+
+### Performance
+
+- **localfile:** Eliminate cold-start stalls when opening local files
+
 # v1.4.0
 
 ### Features

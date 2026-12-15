@@ -1,17 +1,17 @@
 {
-  "version": "1.4.0",
-  "changelog": "### Features\n\n- **translation:** Make address-bar translate button flat and appear faster\n- **tabs:** Render New Tab homepage previews and add tab open micro-animations\n- **video:** Auto-fade floating toolbar and sync wake on video tap\n- **video:** Polish player overlay, borderless bar, and Prev/Next switching\n- **core:** Adapt downloader, Gecko recovery, and Custom Tab upgrades\n- **tabs:** Drop close-toast border, separate tab counts, and open search overlay\n\n### Bug Fixes\n\n- **search:** Validate URLs with HttpUrl and known public suffixes\n- **security:** Harden external intents, NotificationBridge, backups, thumbnails, and updates\n- **update:** Check on start with cache bypass and replace Updates page with dialog\n\n### Performance\n\n- **core:** Optimize memory pressure trimming, caches, WAL databases, and cold startup",
+  "version": "1.4.3",
+  "changelog": "### Features\n\n- **localfile:** Support opening local HTML, PDF, Markdown, SVG, XML, and JSON files with hardened GFM renderer\n\n### Bug Fixes\n\n- **webview:** Align app-link, redirect, popup, and FPP handling with browser standards\n- **security:** Resolve CodeQL JS scheme and double-escaping alerts\n- **favicon:** Support sub-path sites, two-tier caching, live-DOM icons, and incognito isolation\n\n### Performance\n\n- **localfile:** Eliminate cold-start stalls when opening local files",
   "downloads": {
-    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.4.0/ModaFox-1.4.0-arm64-v8a.apk",
-    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.4.0/ModaFox-1.4.0-armeabi-v7a.apk",
-    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.4.0/ModaFox-1.4.0-x86_64.apk",
-    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.4.0/ModaFox-1.4.0-universal.apk"
+    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.4.3/ModaFox-1.4.3-arm64-v8a.apk",
+    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.4.3/ModaFox-1.4.3-armeabi-v7a.apk",
+    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.4.3/ModaFox-1.4.3-x86_64.apk",
+    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.4.3/ModaFox-1.4.3-universal.apk"
   },
-  "versionCode": 1040099,
+  "versionCode": 1040399,
   "sha256": {
-    "arm64-v8a": "0ae6f9a9f594d9fde8b00a2845e852c0ef14bb9e3cb866d1b2e0bb6fa936979d",
-    "armeabi-v7a": "7275fd7e15a9bcc603139f413d21fde4f5ef7f938fe8a07203e650b8387f5d8b",
-    "x86_64": "516a3381ed38aef1b15c4ee69874632362ee5c373d8f181fe4fdd0a6459e52ce",
-    "universal": "2d864cc74f68048ecb814207d0770eddedd1f9838d30a077a7050dd0c24d63f0"
+    "arm64-v8a": "a48e7e13e326f6716dcc96e2eb67fba5f2db1e81ac5a57dad5671a99296aa5a3",
+    "armeabi-v7a": "ddd23f91f5a885a5ebef133cd109eda88b068dafb7459428a615dbc529956d73",
+    "x86_64": "97752d2c50c439ab4b740513d1baaca25b9700057158f6b4ab87ae025fe6d1fa",
+    "universal": "9777dc93a2314c7a9b24a83f912c71ad6bd710b2389178b3b436190468f17ab0"
   }
 }
