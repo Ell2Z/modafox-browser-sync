@@ -38,56 +38,21 @@ jobs:
 
     strategy:
       fail-fast: false
+      # Re-add java-kotlin once CodeQL supports Kotlin >= 2.5.0 (currently capped at < 2.4.30).
       matrix:
-        include:
-          - language: actions
-            build-mode: none
-          - language: javascript-typescript
-            build-mode: none
-          - language: java-kotlin
-            build-mode: manual
+        language:
+          - actions
+          - javascript-typescript
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
 
-      - name: Set up JDK 17
-        if: matrix.language == 'java-kotlin'
-        uses: actions/setup-java@v5
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-          cache: 'gradle'
-
-      - name: Cache Gradle Wrapper JAR
-        if: matrix.language == 'java-kotlin'
-        id: cache-wrapper-jar
-        uses: actions/cache@v5
-        with:
-          path: gradle/wrapper/gradle-wrapper.jar
-          key: gradle-wrapper-jar-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
-
-      - name: Provision Gradle Wrapper JAR
-        if: matrix.language == 'java-kotlin' && steps.cache-wrapper-jar.outputs.cache-hit != 'true'
-        run: |
-          GRADLE_VERSION=$(grep -oP '(?<=gradle-)[0-9]+\.[0-9]+(\.[0-9]+)?(?=-bin\.zip)' gradle/wrapper/gradle-wrapper.properties)
-          cp gradle/wrapper/gradle-wrapper.properties /tmp/gradle-wrapper.properties.bak
-          curl -fL -o /tmp/gradle-bin.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
-          unzip -q /tmp/gradle-bin.zip -d /tmp/gradle-dist
-          "/tmp/gradle-dist/gradle-${GRADLE_VERSION}/bin/gradle" wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin
-          cp /tmp/gradle-wrapper.properties.bak gradle/wrapper/gradle-wrapper.properties
-
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
-
-      - name: Build Kotlin sources for CodeQL
-        if: matrix.language == 'java-kotlin'
-        run: |
-          chmod +x gradlew
-          ./gradlew compileGithubDebugKotlin -PonlyAbi=arm64-v8a --no-daemon
+          build-mode: none
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
