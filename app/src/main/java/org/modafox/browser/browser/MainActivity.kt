@@ -501,17 +501,28 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 val restored = restoreTabs(deferAll = true)
                 openLocalFile(localFileReq, ensureFallbackTab = !restored)
             } else {
-                val intentUrl = getUrlFromIntent(intent)
+                val searchOrAssist = extractSearchOrAssistIntent(intent)
+                val intentUrl = if (searchOrAssist == null) getUrlFromIntent(intent) else null
                 setIntent(android.content.Intent())
-                if (!intentUrl.isNullOrEmpty()) {
-                    restoreTabs(deferAll = true)
-                    openNewTab(isIncognito = false, url = intentUrl, skipInitialAppPrompt = true)
-                } else {
-                    val restored = restoreTabs()
-                    if (shouldReopenInIncognito()) {
-                        openNewTab(isIncognito = true, url = getHomepageUrl(true))
-                    } else if (!restored) {
-                        openNewTab(isIncognito = false, url = getHomepageUrl(false))
+                when (searchOrAssist) {
+                    is SearchOrAssistIntent.Search -> {
+                        restoreTabs(deferAll = true)
+                        openNewTab(isIncognito = false, url = searchOrAssist.url, skipInitialAppPrompt = true)
+                    }
+                    SearchOrAssistIntent.Assist -> {
+                        restoreTabs(deferAll = true)
+                        launchAssistSearch()
+                    }
+                    null -> if (!intentUrl.isNullOrEmpty()) {
+                        restoreTabs(deferAll = true)
+                        openNewTab(isIncognito = false, url = intentUrl, skipInitialAppPrompt = true)
+                    } else {
+                        val restored = restoreTabs()
+                        if (shouldReopenInIncognito()) {
+                            openNewTab(isIncognito = true, url = getHomepageUrl(true))
+                        } else if (!restored) {
+                            openNewTab(isIncognito = false, url = getHomepageUrl(false))
+                        }
                     }
                 }
             }
@@ -601,14 +612,22 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             openLocalFile(localFileReq, ensureFallbackTab = false)
             return
         }
-        val url = getUrlFromIntent(intent)
+        val searchOrAssist = extractSearchOrAssistIntent(intent)
+        val url = if (searchOrAssist == null) getUrlFromIntent(intent) else null
         setIntent(android.content.Intent())
         if (wasShortcutFrameless) {
             exitShortcutFramelessToNormal()
         }
-        if (!url.isNullOrEmpty()) {
-            uiState.tabSwitcherOpen = false
-            openNewTab(isIncognito = false, url = url, skipInitialAppPrompt = true)
+        when (searchOrAssist) {
+            is SearchOrAssistIntent.Search -> {
+                clearTransientBrowserUi()
+                openNewTab(isIncognito = false, url = searchOrAssist.url, skipInitialAppPrompt = true)
+            }
+            SearchOrAssistIntent.Assist -> launchAssistSearch()
+            null -> if (!url.isNullOrEmpty()) {
+                uiState.tabSwitcherOpen = false
+                openNewTab(isIncognito = false, url = url, skipInitialAppPrompt = true)
+            }
         }
     }
 
@@ -1301,16 +1320,83 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         uiState.contentPreviewRequest = null
     }
 
+    private sealed class SearchOrAssistIntent {
+        data class Search(val url: String) : SearchOrAssistIntent()
+        data object Assist : SearchOrAssistIntent()
+    }
+
+    private fun hasBlockedExternalScheme(raw: String): Boolean {
+        val lower = raw.lowercase()
+        return lower.startsWith("javascript:") || lower.startsWith("data:") ||
+            lower.startsWith("file:") || lower.startsWith("content:") ||
+            lower.startsWith("about:") || lower.startsWith("vbscript:") ||
+            lower.startsWith("moz-extension:")
+    }
+
+    private fun resolveExternalSearchOrUrl(raw: String): String {
+        val trimmed = raw.trim()
+        return if (hasBlockedExternalScheme(trimmed)) getSearchQueryUrl(trimmed) else formatUrl(trimmed)
+    }
+
+    private fun extractSearchOrAssistIntent(intent: android.content.Intent?): SearchOrAssistIntent? {
+        if (intent == null) return null
+        return when (intent.action) {
+            android.content.Intent.ACTION_PROCESS_TEXT -> {
+                // Always treat external text selection as a read-only search trigger.
+                intent.getBooleanExtra(android.content.Intent.EXTRA_PROCESS_TEXT_READONLY, false)
+                val query = intent.getCharSequenceExtra(android.content.Intent.EXTRA_PROCESS_TEXT)
+                    ?.toString()
+                    ?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: return null
+                SearchOrAssistIntent.Search(resolveExternalSearchOrUrl(query))
+            }
+            android.content.Intent.ACTION_WEB_SEARCH,
+            android.content.Intent.ACTION_SEARCH -> {
+                val query = (intent.getStringExtra(android.app.SearchManager.QUERY) ?: intent.dataString)
+                    ?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+                if (query != null) SearchOrAssistIntent.Search(resolveExternalSearchOrUrl(query)) else SearchOrAssistIntent.Assist
+            }
+            android.content.Intent.ACTION_ASSIST -> SearchOrAssistIntent.Assist
+            else -> null
+        }
+    }
+
+    private fun clearTransientBrowserUi() {
+        if (uiState.isFullscreen) exitFullscreen()
+        if (uiState.find.open) closeFind()
+        uiState.tabSwitcherOpen = false
+        uiState.contentPreviewRequest = null
+        uiState.linkLongPressRequest = null
+        uiState.imageLongPressRequest = null
+        uiState.siteInfoRequest = null
+    }
+
+    private fun launchAssistSearch() {
+        clearTransientBrowserUi()
+        val activeTab = tabManager.activeTab
+        val isCurrentEmptyNormal = activeTab != null &&
+            !activeTab.isIncognito &&
+            !activeTab.isRefreshLinkTab &&
+            !tabManager.isGhostTab(activeTab) &&
+            (activeTab.url.isBlank() || org.modafox.browser.browser.home.isModaFoxHomeUrl(activeTab.url))
+        if (!isCurrentEmptyNormal) {
+            openNewTab(isIncognito = false, url = getHomepageUrl(false))
+        } else if (activeTab.webView.parent !== webContainer) {
+            attachActiveWebView()
+        }
+        val isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM
+        openSearchOverlay(isBottom = isBottom)
+    }
+
     private fun getUrlFromIntent(intent: android.content.Intent?): String? {
         if (intent == null) return null
         if (intent.action == android.content.Intent.ACTION_SEND) {
             val raw = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-            val lower = raw.lowercase()
-            val blockedScheme = lower.startsWith("javascript:") || lower.startsWith("data:") ||
-                lower.startsWith("file:") || lower.startsWith("content:") ||
-                lower.startsWith("about:") || lower.startsWith("vbscript:") ||
-                lower.startsWith("moz-extension:")
-            if (blockedScheme) return null
+            if (hasBlockedExternalScheme(raw)) return null
             return formatUrl(raw)
         }
         val uri = intent.data ?: return null

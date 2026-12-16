@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">ModaFox</string>
     <string name="modafox_downloader_label">ModaFox Downloader</string>
+    <string name="search_with_modafox">Search with ModaFox</string>
     <string name="back">Back</string>
     <string name="forward">Forward</string>
     <string name="refresh">Refresh</string>
