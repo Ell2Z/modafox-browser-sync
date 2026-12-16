@@ -20,7 +20,7 @@ class PrivacySettingsUiState(
     initialClearCookies: Boolean,
     initialClearCache: Boolean,
     initialClearTabs: Boolean,
-    initialAppLock: Boolean,
+    initialAppLockMode: String,
     initialAppLockTimeout: Int,
     initialScreenshotBlocking: Boolean,
     initialIncognitoKeyboard: Boolean,
@@ -52,8 +52,9 @@ class PrivacySettingsUiState(
     var clearCookies by mutableStateOf(initialClearCookies)
     var clearCache by mutableStateOf(initialClearCache)
     var clearTabs by mutableStateOf(initialClearTabs)
-    var appLock by mutableStateOf(initialAppLock)
+    var appLockMode by mutableStateOf(initialAppLockMode)
     var appLockTimeout by mutableStateOf(initialAppLockTimeout)
+    var appLockModeDialogOpen by mutableStateOf(false)
     var screenshotBlocking by mutableStateOf(initialScreenshotBlocking)
     var incognitoKeyboard by mutableStateOf(initialIncognitoKeyboard)
     var incognitoShareTarget by mutableStateOf(initialIncognitoShareTarget)

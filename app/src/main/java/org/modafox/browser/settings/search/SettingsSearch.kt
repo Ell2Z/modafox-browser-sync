@@ -397,7 +397,11 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.fingerprinting_protection_title, R.string.fingerprinting_protection_summary, R.string.privacy_section_tracking, icon = Icons.Filled.Fingerprint)
         item(R.string.global_privacy_control_title, R.string.global_privacy_control_summary, R.string.privacy_section_tracking, icon = Icons.Filled.GppGood)
         item(R.string.webrtc_protection_title, R.string.webrtc_protection_summary, R.string.privacy_section_tracking, icon = Icons.Filled.Videocam)
-        item(R.string.app_lock_title, R.string.app_lock_summary, R.string.privacy_section_device, icon = Icons.Filled.PhonelinkLock)
+        item(
+            R.string.app_lock_title, R.string.app_lock_summary, R.string.privacy_section_device,
+            icon = Icons.Filled.PhonelinkLock,
+            extras = listOf(R.string.app_lock_mode_off, R.string.app_lock_mode_app, R.string.app_lock_mode_incognito)
+        )
         item(R.string.screenshot_blocking_title, R.string.screenshot_blocking_summary, R.string.privacy_section_device, icon = Icons.Filled.HideImage)
         item(R.string.incognito_keyboard_title, R.string.incognito_keyboard_summary, R.string.privacy_section_device, icon = Icons.Filled.Keyboard)
         item(R.string.incognito_share_target_title, R.string.incognito_share_target_summary, R.string.privacy_section_device, icon = Icons.Filled.VisibilityOff)

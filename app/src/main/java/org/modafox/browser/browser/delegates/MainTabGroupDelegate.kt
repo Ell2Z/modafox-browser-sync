@@ -158,6 +158,9 @@ internal fun MainActivity.closeTabsSilently(ids: List<String>) {
         val index = tabManager.tabs.indexOfFirst { it.id == tab.id }
         if (index >= 0) tabManager.closeTab(index)
     }
+    if (tabManager.tabs.none { it.isIncognito }) {
+        org.modafox.browser.privacy.PrivacyGuard.onIncognitoTabsCleared()
+    }
     resetProgressBar()
     if (tabManager.previews().isEmpty()) {
         if (uiState.tabSwitcherOpen) {

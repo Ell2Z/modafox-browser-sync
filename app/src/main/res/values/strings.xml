@@ -1768,6 +1768,15 @@
     <string name="error_page_cert_strict_message">The security certificate for %1$s can\'t be trusted, and your settings don\'t allow continuing.</string>
     <string name="app_lock_title">App lock</string>
     <string name="app_lock_summary">Require your fingerprint, face, or screen lock to open the app</string>
+    <string name="app_lock_mode_off">Off</string>
+    <string name="app_lock_mode_off_desc">Do not require authentication to open the app or Incognito tabs</string>
+    <string name="app_lock_mode_app">Lock entire app</string>
+    <string name="app_lock_mode_app_desc">Require authentication whenever opening or returning to ModaFox</string>
+    <string name="app_lock_mode_incognito">Lock Incognito tabs only</string>
+    <string name="app_lock_mode_incognito_desc">Keep normal tabs open; lock Incognito tabs when leaving the app</string>
+    <string name="incognito_lock_screen_title">Incognito tabs locked</string>
+    <string name="incognito_lock_screen_message">Verify it\'s you to view your Incognito tabs</string>
+    <string name="incognito_lock_switch_normal">Switch to normal tabs</string>
     <string name="app_lock_timeout_title">Lock after</string>
     <string name="app_lock_timeout_immediately">Immediately</string>
     <string name="app_lock_timeout_1_minute">1 minute</string>

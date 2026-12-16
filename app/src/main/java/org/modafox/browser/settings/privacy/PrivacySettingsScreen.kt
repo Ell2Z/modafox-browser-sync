@@ -52,7 +52,7 @@ fun PrivacySettingsScreen(
     onWebRtcProtectionClick: () -> Unit,
     onClearOnExitClick: () -> Unit,
     onClearOnExitConfirmed: (history: Boolean, cookies: Boolean, cache: Boolean, tabs: Boolean) -> Unit,
-    onAppLockClick: () -> Unit,
+    onAppLockModeConfirmed: (String) -> Unit,
     onAppLockTimeoutConfirmed: (Int) -> Unit,
     onScreenshotBlockingClick: () -> Unit,
     onIncognitoKeyboardClick: () -> Unit,
@@ -163,12 +163,11 @@ fun PrivacySettingsScreen(
             SettingsRow(
                 icon = Icons.Filled.PhonelinkLock,
                 title = stringResource(R.string.app_lock_title),
-                summary = stringResource(R.string.app_lock_summary),
+                summary = stringResource(appLockModeLabel(state.appLockMode)),
                 colors = colors,
-                onClick = onAppLockClick,
-                trailing = { ModaFoxSwitch(checked = state.appLock) }
+                onClick = { state.appLockModeDialogOpen = true }
             )
-            if (state.appLock) {
+            if (state.appLockMode != org.modafox.browser.privacy.PrivacyPrefs.APP_LOCK_MODE_OFF) {
                 RowDivider(colors.divider)
                 SettingsRow(
                     icon = Icons.Filled.Timer,
@@ -352,6 +351,14 @@ fun PrivacySettingsScreen(
                 hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
                 onConfirm = onCookiePolicyConfirmed,
                 onDismiss = { state.cookiePolicyDialogOpen = false }
+            )
+        }
+        if (state.appLockModeDialogOpen) {
+            AppLockModeDialog(
+                current = state.appLockMode,
+                hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
+                onConfirm = onAppLockModeConfirmed,
+                onDismiss = { state.appLockModeDialogOpen = false }
             )
         }
         if (state.appLockTimeoutDialogOpen) {

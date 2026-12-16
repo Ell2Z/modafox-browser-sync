@@ -28,6 +28,12 @@ import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxRadioButton
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
+internal fun appLockModeLabel(mode: String): Int = when (mode) {
+    PrivacyPrefs.APP_LOCK_MODE_APP -> R.string.app_lock_mode_app
+    PrivacyPrefs.APP_LOCK_MODE_INCOGNITO -> R.string.app_lock_mode_incognito
+    else -> R.string.app_lock_mode_off
+}
+
 internal fun appLockTimeoutLabel(seconds: Int): Int = when (seconds) {
     0 -> R.string.app_lock_timeout_immediately
     300 -> R.string.app_lock_timeout_5_minutes
@@ -55,6 +61,29 @@ internal fun etpLevelLabel(level: String): Int = when (level) {
 }
 
 private data class DescribedOption(val key: String, val titleRes: Int, val descRes: Int)
+
+@Composable
+internal fun AppLockModeDialog(
+    current: String,
+    hideStatusBar: Boolean,
+    hideSystemNavigation: Boolean,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    DescribedChoiceDialog(
+        title = stringResource(R.string.app_lock_title),
+        options = listOf(
+            DescribedOption(PrivacyPrefs.APP_LOCK_MODE_OFF, R.string.app_lock_mode_off, R.string.app_lock_mode_off_desc),
+            DescribedOption(PrivacyPrefs.APP_LOCK_MODE_APP, R.string.app_lock_mode_app, R.string.app_lock_mode_app_desc),
+            DescribedOption(PrivacyPrefs.APP_LOCK_MODE_INCOGNITO, R.string.app_lock_mode_incognito, R.string.app_lock_mode_incognito_desc)
+        ),
+        defaultKey = PrivacyPrefs.DEFAULT_APP_LOCK_MODE,
+        current = current,
+        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
+    )
+}
 
 @Composable
 internal fun CookiePolicyDialog(

@@ -643,6 +643,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     override fun onResume() {
         super.onResume()
         if (isFinishing) return
+        org.modafox.browser.privacy.PrivacyGuard.refreshLockMode(this)
         ModaFoxDownloadManager.resumeTimeoutPaused(this)
         org.modafox.browser.extensions.ModaFoxExtensions.reassertActiveSession()
         lifecycleScope.launch(Dispatchers.IO) {
@@ -915,7 +916,11 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
     fun onTabSelected(index: Int) { captureActiveTabThumbnail(); tabManager.switchTo(index); attachActiveWebView() }
     private fun swipeTargetIndex(direction: Int): Int? {
-        val visibleIndices = tabManager.tabs.indices.filter { !tabManager.isGhostTab(tabManager.tabs[it]) }
+        val incognitoLocked = org.modafox.browser.privacy.PrivacyGuard.isIncognitoLocked(uiState.hasIncognitoTabs)
+        val visibleIndices = tabManager.tabs.indices.filter { idx ->
+            val tab = tabManager.tabs[idx]
+            !tabManager.isGhostTab(tab) && (!incognitoLocked || !tab.isIncognito)
+        }
         val currentPos = visibleIndices.indexOf(tabManager.activeIndex)
         if (currentPos == -1) return null
         return visibleIndices.getOrNull(currentPos - direction)
@@ -956,6 +961,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             org.modafox.browser.ui.FaviconCache.clearPrivate()
             org.modafox.browser.ui.SharpFavicon.clearPrivate()
             org.modafox.browser.browser.home.HomeTileIconFetcher.clearPrivate()
+            org.modafox.browser.privacy.PrivacyGuard.onIncognitoTabsCleared()
         }
         resetProgressBar()
         if (tabManager.previews().isEmpty()) {

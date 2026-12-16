@@ -647,7 +647,9 @@ internal fun MainActivity.updateTabCount() {
     org.modafox.browser.privacy.BrowsingDataCleaner.openTabs = tabManager.tabs
         .filter { !tabManager.isGhostTab(it) }
         .map { org.modafox.browser.privacy.OpenTabSnapshot(it.url, it.lastActiveAt, it.id == activeTabId) }
-    org.modafox.browser.privacy.IncognitoNotification.sync(this, tabManager.tabs.any { it.isIncognito })
+    val anyIncognito = tabManager.tabs.any { it.isIncognito }
+    uiState.hasIncognitoTabs = anyIncognito
+    org.modafox.browser.privacy.IncognitoNotification.sync(this, anyIncognito)
     refreshTabGroupBar()
     refreshTabStrip()
 }

@@ -24,7 +24,9 @@ import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.launch
 import org.modafox.browser.BuildConfig
 import org.modafox.browser.R
 import org.modafox.browser.downloads.ModaFoxDownloadManager
@@ -389,7 +391,7 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
             initialClearCookies = prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.CLEAR_ON_EXIT_COOKIES, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_CLEAR_ON_EXIT_COOKIES),
             initialClearCache = prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.CLEAR_ON_EXIT_CACHE, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_CLEAR_ON_EXIT_CACHE),
             initialClearTabs = prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.CLEAR_ON_EXIT_TABS, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_CLEAR_ON_EXIT_TABS),
-            initialAppLock = prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.APP_LOCK, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_APP_LOCK),
+            initialAppLockMode = org.modafox.browser.privacy.PrivacyPrefs.appLockMode(prefs),
             initialAppLockTimeout = prefs.getInt(org.modafox.browser.privacy.PrivacyPrefs.APP_LOCK_TIMEOUT, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_APP_LOCK_TIMEOUT),
             initialScreenshotBlocking = prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.SCREENSHOT_BLOCKING, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_SCREENSHOT_BLOCKING),
             initialIncognitoKeyboard = prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.INCOGNITO_KEYBOARD, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_INCOGNITO_KEYBOARD),
@@ -514,11 +516,38 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
             uiState.clearTabs = tabs
             uiState.clearOnExitDialogOpen = false
         },
-        onAppLockClick = {
-            if (!uiState.appLock && !org.modafox.browser.privacy.DeviceAuthGate.isAuthenticationAvailable(activity)) {
+        onAppLockModeConfirmed = { newMode ->
+            uiState.appLockModeDialogOpen = false
+            val currentMode = uiState.appLockMode
+            if (newMode == currentMode) return@PrivacySettingsScreen
+            val enabling = newMode != org.modafox.browser.privacy.PrivacyPrefs.APP_LOCK_MODE_OFF
+            if (enabling && !org.modafox.browser.privacy.DeviceAuthGate.isAuthenticationAvailable(activity)) {
                 android.widget.Toast.makeText(activity, R.string.app_lock_unavailable, android.widget.Toast.LENGTH_LONG).show()
+                return@PrivacySettingsScreen
+            }
+            fun applyMode(mode: String) {
+                org.modafox.browser.privacy.PrivacyPrefs.setAppLockMode(prefs, mode)
+                org.modafox.browser.privacy.PrivacyGuard.refreshLockMode(activity)
+                uiState.appLockMode = mode
+            }
+            val requiresAuth = currentMode != org.modafox.browser.privacy.PrivacyPrefs.APP_LOCK_MODE_OFF &&
+                (newMode == org.modafox.browser.privacy.PrivacyPrefs.APP_LOCK_MODE_OFF ||
+                    currentMode == org.modafox.browser.privacy.PrivacyPrefs.APP_LOCK_MODE_APP)
+            if (!requiresAuth) {
+                applyMode(newMode)
             } else {
-                toggle(org.modafox.browser.privacy.PrivacyPrefs.APP_LOCK, uiState.appLock) { uiState.appLock = it }
+                activity.lifecycleScope.launch {
+                    val result = org.modafox.browser.privacy.DeviceAuthGate.authenticate(
+                        activity,
+                        activity.getString(R.string.app_lock_prompt_title, activity.getString(R.string.app_name)),
+                        activity.getString(R.string.app_lock_prompt_subtitle)
+                    )
+                    if (result is org.modafox.browser.privacy.AuthGateResult.Success ||
+                        result is org.modafox.browser.privacy.AuthGateResult.NotAvailable
+                    ) {
+                        applyMode(newMode)
+                    }
+                }
             }
         },
         onAppLockTimeoutConfirmed = { seconds ->

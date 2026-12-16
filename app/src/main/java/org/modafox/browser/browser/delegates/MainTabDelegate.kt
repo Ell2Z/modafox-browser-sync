@@ -52,6 +52,9 @@ internal fun MainActivity.closeAllIncognitoTabs() {
         if (index >= 0) onTabClosed(index)
     }
     if (tabManager.activeTab?.isIncognito != false && !uiState.tabSwitcherOpen) switchToTabMode(false)
+    if (tabManager.tabs.none { it.isIncognito }) {
+        org.modafox.browser.privacy.PrivacyGuard.onIncognitoTabsCleared()
+    }
     onTabGroupsChanged()
     recordBrowsingMode()
     if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
@@ -420,6 +423,9 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
     val adoptSession = popupWindow?.session
     val deferHomeOpen = adoptSession == null && localFile == null && pendingLocalFileName == null && org.modafox.browser.browser.home.isModaFoxHomeUrl(url)
     val webView = createModaFoxWebView(isIncognito, resolvedProfile, deferOpen = deferHomeOpen, adoptSession = adoptSession)
+    if (isIncognito && tabManager.tabs.none { it.isIncognito }) {
+        org.modafox.browser.privacy.PrivacyGuard.unlockIncognito()
+    }
     val tab = BrowserTab(isIncognito = isIncognito, openerTabId = openerTabId, shortcutId = shortcutId, previousTabId = previousTabId, profileId = WebProfiles.profileOf(webView), groupId = resolvedGroupId, webView = webView)
     val index = tabManager.add(tab)
     if (isDesktopMode) addDesktopScript(tab)

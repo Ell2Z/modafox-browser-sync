@@ -510,6 +510,18 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     .background(colors.background)
             )
         }
+
+        val incognitoLockedOnActiveTab = !tabSwitcherOpen &&
+            state.isIncognito &&
+            org.modafox.browser.privacy.PrivacyGuard.isIncognitoLocked(state.hasIncognitoTabs)
+        if (incognitoLockedOnActiveTab) {
+            org.modafox.browser.privacy.IncognitoLockOverlay(
+                activity = activity,
+                showSwitchToNormal = true,
+                interceptBack = true,
+                onSwitchToNormal = { activity.switchToTabMode(false) }
+            )
+        }
     }
 }
 

@@ -78,9 +78,9 @@ class AppLockActivity : ModaFoxActivity() {
                     finish()
                 }
                 is AuthGateResult.NotAvailable -> {
-                    PreferenceManager.getDefaultSharedPreferences(this@AppLockActivity)
-                        .edit().putBoolean(PrivacyPrefs.APP_LOCK, false).apply()
-                    PrivacyGuard.unlock()
+                    val prefs = PreferenceManager.getDefaultSharedPreferences(this@AppLockActivity)
+                    PrivacyPrefs.setAppLockMode(prefs, PrivacyPrefs.APP_LOCK_MODE_OFF)
+                    PrivacyGuard.refreshLockMode(this@AppLockActivity)
                     finish()
                 }
                 else -> {}

@@ -46,7 +46,7 @@ Implemented capabilities in ModaFox and upstream features intentionally removed.
 - Background audio/video playback (`MediaPlaybackService`) with media notification controls and built-in Picture-in-Picture.
 
 ### Privacy, Profiles, Theming & Updates
-- **Privacy & Profiles:** Enhanced Tracking Protection, Total Cookie Protection, tracking parameter stripping, fingerprinting protection, Global Privacy Control, WebRTC protection, DNS-over-HTTPS, biometric/device-credential App Lock, screenshot blocking, incognito keyboard, and isolated multi-profile support.
+- **Privacy & Profiles:** Enhanced Tracking Protection, Total Cookie Protection, tracking parameter stripping, fingerprinting protection, Global Privacy Control, WebRTC protection, DNS-over-HTTPS, biometric/device-credential App Lock (`Off`, `Lock entire app`, or `Lock Incognito tabs only`), screenshot blocking, incognito keyboard, and isolated multi-profile support.
 - **Theming & UI:** Material You dynamic color, curated accents, surface intensity options, pure Compose HSV custom color picker, customizable toolbar/menu/shortcuts, and onboarding flow.
 - **Updates (`github` flavor):** Checks `Update/Stable.json` via `BrandConfig.kt` on startup (3h cooldown) and from About via a modal update dialog, with cache bypass, HTTP validation, SHA-256 APK verification, and install-permission handling.
 

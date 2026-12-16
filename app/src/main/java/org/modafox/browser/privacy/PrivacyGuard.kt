@@ -12,6 +12,10 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.WindowManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.preference.PreferenceManager
 import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.history.SearchHistoryManager
@@ -30,21 +34,59 @@ object PrivacyGuard {
     private var backgroundAt = 0L
     private var locked = false
     private var lockVisible = false
+    private var authDepth = 0
     private var clearRunning = false
     private var clipboardTask: Runnable? = null
     private var clipboardStamp = 0L
     private var ignoreClipUntil = 0L
 
+    var lockMode by mutableStateOf(PrivacyPrefs.DEFAULT_APP_LOCK_MODE)
+        private set
+
+    var incognitoUnlocked by mutableStateOf(false)
+        private set
+
+    var foregroundPromptTick by mutableIntStateOf(0)
+        private set
+
     fun install(app: Application) {
         if (application != null) return
         application = app
-        locked = prefs(app).getBoolean(PrivacyPrefs.APP_LOCK, PrivacyPrefs.DEFAULT_APP_LOCK)
+        lockMode = PrivacyPrefs.appLockMode(prefs(app))
+        locked = lockMode == PrivacyPrefs.APP_LOCK_MODE_APP
+        incognitoUnlocked = false
         app.registerActivityLifecycleCallbacks(callbacks)
         clipboard(app).addPrimaryClipChangedListener { onClipChanged() }
     }
 
     fun unlock() {
         locked = false
+    }
+
+    fun beginAuth() {
+        authDepth++
+    }
+
+    fun endAuth() {
+        if (authDepth > 0) authDepth--
+    }
+
+    fun refreshLockMode(context: Context) {
+        val mode = PrivacyPrefs.appLockMode(prefs(context))
+        lockMode = mode
+        if (mode != PrivacyPrefs.APP_LOCK_MODE_APP) locked = false
+        if (mode != PrivacyPrefs.APP_LOCK_MODE_INCOGNITO) incognitoUnlocked = false
+    }
+
+    fun isIncognitoLocked(hasIncognitoTabs: Boolean): Boolean =
+        lockMode == PrivacyPrefs.APP_LOCK_MODE_INCOGNITO && hasIncognitoTabs && !incognitoUnlocked
+
+    fun unlockIncognito() {
+        incognitoUnlocked = true
+    }
+
+    fun onIncognitoTabsCleared() {
+        incognitoUnlocked = false
     }
 
     fun refreshScreenGuard(activity: Activity) {
@@ -102,18 +144,28 @@ object PrivacyGuard {
         inBackground = false
         launches++
         val prefs = prefs(activity)
-        val lockEnabled = prefs.getBoolean(PrivacyPrefs.APP_LOCK, PrivacyPrefs.DEFAULT_APP_LOCK)
+        val mode = PrivacyPrefs.appLockMode(prefs)
+        lockMode = mode
+        val appLockEnabled = mode == PrivacyPrefs.APP_LOCK_MODE_APP
+        val incognitoLockEnabled = mode == PrivacyPrefs.APP_LOCK_MODE_INCOGNITO
+        val timeout = prefs.getInt(PrivacyPrefs.APP_LOCK_TIMEOUT, PrivacyPrefs.DEFAULT_APP_LOCK_TIMEOUT)
+        val elapsedExceeded = SystemClock.elapsedRealtime() - backgroundAt >= timeout * 1000L
         if (launches == 1) {
-            locked = lockEnabled
+            locked = appLockEnabled
+            incognitoUnlocked = false
             runExitClear(activity.applicationContext)
         } else {
             if (!clearRunning) prefs.edit().putBoolean(PrivacyPrefs.EXIT_CLEAR_PENDING, false).apply()
-            if (lockEnabled && !locked) {
-                val timeout = prefs.getInt(PrivacyPrefs.APP_LOCK_TIMEOUT, PrivacyPrefs.DEFAULT_APP_LOCK_TIMEOUT)
-                if (SystemClock.elapsedRealtime() - backgroundAt >= timeout * 1000L) locked = true
+            if (authDepth == 0 && elapsedExceeded) {
+                if (appLockEnabled && !locked) locked = true
+                if (incognitoLockEnabled && incognitoUnlocked) incognitoUnlocked = false
             }
         }
-        if (!lockEnabled) locked = false
+        if (!appLockEnabled) locked = false
+        if (!incognitoLockEnabled) incognitoUnlocked = false
+        if (incognitoLockEnabled && !incognitoUnlocked && authDepth == 0) {
+            foregroundPromptTick++
+        }
         if (locked) showLock(activity)
     }
 
@@ -121,6 +173,12 @@ object PrivacyGuard {
         inBackground = true
         backgroundAt = SystemClock.elapsedRealtime()
         val prefs = prefs(activity)
+        if (authDepth == 0 &&
+            lockMode == PrivacyPrefs.APP_LOCK_MODE_INCOGNITO &&
+            prefs.getInt(PrivacyPrefs.APP_LOCK_TIMEOUT, PrivacyPrefs.DEFAULT_APP_LOCK_TIMEOUT) == 0
+        ) {
+            incognitoUnlocked = false
+        }
         if (prefs.getBoolean(PrivacyPrefs.CLEAR_ON_EXIT, PrivacyPrefs.DEFAULT_CLEAR_ON_EXIT)) {
             prefs.edit().putBoolean(PrivacyPrefs.EXIT_CLEAR_PENDING, true).apply()
         }

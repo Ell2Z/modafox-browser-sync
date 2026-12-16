@@ -309,6 +309,12 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
     val normalTabs by remember { derivedStateOf { tabs.filter { !it.isIncognito } } }
     val incognitoTabs by remember { derivedStateOf { tabs.filter { it.isIncognito } } }
     val modeTabs by remember { derivedStateOf { if (selectedIncognito) incognitoTabs else normalTabs } }
+    val incognitoLocked = selectedIncognito &&
+        org.modafox.browser.privacy.PrivacyGuard.isIncognitoLocked(incognitoTabs.isNotEmpty())
+
+    LaunchedEffect(incognitoLocked) {
+        if (incognitoLocked && uiState.selectionMode) uiState.exitSelectionMode()
+    }
 
     LaunchedEffect(activity.uiState.tabsRevision) { syncFromManager() }
 
@@ -337,6 +343,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     message = toastMsg,
                     actionLabel = activity.getString(R.string.action_undo),
                     onAction = {
+                        if (selectedIncognito) org.modafox.browser.privacy.PrivacyGuard.unlockIncognito()
                         undoAction()
                         syncFromManager()
                     }
@@ -814,18 +821,18 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 selectedCount = uiState.selectedIds.size,
                 onExitSelectionMode = { uiState.exitSelectionMode() },
                 groupsEnabled = groupsEnabled,
-                onOpenSearch = {
+                onOpenSearch = if (!incognitoLocked) ({
                     activeToast = null
                     activity.openSearchOverlayForNewTab(
                         isBottom = activity.uiState.addressBarPosition == AddressBarPosition.BOTTOM,
                         isIncognito = selectedIncognito
                     )
                     onDismiss()
-                },
-                onSortTabs = if (modeTabs.size >= 2) ({ showSortDialog = true }) else null,
-                onGroupBySite = if (groupsEnabled && modeTabs.size >= 2) ({ groupBySiteWithUndo() }) else null,
+                }) else null,
+                onSortTabs = if (!incognitoLocked && modeTabs.size >= 2) ({ showSortDialog = true }) else null,
+                onGroupBySite = if (!incognitoLocked && groupsEnabled && modeTabs.size >= 2) ({ groupBySiteWithUndo() }) else null,
                 onRecentlyClosed = { showRecentlyClosed = true },
-                onToggleSelectionMode = if (modeTabs.isNotEmpty()) ({ uiState.selectionMode = true }) else null,
+                onToggleSelectionMode = if (!incognitoLocked && modeTabs.isNotEmpty()) ({ uiState.selectionMode = true }) else null,
                 onSelectAll = {
                     uiState.selectAll(modeTabs.map { it.id })
                 },
@@ -855,9 +862,9 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 }) else null,
                 onNewTab = { activity.onNewTab(); dismissMenu(ensureTabIfAllClosed = false) },
                 onNewIncognitoTab = { activity.onNewIncognitoTab(); dismissMenu(ensureTabIfAllClosed = false) },
-                onNewTabGroup = { editorRequest = TabGroupEditorRequest.CreateWithNewTab(selectedIncognito) },
+                onNewTabGroup = if (groupsEnabled && !incognitoLocked) ({ editorRequest = TabGroupEditorRequest.CreateWithNewTab(selectedIncognito) }) else null,
                 onNewProfileTab = { showProfilePicker = true },
-                onCloseAllTabs = if (modeTabs.any { !it.isPinned }) ({
+                onCloseAllTabs = if (!incognitoLocked && modeTabs.any { !it.isPinned }) ({
                     requestCloseAllTabs(modeTabs.filter { !it.isPinned }.map { it.id }, selectedIncognito)
                 }) else null
             )
@@ -874,7 +881,14 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     .weight(1f)
                     .onGloballyPositioned { dragState.gridOriginInRoot = it.positionInRoot() }
             ) {
-                if (modeTabs.isEmpty()) {
+                if (incognitoLocked) {
+                    org.modafox.browser.privacy.IncognitoLockOverlay(
+                        activity = activity,
+                        showSwitchToNormal = false,
+                        useIncognitoStyling = true,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else if (modeTabs.isEmpty()) {
                     TabMenuEmptyState(
                         isIncognito = selectedIncognito,
                         modifier = Modifier.align(Alignment.Center)
@@ -1168,58 +1182,60 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 }
             }
 
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(colors.background.copy(alpha = 0.96f))
-                    .onGloballyPositioned { bottomBarHeightPx = it.size.height }
-            ) {
-                AnimatedContent(
-                    targetState = uiState.selectionMode,
-                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
-                    label = "tabMenuBottomBar"
-                ) { inSelectionMode ->
-                    if (inSelectionMode) {
-                        val selectedIds = uiState.selectedIds.toList()
-                        val selectedTabs = tabs.filter { it.id in selectedIds }
-                        val allPinned = selectedTabs.isNotEmpty() && selectedTabs.all { it.isPinned }
-                        TabSelectionActionBar(
-                            hasSelection = selectedIds.isNotEmpty(),
-                            canUngroup = selectedTabs.any { it.groupId != null },
-                            allPinned = allPinned,
-                            groupsEnabled = groupsEnabled,
-                            onGroup = { editorRequest = TabGroupEditorRequest.CreateFromTabs(selectedIds) },
-                            onMove = { showMovePicker = true },
-                            onUngroup = {
-                                commitGroups { removeFromGroup(selectedIds) }
-                                uiState.exitSelectionMode()
-                            },
-                            onTogglePin = {
-                                commitGroups { setPinned(selectedIds, !allPinned) }
-                                uiState.exitSelectionMode()
-                            },
-                            onClose = {
-                                closeTabs(selectedIds)
-                                uiState.exitSelectionMode()
-                            }
-                        )
-                    } else {
-                        val closeableIds = modeTabs.filter { !it.isPinned }.map { it.id }
-                        TabMenuBottomBar(
-                            isIncognitoMode = selectedIncognito,
-                            canCloseAll = closeableIds.isNotEmpty(),
-                            onDeleteBrowsingData = {
-                                activity.startActivity(
-                                    android.content.Intent(activity, org.modafox.browser.privacy.DeleteBrowsingDataActivity::class.java)
-                                )
-                            },
-                            onNewTab = {
-                                if (selectedIncognito) activity.onNewIncognitoTab() else activity.onNewTab()
-                                dismissMenu(ensureTabIfAllClosed = false)
-                            },
-                            onCloseAll = { requestCloseAllTabs(closeableIds, selectedIncognito) },
-                            metrics = metrics
-                        )
+            if (!incognitoLocked) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(colors.background.copy(alpha = 0.96f))
+                        .onGloballyPositioned { bottomBarHeightPx = it.size.height }
+                ) {
+                    AnimatedContent(
+                        targetState = uiState.selectionMode,
+                        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                        label = "tabMenuBottomBar"
+                    ) { inSelectionMode ->
+                        if (inSelectionMode) {
+                            val selectedIds = uiState.selectedIds.toList()
+                            val selectedTabs = tabs.filter { it.id in selectedIds }
+                            val allPinned = selectedTabs.isNotEmpty() && selectedTabs.all { it.isPinned }
+                            TabSelectionActionBar(
+                                hasSelection = selectedIds.isNotEmpty(),
+                                canUngroup = selectedTabs.any { it.groupId != null },
+                                allPinned = allPinned,
+                                groupsEnabled = groupsEnabled,
+                                onGroup = { editorRequest = TabGroupEditorRequest.CreateFromTabs(selectedIds) },
+                                onMove = { showMovePicker = true },
+                                onUngroup = {
+                                    commitGroups { removeFromGroup(selectedIds) }
+                                    uiState.exitSelectionMode()
+                                },
+                                onTogglePin = {
+                                    commitGroups { setPinned(selectedIds, !allPinned) }
+                                    uiState.exitSelectionMode()
+                                },
+                                onClose = {
+                                    closeTabs(selectedIds)
+                                    uiState.exitSelectionMode()
+                                }
+                            )
+                        } else {
+                            val closeableIds = modeTabs.filter { !it.isPinned }.map { it.id }
+                            TabMenuBottomBar(
+                                isIncognitoMode = selectedIncognito,
+                                canCloseAll = closeableIds.isNotEmpty(),
+                                onDeleteBrowsingData = {
+                                    activity.startActivity(
+                                        android.content.Intent(activity, org.modafox.browser.privacy.DeleteBrowsingDataActivity::class.java)
+                                    )
+                                },
+                                onNewTab = {
+                                    if (selectedIncognito) activity.onNewIncognitoTab() else activity.onNewTab()
+                                    dismissMenu(ensureTabIfAllClosed = false)
+                                },
+                                onCloseAll = { requestCloseAllTabs(closeableIds, selectedIncognito) },
+                                metrics = metrics
+                            )
+                        }
                     }
                 }
             }
@@ -1237,7 +1253,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             }
         }
         AnimatedVisibility(
-            visible = activeModalGroup != null && activeModalTabs.isNotEmpty(),
+            visible = !incognitoLocked && activeModalGroup != null && activeModalTabs.isNotEmpty(),
             enter = fadeIn(tween(180)),
             exit = fadeOut(tween(150)),
             modifier = Modifier.fillMaxSize().zIndex(20f)
@@ -1340,7 +1356,7 @@ private fun TabMenuTopBar(
     selectedCount: Int,
     onExitSelectionMode: () -> Unit,
     groupsEnabled: Boolean,
-    onOpenSearch: () -> Unit,
+    onOpenSearch: (() -> Unit)?,
     onSortTabs: (() -> Unit)?,
     onGroupBySite: (() -> Unit)?,
     onRecentlyClosed: () -> Unit,
@@ -1352,7 +1368,7 @@ private fun TabMenuTopBar(
     onSuspendBackgroundTabs: (() -> Unit)?,
     onNewTab: () -> Unit,
     onNewIncognitoTab: () -> Unit,
-    onNewTabGroup: () -> Unit,
+    onNewTabGroup: (() -> Unit)?,
     onNewProfileTab: () -> Unit,
     onCloseAllTabs: (() -> Unit)?
 ) {
@@ -1414,16 +1430,18 @@ private fun TabMenuTopBar(
                     .height(metrics.topBarHeight)
                     .padding(horizontal = 10.dp)
             ) {
-                IconButton(
-                    onClick = onOpenSearch,
-                    modifier = Modifier.align(Alignment.CenterStart).size(metrics.topIconButtonSize)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_tab_menu_search),
-                        contentDescription = stringResource(R.string.pref_category_search),
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(metrics.topSearchIconSize)
-                    )
+                if (onOpenSearch != null) {
+                    IconButton(
+                        onClick = onOpenSearch,
+                        modifier = Modifier.align(Alignment.CenterStart).size(metrics.topIconButtonSize)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_tab_menu_search),
+                            contentDescription = stringResource(R.string.pref_category_search),
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(metrics.topSearchIconSize)
+                        )
+                    }
                 }
 
                 TabModeSwitch(
@@ -1455,7 +1473,7 @@ private fun TabMenuTopBar(
                         onSelectTabs = onToggleSelectionMode,
                         showProfileTab = org.modafox.browser.profiles.WebProfiles.isSupported(),
                         onNewProfileTab = onNewProfileTab,
-                        onNewTabGroup = if (groupsEnabled) onNewTabGroup else null,
+                        onNewTabGroup = onNewTabGroup,
                         onSortTabs = onSortTabs,
                         onGroupBySite = onGroupBySite,
                         onRecentlyClosed = onRecentlyClosed,

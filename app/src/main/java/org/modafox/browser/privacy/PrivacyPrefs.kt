@@ -14,7 +14,11 @@ object PrivacyPrefs {
     const val CLEAR_ON_EXIT_CACHE = "clear_on_exit_cache"
     const val CLEAR_ON_EXIT_TABS = "clear_on_exit_tabs"
     const val APP_LOCK = "app_lock"
+    const val APP_LOCK_MODE = "app_lock_mode"
     const val APP_LOCK_TIMEOUT = "app_lock_timeout_seconds"
+    const val APP_LOCK_MODE_OFF = "off"
+    const val APP_LOCK_MODE_APP = "app"
+    const val APP_LOCK_MODE_INCOGNITO = "incognito"
     const val SCREENSHOT_BLOCKING = "screenshot_blocking"
     const val INCOGNITO_KEYBOARD = "incognito_keyboard"
     const val CLIPBOARD_CLEAR_SECONDS = "clipboard_auto_clear_seconds"
@@ -42,6 +46,7 @@ object PrivacyPrefs {
     const val DEFAULT_CLEAR_ON_EXIT_CACHE = true
     const val DEFAULT_CLEAR_ON_EXIT_TABS = false
     const val DEFAULT_APP_LOCK = false
+    const val DEFAULT_APP_LOCK_MODE = APP_LOCK_MODE_OFF
     const val DEFAULT_APP_LOCK_TIMEOUT = 60
     const val DEFAULT_SCREENSHOT_BLOCKING = false
     const val DEFAULT_INCOGNITO_KEYBOARD = true
@@ -54,8 +59,22 @@ object PrivacyPrefs {
     const val DEFAULT_ETP_LEVEL = ETP_LEVEL_STANDARD
 
     val appLockTimeouts = listOf(0, 60, 300, 900)
+    val appLockModes = listOf(APP_LOCK_MODE_OFF, APP_LOCK_MODE_APP, APP_LOCK_MODE_INCOGNITO)
     val clipboardDelays = listOf(0, 30, 60, 300)
     val cookiePolicies = listOf(COOKIE_POLICY_ALLOW_ALL, COOKIE_POLICY_ISOLATE, COOKIE_POLICY_BLOCK_THIRD_PARTY)
+
+    fun appLockMode(prefs: SharedPreferences): String {
+        prefs.getString(APP_LOCK_MODE, null)?.takeIf { it in appLockModes }?.let { return it }
+        return if (prefs.getBoolean(APP_LOCK, DEFAULT_APP_LOCK)) APP_LOCK_MODE_APP else APP_LOCK_MODE_OFF
+    }
+
+    fun setAppLockMode(prefs: SharedPreferences, mode: String) {
+        val resolved = mode.takeIf { it in appLockModes } ?: DEFAULT_APP_LOCK_MODE
+        prefs.edit()
+            .putString(APP_LOCK_MODE, resolved)
+            .putBoolean(APP_LOCK, resolved == APP_LOCK_MODE_APP)
+            .apply()
+    }
 
     fun cookiePolicy(prefs: SharedPreferences): String {
         prefs.getString(COOKIE_POLICY, null)?.takeIf { it in cookiePolicies }?.let { return it }

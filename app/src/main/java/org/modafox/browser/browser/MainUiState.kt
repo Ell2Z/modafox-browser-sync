@@ -55,6 +55,7 @@ internal class MainUiState {
 
     var tabCountText by mutableStateOf("1")
     var isIncognito by mutableStateOf(false)
+    var hasIncognitoTabs by mutableStateOf(false)
     var isMediaCaptureEnabled by mutableStateOf(true)
     var showHomeButton by mutableStateOf(true)
     var toolbarLayout by mutableStateOf(org.modafox.browser.browser.toolbar.ToolbarLayout.DEFAULT)
