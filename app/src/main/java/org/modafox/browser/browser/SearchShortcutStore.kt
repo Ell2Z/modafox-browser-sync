@@ -22,6 +22,13 @@ data class SearchShortcut(
             .replace(CustomSearchEngineQueryPlaceholder, encodedQuery)
             .replace("%s", encodedQuery)
             .replace("{searchTerms}", encodedQuery)
+
+    fun homeUrl(): String {
+        val uri = Uri.parse(searchUrlTemplate)
+        val scheme = uri.scheme?.takeIf { it.isNotBlank() } ?: "https"
+        val host = uri.host?.takeIf { it.isNotBlank() } ?: return ""
+        return "$scheme://$host"
+    }
 }
 
 private val shortcutLock = Any()

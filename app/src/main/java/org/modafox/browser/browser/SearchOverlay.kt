@@ -465,16 +465,17 @@ internal fun SearchOverlay(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .height(34.dp)
+                            .height(36.dp)
                             .clip(CircleShape)
-                            .background(colors.primary.copy(alpha = 0.16f))
-                            .border(1.dp, colors.primary.copy(alpha = 0.38f), CircleShape)
+                            .background(colors.primary.copy(alpha = 0.14f))
                             .clickable(
                                 onClickLabel = stringResource(R.string.search_shortcut_clear_desc, currentShortcut.name),
                                 onClick = ::clearShortcut
                             )
-                            .padding(start = 10.dp, end = 6.dp)
+                            .padding(start = 6.dp, end = 8.dp)
                     ) {
+                        ShortcutIcon(currentShortcut, 22.dp)
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             text = currentShortcut.name,
                             color = colors.primary,
@@ -483,11 +484,11 @@ internal fun SearchOverlay(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(5.dp))
                         Icon(
                             imageVector = Icons.Filled.Close,
                             contentDescription = null,
-                            tint = colors.primary,
+                            tint = colors.primary.copy(alpha = 0.85f),
                             modifier = Modifier.size(14.dp)
                         )
                     }
@@ -1433,6 +1434,52 @@ private fun SuggestionRow(
 }
 
 @Composable
+private fun ShortcutIcon(shortcut: SearchShortcut, size: Dp) {
+    val colors = LocalModaFoxColors.current
+    val homeUrl = remember(shortcut.searchUrlTemplate) { shortcut.homeUrl() }
+    val favicon = rememberModaFoxFavicon(homeUrl)
+    val badgeColor = remember(shortcut.id, colors.primary) {
+        when (shortcut.id) {
+            "builtin_b" -> androidx.compose.ui.graphics.Color(0xFFFB542B)
+            "builtin_g" -> androidx.compose.ui.graphics.Color(0xFF4285F4)
+            "builtin_ddg" -> androidx.compose.ui.graphics.Color(0xFFDE5833)
+            "builtin_e" -> androidx.compose.ui.graphics.Color(0xFF368E45)
+            "builtin_w" -> androidx.compose.ui.graphics.Color(0xFF54595D)
+            "builtin_gh" -> androidx.compose.ui.graphics.Color(0xFF24292F)
+            "builtin_yt" -> androidx.compose.ui.graphics.Color(0xFFFF0033)
+            else -> colors.primary
+        }
+    }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(if (favicon != null) androidx.compose.ui.graphics.Color.White else badgeColor)
+    ) {
+        if (favicon != null) {
+            Image(
+                bitmap = favicon.asImageBitmap(),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(2.dp)
+                    .clip(CircleShape)
+            )
+        } else {
+            val initial = shortcut.name.firstOrNull()?.uppercaseChar()?.toString() ?: "@"
+            Text(
+                text = initial,
+                color = androidx.compose.ui.graphics.Color.White,
+                fontSize = (size.value * 0.5f).sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
 private fun ShortcutSuggestionsBar(
     shortcuts: List<SearchShortcut>,
     onSelect: (SearchShortcut) -> Unit,
@@ -1450,28 +1497,29 @@ private fun ShortcutSuggestionsBar(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .height(36.dp)
+                    .height(38.dp)
                     .clip(CircleShape)
-                    .background(colors.cardBackground)
-                    .border(1.dp, colors.popupStroke, CircleShape)
+                    .background(colors.surfaceVariant)
                     .clickable { onSelect(shortcut) }
-                    .padding(horizontal = 12.dp)
+                    .padding(start = 7.dp, end = 12.dp)
             ) {
-                Text(
-                    text = shortcut.keyword,
-                    color = colors.primary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace
-                )
-                Spacer(Modifier.width(6.dp))
+                ShortcutIcon(shortcut, 24.dp)
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = shortcut.name,
                     color = colors.onSurface,
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = shortcut.keyword,
+                    color = colors.secondaryText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = FontFamily.Monospace
                 )
             }
         }

@@ -1,7 +1,6 @@
 package org.modafox.browser.settings.browser
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -176,11 +175,6 @@ private fun ShortcutRow(
                 .clip(RoundedCornerShape(8.dp))
                 .background(
                     if (dimmed) colors.surfaceVariant else colors.primary.copy(alpha = 0.14f)
-                )
-                .border(
-                    width = 1.dp,
-                    color = if (dimmed) colors.divider else colors.primary.copy(alpha = 0.35f),
-                    shape = RoundedCornerShape(8.dp)
                 )
                 .padding(horizontal = 8.dp, vertical = 5.dp),
             contentAlignment = Alignment.Center
