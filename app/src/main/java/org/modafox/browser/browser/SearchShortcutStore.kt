@@ -31,6 +31,38 @@ private val SUBMIT_PREFIX_REGEX = Regex("""^([^\s]+)\s+(.+)$""")
 
 val DefaultSearchShortcuts: List<SearchShortcut> = listOf(
     SearchShortcut(
+        id = "builtin_b",
+        keyword = "@b",
+        name = "Brave",
+        searchUrlTemplate = "https://search.brave.com/search?q={query}",
+        enabled = true,
+        isBuiltIn = true
+    ),
+    SearchShortcut(
+        id = "builtin_g",
+        keyword = "@g",
+        name = "Google",
+        searchUrlTemplate = "https://www.google.com/search?q={query}",
+        enabled = true,
+        isBuiltIn = true
+    ),
+    SearchShortcut(
+        id = "builtin_ddg",
+        keyword = "@ddg",
+        name = "DuckDuckGo",
+        searchUrlTemplate = "https://duckduckgo.com/?q={query}",
+        enabled = true,
+        isBuiltIn = true
+    ),
+    SearchShortcut(
+        id = "builtin_e",
+        keyword = "@e",
+        name = "Ecosia",
+        searchUrlTemplate = "https://www.ecosia.org/search?q={query}",
+        enabled = true,
+        isBuiltIn = true
+    ),
+    SearchShortcut(
         id = "builtin_w",
         keyword = "@w",
         name = "Wikipedia",
@@ -51,22 +83,6 @@ val DefaultSearchShortcuts: List<SearchShortcut> = listOf(
         keyword = "@yt",
         name = "YouTube",
         searchUrlTemplate = "https://www.youtube.com/results?search_query={query}",
-        enabled = true,
-        isBuiltIn = true
-    ),
-    SearchShortcut(
-        id = "builtin_ddg",
-        keyword = "@ddg",
-        name = "DuckDuckGo",
-        searchUrlTemplate = "https://duckduckgo.com/?q={query}",
-        enabled = true,
-        isBuiltIn = true
-    ),
-    SearchShortcut(
-        id = "builtin_g",
-        keyword = "@g",
-        name = "Google",
-        searchUrlTemplate = "https://www.google.com/search?q={query}",
         enabled = true,
         isBuiltIn = true
     )
