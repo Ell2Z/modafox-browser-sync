@@ -8,6 +8,7 @@
     android:minResizeHeight="56dp"
     android:minResizeWidth="140dp"
     android:minWidth="250dp"
+    android:previewImage="@drawable/widget_preview_pill"
     android:previewLayout="@layout/widget_search_bar"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="1"
