@@ -228,6 +228,9 @@
     <string name="search_shortcuts_keyword_duplicate">This keyword is already in use</string>
     <string name="search_shortcuts_name_required">Enter a name</string>
     <string name="search_shortcuts_url_invalid" formatted="false">Enter an http:// or https:// URL containing {query} or %s</string>
+    <string name="search_shortcuts_preview_placeholder">Site preview</string>
+    <string name="search_shortcuts_preview_fetching">Fetching site icon…</string>
+    <string name="search_shortcuts_preview_hint">Fetches website icon automatically</string>
     <string name="search_shortcut_clear_desc">Exit %1$s shortcut</string>
     <string name="default_label">Default</string>
     <string name="js_warning_title">Disable JavaScript?</string>

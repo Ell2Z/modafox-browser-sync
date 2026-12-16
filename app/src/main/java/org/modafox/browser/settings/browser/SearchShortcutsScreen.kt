@@ -1,5 +1,7 @@
 package org.modafox.browser.settings.browser
 
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -20,13 +22,16 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -34,10 +39,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.delay
 import org.modafox.browser.R
 import org.modafox.browser.browser.DefaultSearchShortcuts
 import org.modafox.browser.browser.SearchShortcut
+import org.modafox.browser.browser.SearchShortcutIcon
+import org.modafox.browser.browser.SearchShortcutIconVisual
 import org.modafox.browser.browser.deleteSearchShortcut
+import org.modafox.browser.browser.home.HomeTileIconFetcher
 import org.modafox.browser.browser.isSearchShortcutsEnabled
 import org.modafox.browser.browser.isValidSearchShortcutUrl
 import org.modafox.browser.browser.isValidShortcutKeyword
@@ -46,6 +55,7 @@ import org.modafox.browser.browser.normalizeShortcutKeyword
 import org.modafox.browser.browser.resetDefaultSearchShortcuts
 import org.modafox.browser.browser.searchShortcuts
 import org.modafox.browser.browser.setSearchShortcutsEnabled
+import org.modafox.browser.browser.shortcutHomeUrl
 import org.modafox.browser.browser.upsertSearchShortcut
 import org.modafox.browser.settings.SettingsActivity
 import org.modafox.browser.settings.common.RowDivider
@@ -165,48 +175,55 @@ private fun ShortcutRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .heightIn(min = 64.dp)
+            .heightIn(min = 66.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .widthIn(min = 48.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(
-                    if (dimmed) colors.surfaceVariant else colors.primary.copy(alpha = 0.14f)
-                )
-                .padding(horizontal = 8.dp, vertical = 5.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = shortcut.keyword,
-                color = if (dimmed) colors.secondaryText else colors.primary,
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        SearchShortcutIcon(
+            shortcut = shortcut,
+            size = 38.dp,
+            modifier = Modifier.alpha(if (dimmed) 0.5f else 1f)
+        )
         Column(Modifier.weight(1f).padding(start = 14.dp, end = 10.dp)) {
-            Text(
-                text = shortcut.name,
-                color = colors.onSurface,
-                fontSize = 15.5.sp,
-                fontWeight = FontWeight.Medium,
-                lineHeight = 20.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = shortcut.name,
+                    color = colors.onSurface.copy(alpha = if (dimmed) 0.65f else 1f),
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    lineHeight = 20.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(
+                            if (dimmed) colors.surfaceVariant else colors.primary.copy(alpha = 0.14f)
+                        )
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = shortcut.keyword,
+                        color = if (dimmed) colors.secondaryText else colors.primary,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = FontFamily.Monospace,
+                        maxLines = 1
+                    )
+                }
+            }
             Text(
                 text = shortcut.searchUrlTemplate,
                 color = colors.secondaryText,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp)
+                modifier = Modifier.padding(top = 3.dp)
             )
         }
         Box(
@@ -230,13 +247,49 @@ private fun SearchShortcutEditorDialog(
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     val colors = LocalModaFoxColors.current
     var keyword by remember { mutableStateOf(initial?.keyword.orEmpty()) }
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var urlTemplate by remember { mutableStateOf(initial?.searchUrlTemplate.orEmpty()) }
+    var nameManuallyEdited by remember { mutableStateOf(initial != null) }
     var keywordError by remember { mutableStateOf<String?>(null) }
     var nameError by remember { mutableStateOf<String?>(null) }
     var urlError by remember { mutableStateOf<String?>(null) }
+
+    val previewOrigin = remember(urlTemplate) { shortcutHomeUrl(urlTemplate, assumeHttps = true) }
+    val previewHost = remember(previewOrigin) {
+        if (previewOrigin.isEmpty()) "" else Uri.parse(previewOrigin).host.orEmpty().removePrefix("www.")
+    }
+    var debouncedOrigin by remember { mutableStateOf(previewOrigin) }
+    var liveIcon by remember { mutableStateOf<Bitmap?>(null) }
+    var isFetching by remember { mutableStateOf(false) }
+
+    LaunchedEffect(previewOrigin) {
+        if (previewOrigin.isEmpty()) {
+            debouncedOrigin = ""
+            liveIcon = null
+            isFetching = false
+            return@LaunchedEffect
+        }
+        val cached = HomeTileIconFetcher.cached(previewOrigin)
+        if (cached != null) liveIcon = cached
+        delay(360L)
+        debouncedOrigin = previewOrigin
+        val needTitle = initial == null && !nameManuallyEdited
+        isFetching = true
+        val (fetchedIcon, fetchedTitle) = HomeTileIconFetcher.loadPreview(
+            context = context,
+            pageUrl = previewOrigin,
+            needTitle = needTitle
+        )
+        if (fetchedIcon != null) liveIcon = fetchedIcon
+        if (needTitle && !fetchedTitle.isNullOrBlank()) {
+            name = fetchedTitle
+            nameError = null
+        }
+        isFetching = false
+    }
 
     val invalidKeywordMsg = stringResource(R.string.search_shortcuts_keyword_invalid)
     val duplicateKeywordMsg = stringResource(R.string.search_shortcuts_keyword_duplicate)
@@ -315,6 +368,52 @@ private fun SearchShortcutEditorDialog(
         }
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+            val previewTitle = name.trim().ifBlank {
+                previewHost.ifBlank { stringResource(R.string.search_shortcuts_preview_placeholder) }
+            }
+            val previewKeyword = normalizeShortcutKeyword(keyword)
+            val previewSubtitle = when {
+                isFetching -> stringResource(R.string.search_shortcuts_preview_fetching)
+                previewKeyword.isNotEmpty() && previewHost.isNotEmpty() -> "$previewKeyword · $previewHost"
+                previewHost.isNotEmpty() -> previewHost
+                else -> stringResource(R.string.search_shortcuts_preview_hint)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(colors.surfaceVariant)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SearchShortcutIconVisual(
+                    homeUrl = debouncedOrigin,
+                    label = previewTitle,
+                    shortcutId = initial?.id,
+                    size = 42.dp,
+                    fetchedBitmap = liveIcon,
+                    isFetching = isFetching
+                )
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(
+                        text = previewTitle,
+                        color = colors.onSurface,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = previewSubtitle,
+                        color = colors.secondaryText,
+                        fontSize = 12.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
             ModaFoxOutlinedTextField(
                 value = keyword,
                 onValueChange = { keyword = it; keywordError = null },
@@ -327,7 +426,11 @@ private fun SearchShortcutEditorDialog(
             Spacer(Modifier.height(10.dp))
             ModaFoxOutlinedTextField(
                 value = name,
-                onValueChange = { name = it; nameError = null },
+                onValueChange = {
+                    name = it
+                    nameManuallyEdited = it.isNotBlank()
+                    nameError = null
+                },
                 label = { Text(stringResource(R.string.search_shortcuts_name_label)) },
                 singleLine = true,
                 isError = nameError != null,

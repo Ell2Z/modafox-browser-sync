@@ -23,12 +23,17 @@ data class SearchShortcut(
             .replace("%s", encodedQuery)
             .replace("{searchTerms}", encodedQuery)
 
-    fun homeUrl(): String {
-        val uri = Uri.parse(searchUrlTemplate)
-        val scheme = uri.scheme?.takeIf { it.isNotBlank() } ?: "https"
-        val host = uri.host?.takeIf { it.isNotBlank() } ?: return ""
-        return "$scheme://$host"
-    }
+    fun homeUrl(): String = shortcutHomeUrl(searchUrlTemplate)
+}
+
+internal fun shortcutHomeUrl(rawUrl: String, assumeHttps: Boolean = false): String {
+    val trimmed = rawUrl.trim()
+    if (trimmed.isEmpty()) return ""
+    val normalized = if (assumeHttps && !trimmed.contains("://")) "https://$trimmed" else trimmed
+    val uri = Uri.parse(normalized)
+    val scheme = uri.scheme?.lowercase()?.takeIf { it == "http" || it == "https" } ?: return ""
+    val host = uri.host?.takeIf { it.isNotBlank() && (!assumeHttps || it.contains('.')) } ?: return ""
+    return if (uri.port != -1) "$scheme://$host:${uri.port}" else "$scheme://$host"
 }
 
 private val shortcutLock = Any()

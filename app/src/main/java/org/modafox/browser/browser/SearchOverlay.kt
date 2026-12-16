@@ -5,7 +5,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -474,7 +473,7 @@ internal fun SearchOverlay(
                             )
                             .padding(start = 6.dp, end = 8.dp)
                     ) {
-                        ShortcutIcon(currentShortcut, 22.dp)
+                        SearchShortcutIcon(currentShortcut, 22.dp)
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = currentShortcut.name,
@@ -1433,104 +1432,6 @@ private fun SuggestionRow(
     }
 }
 
-private data class ShortcutFaviconStyle(
-    val backdrop: androidx.compose.ui.graphics.Color,
-    val padded: Boolean
-)
-
-private fun resolveShortcutFaviconStyle(bitmap: android.graphics.Bitmap): ShortcutFaviconStyle {
-    return runCatching {
-        val w = bitmap.width
-        val h = bitmap.height
-        if (w <= 0 || h <= 0 || bitmap.config == android.graphics.Bitmap.Config.HARDWARE) {
-            return ShortcutFaviconStyle(androidx.compose.ui.graphics.Color.White, padded = true)
-        }
-        var transparentCount = 0
-        var opaqueCount = 0
-        var lumSum = 0f
-        val steps = 10
-        for (i in 0 until steps) {
-            val x = ((i * w + w / 2) / steps).coerceIn(0, w - 1)
-            for (j in 0 until steps) {
-                val y = ((j * h + h / 2) / steps).coerceIn(0, h - 1)
-                val px = bitmap.getPixel(x, y)
-                val alpha = android.graphics.Color.alpha(px)
-                if (alpha < 32) {
-                    transparentCount++
-                } else if (alpha >= 128) {
-                    val r = android.graphics.Color.red(px)
-                    val g = android.graphics.Color.green(px)
-                    val b = android.graphics.Color.blue(px)
-                    lumSum += (0.299f * r + 0.587f * g + 0.114f * b) / 255f
-                    opaqueCount++
-                }
-            }
-        }
-        if (opaqueCount == 0) {
-            return ShortcutFaviconStyle(androidx.compose.ui.graphics.Color.White, padded = true)
-        }
-        val avgLum = lumSum / opaqueCount
-        val hasTransparency = transparentCount > 0
-        val backdrop = when {
-            hasTransparency && avgLum > 0.72f -> androidx.compose.ui.graphics.Color(0xFF24292F)
-            hasTransparency -> androidx.compose.ui.graphics.Color.White
-            else -> androidx.compose.ui.graphics.Color.Transparent
-        }
-        ShortcutFaviconStyle(backdrop = backdrop, padded = hasTransparency)
-    }.getOrElse { ShortcutFaviconStyle(androidx.compose.ui.graphics.Color.White, padded = true) }
-}
-
-@Composable
-private fun ShortcutIcon(shortcut: SearchShortcut, size: Dp) {
-    val colors = LocalModaFoxColors.current
-    val homeUrl = remember(shortcut.searchUrlTemplate) { shortcut.homeUrl() }
-    val favicon = rememberModaFoxFavicon(homeUrl)
-    val badgeColor = remember(shortcut.id, colors.primary) {
-        when (shortcut.id) {
-            "builtin_b" -> androidx.compose.ui.graphics.Color(0xFFFB542B)
-            "builtin_g" -> androidx.compose.ui.graphics.Color(0xFF4285F4)
-            "builtin_ddg" -> androidx.compose.ui.graphics.Color(0xFFDE5833)
-            "builtin_e" -> androidx.compose.ui.graphics.Color(0xFF368E45)
-            "builtin_w" -> androidx.compose.ui.graphics.Color(0xFF54595D)
-            "builtin_gh" -> androidx.compose.ui.graphics.Color(0xFF24292F)
-            "builtin_yt" -> androidx.compose.ui.graphics.Color(0xFFFF0033)
-            else -> colors.primary
-        }
-    }
-    val faviconStyle = remember(favicon) { favicon?.let(::resolveShortcutFaviconStyle) }
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(faviconStyle?.backdrop ?: badgeColor)
-    ) {
-        if (favicon != null && faviconStyle != null) {
-            Image(
-                bitmap = favicon.asImageBitmap(),
-                contentDescription = null,
-                contentScale = if (faviconStyle.padded) {
-                    androidx.compose.ui.layout.ContentScale.Fit
-                } else {
-                    androidx.compose.ui.layout.ContentScale.Crop
-                },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(if (faviconStyle.padded) Modifier.padding(2.dp) else Modifier)
-                    .clip(CircleShape)
-            )
-        } else {
-            val initial = shortcut.name.firstOrNull()?.uppercaseChar()?.toString() ?: "@"
-            Text(
-                text = initial,
-                color = androidx.compose.ui.graphics.Color.White,
-                fontSize = (size.value * 0.5f).sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
-
 @Composable
 private fun ShortcutSuggestionsBar(
     shortcuts: List<SearchShortcut>,
@@ -1555,7 +1456,7 @@ private fun ShortcutSuggestionsBar(
                     .clickable { onSelect(shortcut) }
                     .padding(start = 7.dp, end = 12.dp)
             ) {
-                ShortcutIcon(shortcut, 24.dp)
+                SearchShortcutIcon(shortcut, 24.dp)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = shortcut.name,
