@@ -70,6 +70,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         const val EXTRA_REFRESH_LINK_ORIGINAL_REFERER = "extra_refresh_link_original_referer"
         const val EXTRA_REFRESH_LINK_PAGE_URL = "extra_refresh_link_page_url"
         const val EXTRA_SHORTCUT_ID = "extra_shortcut_id"
+        const val ACTION_SHORTCUT_SEARCH = "org.modafox.browser.ACTION_SHORTCUT_SEARCH"
+        const val ACTION_SHORTCUT_INCOGNITO = "org.modafox.browser.ACTION_SHORTCUT_INCOGNITO"
         const val EXTRA_INTERNAL_TOKEN = "org.modafox.browser.EXTRA_INTERNAL_TOKEN"
         internal val INTERNAL_LAUNCH_TOKEN: String = java.util.UUID.randomUUID().toString()
         internal fun isTrustedInternalIntent(intent: android.content.Intent?): Boolean =
@@ -513,6 +515,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                         restoreTabs(deferAll = true)
                         launchAssistSearch()
                     }
+                    SearchOrAssistIntent.IncognitoAssist -> {
+                        restoreTabs(deferAll = true)
+                        launchIncognitoAssistSearch()
+                    }
                     null -> if (!intentUrl.isNullOrEmpty()) {
                         restoreTabs(deferAll = true)
                         openNewTab(isIncognito = false, url = intentUrl, skipInitialAppPrompt = true)
@@ -624,6 +630,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 openNewTab(isIncognito = false, url = searchOrAssist.url, skipInitialAppPrompt = true)
             }
             SearchOrAssistIntent.Assist -> launchAssistSearch()
+            SearchOrAssistIntent.IncognitoAssist -> launchIncognitoAssistSearch()
             null -> if (!url.isNullOrEmpty()) {
                 uiState.tabSwitcherOpen = false
                 openNewTab(isIncognito = false, url = url, skipInitialAppPrompt = true)
@@ -1323,6 +1330,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     private sealed class SearchOrAssistIntent {
         data class Search(val url: String) : SearchOrAssistIntent()
         data object Assist : SearchOrAssistIntent()
+        data object IncognitoAssist : SearchOrAssistIntent()
     }
 
     private fun hasBlockedExternalScheme(raw: String): Boolean {
@@ -1360,7 +1368,9 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                     ?.takeIf { it.isNotEmpty() }
                 if (query != null) SearchOrAssistIntent.Search(resolveExternalSearchOrUrl(query)) else SearchOrAssistIntent.Assist
             }
-            android.content.Intent.ACTION_ASSIST -> SearchOrAssistIntent.Assist
+            android.content.Intent.ACTION_ASSIST,
+            ACTION_SHORTCUT_SEARCH -> SearchOrAssistIntent.Assist
+            ACTION_SHORTCUT_INCOGNITO -> SearchOrAssistIntent.IncognitoAssist
             else -> null
         }
     }
@@ -1390,6 +1400,12 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
         val isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM
         openSearchOverlay(isBottom = isBottom)
+    }
+
+    private fun launchIncognitoAssistSearch() {
+        clearTransientBrowserUi()
+        openNewTab(isIncognito = true, url = getHomepageUrl(true))
+        openSearchOverlay(isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM)
     }
 
     private fun getUrlFromIntent(intent: android.content.Intent?): String? {

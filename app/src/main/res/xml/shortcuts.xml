@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/launcher_shortcut_search"
+        android:shortcutLongLabel="@string/launcher_shortcut_search">
+        <intent
+            android:action="org.modafox.browser.ACTION_SHORTCUT_SEARCH"
+            android:targetPackage="@string/application_id"
+            android:targetClass="org.modafox.browser.browser.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="new_incognito_tab"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_incognito"
+        android:shortcutShortLabel="@string/launcher_shortcut_incognito_short"
+        android:shortcutLongLabel="@string/new_incognito_tab">
+        <intent
+            android:action="org.modafox.browser.ACTION_SHORTCUT_INCOGNITO"
+            android:targetPackage="@string/application_id"
+            android:targetClass="org.modafox.browser.browser.MainActivity" />
+    </shortcut>
+</shortcuts>

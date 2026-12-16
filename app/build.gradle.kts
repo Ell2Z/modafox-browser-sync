@@ -34,6 +34,7 @@ android {
         targetSdk = 37
         versionCode = ciVersionCode ?: 1040399
         versionName = ciVersionName ?: "1.4.3"
+        resValue("string", "application_id", "org.modafox.browser")
     }
 
     val hasSigningConfig = localProperties.getProperty("signingConfig.storePassword") != null
@@ -79,6 +80,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
+            resValue("string", "application_id", "org.modafox.browser.debug")
         }
     }
 
@@ -99,6 +101,7 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
+        resValues = true
     }
 
     packaging {

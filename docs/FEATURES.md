@@ -8,7 +8,7 @@ Implemented capabilities in ModaFox and upstream features intentionally removed.
 - **Engine:** Mozilla GeckoView `162.x` with telemetry, studies, and captive portal checks disabled.
 - **Address Bar:** Top or bottom placement, quick New Tab (`+`) button, horizontal tab-swipe with haptics and adjacent-tab preview, and strict URL validation (`HttpUrl` + public suffixes).
 - **Search Overlay:** Brave Search default with custom engines, engine-matched suggestions, clickable current-page card (`Share`/`Copy`/`Edit URL`), quick Home button, cached IME position, and a privacy-safe clipboard card (metadata-only detection with optional preview and fill).
-- **OS Search & Assistant Intents:** System text-selection "Search with ModaFox" (`ACTION_PROCESS_TEXT`), external web search intents (`ACTION_WEB_SEARCH` / `ACTION_SEARCH`), and Digital Assistant launch (`ACTION_ASSIST`) directly into the Search Overlay.
+- **OS Search & Assistant Intents:** System text-selection "Search with ModaFox" (`ACTION_PROCESS_TEXT`), external web search intents (`ACTION_WEB_SEARCH` / `ACTION_SEARCH`), Digital Assistant launch (`ACTION_ASSIST`), and static launcher icon shortcuts (`Search`, `New Incognito Tab`) directly into the Search Overlay.
 - **Homepage:** Responsive layout with Fox-M branding, customizable shortcut grid (folders, drag-reorder, live preview fetch on add/edit), and optional Recently Visited card synced with history.
 - **Error Pages:** Material-themed error illustrations, automatic retry when connectivity returns, crash-loop detection with `SessionState` recovery, and web-search fallback on DNS/connection errors.
 - **Reader Mode (`browser/reader/`):** Mozilla Readability extraction with article header and live typography/theme controls.
