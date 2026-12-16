@@ -72,6 +72,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         const val EXTRA_SHORTCUT_ID = "extra_shortcut_id"
         const val ACTION_SHORTCUT_SEARCH = "org.modafox.browser.ACTION_SHORTCUT_SEARCH"
         const val ACTION_SHORTCUT_INCOGNITO = "org.modafox.browser.ACTION_SHORTCUT_INCOGNITO"
+        const val ACTION_SHORTCUT_QR_SCAN = "org.modafox.browser.ACTION_SHORTCUT_QR_SCAN"
         const val ACTION_SHOW_QR_CODE = "org.modafox.browser.ACTION_SHOW_QR_CODE"
         const val EXTRA_QR_URL = "extra_qr_url"
         const val EXTRA_QR_TITLE = "extra_qr_title"
@@ -525,6 +526,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                         restoreTabs(deferAll = true)
                         launchIncognitoAssistSearch()
                     }
+                    SearchOrAssistIntent.QrScan -> {
+                        restoreTabs(deferAll = true)
+                        launchQrScannerShortcut()
+                    }
                     null -> if (!intentUrl.isNullOrEmpty()) {
                         restoreTabs(deferAll = true)
                         openNewTab(isIncognito = isIncognitoShare, url = intentUrl, skipInitialAppPrompt = true)
@@ -648,6 +653,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             }
             SearchOrAssistIntent.Assist -> launchAssistSearch()
             SearchOrAssistIntent.IncognitoAssist -> launchIncognitoAssistSearch()
+            SearchOrAssistIntent.QrScan -> launchQrScannerShortcut()
             null -> if (!url.isNullOrEmpty()) {
                 clearTransientBrowserUi()
                 openNewTab(isIncognito = isIncognitoShare, url = url, skipInitialAppPrompt = true)
@@ -1404,6 +1410,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         data class Search(val url: String) : SearchOrAssistIntent()
         data object Assist : SearchOrAssistIntent()
         data object IncognitoAssist : SearchOrAssistIntent()
+        data object QrScan : SearchOrAssistIntent()
     }
 
     internal fun hasBlockedExternalScheme(raw: String): Boolean {
@@ -1444,6 +1451,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             android.content.Intent.ACTION_ASSIST,
             ACTION_SHORTCUT_SEARCH -> SearchOrAssistIntent.Assist
             ACTION_SHORTCUT_INCOGNITO -> SearchOrAssistIntent.IncognitoAssist
+            ACTION_SHORTCUT_QR_SCAN -> SearchOrAssistIntent.QrScan
             else -> null
         }
     }
@@ -1458,7 +1466,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         uiState.siteInfoRequest = null
     }
 
-    private fun launchAssistSearch() {
+    private fun ensureEmptyNormalTabForAssist() {
         clearTransientBrowserUi()
         val activeTab = tabManager.activeTab
         val isCurrentEmptyNormal = activeTab != null &&
@@ -1471,6 +1479,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         } else if (activeTab.webView.parent !== webContainer) {
             attachActiveWebView()
         }
+    }
+
+    private fun launchAssistSearch() {
+        ensureEmptyNormalTabForAssist()
         val isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM
         openSearchOverlay(isBottom = isBottom)
     }
@@ -1479,6 +1491,13 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         clearTransientBrowserUi()
         openNewTab(isIncognito = true, url = getHomepageUrl(true))
         openSearchOverlay(isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM)
+    }
+
+    private fun launchQrScannerShortcut() {
+        ensureEmptyNormalTabForAssist()
+        window.decorView.post {
+            if (!isFinishing && !isDestroyed) handleQrScanTap()
+        }
     }
 
     private fun isIncognitoShareIntent(intent: android.content.Intent?): Boolean =

@@ -6,6 +6,7 @@
     <string name="open_in_modafox_incognito">Open in ModaFox Incognito</string>
     <string name="launcher_shortcut_search">Search</string>
     <string name="launcher_shortcut_incognito_short">Incognito</string>
+    <string name="launcher_shortcut_qr_short">Scan QR</string>
     <string name="back">Back</string>
     <string name="forward">Forward</string>
     <string name="refresh">Refresh</string>

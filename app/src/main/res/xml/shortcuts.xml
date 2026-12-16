@@ -22,4 +22,15 @@
             android:targetPackage="@string/application_id"
             android:targetClass="org.modafox.browser.browser.MainActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="qr_scanner"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_qr_scan"
+        android:shortcutShortLabel="@string/launcher_shortcut_qr_short"
+        android:shortcutLongLabel="@string/qr_scanner_title">
+        <intent
+            android:action="org.modafox.browser.ACTION_SHORTCUT_QR_SCAN"
+            android:targetPackage="@string/application_id"
+            android:targetClass="org.modafox.browser.browser.MainActivity" />
+    </shortcut>
 </shortcuts>

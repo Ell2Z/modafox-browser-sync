@@ -701,6 +701,10 @@ internal fun MainActivity.handleVoiceSearchTap() {
 }
 
 internal fun MainActivity.handleQrScanTap() {
+    if (!packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) {
+        Toast.makeText(this, R.string.qr_scanner_unavailable, Toast.LENGTH_SHORT).show()
+        return
+    }
     requestGeckoAndroidPermissions(arrayOf(android.Manifest.permission.CAMERA)) { granted ->
         if (granted) {
             uiState.qrScannerOpen = true
@@ -716,6 +720,9 @@ internal fun MainActivity.handleQrScanResult(decoded: String) {
     if (!hasBlockedExternalScheme(cleaned) && classifyNavigableAddress(cleaned) != null) {
         onSearchSubmitted(cleaned)
     } else {
+        if (!uiState.searchOverlayOpen) {
+            openSearchOverlay(isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM)
+        }
         uiState.pendingQrSearchText = cleaned
         onSearchQueryChanged(cleaned)
     }
