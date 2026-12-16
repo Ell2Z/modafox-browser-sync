@@ -699,3 +699,24 @@ internal fun MainActivity.handleVoiceSearchTap() {
         Toast.makeText(this, getString(R.string.voice_search_not_available), Toast.LENGTH_SHORT).show()
     }
 }
+
+internal fun MainActivity.handleQrScanTap() {
+    requestGeckoAndroidPermissions(arrayOf(android.Manifest.permission.CAMERA)) { granted ->
+        if (granted) {
+            uiState.qrScannerOpen = true
+        } else {
+            Toast.makeText(this, R.string.qr_scanner_camera_permission_denied, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+internal fun MainActivity.handleQrScanResult(decoded: String) {
+    val cleaned = decoded.replace(Regex("\\s*[\\r\\n]+\\s*"), " ").trim()
+    if (cleaned.isEmpty()) return
+    if (!hasBlockedExternalScheme(cleaned) && classifyNavigableAddress(cleaned) != null) {
+        onSearchSubmitted(cleaned)
+    } else {
+        uiState.pendingQrSearchText = cleaned
+        onSearchQueryChanged(cleaned)
+    }
+}

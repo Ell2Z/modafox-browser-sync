@@ -331,6 +331,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onQueryChange = { activity.onSearchQueryChanged(it) },
                 onSubmit = { activity.onSearchSubmitted(it) },
                 onVoiceSearch = { activity.handleVoiceSearchTap() },
+                onQrScan = { activity.handleQrScanTap() },
                 onClose = { activity.closeSearchOverlay() },
                 onSuggestionClick = { item ->
                     val tabId = item.tabId
@@ -371,6 +372,11 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onShareCurrentPage = {
                     activity.onMenuShare()
                 },
+                onQrCurrentPage = {
+                    activity.onMenuQrCode()
+                },
+                pendingFillText = state.pendingQrSearchText,
+                onConsumePendingFillText = { state.pendingQrSearchText = null },
                 collapsedEndPaddingDp = overlayEndPaddingDp,
                 isVisible = state.searchOverlayOpen
             )
@@ -490,6 +496,25 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         }
         state.openInAppRequest?.let { req ->
             org.modafox.browser.browser.webview.OpenInAppDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.openInAppRequest = null }
+        }
+        state.qrCodeRequest?.let { req ->
+            org.modafox.browser.browser.qr.QrCodeDialog(
+                request = req,
+                hideStatusBar = hideStatusBarPref,
+                hideSystemNavigation = hideSystemNavigationPref,
+                onDismiss = { state.qrCodeRequest = null }
+            )
+        }
+        if (state.qrScannerOpen) {
+            org.modafox.browser.browser.qr.QrScannerDialog(
+                hideStatusBar = hideStatusBarPref,
+                hideSystemNavigation = hideSystemNavigationPref,
+                onResult = { decoded ->
+                    state.qrScannerOpen = false
+                    activity.handleQrScanResult(decoded)
+                },
+                onDismiss = { state.qrScannerOpen = false }
+            )
         }
         if (state.bookmarkFolderDialogOpen) {
             org.modafox.browser.bookmarks.MoveToFolderDialog(

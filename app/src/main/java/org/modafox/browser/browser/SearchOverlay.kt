@@ -1,5 +1,6 @@
 package org.modafox.browser.browser
 
+import android.content.pm.PackageManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -44,10 +45,12 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -202,6 +205,7 @@ internal fun SearchOverlay(
     onQueryChange: (String) -> Unit,
     onSubmit: (String) -> Unit,
     onVoiceSearch: () -> Unit,
+    onQrScan: () -> Unit = {},
     onClose: () -> Unit,
     onSuggestionClick: (SuggestionItem) -> Unit,
     onSuggestionDelete: (String) -> Unit,
@@ -221,6 +225,9 @@ internal fun SearchOverlay(
     onOpenCurrentPage: () -> Unit = {},
     onCopyCurrentPage: () -> Unit = {},
     onShareCurrentPage: () -> Unit = {},
+    onQrCurrentPage: () -> Unit = {},
+    pendingFillText: String? = null,
+    onConsumePendingFillText: () -> Unit = {},
     collapsedEndPaddingDp: Int = 10,
     isVisible: Boolean = true
 ) {
@@ -230,6 +237,7 @@ internal fun SearchOverlay(
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
+    val hasCamera = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
     val fieldState = remember { TextFieldState(initialText, TextRange(0, initialText.length)) }
     val currentOnQueryChange by rememberUpdatedState(onQueryChange)
     val query by remember { derivedStateOf { fieldState.text.toString().trim() } }
@@ -257,6 +265,14 @@ internal fun SearchOverlay(
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
         keyboardController?.show()
+    }
+
+    LaunchedEffect(pendingFillText) {
+        val text = pendingFillText ?: return@LaunchedEffect
+        fieldState.setTextAndPlaceCursorAtEnd(text)
+        focusRequester.requestFocus()
+        keyboardController?.show()
+        onConsumePendingFillText()
     }
 
     val cachedFavorites = remember(display.showFavorites) {
@@ -444,6 +460,17 @@ internal fun SearchOverlay(
                 if (fieldState.text.isNotEmpty()) {
                     FieldIconButton(Icons.Filled.Close, stringResource(R.string.action_clear_search)) { fill("") }
                 } else {
+                    if (hasCamera) {
+                        FieldIconButton(
+                            icon = Icons.Outlined.QrCodeScanner,
+                            description = stringResource(R.string.qr_scanner_title),
+                            tint = colors.onSurface.copy(alpha = 0.86f),
+                            onClick = {
+                                keyboardController?.hide()
+                                onQrScan()
+                            }
+                        )
+                    }
                     FieldIconButton(
                         icon = Icons.Outlined.Mic,
                         description = stringResource(R.string.voice_search),
@@ -526,6 +553,7 @@ internal fun SearchOverlay(
                         },
                         onCopy = onCopyCurrentPage,
                         onShare = onShareCurrentPage,
+                        onQrCode = onQrCurrentPage,
                         modifier = Modifier.animateItem()
                     )
                 }
@@ -764,6 +792,7 @@ private fun CurrentPageCard(
     onEdit: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
+    onQrCode: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
@@ -828,6 +857,14 @@ private fun CurrentPageCard(
                 )
             }
 
+            IconButton(onClick = onQrCode) {
+                Icon(
+                    imageVector = Icons.Filled.QrCode2,
+                    contentDescription = stringResource(R.string.qr_code_title),
+                    tint = colors.secondaryText,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
             IconButton(onClick = onShare) {
                 Icon(
                     imageVector = Icons.Filled.Share,

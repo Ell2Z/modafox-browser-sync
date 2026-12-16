@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
@@ -32,6 +33,7 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     NEW_INCOGNITO_TAB("new_incognito_tab", MenuSection.GRID),
     NEW_PROFILE_TAB("new_profile_tab", MenuSection.GRID),
     SHARE("share", MenuSection.HIDDEN),
+    QR_CODE("qr_code", MenuSection.LIST),
     OPEN_IN_APP("open_in_app", MenuSection.GRID),
     CREATE_SHORTCUT("create_shortcut", MenuSection.GRID),
     CREATE_FAVORITE("create_favorite", MenuSection.LIST),
@@ -128,6 +130,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.NEW_INCOGNITO_TAB -> org.modafox.browser.ui.IncognitoIcon
     CustomizableMenuItem.NEW_PROFILE_TAB -> Icons.Filled.AccountCircle
     CustomizableMenuItem.SHARE -> Icons.Filled.Share
+    CustomizableMenuItem.QR_CODE -> Icons.Filled.QrCode2
     CustomizableMenuItem.OPEN_IN_APP -> Icons.AutoMirrored.Filled.OpenInNew
     CustomizableMenuItem.CREATE_SHORTCUT -> Icons.AutoMirrored.Filled.AddToHomeScreen
     CustomizableMenuItem.CREATE_FAVORITE -> Icons.Filled.StarBorder
@@ -149,6 +152,7 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.NEW_INCOGNITO_TAB -> R.string.new_incognito_tab
     CustomizableMenuItem.NEW_PROFILE_TAB -> R.string.profiles_switch
     CustomizableMenuItem.SHARE -> R.string.share_url
+    CustomizableMenuItem.QR_CODE -> R.string.qr_code_title
     CustomizableMenuItem.OPEN_IN_APP -> R.string.menu_open_in_app
     CustomizableMenuItem.CREATE_SHORTCUT -> R.string.menu_create_shortcut
     CustomizableMenuItem.CREATE_FAVORITE -> R.string.menu_create_favorite

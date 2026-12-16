@@ -96,6 +96,7 @@ internal class BrowserMenuActions(
     val onNewProfileTab: () -> Unit = {},
     val onOpenProfiles: () -> Unit = {},
     val onShare: () -> Unit = {},
+    val onQrCode: () -> Unit = {},
     val onOpenInApp: () -> Unit = {},
     val onCreateShortcut: () -> Unit = {},
     val onCreateFavorite: () -> Unit = {},
@@ -192,6 +193,7 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onNewProfileTab = { dismiss(); onMenuNewProfileTab() },
     onOpenProfiles = { dismiss(); onMenuOpenProfiles() },
     onShare = { dismiss(); onMenuShare() },
+    onQrCode = { dismiss(); onMenuQrCode() },
     onOpenInApp = { dismiss(); onMenuOpenInApp() },
     onCreateShortcut = { dismiss(); onMenuCreateShortcut() },
     onCreateFavorite = { dismiss(); onMenuCreateFavorite() },
@@ -397,6 +399,7 @@ private fun menuEntryFor(
             MenuEntryUi(item, item.icon(), label, onClick = actions.onNewProfileTab, onLongClick = actions.onOpenProfiles)
         } else null
         CustomizableMenuItem.SHARE -> MenuEntryUi(item, item.icon(), label, enabled = snapshot.isWebPage, onClick = actions.onShare)
+        CustomizableMenuItem.QR_CODE -> MenuEntryUi(item, item.icon(), label, enabled = snapshot.isWebPage, onClick = actions.onQrCode)
         CustomizableMenuItem.OPEN_IN_APP -> MenuEntryUi(
             item, item.icon(), snapshot.page.openInAppLabel ?: label,
             enabled = snapshot.page.openInAppEnabled,

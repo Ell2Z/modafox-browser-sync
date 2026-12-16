@@ -392,6 +392,10 @@
             android:name=".browser.webview.WebNotificationDismissReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".browser.ShareActionReceiver"
+            android:exported="false" />
+
         <activity
             android:name=".privacy.AppLockActivity"
             android:exported="false"

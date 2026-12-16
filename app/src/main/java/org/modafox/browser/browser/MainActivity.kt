@@ -72,6 +72,11 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         const val EXTRA_SHORTCUT_ID = "extra_shortcut_id"
         const val ACTION_SHORTCUT_SEARCH = "org.modafox.browser.ACTION_SHORTCUT_SEARCH"
         const val ACTION_SHORTCUT_INCOGNITO = "org.modafox.browser.ACTION_SHORTCUT_INCOGNITO"
+        const val ACTION_SHOW_QR_CODE = "org.modafox.browser.ACTION_SHOW_QR_CODE"
+        const val EXTRA_QR_URL = "extra_qr_url"
+        const val EXTRA_QR_TITLE = "extra_qr_title"
+        private const val SHARE_ACTION_COPY_REQUEST_CODE = 4101
+        private const val SHARE_ACTION_QR_REQUEST_CODE = 4102
         const val EXTRA_INTERNAL_TOKEN = "org.modafox.browser.EXTRA_INTERNAL_TOKEN"
         internal val INTERNAL_LAUNCH_TOKEN: String = java.util.UUID.randomUUID().toString()
         internal fun isTrustedInternalIntent(intent: android.content.Intent?): Boolean =
@@ -564,6 +569,16 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         val trustedInternal = isTrustedInternalIntent(intent)
+        if (trustedInternal && intent.action == ACTION_SHOW_QR_CODE) {
+            val qrUrl = intent.getStringExtra(EXTRA_QR_URL)?.takeIf { it.isNotBlank() }
+            val qrTitle = intent.getStringExtra(EXTRA_QR_TITLE).orEmpty()
+            setIntent(android.content.Intent())
+            if (qrUrl != null) {
+                if (uiState.searchOverlayOpen) closeSearchOverlay()
+                uiState.qrCodeRequest = org.modafox.browser.browser.qr.QrCodeRequest(qrUrl, qrTitle)
+            }
+            return
+        }
         if (trustedInternal && intent.action == org.modafox.browser.browser.webview.GeckoWebNotifications.ACTION_CLICK) {
             val notifKey = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_KEY)
             val notifUrl = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_URL)
@@ -1016,13 +1031,63 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
     }
     fun onMenuShare() {
-        val shareUrl = tabManager.activeTab?.webView?.url
+        val tab = tabManager.activeTab ?: return
+        val shareUrl = tab.webView.url
         if (shareUrl.isNullOrBlank() || isModaFoxHomeUrl(shareUrl)) return
-        val i = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        val title = tab.title.trim()
+        val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(android.content.Intent.EXTRA_TEXT, shareUrl)
+            if (title.isNotBlank()) putExtra(android.content.Intent.EXTRA_TITLE, title)
         }
-        startActivity(android.content.Intent.createChooser(i, getString(R.string.share_url)))
+        val chooser = android.content.Intent.createChooser(sendIntent, getString(R.string.share_url))
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val piFlags = android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+            val copyIntent = android.content.Intent(this, ShareActionReceiver::class.java).apply {
+                action = ShareActionReceiver.ACTION_COPY_LINK
+                putExtra(ShareActionReceiver.EXTRA_URL, shareUrl)
+            }
+            val copyPending = android.app.PendingIntent.getBroadcast(
+                this,
+                SHARE_ACTION_COPY_REQUEST_CODE,
+                copyIntent,
+                piFlags
+            )
+            val copyAction = android.service.chooser.ChooserAction.Builder(
+                android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_share_copy_24),
+                getString(R.string.address_bar_copy_link),
+                copyPending
+            ).build()
+
+            val qrIntent = android.content.Intent(this, MainActivity::class.java).apply {
+                action = ACTION_SHOW_QR_CODE
+                addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra(EXTRA_INTERNAL_TOKEN, INTERNAL_LAUNCH_TOKEN)
+                putExtra(EXTRA_QR_URL, shareUrl)
+                putExtra(EXTRA_QR_TITLE, title)
+            }
+            val qrPending = android.app.PendingIntent.getActivity(
+                this,
+                SHARE_ACTION_QR_REQUEST_CODE,
+                qrIntent,
+                piFlags
+            )
+            val qrAction = android.service.chooser.ChooserAction.Builder(
+                android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_share_qr_24),
+                getString(R.string.qr_code_title),
+                qrPending
+            ).build()
+
+            chooser.putExtra(android.content.Intent.EXTRA_CHOOSER_CUSTOM_ACTIONS, arrayOf(copyAction, qrAction))
+        }
+        startActivity(chooser)
+    }
+    fun onMenuQrCode() {
+        val tab = tabManager.activeTab ?: return
+        val shareUrl = tab.webView.url
+        if (shareUrl.isNullOrBlank() || isModaFoxHomeUrl(shareUrl)) return
+        if (uiState.searchOverlayOpen) closeSearchOverlay()
+        uiState.qrCodeRequest = org.modafox.browser.browser.qr.QrCodeRequest(shareUrl, tab.title.trim())
     }
     fun onMenuOpenInApp() {
         val currentUrl = tabManager.activeTab?.webView?.url?.takeUnless { isModaFoxHomeUrl(it) } ?: return
@@ -1341,7 +1406,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         data object IncognitoAssist : SearchOrAssistIntent()
     }
 
-    private fun hasBlockedExternalScheme(raw: String): Boolean {
+    internal fun hasBlockedExternalScheme(raw: String): Boolean {
         val lower = raw.lowercase()
         return lower.startsWith("javascript:") || lower.startsWith("data:") ||
             lower.startsWith("file:") || lower.startsWith("content:") ||

@@ -123,4 +123,7 @@ internal class MainUiState {
     var createShortcutRequest by mutableStateOf<org.modafox.browser.browser.dialogs.CreateShortcutRequest?>(null)
     var favoriteRequest by mutableStateOf<org.modafox.browser.browser.home.HomeEditRequest?>(null)
     var openInAppRequest by mutableStateOf<org.modafox.browser.browser.webview.OpenInAppRequest?>(null)
+    var qrCodeRequest by mutableStateOf<org.modafox.browser.browser.qr.QrCodeRequest?>(null)
+    var qrScannerOpen by mutableStateOf(false)
+    var pendingQrSearchText by mutableStateOf<String?>(null)
 }
