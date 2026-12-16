@@ -208,6 +208,9 @@
     <string name="suggestion_this_time_search_in">This time search in:</string>
     <string name="custom_search_suggestions_api_url_hint">Suggestions URL</string>
     <string name="custom_search_suggestions_api_url_error">Enter a valid URL that includes %1$s</string>
+    <string name="search_widget_label">ModaFox Search</string>
+    <string name="search_widget_search">Search</string>
+    <string name="search_widget_description">Quick search bar with Incognito, Voice Search, and QR Scanner shortcuts</string>
     <string name="search_bar_hint">Search %1$s or type URL</string>
     <string name="search_bar_hint_short">Search %1$s</string>
     <string name="search_shortcuts_title">Keyword shortcuts</string>

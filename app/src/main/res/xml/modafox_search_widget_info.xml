@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/search_widget_description"
+    android:initialLayout="@layout/widget_search_bar"
+    android:maxResizeHeight="96dp"
+    android:maxResizeWidth="800dp"
+    android:minHeight="62dp"
+    android:minResizeHeight="62dp"
+    android:minResizeWidth="140dp"
+    android:minWidth="250dp"
+    android:previewLayout="@layout/widget_search_bar"
+    android:resizeMode="horizontal"
+    android:targetCellHeight="1"
+    android:targetCellWidth="5"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

@@ -73,6 +73,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         const val ACTION_SHORTCUT_SEARCH = "org.modafox.browser.ACTION_SHORTCUT_SEARCH"
         const val ACTION_SHORTCUT_INCOGNITO = "org.modafox.browser.ACTION_SHORTCUT_INCOGNITO"
         const val ACTION_SHORTCUT_QR_SCAN = "org.modafox.browser.ACTION_SHORTCUT_QR_SCAN"
+        const val ACTION_SHORTCUT_VOICE_SEARCH = "org.modafox.browser.ACTION_SHORTCUT_VOICE_SEARCH"
         const val ACTION_SHOW_QR_CODE = "org.modafox.browser.ACTION_SHOW_QR_CODE"
         const val EXTRA_QR_URL = "extra_qr_url"
         const val EXTRA_QR_TITLE = "extra_qr_title"
@@ -530,6 +531,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                         restoreTabs(deferAll = true)
                         launchQrScannerShortcut()
                     }
+                    SearchOrAssistIntent.VoiceSearch -> {
+                        restoreTabs(deferAll = true)
+                        launchVoiceSearchShortcut()
+                    }
                     null -> if (!intentUrl.isNullOrEmpty()) {
                         restoreTabs(deferAll = true)
                         openNewTab(isIncognito = isIncognitoShare, url = intentUrl, skipInitialAppPrompt = true)
@@ -654,6 +659,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             SearchOrAssistIntent.Assist -> launchAssistSearch()
             SearchOrAssistIntent.IncognitoAssist -> launchIncognitoAssistSearch()
             SearchOrAssistIntent.QrScan -> launchQrScannerShortcut()
+            SearchOrAssistIntent.VoiceSearch -> launchVoiceSearchShortcut()
             null -> if (!url.isNullOrEmpty()) {
                 clearTransientBrowserUi()
                 openNewTab(isIncognito = isIncognitoShare, url = url, skipInitialAppPrompt = true)
@@ -1411,6 +1417,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         data object Assist : SearchOrAssistIntent()
         data object IncognitoAssist : SearchOrAssistIntent()
         data object QrScan : SearchOrAssistIntent()
+        data object VoiceSearch : SearchOrAssistIntent()
     }
 
     internal fun hasBlockedExternalScheme(raw: String): Boolean {
@@ -1452,6 +1459,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             ACTION_SHORTCUT_SEARCH -> SearchOrAssistIntent.Assist
             ACTION_SHORTCUT_INCOGNITO -> SearchOrAssistIntent.IncognitoAssist
             ACTION_SHORTCUT_QR_SCAN -> SearchOrAssistIntent.QrScan
+            ACTION_SHORTCUT_VOICE_SEARCH -> SearchOrAssistIntent.VoiceSearch
             else -> null
         }
     }
@@ -1497,6 +1505,13 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         ensureEmptyNormalTabForAssist()
         window.decorView.post {
             if (!isFinishing && !isDestroyed) handleQrScanTap()
+        }
+    }
+
+    private fun launchVoiceSearchShortcut() {
+        ensureEmptyNormalTabForAssist()
+        window.decorView.post {
+            if (!isFinishing && !isDestroyed) handleVoiceSearchTap()
         }
     }
 
