@@ -105,12 +105,12 @@ private fun combineSuggestions(
     return items
 }
 
-internal fun MainActivity.openSearchOverlay(isBottom: Boolean) {
+internal fun MainActivity.openSearchOverlay(isBottom: Boolean, initialText: String = "") {
     uiState.find.voicePending = false
     uiState.searchOverlayOpenInNewTab = false
     uiState.searchOverlayIsBottom = isBottom
     uiState.searchOverlayOpen = true
-    onSearchQueryChanged("")
+    onSearchQueryChanged(initialText)
 }
 
 internal fun MainActivity.openSearchOverlayForNewTab(isBottom: Boolean, isIncognito: Boolean) {

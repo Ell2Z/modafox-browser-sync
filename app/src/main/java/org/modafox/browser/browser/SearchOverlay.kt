@@ -228,6 +228,7 @@ internal fun SearchOverlay(
     onQrCurrentPage: () -> Unit = {},
     pendingFillText: String? = null,
     onConsumePendingFillText: () -> Unit = {},
+    selectAllTick: Int = 0,
     collapsedEndPaddingDp: Int = 10,
     isVisible: Boolean = true
 ) {
@@ -273,6 +274,14 @@ internal fun SearchOverlay(
         focusRequester.requestFocus()
         keyboardController?.show()
         onConsumePendingFillText()
+    }
+
+    LaunchedEffect(selectAllTick) {
+        if (selectAllTick > 0) {
+            fieldState.edit { selection = TextRange(0, length) }
+            focusRequester.requestFocus()
+            keyboardController?.show()
+        }
     }
 
     val cachedFavorites = remember(display.showFavorites) {

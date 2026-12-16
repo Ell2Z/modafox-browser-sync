@@ -377,6 +377,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 },
                 pendingFillText = state.pendingQrSearchText,
                 onConsumePendingFillText = { state.pendingQrSearchText = null },
+                selectAllTick = state.searchOverlaySelectAllTick,
                 collapsedEndPaddingDp = overlayEndPaddingDp,
                 isVisible = state.searchOverlayOpen
             )

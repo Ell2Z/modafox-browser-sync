@@ -17,7 +17,7 @@ Implemented capabilities in ModaFox and upstream features intentionally removed.
 ### Web Platform & Custom Tabs
 - **Auth & Autofill:** Android 14+ Credential Manager WebAuthn passkeys and system Autofill (`ModaFoxAutofill`).
 - **Permissions & Notifications:** Queued Material 3 web permission bottom sheet (camera, mic, location, notifications, clipboard, local network, storage access) and native Gecko Web Notifications.
-- **Web APIs & Tools:** Web Share API, form resubmission prompt, folder upload picker, Desktop Mode, Find in Page, Site Info, per-site Cookies Control, and local file viewing from file managers (`.html`, `.htm`, `.xhtml`, `.pdf`, `.md`/`.markdown` with themed rendering, `.svg`, `.xml`, `.json`).
+- **Web APIs & Tools:** Web Share API, form resubmission prompt, folder upload picker, Desktop Mode, Find in Page, full hardware keyboard shortcuts (`Ctrl+T`, `Ctrl+Shift+N`, `Ctrl+W`, `Ctrl+Shift+T`, `Ctrl+L`/`Alt+D`/`F6`, `Ctrl+R`/`F5`, `Ctrl+Tab`/`PageUp`/`PageDown`, `Alt+Left`/`Right`), Site Info, per-site Cookies Control, and local file viewing from file managers (`.html`, `.htm`, `.xhtml`, `.pdf`, `.md`/`.markdown` with themed rendering, `.svg`, `.xml`, `.json`).
 - **Custom Tabs (`customtab/`):** Downloads, file uploads, JS dialogs, cross-origin popup guard, fullscreen video, and per-site Desktop Mode.
 
 ### Tabs & Groups (`tabs/`)

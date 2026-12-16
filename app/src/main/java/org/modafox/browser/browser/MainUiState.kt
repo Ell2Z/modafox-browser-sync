@@ -126,4 +126,5 @@ internal class MainUiState {
     var qrCodeRequest by mutableStateOf<org.modafox.browser.browser.qr.QrCodeRequest?>(null)
     var qrScannerOpen by mutableStateOf(false)
     var pendingQrSearchText by mutableStateOf<String?>(null)
+    var searchOverlaySelectAllTick by mutableIntStateOf(0)
 }

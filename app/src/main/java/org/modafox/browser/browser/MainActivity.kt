@@ -871,7 +871,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     }
 
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (event.action == android.view.KeyEvent.ACTION_DOWN && handleFindShortcut(event)) return true
+        if (handleKeyboardShortcut(event)) return true
         return super.dispatchKeyEvent(event)
     }
 
@@ -1456,7 +1456,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
     }
 
-    private fun clearTransientBrowserUi() {
+    internal fun clearTransientBrowserUi() {
         if (uiState.isFullscreen) exitFullscreen()
         if (uiState.find.open) closeFind()
         uiState.tabSwitcherOpen = false
