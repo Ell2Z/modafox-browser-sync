@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.SmartDisplay
@@ -151,6 +152,7 @@ import org.modafox.browser.settings.DEST_EXTENSIONS
 import org.modafox.browser.settings.DEST_FIND_IN_PAGE
 import org.modafox.browser.settings.DEST_HOMEPAGE
 import org.modafox.browser.settings.DEST_SEARCH
+import org.modafox.browser.settings.DEST_SEARCH_SHORTCUTS
 import org.modafox.browser.settings.DEST_SUGGESTIONS
 import org.modafox.browser.settings.DEST_TABS_NAV
 import org.modafox.browser.settings.DEST_APPEARANCE
@@ -313,6 +315,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
             extras = listOf(R.string.engine_brave, R.string.engine_google, R.string.engine_duckduckgo, R.string.engine_ecosia, R.string.engine_custom)
         )
         item(R.string.search_suggestions_toggle_title, section = R.string.pref_category_search, icon = Icons.AutoMirrored.Filled.ManageSearch)
+        item(R.string.search_shortcuts_title, section = R.string.pref_category_search, icon = Icons.Filled.AlternateEmail)
         item(R.string.incognito_search_engine_title, section = R.string.pref_category_incognito, icon = Icons.Filled.Search)
         item(R.string.incognito_search_suggestions_toggle_title, section = R.string.pref_category_incognito, icon = Icons.AutoMirrored.Filled.ManageSearch)
         item(R.string.incognito_search_history_title, R.string.incognito_search_history_summary, R.string.pref_category_incognito, icon = org.modafox.browser.ui.IncognitoIcon)
@@ -376,6 +379,11 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.suggestions_show_favorites_title, R.string.suggestions_show_favorites_summary, R.string.pref_category_suggestions, icon = Icons.Filled.Star)
         item(R.string.suggestions_show_paste_title, R.string.suggestions_show_paste_summary, R.string.pref_category_suggestions, icon = Icons.Filled.ContentPaste)
         item(R.string.suggestions_show_engines_title, R.string.suggestions_show_engines_summary, R.string.pref_category_suggestions, icon = Icons.Filled.TravelExplore)
+    }
+
+    page(DEST_SEARCH_SHORTCUTS, R.string.search_shortcuts_title, Icons.Filled.AlternateEmail) {
+        item(R.string.search_shortcuts_enable_title, R.string.search_shortcuts_enable_summary, R.string.search_shortcuts_title, icon = Icons.Filled.AlternateEmail)
+        item(R.string.search_shortcuts_add, R.string.search_shortcuts_add_summary, R.string.search_shortcuts_section_list, icon = Icons.Filled.AlternateEmail)
     }
 
     page(DEST_PRIVACY, R.string.privacy_settings, Icons.Filled.Lock) {

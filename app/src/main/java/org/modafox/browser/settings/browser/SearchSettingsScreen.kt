@@ -2,6 +2,7 @@ package org.modafox.browser.settings.browser
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ManageSearch
+import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.runtime.Composable
@@ -11,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.DefaultSearchEngine
@@ -20,8 +23,10 @@ import org.modafox.browser.browser.SameAsNormalMode
 import org.modafox.browser.browser.SearchEngineKey
 import org.modafox.browser.browser.SearchSuggestionsEnabledKey
 import org.modafox.browser.browser.customSearchEngineFor
+import org.modafox.browser.browser.enabledSearchShortcuts
 import org.modafox.browser.browser.incognitoSearchEngineSetting
 import org.modafox.browser.browser.isIncognitoSearchSuggestionsEnabled
+import org.modafox.browser.browser.isSearchShortcutsEnabled
 import org.modafox.browser.browser.isSearchSuggestionsEnabled
 import org.modafox.browser.browser.migrateLegacyCustomEngines
 import org.modafox.browser.settings.SettingsActivity
@@ -37,14 +42,22 @@ import org.modafox.browser.ui.theme.LocalModaFoxColors
 @Composable
 fun SearchSettingsPane(
     activity: SettingsActivity,
-    onSuggestionsClick: () -> Unit
+    onSuggestionsClick: () -> Unit,
+    onShortcutsClick: () -> Unit = {}
 ) {
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity).also { migrateLegacyCustomEngines(it) } }
     var searchEngine by remember { mutableStateOf(prefs.getString(SearchEngineKey, DefaultSearchEngine) ?: DefaultSearchEngine) }
     var searchSuggestionsEnabled by remember { mutableStateOf(isSearchSuggestionsEnabled(prefs)) }
+    var shortcutsEnabled by remember { mutableStateOf(isSearchShortcutsEnabled(prefs)) }
+    var activeShortcuts by remember { mutableStateOf(enabledSearchShortcuts(prefs)) }
     var incognitoSearchEngine by remember { mutableStateOf(incognitoSearchEngineSetting(prefs)) }
     var incognitoSearchSuggestionsEnabled by remember { mutableStateOf(isIncognitoSearchSuggestionsEnabled(prefs)) }
     var incognitoSearchHistory by remember { mutableStateOf(prefs.getBoolean("incognito_search_history_enabled", false)) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        shortcutsEnabled = isSearchShortcutsEnabled(prefs)
+        activeShortcuts = enabledSearchShortcuts(prefs)
+    }
     val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
 
@@ -120,6 +133,23 @@ fun SearchSettingsPane(
                 colors = colors,
                 showChevron = true,
                 onClick = onSuggestionsClick
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.AlternateEmail,
+                title = stringResource(R.string.search_shortcuts_title),
+                summary = if (shortcutsEnabled && activeShortcuts.isNotEmpty()) {
+                    stringResource(
+                        R.string.search_shortcuts_summary_active,
+                        activeShortcuts.size,
+                        activeShortcuts.take(3).joinToString(", ") { it.keyword }
+                    )
+                } else {
+                    stringResource(R.string.search_shortcuts_summary_off)
+                },
+                colors = colors,
+                showChevron = true,
+                onClick = onShortcutsClick
             )
         }
 

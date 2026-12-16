@@ -74,6 +74,7 @@ internal const val DEST_TRANSLATIONS = "translations"
 internal const val DEST_FIND_IN_PAGE = "find_in_page"
 internal const val DEST_HOMEPAGE = "homepage"
 internal const val DEST_SUGGESTIONS = "suggestions"
+internal const val DEST_SEARCH_SHORTCUTS = "search_shortcuts"
 internal const val DEST_ABOUT = "about"
 
 class SettingsActivity : ModaFoxActivity(), OverlayHostActivity {
@@ -315,7 +316,11 @@ private fun SettingsDetailPane(
                     DEST_APPEARANCE -> AppearancePane(activity, onHomepageClick = { onNavigate(DEST_HOMEPAGE) })
                     DEST_ACCESSIBILITY -> AccessibilityPane(activity)
                     DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) })
-                    DEST_SEARCH -> org.modafox.browser.settings.browser.SearchSettingsPane(activity, onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) })
+                    DEST_SEARCH -> org.modafox.browser.settings.browser.SearchSettingsPane(
+                        activity,
+                        onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) },
+                        onShortcutsClick = { onNavigate(DEST_SEARCH_SHORTCUTS) }
+                    )
                     DEST_TABS_NAV -> org.modafox.browser.settings.browser.TabsNavigationPane(activity)
                     DEST_PRIVACY -> PrivacySettingsPane(activity)
                     DEST_SITE_SETTINGS -> SiteSettingsPane(activity)
@@ -325,6 +330,7 @@ private fun SettingsDetailPane(
                     DEST_FIND_IN_PAGE -> org.modafox.browser.settings.find.FindSettingsPane(activity)
                     DEST_HOMEPAGE -> org.modafox.browser.settings.browser.HomepageSettingsPane(activity)
                     DEST_SUGGESTIONS -> org.modafox.browser.settings.browser.SuggestionsSettingsPane(activity)
+                    DEST_SEARCH_SHORTCUTS -> org.modafox.browser.settings.browser.SearchShortcutsPane(activity)
                     DEST_ABOUT -> AboutPane(activity)
                 }
             }
@@ -334,7 +340,7 @@ private fun SettingsDetailPane(
 
 private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destination) {
     DEST_BROWSER, DEST_TRANSLATIONS, DEST_FIND_IN_PAGE -> MainSettingsEntry.GENERAL
-    DEST_SEARCH, DEST_SUGGESTIONS -> MainSettingsEntry.SEARCH
+    DEST_SEARCH, DEST_SUGGESTIONS, DEST_SEARCH_SHORTCUTS -> MainSettingsEntry.SEARCH
     DEST_TABS_NAV -> MainSettingsEntry.TABS_NAV
     DEST_APPEARANCE, DEST_HOMEPAGE -> MainSettingsEntry.APPEARANCE
     DEST_ACCESSIBILITY -> MainSettingsEntry.ACCESSIBILITY
@@ -348,7 +354,7 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
 private fun parentDestination(destination: String): String? = when (destination) {
     DEST_TRANSLATIONS, DEST_FIND_IN_PAGE -> DEST_BROWSER
     DEST_HOMEPAGE -> DEST_APPEARANCE
-    DEST_SUGGESTIONS -> DEST_SEARCH
+    DEST_SUGGESTIONS, DEST_SEARCH_SHORTCUTS -> DEST_SEARCH
     DEST_DOWNLOAD_ENGINE -> DEST_DOWNLOADS
     else -> null
 }
@@ -367,6 +373,7 @@ private fun destinationTitleRes(destination: String): Int = when (destination) {
     DEST_FIND_IN_PAGE -> R.string.find_settings_title
     DEST_HOMEPAGE -> R.string.homepage_title
     DEST_SUGGESTIONS -> R.string.pref_category_suggestions
+    DEST_SEARCH_SHORTCUTS -> R.string.search_shortcuts_title
     DEST_ABOUT -> R.string.about
     else -> R.string.settings
 }

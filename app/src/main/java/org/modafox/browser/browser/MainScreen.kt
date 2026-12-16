@@ -328,7 +328,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 statusBarPaddingPx = effectiveStatusBarPx,
                 display = remember { org.modafox.browser.browser.suggestions.readSuggestionDisplay(activity.prefs) },
                 navBarPaddingPx = effectiveNavBarPx,
-                onQueryChange = { activity.onSearchQueryChanged(it) },
+                onQueryChange = { query, suppressOnline -> activity.onSearchQueryChanged(query, suppressOnline) },
                 onSubmit = { activity.onSearchSubmitted(it) },
                 onVoiceSearch = { activity.handleVoiceSearchTap() },
                 onQrScan = { activity.handleQrScanTap() },
@@ -349,7 +349,8 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 incognitoKeyboard = overlayIncognito && org.modafox.browser.privacy.IncognitoKeyboard.isEnabled(activity),
                 engines = engines,
                 currentEngine = currentEngine,
-                onSearchWithEngine = { query, engine -> activity.onSearchSubmitted(query, engine) },
+                onSearchWithEngine = { query, engine -> activity.onSearchSubmitted(query, engine = engine) },
+                onSearchWithShortcut = { query, shortcut -> activity.onSearchSubmitted(query, shortcut = shortcut) },
                 clipboardSuggestion = clipboardSuggestion,
                 onReadClipboard = {
                     withContext(Dispatchers.IO) { runCatching { activity.clipboardText() }.getOrNull() }

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,12 +76,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -202,7 +209,7 @@ internal fun SearchOverlay(
     statusBarPaddingPx: Int,
     display: SuggestionDisplay,
     navBarPaddingPx: Int = 0,
-    onQueryChange: (String) -> Unit,
+    onQueryChange: (String, Boolean) -> Unit,
     onSubmit: (String) -> Unit,
     onVoiceSearch: () -> Unit,
     onQrScan: () -> Unit = {},
@@ -215,6 +222,7 @@ internal fun SearchOverlay(
     engines: List<SearchEngineOption> = emptyList(),
     currentEngine: String = "",
     onSearchWithEngine: (query: String, engine: String) -> Unit = { _, _ -> },
+    onSearchWithShortcut: (query: String, shortcut: SearchShortcut) -> Unit = { _, _ -> },
     clipboardSuggestion: ClipboardSuggestionState = ClipboardSuggestionState(),
     onReadClipboard: suspend () -> String? = { null },
     isUrlCheck: (String) -> Boolean = { it.startsWith("http://") || it.startsWith("https://") },
@@ -235,6 +243,7 @@ internal fun SearchOverlay(
     val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
     val context = LocalContext.current
+    val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
     val keyboardController = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
@@ -243,24 +252,83 @@ internal fun SearchOverlay(
     val currentOnQueryChange by rememberUpdatedState(onQueryChange)
     val query by remember { derivedStateOf { fieldState.text.toString().trim() } }
     var oneTimeEngine by remember { mutableStateOf<String?>(null) }
+    var activeShortcut by remember { mutableStateOf<SearchShortcut?>(null) }
+    val shortcutsEnabled = remember(isVisible) { isSearchShortcutsEnabled(prefs) }
+    val enabledShortcuts = remember(isVisible, shortcutsEnabled) {
+        if (shortcutsEnabled) enabledSearchShortcuts(prefs) else emptyList()
+    }
+    val shortcutMatches by remember(enabledShortcuts, shortcutsEnabled) {
+        derivedStateOf {
+            if (activeShortcut == null && shortcutsEnabled) {
+                matchingShortcutSuggestions(enabledShortcuts, fieldState.text.toString())
+            } else {
+                emptyList()
+            }
+        }
+    }
     var engineMenuOpen by remember { mutableStateOf(false) }
     val activeEngine = engines.firstOrNull { it.key == (oneTimeEngine ?: currentEngine) }
-    val fieldHint = if (oneTimeEngine != null && activeEngine != null) stringResource(R.string.search_bar_hint, activeEngine.name) else hint
+    val fieldHint = when {
+        activeShortcut != null -> stringResource(R.string.search_bar_hint, activeShortcut!!.name)
+        oneTimeEngine != null && activeEngine != null -> stringResource(R.string.search_bar_hint, activeEngine.name)
+        else -> hint
+    }
+
+    fun activateShortcut(shortcut: SearchShortcut, initialQuery: String = "") {
+        activeShortcut = shortcut
+        oneTimeEngine = null
+        fieldState.setTextAndPlaceCursorAtEnd(initialQuery)
+        currentOnQueryChange(initialQuery, true)
+        focusRequester.requestFocus()
+        keyboardController?.show()
+    }
+
+    fun clearShortcut() {
+        if (activeShortcut == null) return
+        activeShortcut = null
+        val currentText = fieldState.text.toString()
+        val suppress = currentText.trimStart().startsWith("@") || currentText.trimStart().startsWith("!")
+        currentOnQueryChange(currentText, suppress)
+        focusRequester.requestFocus()
+    }
 
     fun submit(text: String) {
+        val shortcut = activeShortcut
+        if (shortcut != null) {
+            if (text.isNotEmpty()) onSearchWithShortcut(text, shortcut)
+            return
+        }
         val engine = oneTimeEngine
         if (engine != null && text.isNotEmpty()) onSearchWithEngine(text, engine) else onSubmit(text)
     }
 
     fun choose(item: SuggestionItem) {
+        val shortcut = activeShortcut
         val engine = oneTimeEngine
         val isSearchTerm = !item.query.startsWith("http://") && !item.query.startsWith("https://") &&
             (item.type == SuggestionType.SUGGESTION || item.type == SuggestionType.HISTORY)
-        if (engine != null && isSearchTerm) onSearchWithEngine(item.query, engine) else onSuggestionClick(item)
+        when {
+            shortcut != null && isSearchTerm -> onSearchWithShortcut(item.query, shortcut)
+            engine != null && isSearchTerm -> onSearchWithEngine(item.query, engine)
+            else -> onSuggestionClick(item)
+        }
     }
 
-    LaunchedEffect(fieldState) {
-        snapshotFlow { fieldState.text.toString() }.drop(1).collect { currentOnQueryChange(it) }
+    LaunchedEffect(fieldState, enabledShortcuts, shortcutsEnabled) {
+        snapshotFlow { fieldState.text.toString() }.drop(1).collect { raw ->
+            if (activeShortcut == null && shortcutsEnabled) {
+                val triggered = matchShortcutOnSpace(enabledShortcuts, raw)
+                if (triggered != null) {
+                    activateShortcut(triggered.first, triggered.second)
+                    return@collect
+                }
+            }
+            val suppressOnline = activeShortcut != null ||
+                raw.trimStart().startsWith("@") ||
+                raw.trimStart().startsWith("!") ||
+                matchShortcutOnSubmit(prefs, raw) != null
+            currentOnQueryChange(raw, suppressOnline)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -382,7 +450,8 @@ internal fun SearchOverlay(
                     )
                 }
             }
-            val showEngineButton = display.showEngines && activeEngine != null
+            val currentShortcut = activeShortcut
+            val showEngineButton = currentShortcut == null && display.showEngines && activeEngine != null
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -390,9 +459,40 @@ internal fun SearchOverlay(
                     .height(48.dp)
                     .clip(fieldShape)
                     .background(colors.addressBarColor)
-                    .padding(start = if (showEngineButton) 6.dp else 16.dp, end = 4.dp)
+                    .padding(start = if (showEngineButton || currentShortcut != null) 6.dp else 16.dp, end = 4.dp)
             ) {
-                if (showEngineButton) {
+                if (currentShortcut != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .height(34.dp)
+                            .clip(CircleShape)
+                            .background(colors.primary.copy(alpha = 0.16f))
+                            .border(1.dp, colors.primary.copy(alpha = 0.38f), CircleShape)
+                            .clickable(
+                                onClickLabel = stringResource(R.string.search_shortcut_clear_desc, currentShortcut.name),
+                                onClick = ::clearShortcut
+                            )
+                            .padding(start = 10.dp, end = 6.dp)
+                    ) {
+                        Text(
+                            text = currentShortcut.name,
+                            color = colors.primary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                } else if (showEngineButton) {
                     Box {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -434,6 +534,7 @@ internal fun SearchOverlay(
                                     } else null,
                                     onClick = {
                                         oneTimeEngine = engine.key.takeIf { it != currentEngine }
+                                        activeShortcut = null
                                         engineMenuOpen = false
                                         focusRequester.requestFocus()
                                     }
@@ -462,7 +563,21 @@ internal fun SearchOverlay(
                             cursorBrush = SolidColor(colors.primary),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                             onKeyboardAction = { submit(fieldState.text.toString().trim()) },
-                            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester)
+                                .onPreviewKeyEvent { keyEvent ->
+                                    if (activeShortcut != null &&
+                                        fieldState.text.isEmpty() &&
+                                        keyEvent.type == KeyEventType.KeyDown &&
+                                        keyEvent.key == Key.Backspace
+                                    ) {
+                                        clearShortcut()
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                }
                         )
                     }
                 }
@@ -530,12 +645,12 @@ internal fun SearchOverlay(
         resolveClipboardText(::submit)
     }
 
-    val showCurrentPage = currentPageUrl.isNotBlank() && query.isEmpty()
+    val showCurrentPage = activeShortcut == null && currentPageUrl.isNotBlank() && query.isEmpty()
     val showPaste = clipboardSuggestion.available &&
         !clipboardEmptyAfterRead &&
         display.showPaste &&
         (query.isEmpty() || query == initialText.trim())
-    val showFavorites = display.showFavorites && query.isEmpty() && favorites.isNotEmpty()
+    val showFavorites = activeShortcut == null && display.showFavorites && query.isEmpty() && favorites.isNotEmpty()
 
     val suggestionsList = @Composable {
         LazyColumn(
@@ -545,6 +660,15 @@ internal fun SearchOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().nestedScroll(hideKeyboardOnDrag)
         ) {
+            if (shortcutMatches.isNotEmpty()) {
+                item(key = "shortcut_matches") {
+                    ShortcutSuggestionsBar(
+                        shortcuts = shortcutMatches,
+                        onSelect = { activateShortcut(it) },
+                        modifier = Modifier.animateItem()
+                    )
+                }
+            }
             if (showCurrentPage) {
                 item(key = "current_page") {
                     CurrentPageCard(
@@ -1303,6 +1427,52 @@ private fun SuggestionRow(
                     menuOpen = false
                     onDelete()
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShortcutSuggestionsBar(
+    shortcuts: List<SearchShortcut>,
+    onSelect: (SearchShortcut) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalModaFoxColors.current
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .widthIn(max = SuggestionContentMaxWidth)
+    ) {
+        items(shortcuts, key = { it.id }) { shortcut ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(36.dp)
+                    .clip(CircleShape)
+                    .background(colors.cardBackground)
+                    .border(1.dp, colors.popupStroke, CircleShape)
+                    .clickable { onSelect(shortcut) }
+                    .padding(horizontal = 12.dp)
+            ) {
+                Text(
+                    text = shortcut.keyword,
+                    color = colors.primary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = FontFamily.Monospace
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = shortcut.name,
+                    color = colors.onSurface,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         }
     }

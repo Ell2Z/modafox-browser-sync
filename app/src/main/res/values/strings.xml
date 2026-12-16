@@ -210,6 +210,25 @@
     <string name="custom_search_suggestions_api_url_error">Enter a valid URL that includes %1$s</string>
     <string name="search_bar_hint">Search %1$s or type URL</string>
     <string name="search_bar_hint_short">Search %1$s</string>
+    <string name="search_shortcuts_title">Keyword shortcuts</string>
+    <string name="search_shortcuts_summary_active">%1$d active (%2$s)</string>
+    <string name="search_shortcuts_summary_off">Off</string>
+    <string name="search_shortcuts_enable_title">Enable keyword shortcuts</string>
+    <string name="search_shortcuts_enable_summary">Type a shortcut like @w, @gh, or @yt followed by a space to search a site directly</string>
+    <string name="search_shortcuts_section_list">Shortcuts</string>
+    <string name="search_shortcuts_add">Add shortcut</string>
+    <string name="search_shortcuts_add_summary">Create a custom keyword for any site search URL</string>
+    <string name="search_shortcuts_reset">Reset default shortcuts</string>
+    <string name="search_shortcuts_dialog_add_title">Add shortcut</string>
+    <string name="search_shortcuts_dialog_edit_title">Edit shortcut</string>
+    <string name="search_shortcuts_keyword_label">Keyword (e.g. @r)</string>
+    <string name="search_shortcuts_name_label">Name (e.g. Reddit)</string>
+    <string name="search_shortcuts_url_label" formatted="false">Search URL (use {query} or %s)</string>
+    <string name="search_shortcuts_keyword_invalid">Enter a valid keyword without spaces (e.g. @r)</string>
+    <string name="search_shortcuts_keyword_duplicate">This keyword is already in use</string>
+    <string name="search_shortcuts_name_required">Enter a name</string>
+    <string name="search_shortcuts_url_invalid" formatted="false">Enter an http:// or https:// URL containing {query} or %s</string>
+    <string name="search_shortcut_clear_desc">Exit %1$s shortcut</string>
     <string name="default_label">Default</string>
     <string name="js_warning_title">Disable JavaScript?</string>
     <string name="js_warning_message">Many app features rely on JavaScript, including web notifications, desktop mode, and reader mode. Websites may also break or display incorrectly.\n\nAre you sure you want to turn it off?</string>

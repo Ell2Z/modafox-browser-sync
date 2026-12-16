@@ -216,7 +216,7 @@ internal fun MainActivity.closeSearchOverlay() {
     }
 }
 
-internal fun MainActivity.onSearchQueryChanged(query: String) {
+internal fun MainActivity.onSearchQueryChanged(query: String, suppressOnlineSuggestions: Boolean = false) {
     uiState.searchQuery = query
     val bgHandler = ensureSuggestionsWorker()
     val activeTab = tabManager.activeTab
@@ -249,7 +249,7 @@ internal fun MainActivity.onSearchQueryChanged(query: String) {
             return@post
         }
         val suggestionsApi = org.modafox.browser.browser.searchSuggestionsApiFor(prefs, isIncognito)
-        val onlineBlocked = suggestionsApi == "off"
+        val onlineBlocked = suppressOnlineSuggestions || suggestionsApi == "off"
         if (onlineBlocked) {
             suggestionFetcher?.cancel()
             lastOnlineSuggestions = emptyList()
@@ -296,10 +296,22 @@ internal fun MainActivity.onSuggestionTabChosen(tabId: String) {
     focusTabById(tabId)
 }
 
-internal fun MainActivity.onSearchSubmitted(input: String, engine: String? = null) {
+internal fun MainActivity.onSearchSubmitted(
+    input: String,
+    engine: String? = null,
+    shortcut: SearchShortcut? = null
+) {
     val trimmed = input.trim()
     if (trimmed.isEmpty()) return
-    val target = if (engine != null && formatUrl(trimmed) == getSearchQueryUrl(trimmed)) getSearchQueryUrl(trimmed, engine = engine) else trimmed
+    val matchedShortcut = shortcut ?: if (engine == null) matchShortcutOnSubmit(prefs, trimmed)?.first else null
+    val resolvedQuery = if (shortcut == null && matchedShortcut != null) {
+        matchShortcutOnSubmit(prefs, trimmed)?.second ?: trimmed
+    } else trimmed
+    val target = when {
+        matchedShortcut != null -> matchedShortcut.buildUrl(android.net.Uri.encode(resolvedQuery))
+        engine != null && formatUrl(trimmed) == getSearchQueryUrl(trimmed) -> getSearchQueryUrl(trimmed, engine = engine)
+        else -> trimmed
+    }
     val formatted = formatUrl(target)
     val openInNewTab = uiState.searchOverlayOpenInNewTab
     val newTabIncognito = uiState.searchOverlayNewTabIncognito
@@ -311,7 +323,7 @@ internal fun MainActivity.onSearchSubmitted(input: String, engine: String? = nul
     val isIncognito = if (openInNewTab) newTabIncognito else tabManager.activeTab?.isIncognito == true
     if (!isIncognito) {
         val appContext = applicationContext
-        ModaFoxGecko.io.execute { SearchHistoryManager.add(appContext, trimmed) }
+        ModaFoxGecko.io.execute { SearchHistoryManager.add(appContext, resolvedQuery) }
     }
     if (openInNewTab) {
         openNewTab(isIncognito = newTabIncognito, url = formatted)
