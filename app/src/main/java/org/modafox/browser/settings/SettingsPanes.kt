@@ -393,6 +393,7 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
             initialAppLockTimeout = prefs.getInt(org.modafox.browser.privacy.PrivacyPrefs.APP_LOCK_TIMEOUT, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_APP_LOCK_TIMEOUT),
             initialScreenshotBlocking = prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.SCREENSHOT_BLOCKING, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_SCREENSHOT_BLOCKING),
             initialIncognitoKeyboard = prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.INCOGNITO_KEYBOARD, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_INCOGNITO_KEYBOARD),
+            initialIncognitoShareTarget = org.modafox.browser.privacy.IncognitoShareTarget.isEnabled(activity),
             initialClipboardClearSeconds = prefs.getInt(org.modafox.browser.privacy.PrivacyPrefs.CLIPBOARD_CLEAR_SECONDS, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_CLIPBOARD_CLEAR_SECONDS),
             initialAutofillEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxAutofill.PREF_AUTOFILL_ENABLED, org.modafox.browser.browser.webview.ModaFoxAutofill.DEFAULT_AUTOFILL_ENABLED),
             initialAutofillServiceActive = org.modafox.browser.browser.webview.ModaFoxAutofill.hasService(activity),
@@ -530,6 +531,11 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
             org.modafox.browser.privacy.PrivacyGuard.refreshScreenGuard(activity)
         },
         onIncognitoKeyboardClick = { toggle(org.modafox.browser.privacy.PrivacyPrefs.INCOGNITO_KEYBOARD, uiState.incognitoKeyboard) { uiState.incognitoKeyboard = it } },
+        onIncognitoShareTargetClick = {
+            val next = !uiState.incognitoShareTarget
+            org.modafox.browser.privacy.IncognitoShareTarget.setEnabled(activity, next)
+            uiState.incognitoShareTarget = org.modafox.browser.privacy.IncognitoShareTarget.isEnabled(activity)
+        },
         onClipboardClearConfirmed = { seconds ->
             prefs.edit().putInt(org.modafox.browser.privacy.PrivacyPrefs.CLIPBOARD_CLEAR_SECONDS, seconds).apply()
             uiState.clipboardClearSeconds = seconds

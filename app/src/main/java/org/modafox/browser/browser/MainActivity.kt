@@ -504,6 +504,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 openLocalFile(localFileReq, ensureFallbackTab = !restored)
             } else {
                 val searchOrAssist = extractSearchOrAssistIntent(intent)
+                val isIncognitoShare = isIncognitoShareIntent(intent)
                 val intentUrl = if (searchOrAssist == null) getUrlFromIntent(intent) else null
                 setIntent(android.content.Intent())
                 when (searchOrAssist) {
@@ -521,7 +522,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                     }
                     null -> if (!intentUrl.isNullOrEmpty()) {
                         restoreTabs(deferAll = true)
-                        openNewTab(isIncognito = false, url = intentUrl, skipInitialAppPrompt = true)
+                        openNewTab(isIncognito = isIncognitoShare, url = intentUrl, skipInitialAppPrompt = true)
                     } else {
                         val restored = restoreTabs()
                         if (shouldReopenInIncognito()) {
@@ -619,6 +620,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             return
         }
         val searchOrAssist = extractSearchOrAssistIntent(intent)
+        val isIncognitoShare = isIncognitoShareIntent(intent)
         val url = if (searchOrAssist == null) getUrlFromIntent(intent) else null
         setIntent(android.content.Intent())
         if (wasShortcutFrameless) {
@@ -632,8 +634,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             SearchOrAssistIntent.Assist -> launchAssistSearch()
             SearchOrAssistIntent.IncognitoAssist -> launchIncognitoAssistSearch()
             null -> if (!url.isNullOrEmpty()) {
-                uiState.tabSwitcherOpen = false
-                openNewTab(isIncognito = false, url = url, skipInitialAppPrompt = true)
+                clearTransientBrowserUi()
+                openNewTab(isIncognito = isIncognitoShare, url = url, skipInitialAppPrompt = true)
             }
         }
     }
@@ -1408,12 +1410,20 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         openSearchOverlay(isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM)
     }
 
+    private fun isIncognitoShareIntent(intent: android.content.Intent?): Boolean =
+        intent?.action == android.content.Intent.ACTION_SEND &&
+            intent.component?.className == org.modafox.browser.privacy.IncognitoShareTarget.ALIAS_CLASS_NAME
+
     private fun getUrlFromIntent(intent: android.content.Intent?): String? {
         if (intent == null) return null
         if (intent.action == android.content.Intent.ACTION_SEND) {
             val raw = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)?.trim()?.takeIf { it.isNotEmpty() } ?: return null
             if (hasBlockedExternalScheme(raw)) return null
-            return formatUrl(raw)
+            val matcher = android.util.Patterns.WEB_URL.matcher(raw)
+            val candidate = if (matcher.find()) {
+                matcher.group().takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) } ?: raw
+            } else raw
+            return formatUrl(candidate)
         }
         val uri = intent.data ?: return null
         val scheme = uri.scheme?.lowercase()

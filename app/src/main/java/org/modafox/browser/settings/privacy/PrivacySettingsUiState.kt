@@ -24,6 +24,7 @@ class PrivacySettingsUiState(
     initialAppLockTimeout: Int,
     initialScreenshotBlocking: Boolean,
     initialIncognitoKeyboard: Boolean,
+    initialIncognitoShareTarget: Boolean,
     initialClipboardClearSeconds: Int,
     initialAutofillEnabled: Boolean,
     initialAutofillServiceActive: Boolean,
@@ -55,6 +56,7 @@ class PrivacySettingsUiState(
     var appLockTimeout by mutableStateOf(initialAppLockTimeout)
     var screenshotBlocking by mutableStateOf(initialScreenshotBlocking)
     var incognitoKeyboard by mutableStateOf(initialIncognitoKeyboard)
+    var incognitoShareTarget by mutableStateOf(initialIncognitoShareTarget)
     var clipboardClearSeconds by mutableStateOf(initialClipboardClearSeconds)
     var clearOnExitDialogOpen by mutableStateOf(false)
     var appLockTimeoutDialogOpen by mutableStateOf(false)

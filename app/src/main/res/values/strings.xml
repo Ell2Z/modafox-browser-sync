@@ -3,6 +3,7 @@
     <string name="app_name">ModaFox</string>
     <string name="modafox_downloader_label">ModaFox Downloader</string>
     <string name="search_with_modafox">Search with ModaFox</string>
+    <string name="open_in_modafox_incognito">Open in ModaFox Incognito</string>
     <string name="launcher_shortcut_search">Search</string>
     <string name="launcher_shortcut_incognito_short">Incognito</string>
     <string name="back">Back</string>
@@ -1795,6 +1796,8 @@
     <string name="clear_on_exit_none">Nothing selected</string>
     <string name="incognito_keyboard_title">Incognito keyboard</string>
     <string name="incognito_keyboard_summary">Asks your keyboard not to learn what you type in Incognito Mode</string>
+    <string name="incognito_share_target_title">Open in Incognito share target</string>
+    <string name="incognito_share_target_summary">Show "Open in ModaFox Incognito" in the system share sheet</string>
     <string name="crash_service_channel_name">Engine crash reports</string>
     <string name="crash_service_notification_title">Saving crash report</string>
     <string name="error_page_tips_title">Try:</string>

@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Cookie
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.GppGood
@@ -399,6 +400,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.app_lock_title, R.string.app_lock_summary, R.string.privacy_section_device, icon = Icons.Filled.PhonelinkLock)
         item(R.string.screenshot_blocking_title, R.string.screenshot_blocking_summary, R.string.privacy_section_device, icon = Icons.Filled.HideImage)
         item(R.string.incognito_keyboard_title, R.string.incognito_keyboard_summary, R.string.privacy_section_device, icon = Icons.Filled.Keyboard)
+        item(R.string.incognito_share_target_title, R.string.incognito_share_target_summary, R.string.privacy_section_device, icon = Icons.Filled.VisibilityOff)
         item(R.string.clipboard_clear_title, section = R.string.privacy_section_device, icon = Icons.Filled.ContentPasteOff)
         item(R.string.clear_on_exit_title, R.string.clear_on_exit_summary, R.string.privacy_section_device, icon = Icons.Filled.DeleteSweep)
         if (ModaFoxAutofill.isSupported(context)) {

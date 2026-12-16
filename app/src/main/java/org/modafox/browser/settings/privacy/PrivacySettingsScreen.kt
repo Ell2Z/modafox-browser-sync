@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.modafox.browser.R
@@ -55,6 +56,7 @@ fun PrivacySettingsScreen(
     onAppLockTimeoutConfirmed: (Int) -> Unit,
     onScreenshotBlockingClick: () -> Unit,
     onIncognitoKeyboardClick: () -> Unit,
+    onIncognitoShareTargetClick: () -> Unit,
     onClipboardClearConfirmed: (Int) -> Unit,
     onSecureDnsModeConfirmed: (String) -> Unit,
     onSecureDnsProviderConfirmed: (provider: String, customUrl: String) -> Unit,
@@ -193,6 +195,15 @@ fun PrivacySettingsScreen(
                 colors = colors,
                 onClick = onIncognitoKeyboardClick,
                 trailing = { ModaFoxSwitch(checked = state.incognitoKeyboard) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.VisibilityOff,
+                title = stringResource(R.string.incognito_share_target_title),
+                summary = stringResource(R.string.incognito_share_target_summary),
+                colors = colors,
+                onClick = onIncognitoShareTargetClick,
+                trailing = { ModaFoxSwitch(checked = state.incognitoShareTarget) }
             )
             RowDivider(colors.divider)
             SettingsRow(
