@@ -8,7 +8,7 @@
         android:shortcutLongLabel="@string/launcher_shortcut_search">
         <intent
             android:action="org.modafox.browser.ACTION_SHORTCUT_SEARCH"
-            android:targetPackage="@string/application_id"
+            android:targetPackage="@APPLICATION_ID@"
             android:targetClass="org.modafox.browser.browser.MainActivity" />
     </shortcut>
     <shortcut
@@ -19,7 +19,7 @@
         android:shortcutLongLabel="@string/new_incognito_tab">
         <intent
             android:action="org.modafox.browser.ACTION_SHORTCUT_INCOGNITO"
-            android:targetPackage="@string/application_id"
+            android:targetPackage="@APPLICATION_ID@"
             android:targetClass="org.modafox.browser.browser.MainActivity" />
     </shortcut>
     <shortcut
@@ -30,7 +30,7 @@
         android:shortcutLongLabel="@string/qr_scanner_title">
         <intent
             android:action="org.modafox.browser.ACTION_SHORTCUT_QR_SCAN"
-            android:targetPackage="@string/application_id"
+            android:targetPackage="@APPLICATION_ID@"
             android:targetClass="org.modafox.browser.browser.MainActivity" />
     </shortcut>
 </shortcuts>

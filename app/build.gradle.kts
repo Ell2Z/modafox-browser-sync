@@ -34,7 +34,6 @@ android {
         targetSdk = 37
         versionCode = ciVersionCode ?: 1040399
         versionName = ciVersionName ?: "1.4.3"
-        resValue("string", "application_id", "org.modafox.browser")
     }
 
     val hasSigningConfig = localProperties.getProperty("signingConfig.storePassword") != null
@@ -80,7 +79,6 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
-            resValue("string", "application_id", "org.modafox.browser.debug")
         }
     }
 
@@ -101,7 +99,6 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
-        resValues = true
     }
 
     packaging {
@@ -117,6 +114,43 @@ android {
         language {
             enableSplit = false
         }
+    }
+}
+
+abstract class GenerateShortcutsXmlTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val templateFile: RegularFileProperty
+
+    @get:Input
+    abstract val applicationId: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputResDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val outFile = outputResDir.get().asFile.resolve("xml/shortcuts.xml")
+        outFile.parentFile.mkdirs()
+        outFile.writeText(
+            templateFile.get().asFile.readText()
+                .replace("@APPLICATION_ID@", applicationId.get())
+        )
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val taskProvider = tasks.register<GenerateShortcutsXmlTask>(
+            "generate${variant.name.replaceFirstChar { it.uppercaseChar() }}ShortcutsXml"
+        ) {
+            templateFile.set(layout.projectDirectory.file("src/main/res-templates/xml/shortcuts.xml"))
+            applicationId.set(variant.applicationId)
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(
+            taskProvider,
+            GenerateShortcutsXmlTask::outputResDir
+        )
     }
 }
 
