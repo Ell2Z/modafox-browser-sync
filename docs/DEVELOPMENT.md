@@ -74,7 +74,7 @@ All workflows run on `ubuntu-latest` (JDK 17 for Android builds):
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
 | `.github/workflows/pr-check.yml` | PRs to `main` (ignores `**.md`, `Update/**`) & `workflow_dispatch` | Builds and uploads the `arm64-v8a` debug APK. |
-| `.github/workflows/release.yml` | Push of `v*` tags or `workflow_dispatch` (`patch`/`minor`/`major` or explicit version) | Computes SemVer `versionCode`, builds signed APKs, syncs `app/build.gradle.kts`, updates `Update/Stable.json` and `CHANGELOG.md`, and publishes a GitHub Release. |
+| `.github/workflows/release.yml` | Push of `v*` tags or `workflow_dispatch` (`patch`/`minor`/`major` or explicit version) | Applies the bump to the latest `v*` tag (e.g. `v1.5.0` + `patch` = `1.5.1`, shown in the run summary), computes SemVer `versionCode`, builds signed APKs, syncs `app/build.gradle.kts`, updates `Update/Stable.json` and `CHANGELOG.md`, and publishes a GitHub Release. |
 | `.github/workflows/pages.yml` | Pushes to `main` touching `docs/**` or `pages.yml`, plus `workflow_dispatch` | Deploys `docs/` to GitHub Pages. |
 
 **Release details:**
