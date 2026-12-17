@@ -613,6 +613,7 @@ internal fun MainActivity.attachActiveWebView() {
     }
     updateIncognitoState(tab.isIncognito)
     uiState.activeTabId = tab.id
+    org.modafox.browser.browser.devtools.DevToolsController.onActiveTabChanged(tab.id, tab.webView, tab.webView.url ?: tab.url)
     org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(tab.webView.session)
     updateSwipeRefreshColors(tab.isIncognito)
     syncProfileToActiveTab(tab)

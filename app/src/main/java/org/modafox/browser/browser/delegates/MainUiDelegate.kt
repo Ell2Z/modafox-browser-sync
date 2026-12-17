@@ -534,7 +534,11 @@ internal fun MainActivity.updateAddressBar(url: String) {
 }
 
 internal fun MainActivity.onTabUrlUpdated(webView: ModaFoxWebView, url: String) {
-    tabManager.tabs.find { it.webView === webView }?.url = url
+    val tab = tabManager.tabs.find { it.webView === webView }
+    tab?.url = url
+    if (tab != null) {
+        org.modafox.browser.browser.devtools.DevToolsController.onLocationChanged(tab.id, url)
+    }
     if (tabManager.activeTab?.webView === webView && !uiState.searchOverlayOpen) {
         updateAddressBar(url)
     }

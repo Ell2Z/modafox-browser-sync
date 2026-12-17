@@ -896,6 +896,18 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                     closeSearchOverlay()
                     return
                 }
+                val dt = org.modafox.browser.browser.devtools.DevToolsController.state.value
+                if (dt.isOpen && dt.dockMode != org.modafox.browser.browser.devtools.DevToolsDockMode.MINIMIZED) {
+                    when {
+                        dt.pickerActive -> org.modafox.browser.browser.devtools.DevToolsController.togglePicker(false)
+                        dt.dockMode == org.modafox.browser.browser.devtools.DevToolsDockMode.EXPANDED ->
+                            org.modafox.browser.browser.devtools.DevToolsController.setDockMode(
+                                org.modafox.browser.browser.devtools.DevToolsDockMode.DOCKED
+                            )
+                        else -> org.modafox.browser.browser.devtools.DevToolsController.close()
+                    }
+                    return
+                }
                 val activeTab = tabManager.activeTab
                 val wv = activeTab?.webView
                 if (wv?.canGoBack() == true) {
@@ -964,6 +976,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             val index = tabManager.tabs.indexOfFirst { it.id == id }
             val tab = tabManager.tabs.getOrNull(index) ?: return@forEach
             removeDesktopScript(tab)
+            org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(tab.id)
             org.modafox.browser.mediacapture.MediaCaptureStore.removeTab(tab.id)
             org.modafox.browser.ui.FaviconCache.evict(this, tab.url)
             org.modafox.browser.tabs.TabThumbnailCache.evict(this, tab.id)
@@ -975,6 +988,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         val tab = tabManager.tabs.getOrNull(index)
         tab?.let {
             removeDesktopScript(it)
+            org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(it.id)
             uiState.megaOffers.remove(it.id)
             org.modafox.browser.mediacapture.MediaCaptureStore.removeTab(it.id)
             if (!it.isIncognito) org.modafox.browser.ui.FaviconCache.evict(this, it.url)
@@ -1210,6 +1224,20 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
     fun onMenuFindInPage() {
         openFind()
+    }
+
+    fun onMenuWebInspector(
+        initialTab: org.modafox.browser.browser.devtools.DevToolsTab? = null,
+        startPicker: Boolean = false
+    ) {
+        val tab = tabManager.activeTab ?: return
+        org.modafox.browser.browser.devtools.DevToolsController.open(
+            tabId = tab.id,
+            webView = tab.webView,
+            pageUrl = tab.webView.url ?: tab.url,
+            initialTab = initialTab,
+            startPicker = startPicker
+        )
     }
 
     fun onMenuReaderMode() {

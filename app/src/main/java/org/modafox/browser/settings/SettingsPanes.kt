@@ -246,7 +246,9 @@ fun BrowserSettingsPane(
             initialBackgroundPlayback = org.modafox.browser.media.MediaPlaybackSettings.isBackgroundPlaybackEnabled(activity),
             initialVideoPlayerEnabled = org.modafox.browser.browser.video.VideoPlayerSettings.isEnabled(activity),
             initialMediaCaptureEnabled = prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true),
-            initialAboutConfigEnabled = prefs.getBoolean("about_config_enabled", false)
+            initialAboutConfigEnabled = prefs.getBoolean("about_config_enabled", false),
+            initialWebInspectorEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_WEB_INSPECTOR, false),
+            initialRemoteDebuggingEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_REMOTE_DEBUGGING, false)
         )
     }
     var confirmDialog by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
@@ -278,6 +280,8 @@ fun BrowserSettingsPane(
         uiState.videoPlayerEnabled = org.modafox.browser.browser.video.VideoPlayerSettings.isEnabled(activity)
         uiState.mediaCaptureEnabled = prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true)
         uiState.aboutConfigEnabled = prefs.getBoolean("about_config_enabled", false)
+        uiState.webInspectorEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_WEB_INSPECTOR, false)
+        uiState.remoteDebuggingEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_REMOTE_DEBUGGING, false)
     }
 
     fun onJavascriptRowClicked() {
@@ -350,6 +354,32 @@ fun BrowserSettingsPane(
         }
     }
 
+    fun onWebInspectorRowClicked() {
+        val next = !uiState.webInspectorEnabled
+        prefs.edit().putBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_WEB_INSPECTOR, next).apply()
+        uiState.webInspectorEnabled = next
+    }
+
+    fun applyRemoteDebugging(enabled: Boolean) {
+        prefs.edit().putBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_REMOTE_DEBUGGING, enabled).apply()
+        uiState.remoteDebuggingEnabled = enabled
+        org.modafox.browser.browser.webview.ModaFoxGecko.applyRemoteDebugging(activity)
+    }
+
+    fun onRemoteDebuggingRowClicked() {
+        if (uiState.remoteDebuggingEnabled) {
+            applyRemoteDebugging(false)
+        } else {
+            confirmDialog = ConfirmDialogConfig(
+                title = activity.getString(R.string.remote_debugging_warning_title),
+                message = activity.getString(R.string.remote_debugging_warning_message),
+                positiveLabel = activity.getString(R.string.action_enable_anyway),
+                onPositive = { applyRemoteDebugging(true) },
+                negativeLabel = activity.getString(R.string.action_cancel)
+            )
+        }
+    }
+
     BrowserSettingsScreen(
         state = uiState,
         onDefaultBrowserRowClicked = ::openDefaultBrowserPicker,
@@ -359,6 +389,8 @@ fun BrowserSettingsPane(
         onVideoPlayerRowClicked = ::onVideoPlayerRowClicked,
         onMediaCaptureRowClicked = ::onMediaCaptureRowClicked,
         onAboutConfigRowClicked = ::onAboutConfigRowClicked,
+        onWebInspectorRowClicked = ::onWebInspectorRowClicked,
+        onRemoteDebuggingRowClicked = ::onRemoteDebuggingRowClicked,
         onShortcutManagerRowClicked = {
             activity.startActivity(Intent(activity, org.modafox.browser.settings.shortcutmanager.ShortcutManagerActivity::class.java))
         },

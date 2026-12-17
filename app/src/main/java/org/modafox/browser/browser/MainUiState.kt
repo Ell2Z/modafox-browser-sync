@@ -82,6 +82,7 @@ internal class MainUiState {
     var contentPaddingTopPx by mutableIntStateOf(0)
     var contentPaddingBottomPx by mutableIntStateOf(0)
     var imeInsetPx by mutableIntStateOf(0)
+    var devToolsPanelHeightPx by mutableIntStateOf(0)
 
     var isFullscreen by mutableStateOf(false)
     val video = org.modafox.browser.browser.video.VideoUiState()

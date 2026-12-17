@@ -495,6 +495,22 @@ function onNative(m) {
     } catch (e) {}
     return;
   }
+  if (m.k === "dtInit") {
+    if (window.__modafoxDt) window.__modafoxDt.init(port, !!m.preserve);
+    return;
+  }
+  if (m.k === "dtDispose") {
+    if (window.__modafoxDt) window.__modafoxDt.dispose();
+    return;
+  }
+  if (m.k === "dtEval") {
+    if (window.__modafoxDt) window.__modafoxDt.eval(m.id || "", m.code || "");
+    return;
+  }
+  if (m.k === "dtCmd") {
+    if (window.__modafoxDt) window.__modafoxDt.cmd(m);
+    return;
+  }
   if (m.k === "eval") {
     var out = "null";
     var r = pageEval(m.code);

@@ -3,7 +3,9 @@ package org.modafox.browser.settings.browser
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DesktopWindows
+import androidx.compose.material.icons.filled.DeveloperMode
 import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.Headphones
@@ -34,6 +36,8 @@ fun BrowserSettingsScreen(
     onVideoPlayerRowClicked: () -> Unit,
     onMediaCaptureRowClicked: () -> Unit,
     onAboutConfigRowClicked: () -> Unit,
+    onWebInspectorRowClicked: () -> Unit,
+    onRemoteDebuggingRowClicked: () -> Unit,
     onShortcutManagerRowClicked: () -> Unit,
     onProfilesRowClicked: () -> Unit,
     onTranslationsRowClicked: () -> Unit,
@@ -160,6 +164,24 @@ fun BrowserSettingsScreen(
                 colors = colors,
                 onClick = onAboutConfigRowClicked,
                 trailing = { ModaFoxSwitch(checked = state.aboutConfigEnabled) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.Code,
+                title = stringResource(R.string.web_inspector_title),
+                summary = stringResource(R.string.web_inspector_summary),
+                colors = colors,
+                onClick = onWebInspectorRowClicked,
+                trailing = { ModaFoxSwitch(checked = state.webInspectorEnabled) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.DeveloperMode,
+                title = stringResource(R.string.remote_debugging_title),
+                summary = stringResource(R.string.remote_debugging_summary),
+                colors = colors,
+                onClick = onRemoteDebuggingRowClicked,
+                trailing = { ModaFoxSwitch(checked = state.remoteDebuggingEnabled) }
             )
         }
     }

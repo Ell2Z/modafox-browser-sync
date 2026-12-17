@@ -82,7 +82,8 @@ internal data class BrowserMenuSnapshot(
     val canTranslatePage: Boolean,
     val isPageTranslated: Boolean,
     val layout: BrowserMenuLayout,
-    val isIncognito: Boolean = false
+    val isIncognito: Boolean = false,
+    val isWebInspectorEnabled: Boolean = false
 )
 
 internal class BrowserMenuActions(
@@ -119,7 +120,8 @@ internal class BrowserMenuActions(
     val onCookiesControl: () -> Unit = {},
     val onTranslate: () -> Unit = {},
     val onOpenTranslationSettings: () -> Unit = {},
-    val onSiteInfo: () -> Unit = {}
+    val onSiteInfo: () -> Unit = {},
+    val onWebInspector: () -> Unit = {}
 )
 
 internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): BrowserMenuSnapshot {
@@ -158,7 +160,8 @@ internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): Bro
         canTranslatePage = isHttp,
         isPageTranslated = wv != null && wv.translator.state.value.isRequested,
         layout = BrowserMenuCustomizationStore.readLayout(prefs),
-        isIncognito = tab?.isIncognito == true
+        isIncognito = tab?.isIncognito == true,
+        isWebInspectorEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_WEB_INSPECTOR, false)
     )
 }
 
@@ -216,7 +219,8 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onCookiesControl = { dismiss(); onMenuCookiesControl() },
     onTranslate = { dismiss(); onMenuTranslate() },
     onOpenTranslationSettings = { dismiss(); onMenuOpenTranslationSettings() },
-    onSiteInfo = { dismiss(); openSiteInfo() }
+    onSiteInfo = { dismiss(); openSiteInfo() },
+    onWebInspector = { dismiss(); onMenuWebInspector() }
 )
 
 @Composable

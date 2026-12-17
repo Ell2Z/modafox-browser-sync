@@ -30,6 +30,8 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.DeveloperMode
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Workspaces
 import androidx.compose.material.icons.filled.BatterySaver
@@ -307,6 +309,8 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.shortcut_manager_title, R.string.shortcut_manager_summary, R.string.pref_category_tools, icon = Icons.AutoMirrored.Filled.AddToHomeScreen)
         item(R.string.find_settings_title, R.string.find_settings_summary, R.string.pref_category_tools, icon = Icons.Filled.FindInPage)
         item(R.string.about_config_title, R.string.about_config_summary, R.string.settings_group_advanced, icon = Icons.Filled.Tune)
+        item(R.string.web_inspector_title, R.string.web_inspector_summary, R.string.settings_group_advanced, icon = Icons.Filled.Code)
+        item(R.string.remote_debugging_title, R.string.remote_debugging_summary, R.string.settings_group_advanced, icon = Icons.Filled.DeveloperMode)
     }
 
     page(DEST_SEARCH, R.string.pref_category_search, Icons.Filled.Search) {

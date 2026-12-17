@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
@@ -231,8 +232,19 @@ internal fun ModaFoxSheetMenuLayout(
             MenuSheetSegmentedRow(entries = libraryEntries)
         }
 
-        // 6. Settings
+        // 6. Web Inspector (when enabled in Settings) + Settings
         MenuSheetGroup {
+            if (snapshot.isWebInspectorEnabled) {
+                MenuSheetRow(
+                    entry = MenuEntryUi(
+                        item = null,
+                        icon = Icons.Filled.Code,
+                        label = stringResource(R.string.web_inspector_title),
+                        onClick = actions.onWebInspector
+                    ),
+                    height = rowHeight
+                )
+            }
             MenuSheetRow(
                 entry = MenuEntryUi(
                     item = null,

@@ -54,6 +54,8 @@ object ModaFoxGecko {
     private const val OBSERVATION_BIND_GRACE_MS = 4000L
     const val PREF_WEBSITE_ISOLATION = "website_isolation_enabled"
     const val DEFAULT_WEBSITE_ISOLATION = false
+    const val PREF_WEB_INSPECTOR = "web_inspector_enabled"
+    const val PREF_REMOTE_DEBUGGING = "remote_debugging_enabled"
 
     private lateinit var appContext: Context
     internal fun appContextOrNull(): Context? = if (::appContext.isInitialized) appContext else null
@@ -116,6 +118,7 @@ object ModaFoxGecko {
     private var bundleSeq = 0
     private var bundleScheduled = false
     @Volatile private var runtimeJs: String? = null
+    @Volatile var devToolsNetListener: ((Int, JSONObject) -> Unit)? = null
     @Volatile private var lastTrimAt = 0L
     private var extensionSpawningDisabled = false
     private var spawningDisabledInForeground = false
@@ -166,11 +169,12 @@ object ModaFoxGecko {
         val startupPrefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
         val aboutConfigEnabled = startupPrefs.getBoolean("about_config_enabled", false)
         val websiteIsolationEnabled = startupPrefs.getBoolean(PREF_WEBSITE_ISOLATION, DEFAULT_WEBSITE_ISOLATION)
+        val remoteDebuggingEnabled = startupPrefs.getBoolean(PREF_REMOTE_DEBUGGING, false)
         val settings = GeckoRuntimeSettings.Builder()
             .javaScriptEnabled(true)
             .aboutConfigEnabled(aboutConfigEnabled)
             .fissionEnabled(websiteIsolationEnabled)
-            .remoteDebuggingEnabled(false)
+            .remoteDebuggingEnabled(remoteDebuggingEnabled)
             .extensionsWebAPIEnabled(true)
             .extensionsProcessEnabled(true)
             .consoleOutput(false)
@@ -321,6 +325,7 @@ object ModaFoxGecko {
                 pushConfig()
                 pushBundle()
                 flushUnsignedQueue()
+                syncAllDevToolsWatches()
                 org.modafox.browser.extensions.ModaFoxExtensions.onBridgeReady()
             }
             "unsignedRes" -> unsignedWaiters.remove(msg.optInt("id"))?.invoke(msg.optJSONObject("res"))
@@ -333,6 +338,10 @@ object ModaFoxGecko {
             }
             "cookiesRes" -> cookieWaiters.remove(msg.optInt("id"))?.invoke(msg.optString("cookie"))
             "ckRes" -> cookieOpWaiters.remove(msg.optInt("id"))?.invoke(msg.opt("res")?.takeIf { it !== JSONObject.NULL })
+            "dtNet" -> {
+                val extTabId = msg.optInt("tab", -1)
+                if (extTabId >= 0) devToolsNetListener?.invoke(extTabId, msg)
+            }
         }
     }
 
@@ -372,7 +381,9 @@ object ModaFoxGecko {
 
     fun trimMemory(level: Int) {
         if (runtimeRef == null) return
-        if (level >= TRIM_MEMORY_UI_HIDDEN_LEVEL) runtimeJs = null
+        if (level >= TRIM_MEMORY_UI_HIDDEN_LEVEL) {
+            runtimeJs = null
+        }
         when {
             level >= TRIM_MEMORY_MODERATE_LEVEL || level == RUNNING_CRITICAL -> clearImageCache()
             level >= TRIM_MEMORY_UI_HIDDEN_LEVEL -> {
@@ -466,6 +477,7 @@ object ModaFoxGecko {
 
     private fun bindTab(tabId: Int, storeId: String, view: ModaFoxWebView) {
         if (tabId >= 0) {
+            view.onExtTabBound(tabId)
             val queued = synchronized(queuedObservations) {
                 tabByExt[tabId] = WeakReference(view)
                 queuedObservations.remove(tabId)
@@ -639,8 +651,37 @@ object ModaFoxGecko {
         runtimeJs ?: (
             appContext.assets.open("JavaScript/modafox_runtime.js").bufferedReader().use { it.readText() } + "\n" +
                 appContext.assets.open("JavaScript/readability.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() }
+                appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() } + "\n" +
+                appContext.assets.open("JavaScript/devtools_agent.js").bufferedReader().use { it.readText() }
             ).also { runtimeJs = it }
+
+    fun setDevToolsWatch(extTabId: Int, enabled: Boolean, disableCache: Boolean) {
+        if (extTabId < 0) return
+        postToBackground(
+            JSONObject()
+                .put("k", "dtWatch")
+                .put("tabId", extTabId)
+                .put("on", enabled)
+                .put("noCache", disableCache)
+        )
+    }
+
+    fun updateDevToolsCache(extTabId: Int, disableCache: Boolean) {
+        if (extTabId < 0) return
+        postToBackground(
+            JSONObject()
+                .put("k", "dtCache")
+                .put("tabId", extTabId)
+                .put("noCache", disableCache)
+        )
+    }
+
+    private fun syncAllDevToolsWatches() {
+        val active = synchronized(views) { views.values.mapNotNull { it.get() } }
+        active.forEach { it.resyncDevToolsWatch() }
+    }
+
+    fun viewForExtTab(extTabId: Int): ModaFoxWebView? = tabByExt[extTabId]?.get()
 
     private fun buildBundle(): String {
         val cfg = JSONObject()
@@ -859,6 +900,13 @@ object ModaFoxGecko {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val enabled = org.modafox.browser.settings.accessibility.AccessibilityPrefs.forceZoom(prefs)
         runCatching { rt.settings.setForceUserScalableEnabled(enabled) }
+    }
+
+    fun applyRemoteDebugging(context: Context) {
+        val rt = runtimeRef ?: return
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        val enabled = prefs.getBoolean(PREF_REMOTE_DEBUGGING, false)
+        runCatching { rt.settings.remoteDebuggingEnabled = enabled }
     }
 
     @Volatile

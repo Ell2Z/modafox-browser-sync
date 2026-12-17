@@ -51,6 +51,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -225,6 +226,29 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         }
 
         FindBar(activity, state, tabSwitcherOpen)
+
+        val devToolsState by org.modafox.browser.browser.devtools.DevToolsController.state.collectAsState()
+        val devToolsVisible = devToolsState.isOpen && !state.isFullscreen && !state.searchOverlayOpen && !tabSwitcherOpen
+        LaunchedEffect(devToolsVisible, devToolsState.dockMode, state.devToolsPanelHeightPx) {
+            if (!devToolsVisible || devToolsState.dockMode != org.modafox.browser.browser.devtools.DevToolsDockMode.DOCKED) {
+                if (state.devToolsPanelHeightPx != 0) state.devToolsPanelHeightPx = 0
+            }
+            activity.updateMainContentInsets()
+        }
+        if (devToolsVisible) {
+            val dtBottomInsetPx = maxOf(state.contentPaddingBottomPx, state.imeInsetPx)
+            org.modafox.browser.browser.devtools.DevToolsPanel(
+                state = devToolsState,
+                bottomInsetDp = with(density) { dtBottomInsetPx.toDp() },
+                onReloadPage = { activity.tabManager.activeTab?.webView?.reload(true) },
+                onPanelHeightPx = { px ->
+                    if (state.devToolsPanelHeightPx != px) {
+                        state.devToolsPanelHeightPx = px
+                    }
+                },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
 
         val translateAtBottom = state.addressBarPosition == AddressBarPosition.BOTTOM
         org.modafox.browser.translation.TranslateBar(

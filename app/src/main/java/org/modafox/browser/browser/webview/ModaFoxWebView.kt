@@ -199,10 +199,19 @@ class ModaFoxWebView(
 
     private val evalSeq = AtomicInteger()
     private val pendingEval = ConcurrentHashMap<String, (String?) -> Unit>()
+    private val pendingDtCmds = ConcurrentHashMap<String, (JSONObject?) -> Unit>()
     private val queuedEvals = ArrayList<JSONObject>()
     private var topPort: WebExtension.Port? = null
     private val ports = ArrayList<WebExtension.Port>()
     private val pendingPopups = ArrayList<ModaFoxPopupWindow>()
+    @Volatile var extTabId: Int = -1
+        private set
+    @Volatile var devToolsActive: Boolean = false
+        private set
+    @Volatile var devToolsDisableCache: Boolean = false
+        private set
+    @Volatile var devToolsPreserveLog: Boolean = false
+    var devToolsEventListener: ((JSONObject) -> Unit)? = null
 
     fun attachExtension(ext: WebExtension) {
         if (extensionAttached || destroyed) return
@@ -218,7 +227,9 @@ class ModaFoxWebView(
             if (webViewClient?.isMediaCaptureEnabled() == true) port.postMessage(mediaScanMessage(false))
             ensureVideoTakeoverMessage()?.let { runCatching { port.postMessage(it) } }
             port.setDelegate(object : WebExtension.PortDelegate {
-                override fun onPortMessage(message: Any, port: WebExtension.Port) {}
+                override fun onPortMessage(message: Any, port: WebExtension.Port) {
+                    (message as? JSONObject)?.let { handleDevToolsMessage(it) }
+                }
                 override fun onDisconnect(port: WebExtension.Port) {
                     ports.remove(port)
                     if (topPort === port) topPort = null
@@ -226,6 +237,11 @@ class ModaFoxWebView(
             })
             if (top) {
                 topPort = port
+                if (devToolsActive) {
+                    runCatching {
+                        port.postMessage(JSONObject().put("k", "dtInit").put("preserve", devToolsPreserveLog))
+                    }
+                }
                 val queued = ArrayList(queuedEvals)
                 queuedEvals.clear()
                 queued.forEach { port.postMessage(it) }
@@ -256,9 +272,73 @@ class ModaFoxWebView(
                     if (sender.isTopLevel) handlePageIconsMessage(msg)
                     null
                 }
-                else -> null
+                else -> {
+                    if (msg.optString("k").startsWith("dt")) handleDevToolsMessage(msg)
+                    null
+                }
             }
         }
+    }
+
+    private fun handleDevToolsMessage(msg: JSONObject) {
+        val kind = msg.optString("k")
+        if (kind == "dtCmdRes") {
+            pendingDtCmds.remove(msg.optString("id"))?.invoke(msg)
+            return
+        }
+        if (kind.startsWith("dt")) {
+            ModaFoxGecko.main.post { devToolsEventListener?.invoke(msg) }
+        }
+    }
+
+    fun onExtTabBound(tabId: Int) {
+        extTabId = tabId
+        if (devToolsActive) {
+            ModaFoxGecko.setDevToolsWatch(tabId, true, devToolsDisableCache)
+        }
+    }
+
+    fun resyncDevToolsWatch() {
+        val id = extTabId
+        if (devToolsActive && id >= 0) {
+            ModaFoxGecko.setDevToolsWatch(id, true, devToolsDisableCache)
+        }
+    }
+
+    fun setDevToolsEnabled(enabled: Boolean, disableCache: Boolean, preserveLog: Boolean) {
+        devToolsActive = enabled
+        devToolsDisableCache = disableCache
+        devToolsPreserveLog = preserveLog
+        if (extTabId >= 0) {
+            ModaFoxGecko.setDevToolsWatch(extTabId, enabled, disableCache)
+        }
+        val msg = if (enabled) {
+            JSONObject().put("k", "dtInit").put("preserve", preserveLog)
+        } else {
+            JSONObject().put("k", "dtDispose")
+        }
+        topPort?.let { runCatching { it.postMessage(msg) } }
+    }
+
+    fun setDevToolsDisableCache(disableCache: Boolean) {
+        devToolsDisableCache = disableCache
+        if (devToolsActive && extTabId >= 0) {
+            ModaFoxGecko.updateDevToolsCache(extTabId, disableCache)
+        }
+    }
+
+    fun evalDevTools(cmdId: String, code: String) {
+        dispatchToPage(JSONObject().put("k", "dtEval").put("id", cmdId).put("code", code))
+    }
+
+    fun sendDevToolsCmd(cmd: String, payload: JSONObject = JSONObject(), callback: ((JSONObject?) -> Unit)? = null) {
+        val id = if (callback != null) evalSeq.incrementAndGet().toString() else ""
+        if (callback != null) {
+            pendingDtCmds[id] = callback
+            ModaFoxGecko.main.postDelayed({ pendingDtCmds.remove(id)?.invoke(null) }, 6000)
+        }
+        payload.put("k", "dtCmd").put("cmd", cmd).put("id", id)
+        dispatchToPage(payload)
     }
 
     private fun handlePageIconsMessage(msg: JSONObject) {
@@ -859,7 +939,13 @@ class ModaFoxWebView(
         removeCallbacks(hideCoverRunnable)
         ModaFoxGecko.main.removeCallbacks(detachDeactivateRunnable)
         pendingEval.clear()
+        pendingDtCmds.clear()
         queuedEvals.clear()
+        if (devToolsActive && extTabId >= 0) {
+            ModaFoxGecko.setDevToolsWatch(extTabId, false, false)
+        }
+        devToolsActive = false
+        devToolsEventListener = null
         pendingPopups.toList().forEach { it.decline() }
         pendingPopups.clear()
         ports.clear()

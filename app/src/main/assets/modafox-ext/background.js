@@ -244,6 +244,20 @@
       cookieOp(m);
     } else if (m.k === "unsigned") {
       installUnsigned(m);
+    } else if (m.k === "dtWatch") {
+      if (m.on && typeof m.tabId === "number" && m.tabId >= 0) {
+        dtTabs.set(m.tabId, { disableCache: !!m.noCache });
+      } else if (typeof m.tabId === "number") {
+        dtTabs.delete(m.tabId);
+        dtClearTabPending(m.tabId);
+      }
+      syncDevToolsListeners();
+    } else if (m.k === "dtCache") {
+      if (dtTabs.has(m.tabId)) dtTabs.get(m.tabId).disableCache = !!m.noCache;
+    } else if (m.k === "dtReset") {
+      dtTabs.clear();
+      dtPending.clear();
+      syncDevToolsListeners();
     }
   }
 
@@ -355,6 +369,189 @@
       browser.webRequest.onCompleted.removeListener(settleCapture);
       browser.webRequest.onErrorOccurred.removeListener(onMediaError);
       pendingCaptures.clear();
+    }
+  }
+
+  var DT_FILTER = { urls: ["<all_urls>"] };
+  var MAX_DT_PENDING = 512;
+  var MAX_REQ_BODY_CHARS = 16384;
+  var dtTabs = new Map();
+  var dtPending = new Map();
+  var dtActive = false;
+
+  function dtPost(msg) {
+    if (port) {
+      try { port.postMessage(msg); } catch (e) {}
+    }
+  }
+
+  function dtClearTabPending(tabId) {
+    dtPending.forEach(function (entry, rid) {
+      if (entry.tabId === tabId) dtPending.delete(rid);
+    });
+  }
+
+  function dtPackHeaders(list) {
+    if (!list || !list.length) return [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      out.push({ n: list[i].name || "", v: list[i].value || "" });
+    }
+    return out;
+  }
+
+  function dtReadReqBody(body) {
+    if (!body) return "";
+    try {
+      if (body.formData) {
+        return JSON.stringify(body.formData).slice(0, MAX_REQ_BODY_CHARS);
+      }
+      if (body.raw && body.raw.length) {
+        var decoder = typeof TextDecoder !== "undefined" ? new TextDecoder("utf-8", { fatal: false }) : null;
+        var out = "";
+        for (var i = 0; i < body.raw.length && out.length < MAX_REQ_BODY_CHARS; i++) {
+          var part = body.raw[i];
+          if (part.bytes && decoder) {
+            out += decoder.decode(new Uint8Array(part.bytes), { stream: true });
+          } else if (part.file) {
+            out += "[File: " + part.file + "]";
+          }
+        }
+        return out.slice(0, MAX_REQ_BODY_CHARS);
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function dtOnBeforeRequest(d) {
+    if (!dtTabs.has(d.tabId)) return;
+    if (dtPending.size >= MAX_DT_PENDING) dtPending.delete(dtPending.keys().next().value);
+    var body = dtReadReqBody(d.requestBody);
+    var rec = {
+      tabId: d.tabId,
+      rid: d.requestId,
+      url: d.url,
+      method: d.method || "GET",
+      type: typeMap[d.type] || d.type || "other",
+      startTs: d.timeStamp || Date.now(),
+      ttfbTs: 0,
+      body: body
+    };
+    dtPending.set(d.requestId, rec);
+    dtPost({
+      k: "dtNet",
+      phase: "start",
+      tab: d.tabId,
+      rid: d.requestId,
+      u: rec.url,
+      mt: rec.method,
+      t: rec.type,
+      ts: rec.startTs,
+      body: body
+    });
+  }
+
+  function dtOnBeforeSendHeaders(d) {
+    var cfgTab = dtTabs.get(d.tabId);
+    if (!cfgTab) return {};
+    var headers = d.requestHeaders ? d.requestHeaders.slice() : [];
+    var modified = false;
+    if (cfgTab.disableCache) {
+      headers = headers.filter(function (h) {
+        var ln = (h.name || "").toLowerCase();
+        return ln !== "if-none-match" && ln !== "if-modified-since" && ln !== "cache-control" && ln !== "pragma";
+      });
+      headers.push({ name: "Cache-Control", value: "no-cache" });
+      headers.push({ name: "Pragma", value: "no-cache" });
+      modified = true;
+    }
+    var rec = dtPending.get(d.requestId);
+    if (rec) rec.reqHeaders = dtPackHeaders(headers);
+    dtPost({
+      k: "dtNet",
+      phase: "reqH",
+      tab: d.tabId,
+      rid: d.requestId,
+      rh: dtPackHeaders(headers)
+    });
+    return modified ? { requestHeaders: headers } : {};
+  }
+
+  function dtOnHeadersReceived(d) {
+    if (!dtTabs.has(d.tabId)) return;
+    var rec = dtPending.get(d.requestId);
+    if (rec && !rec.ttfbTs) rec.ttfbTs = d.timeStamp || Date.now();
+    dtPost({
+      k: "dtNet",
+      phase: "resH",
+      tab: d.tabId,
+      rid: d.requestId,
+      sc: d.statusCode || 0,
+      sl: d.statusLine || "",
+      sh: dtPackHeaders(d.responseHeaders),
+      ts: d.timeStamp || Date.now()
+    });
+  }
+
+  function dtOnCompleted(d) {
+    if (!dtTabs.has(d.tabId)) {
+      dtPending.delete(d.requestId);
+      return;
+    }
+    var rec = dtPending.get(d.requestId);
+    dtPending.delete(d.requestId);
+    var endTs = d.timeStamp || Date.now();
+    var startTs = rec ? rec.startTs : endTs;
+    var ttfbMs = rec && rec.ttfbTs ? Math.max(0, Math.round(rec.ttfbTs - startTs)) : 0;
+    dtPost({
+      k: "dtNet",
+      phase: "done",
+      tab: d.tabId,
+      rid: d.requestId,
+      u: d.url,
+      mt: d.method || (rec && rec.method) || "GET",
+      t: typeMap[d.type] || (rec && rec.type) || "other",
+      sc: d.statusCode || 0,
+      sl: d.statusLine || "",
+      fc: !!d.fromCache,
+      ip: d.ip || "",
+      dur: Math.max(0, Math.round(endTs - startTs)),
+      ttfb: ttfbMs,
+      ts: endTs,
+      sh: dtPackHeaders(d.responseHeaders)
+    });
+  }
+
+  function dtOnErrorOccurred(d) {
+    var had = dtPending.delete(d.requestId);
+    if (!dtTabs.has(d.tabId) && !had) return;
+    dtPost({
+      k: "dtNet",
+      phase: "err",
+      tab: d.tabId,
+      rid: d.requestId,
+      u: d.url,
+      err: d.error || "Failed",
+      ts: d.timeStamp || Date.now()
+    });
+  }
+
+  function syncDevToolsListeners() {
+    var want = dtTabs.size > 0;
+    if (want === dtActive) return;
+    dtActive = want;
+    if (want) {
+      browser.webRequest.onBeforeRequest.addListener(dtOnBeforeRequest, DT_FILTER, ["requestBody"]);
+      browser.webRequest.onBeforeSendHeaders.addListener(dtOnBeforeSendHeaders, DT_FILTER, ["blocking", "requestHeaders"]);
+      browser.webRequest.onHeadersReceived.addListener(dtOnHeadersReceived, DT_FILTER, ["responseHeaders"]);
+      browser.webRequest.onCompleted.addListener(dtOnCompleted, DT_FILTER, ["responseHeaders"]);
+      browser.webRequest.onErrorOccurred.addListener(dtOnErrorOccurred, DT_FILTER);
+    } else {
+      browser.webRequest.onBeforeRequest.removeListener(dtOnBeforeRequest);
+      browser.webRequest.onBeforeSendHeaders.removeListener(dtOnBeforeSendHeaders);
+      browser.webRequest.onHeadersReceived.removeListener(dtOnHeadersReceived);
+      browser.webRequest.onCompleted.removeListener(dtOnCompleted);
+      browser.webRequest.onErrorOccurred.removeListener(dtOnErrorOccurred);
     }
   }
 

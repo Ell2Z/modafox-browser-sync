@@ -28,7 +28,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
    - Bridges privileged Gecko APIs (`geckoViewAddons`, `nativeMessaging`, `webRequestBlocking`, `cookies`, `browsingData`, `tabs`, and the `modafoxAddons` experiment API) to Kotlin.
 3. **Injected JS Runtime (`app/src/main/assets/JavaScript/`):**
    - Loaded via `JsAssetLoader` and coordinated by `modafox_runtime.js`.
-   - Powers Readability (`readability.js`), media detection and video controls (`media_scanner.js`, `video_takeover.js`, `background_playback.js`), desktop mode, hit-testing, scroll/touch tracking, and input/notification bridges.
+   - Powers Readability (`readability.js`), media detection and video controls (`media_scanner.js`, `video_takeover.js`, `background_playback.js`), on-demand Web Inspector (`devtools_agent.js`), desktop mode, hit-testing, scroll/touch tracking, and input/notification bridges.
 4. **Compose UI (`browser/`, `ui/`, feature packages):**
    - Material 3 screens driven by immutable UI state models.
    - `BrandConfig.kt` centralizes repository, update, issue, and legal URLs.
@@ -38,7 +38,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | Package | Responsibility |
 | --- | --- |
 | `app`, `base`, `util` | `ModaFoxApplication`, shared Activity/lifecycle helpers, utilities |
-| `browser` | `MainActivity`, `MainScreen`, `MainUiState`, address bar, `SearchOverlay`, search engines/suggestions, plus subpackages (`cookiescontrol`, `delegates`, `dialogs`, `find`, `home`, `menu`, `reader`, `sheets`, `siteinfo`, `toolbar`, `video`, `webview`) |
+| `browser` | `MainActivity`, `MainScreen`, `MainUiState`, address bar, `SearchOverlay`, search engines/suggestions, plus subpackages (`cookiescontrol`, `delegates`, `devtools`, `dialogs`, `find`, `home`, `menu`, `reader`, `sheets`, `siteinfo`, `toolbar`, `video`, `webview`) |
 | `tabs` | Tab lifecycle & persistence (`TabManager`, `TabDatabase`, `TabSessionManager`), inactive suspension (`InactiveTabsPolicy`), tab groups, switcher UI, thumbnails, recently closed |
 | `extensions` | AMO & `.xpi` installs, isolated extension process + crash recovery, `ExtensionHost`, `ExtensionUpdateWorker`, per-profile state |
 | `downloads` | Multi-part `ParallelDownloader`, `ModaFoxDownloadManager`, auto-tuning, background workers/services, unified `DownloadsScreen`, scheduler, limiters, `mega/` |

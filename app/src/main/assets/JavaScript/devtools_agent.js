@@ -1,0 +1,1074 @@
+(function () {
+  if (window !== window.top) return;
+  if (window.__modafoxDtLoaded) return;
+  window.__modafoxDtLoaded = true;
+
+  var W = window.wrappedJSObject || window;
+  var active = false;
+  var hooked = false;
+  var preserveLog = false;
+  var dtPort = null;
+
+  var nextNodeId = 1;
+  var nodeToId = new WeakMap();
+  var idToNode = new Map();
+
+  var nextObjId = 1;
+  var idToObj = new Map();
+  var MAX_OBJ_CACHE = 400;
+
+  var selectedNode = null;
+  var lastEvalResult = undefined;
+  var timers = {};
+  var counters = {};
+
+  var MAX_LOG_STR = 4000;
+  var MAX_NET_BODY = 262144;
+
+  function emit(msg) {
+    try {
+      if (dtPort) dtPort.postMessage(msg);
+      else post(msg);
+    } catch (e) {}
+  }
+
+  function ensureNodeId(node) {
+    if (!node || typeof node !== "object") return 0;
+    var existing = nodeToId.get(node);
+    if (existing) return existing;
+    var id = nextNodeId++;
+    nodeToId.set(node, id);
+    try {
+      idToNode.set(id, typeof WeakRef !== "undefined" ? new WeakRef(node) : node);
+    } catch (e) {
+      idToNode.set(id, node);
+    }
+    return id;
+  }
+
+  function getNode(id) {
+    var entry = idToNode.get(id);
+    if (!entry) return null;
+    if (typeof WeakRef !== "undefined" && entry instanceof WeakRef) {
+      var deref = entry.deref();
+      if (!deref) idToNode.delete(id);
+      return deref || null;
+    }
+    return entry;
+  }
+
+  function registerObj(obj) {
+    if (idToObj.size >= MAX_OBJ_CACHE) {
+      var firstKey = idToObj.keys().next().value;
+      if (firstKey !== undefined) idToObj.delete(firstKey);
+    }
+    var id = nextObjId++;
+    try {
+      idToObj.set(id, typeof WeakRef !== "undefined" ? new WeakRef(obj) : obj);
+    } catch (e) {
+      idToObj.set(id, obj);
+    }
+    return id;
+  }
+
+  function getObj(id) {
+    var entry = idToObj.get(id);
+    if (!entry) return undefined;
+    if (typeof WeakRef !== "undefined" && entry instanceof WeakRef) {
+      var deref = entry.deref();
+      if (!deref) idToObj.delete(id);
+      return deref;
+    }
+    return entry;
+  }
+
+  function trunc(s, max) {
+    s = String(s);
+    return s.length > max ? s.slice(0, max) + "…" : s;
+  }
+
+  function tagSummary(el) {
+    if (!el || el.nodeType !== 1) return "#node";
+    var out = el.tagName ? el.tagName.toLowerCase() : "node";
+    if (el.id) out += "#" + el.id;
+    var cls = typeof el.className === "string" ? el.className.trim() : "";
+    if (cls) {
+      var parts = cls.split(/\s+/).slice(0, 3);
+      if (parts.length) out += "." + parts.join(".");
+    }
+    return "<" + out + ">";
+  }
+
+  function safeKeys(obj) {
+    try { return Object.keys(obj); } catch (e) { return []; }
+  }
+
+  function serVal(val, depth) {
+    if (depth === undefined) depth = 0;
+    if (val === null) return { t: "null", p: "null" };
+    if (val === undefined) return { t: "undef", p: "undefined" };
+    var typ = typeof val;
+    if (typ === "string") return { t: "str", p: trunc(val, MAX_LOG_STR) };
+    if (typ === "number" || typ === "boolean") return { t: typ === "number" ? "num" : "bool", p: String(val) };
+    if (typ === "bigint") return { t: "big", p: String(val) + "n" };
+    if (typ === "symbol") return { t: "sym", p: String(val) };
+    if (typ === "function") return { t: "fn", p: "ƒ " + (val.name || "anonymous") + "()" };
+
+    try {
+      if (val instanceof Error || (val && typeof val.message === "string" && typeof val.stack === "string" && val.name)) {
+        return {
+          t: "err",
+          p: (val.name || "Error") + ": " + (val.message || ""),
+          st: trunc(val.stack || "", MAX_LOG_STR)
+        };
+      }
+      if (val.nodeType === 1) {
+        return { t: "el", p: tagSummary(val), nid: ensureNodeId(val) };
+      }
+      if (val.nodeType === 3) {
+        return { t: "str", p: "#text " + JSON.stringify(trunc(val.nodeValue || "", 120)) };
+      }
+      if (val instanceof Date) {
+        return { t: "date", p: val.toISOString ? val.toISOString() : String(val) };
+      }
+      if (val instanceof RegExp) {
+        return { t: "regex", p: String(val) };
+      }
+
+      var isArr = Array.isArray(val);
+      if (isArr) {
+        var len = val.length;
+        var arrPreview = "Array(" + len + ")";
+        if (depth === 0 && len <= 6) {
+          var items = [];
+          for (var i = 0; i < len; i++) {
+            try { items.push(serVal(val[i], 1).p); } catch (e) { items.push("?"); }
+          }
+          arrPreview = "[" + items.join(", ") + "]";
+        }
+        return {
+          t: "arr",
+          p: trunc(arrPreview, 240),
+          len: len,
+          oid: len > 0 ? registerObj(val) : 0
+        };
+      }
+
+      var keys = safeKeys(val);
+      var ctor = "";
+      try { ctor = val.constructor && val.constructor.name ? val.constructor.name : ""; } catch (e) {}
+      var prefix = ctor && ctor !== "Object" ? ctor + " " : "";
+      var pairs = [];
+      for (var j = 0; j < Math.min(keys.length, 4); j++) {
+        var k = keys[j];
+        try {
+          var v = val[k];
+          var vp = typeof v === "string" ? JSON.stringify(trunc(v, 40)) :
+                   (v && typeof v === "object" ? (Array.isArray(v) ? "Array(" + v.length + ")" : "{…}") : String(v));
+          pairs.push(k + ": " + vp);
+        } catch (e) {
+          pairs.push(k + ": [Getter]");
+        }
+      }
+      if (keys.length > 4) pairs.push("…");
+      var objPreview = prefix + "{" + pairs.join(", ") + "}";
+      return {
+        t: "obj",
+        p: trunc(objPreview, 240),
+        len: keys.length,
+        oid: keys.length > 0 ? registerObj(val) : 0
+      };
+    } catch (e) {
+      return { t: "obj", p: "[Object]" };
+    }
+  }
+
+  function expandObject(oid) {
+    var obj = getObj(oid);
+    if (obj === undefined || obj === null) return [];
+    var out = [];
+    try {
+      if (Array.isArray(obj)) {
+        var lim = Math.min(obj.length, 100);
+        for (var i = 0; i < lim; i++) {
+          out.push({ k: String(i), v: serVal(obj[i], 1) });
+        }
+        if (obj.length > lim) {
+          out.push({ k: "…", v: { t: "str", p: (obj.length - lim) + " more items" } });
+        }
+        return out;
+      }
+      var keys = safeKeys(obj);
+      var klim = Math.min(keys.length, 100);
+      for (var j = 0; j < klim; j++) {
+        var key = keys[j];
+        try {
+          out.push({ k: key, v: serVal(obj[key], 1) });
+        } catch (e) {
+          out.push({ k: key, v: { t: "err", p: String(e) } });
+        }
+      }
+      if (keys.length > klim) {
+        out.push({ k: "…", v: { t: "str", p: (keys.length - klim) + " more keys" } });
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function parseCallSite(skipFrames) {
+    try {
+      var st = (new Error().stack || "").split("\n");
+      for (var i = skipFrames; i < st.length; i++) {
+        var line = st[i].trim();
+        if (!line || line.indexOf("moz-extension://") !== -1) continue;
+        var m = line.match(/(?:@|\()?(https?:\/\/[^\s)]+|file:\/\/[^\s)]+):(\d+):(\d+)\)?$/);
+        if (m) {
+          var path = m[1];
+          try {
+            var u = new URL(path);
+            var seg = u.pathname.split("/").filter(Boolean).pop() || u.host;
+            return seg + ":" + m[2];
+          } catch (e) {
+            return path + ":" + m[2];
+          }
+        }
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function pushLog(level, argsList, src, stack) {
+    if (!active) return;
+    var items = [];
+    for (var i = 0; i < argsList.length; i++) {
+      items.push(serVal(argsList[i], 0));
+    }
+    emit({
+      k: "dtLog",
+      lvl: level,
+      ts: Date.now(),
+      src: src || "",
+      st: stack || "",
+      args: items
+    });
+  }
+
+  function installHooks() {
+    if (hooked) return;
+    hooked = true;
+
+    try {
+      var c = W.console;
+      if (c) {
+        var orig = {};
+        var levels = ["log", "info", "warn", "error", "debug", "dir", "table", "trace"];
+        levels.forEach(function (lvl) {
+          try {
+            if (typeof c[lvl] === "function") orig[lvl] = c[lvl].bind(c);
+            exportFunction(function () {
+              var args = Array.prototype.slice.call(arguments);
+              if (orig[lvl]) {
+                try { orig[lvl].apply(c, args); } catch (e) {}
+              }
+              if (active) {
+                var mapped = lvl === "dir" || lvl === "table" ? "log" : (lvl === "trace" ? "info" : lvl);
+                var stack = lvl === "trace" ? trunc(new Error().stack || "", MAX_LOG_STR) : "";
+                pushLog(mapped, args, parseCallSite(2), stack);
+              }
+            }, c, { defineAs: lvl });
+          } catch (e) {}
+        });
+
+        try {
+          var origAssert = typeof c.assert === "function" ? c.assert.bind(c) : null;
+          exportFunction(function (cond) {
+            var rest = Array.prototype.slice.call(arguments, 1);
+            if (origAssert) { try { origAssert.apply(c, arguments); } catch (e) {} }
+            if (active && !cond) {
+              var msg = rest.length ? rest : ["Assertion failed"];
+              if (typeof msg[0] === "string") msg[0] = "Assertion failed: " + msg[0];
+              else msg.unshift("Assertion failed:");
+              pushLog("error", msg, parseCallSite(2), "");
+            }
+          }, c, { defineAs: "assert" });
+        } catch (e) {}
+
+        try {
+          var origClear = typeof c.clear === "function" ? c.clear.bind(c) : null;
+          exportFunction(function () {
+            if (origClear) { try { origClear(); } catch (e) {} }
+            if (active) emit({ k: "dtConsoleClear" });
+          }, c, { defineAs: "clear" });
+        } catch (e) {}
+
+        try {
+          exportFunction(function (label) {
+            var key = String(label === undefined ? "default" : label);
+            timers[key] = performance.now();
+          }, c, { defineAs: "time" });
+          exportFunction(function (label) {
+            var key = String(label === undefined ? "default" : label);
+            if (timers[key] !== undefined && active) {
+              var ms = (performance.now() - timers[key]).toFixed(2);
+              delete timers[key];
+              pushLog("info", [key + ": " + ms + " ms"], parseCallSite(2), "");
+            }
+          }, c, { defineAs: "timeEnd" });
+        } catch (e) {}
+
+        try {
+          exportFunction(function (label) {
+            var key = String(label === undefined ? "default" : label);
+            counters[key] = (counters[key] || 0) + 1;
+            if (active) pushLog("info", [key + ": " + counters[key]], parseCallSite(2), "");
+          }, c, { defineAs: "count" });
+          exportFunction(function (label) {
+            var key = String(label === undefined ? "default" : label);
+            delete counters[key];
+          }, c, { defineAs: "countReset" });
+        } catch (e) {}
+      }
+    } catch (e) {}
+
+    try {
+      W.addEventListener("error", exportFunction(function (ev) {
+        if (!active) return;
+        var msg = ev.message || "Uncaught Error";
+        var src = "";
+        if (ev.filename) {
+          try {
+            var u = new URL(ev.filename);
+            src = (u.pathname.split("/").filter(Boolean).pop() || u.host) + ":" + (ev.lineno || 0);
+          } catch (e) { src = ev.filename + ":" + (ev.lineno || 0); }
+        }
+        var stack = ev.error && ev.error.stack ? trunc(ev.error.stack, MAX_LOG_STR) : "";
+        pushLog("error", [msg], src, stack);
+      }, W), true);
+
+      W.addEventListener("unhandledrejection", exportFunction(function (ev) {
+        if (!active) return;
+        var reason = ev.reason;
+        var text = reason && reason.message ? ("Unhandled Promise rejection: " + reason.message) : ("Unhandled Promise rejection: " + String(reason));
+        var stack = reason && reason.stack ? trunc(reason.stack, MAX_LOG_STR) : "";
+        pushLog("error", [text], "", stack);
+      }, W));
+    } catch (e) {}
+
+    // Lightweight fetch & XHR response-body capture (correlates with background webRequest)
+    try {
+      if (typeof W.fetch === "function") {
+        var origFetch = W.fetch.bind(W);
+        exportFunction(function (input, init) {
+          var urlStr = "";
+          var method = "GET";
+          var reqBody = "";
+          try {
+            if (typeof input === "string") urlStr = input;
+            else if (input && input.url) {
+              urlStr = input.url;
+              if (input.method) method = input.method;
+            }
+            if (init && init.method) method = init.method;
+            if (init && init.body && typeof init.body === "string") reqBody = trunc(init.body, 16384);
+            urlStr = new URL(urlStr, W.location.href).href;
+          } catch (e) {}
+
+          var p = origFetch(input, init);
+          if (!active) return p;
+
+          try {
+            p.then(
+              exportFunction(function (res) {
+                try {
+                  var ct = (res.headers && res.headers.get("content-type")) || "";
+                  if (!/text|json|xml|javascript|ecmascript|urlencoded/i.test(ct) && ct !== "") {
+                    emit({ k: "dtNetBody", u: urlStr, mt: method.toUpperCase(), sc: res.status, reqB: reqBody, resB: "[Binary: " + ct + "]" });
+                    return;
+                  }
+                  res.clone().text().then(
+                    exportFunction(function (txt) {
+                      emit({ k: "dtNetBody", u: urlStr, mt: method.toUpperCase(), sc: res.status, reqB: reqBody, resB: trunc(txt, MAX_NET_BODY) });
+                    }, W),
+                    exportFunction(function () {}, W)
+                  );
+                } catch (e2) {}
+              }, W),
+              exportFunction(function () {}, W)
+            );
+          } catch (e3) {}
+          return p;
+        }, W, { defineAs: "fetch" });
+      }
+    } catch (e) {}
+
+    try {
+      var XHR = W.XMLHttpRequest;
+      if (XHR && XHR.prototype) {
+        var origOpen = XHR.prototype.open;
+        var origSend = XHR.prototype.send;
+        exportFunction(function (method, url) {
+          try {
+            this.__mfMethod = String(method || "GET").toUpperCase();
+            this.__mfUrl = new URL(String(url), W.location.href).href;
+          } catch (e) {}
+          return origOpen.apply(this, arguments);
+        }, XHR.prototype, { defineAs: "open" });
+
+        exportFunction(function (body) {
+          var self = this;
+          try {
+            if (active && typeof body === "string") self.__mfReqBody = trunc(body, 16384);
+            if (active && !self.__mfHooked) {
+              self.__mfHooked = true;
+              self.addEventListener("loadend", exportFunction(function () {
+                if (!active) return;
+                try {
+                  var rt = self.responseType;
+                  var resBody = "";
+                  if (!rt || rt === "text") resBody = trunc(self.responseText || "", MAX_NET_BODY);
+                  else if (rt === "json") resBody = trunc(JSON.stringify(self.response), MAX_NET_BODY);
+                  else resBody = "[" + rt + "]";
+                  emit({
+                    k: "dtNetBody",
+                    u: self.__mfUrl || self.responseURL || "",
+                    mt: self.__mfMethod || "GET",
+                    sc: self.status || 0,
+                    reqB: self.__mfReqBody || "",
+                    resB: resBody
+                  });
+                } catch (e) {}
+              }, W));
+            }
+          } catch (e) {}
+          return origSend.apply(this, arguments);
+        }, XHR.prototype, { defineAs: "send" });
+      }
+    } catch (e) {}
+  }
+
+  function evalRepl(cmdId, code) {
+    var trimmed = (code || "").trim();
+    if (!trimmed) {
+      emit({ k: "dtEvalRes", id: cmdId, ok: true, v: { t: "undef", p: "undefined" } });
+      return;
+    }
+
+    var prevDollar0 = W.$0;
+    var prevLast = W.$_;
+    var prevQ = W.$;
+    var prevQQ = W.$$;
+    var hadDollar0 = "$0" in W;
+    var hadLast = "$_" in W;
+    var hadQ = "$" in W;
+    var hadQQ = "$$" in W;
+
+    try {
+      W.$0 = selectedNode;
+      W.$_ = lastEvalResult;
+      if (!hadQ) exportFunction(function (sel) { return document.querySelector(sel); }, W, { defineAs: "$" });
+      if (!hadQQ) exportFunction(function (sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }, W, { defineAs: "$$" });
+    } catch (e) {}
+
+    function restoreGlobals() {
+      try {
+        if (hadDollar0) W.$0 = prevDollar0; else delete W.$0;
+        if (hadLast) W.$_ = prevLast; else delete W.$_;
+        if (!hadQ) delete W.$;
+        if (!hadQQ) delete W.$$;
+      } catch (e) {}
+    }
+
+    var result;
+    var evalFailedCsp = false;
+    try {
+      if (/\bawait\b/.test(trimmed)) {
+        try {
+          result = W.eval("(async function(){ return (" + trimmed + "); })()");
+        } catch (synErr) {
+          result = W.eval("(async function(){ " + trimmed + " })()");
+        }
+      } else {
+        try {
+          result = W.eval("(" + trimmed + ")");
+        } catch (synErr2) {
+          result = W.eval(trimmed);
+        }
+      }
+      restoreGlobals();
+    } catch (err) {
+      restoreGlobals();
+      var msg = String(err && err.message ? err.message : err);
+      if (/CSP|unsafe-eval|EvalError|call to eval|blocked/i.test(msg)) {
+        evalFailedCsp = true;
+      } else {
+        emit({ k: "dtEvalRes", id: cmdId, ok: false, v: serVal(err, 0) });
+        return;
+      }
+    }
+
+    if (evalFailedCsp) {
+      // Safe non-eval fallback for common expressions under strict CSP
+      try {
+        var fallback = evalCspFallback(trimmed);
+        if (fallback.handled) {
+          lastEvalResult = fallback.val;
+          emit({ k: "dtEvalRes", id: cmdId, ok: true, v: serVal(fallback.val, 0) });
+          return;
+        }
+      } catch (e2) {
+        emit({ k: "dtEvalRes", id: cmdId, ok: false, v: serVal(e2, 0) });
+        return;
+      }
+      emit({
+        k: "dtEvalRes",
+        id: cmdId,
+        ok: false,
+        v: { t: "err", p: "EvalError: Content-Security-Policy blocks eval() on this page (only property paths & $0 / document queries can run).", st: "" }
+      });
+      return;
+    }
+
+    if (result && typeof result.then === "function") {
+      emit({ k: "dtEvalRes", id: cmdId, ok: true, pending: true, v: { t: "obj", p: "Promise { <pending> }" } });
+      try {
+        result.then(
+          exportFunction(function (resolved) {
+            lastEvalResult = resolved;
+            emit({ k: "dtEvalAsync", id: cmdId, ok: true, v: serVal(resolved, 0) });
+          }, W),
+          exportFunction(function (rejected) {
+            emit({ k: "dtEvalAsync", id: cmdId, ok: false, v: serVal(rejected, 0) });
+          }, W)
+        );
+      } catch (e) {}
+      return;
+    }
+
+    lastEvalResult = result;
+    emit({ k: "dtEvalRes", id: cmdId, ok: true, v: serVal(result, 0) });
+  }
+
+  function evalCspFallback(expr) {
+    if (expr === "$0") return { handled: true, val: selectedNode };
+    if (expr === "$_") return { handled: true, val: lastEvalResult };
+    var qm = expr.match(/^(?:document\.querySelector|\$)\(\s*(['"])(.*?)\1\s*\)$/);
+    if (qm) return { handled: true, val: document.querySelector(qm[2]) };
+    var qam = expr.match(/^(?:document\.querySelectorAll|\$\$)\(\s*(['"])(.*?)\1\s*\)$/);
+    if (qam) return { handled: true, val: Array.prototype.slice.call(document.querySelectorAll(qam[2])) };
+    if (/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(expr)) {
+      var parts = expr.split(".");
+      var cur = parts[0] === "window" ? W : (parts[0] === "$0" ? selectedNode : (parts[0] === "$_" ? lastEvalResult : W[parts[0]]));
+      for (var i = 1; i < parts.length; i++) {
+        if (cur === null || cur === undefined) return { handled: true, val: undefined };
+        cur = cur[parts[i]];
+      }
+      return { handled: true, val: cur };
+    }
+    return { handled: false };
+  }
+
+  // ---- DOM Inspector ----
+  function describeNode(node, depth) {
+    if (!node) return null;
+    if (node.nodeType === 3) {
+      var txt = (node.nodeValue || "").trim();
+      if (!txt) return null;
+      return { nid: ensureNodeId(node), nt: 3, tag: "#text", txt: trunc(txt, 140), cc: 0 };
+    }
+    if (node.nodeType === 8) {
+      return { nid: ensureNodeId(node), nt: 8, tag: "<!--", txt: trunc(node.nodeValue || "", 120), cc: 0 };
+    }
+    if (node.nodeType !== 1) return null;
+    if (node.id && node.id.indexOf("__modafox_dt_") === 0) return null;
+
+    var attrs = [];
+    if (node.attributes) {
+      for (var i = 0; i < Math.min(node.attributes.length, 24); i++) {
+        var a = node.attributes[i];
+        attrs.push({ n: a.name, v: trunc(a.value, 160) });
+      }
+    }
+
+    var childNodes = node.childNodes;
+    var meaningfulChildren = [];
+    var inlineText = "";
+    var cc = 0;
+    for (var j = 0; j < childNodes.length; j++) {
+      var ch = childNodes[j];
+      if (ch.nodeType === 3) {
+        var t = (ch.nodeValue || "").trim();
+        if (t) {
+          cc++;
+          if (!inlineText && childNodes.length === 1) inlineText = trunc(t, 100);
+          if (depth > 0) meaningfulChildren.push(describeNode(ch, 0));
+        }
+      } else if (ch.nodeType === 1 || ch.nodeType === 8) {
+        if (ch.nodeType === 1 && ch.id && ch.id.indexOf("__modafox_dt_") === 0) continue;
+        cc++;
+        if (depth > 0 && meaningfulChildren.length < 80) {
+          var desc = describeNode(ch, depth - 1);
+          if (desc) meaningfulChildren.push(desc);
+        }
+      }
+    }
+
+    return {
+      nid: ensureNodeId(node),
+      nt: 1,
+      tag: node.tagName.toLowerCase(),
+      id: node.id || "",
+      cls: typeof node.className === "string" ? trunc(node.className.trim(), 120) : "",
+      attrs: attrs,
+      cc: cc,
+      txt: inlineText,
+      ch: depth > 0 ? meaningfulChildren : null
+    };
+  }
+
+  function buildNodePath(node) {
+    var path = [];
+    var cur = node;
+    while (cur && cur.nodeType === 1) {
+      path.unshift(ensureNodeId(cur));
+      cur = cur.parentElement;
+    }
+    return path;
+  }
+
+  function cssSelectorFor(el) {
+    if (!el || el.nodeType !== 1) return "";
+    if (el.id) return "#" + CSS.escape(el.id);
+    var parts = [];
+    var cur = el;
+    while (cur && cur.nodeType === 1 && cur !== document.documentElement) {
+      var seg = cur.tagName.toLowerCase();
+      if (cur.id) {
+        parts.unshift("#" + CSS.escape(cur.id));
+        break;
+      }
+      var cls = typeof cur.className === "string" ? cur.className.trim().split(/\s+/).filter(Boolean).slice(0, 2) : [];
+      if (cls.length) seg += "." + cls.map(function (c) { return CSS.escape(c); }).join(".");
+      var parent = cur.parentElement;
+      if (parent) {
+        var sibs = Array.prototype.filter.call(parent.children, function (c) { return c.tagName === cur.tagName; });
+        if (sibs.length > 1) seg += ":nth-of-type(" + (sibs.indexOf(cur) + 1) + ")";
+      }
+      parts.unshift(seg);
+      cur = parent;
+    }
+    return parts.join(" > ");
+  }
+
+  var KEY_COMPUTED_PROPS = [
+    "display", "position", "box-sizing", "width", "height",
+    "margin-top", "margin-right", "margin-bottom", "margin-left",
+    "padding-top", "padding-right", "padding-bottom", "padding-left",
+    "border-top-width", "border-right-width", "border-bottom-width", "border-left-width",
+    "color", "background-color", "font-family", "font-size", "font-weight", "line-height",
+    "text-align", "flex-direction", "justify-content", "align-items", "gap",
+    "grid-template-columns", "z-index", "opacity", "overflow", "visibility", "pointer-events"
+  ];
+
+  function inspectStyles(nid, allComputed) {
+    var el = getNode(nid);
+    if (!el || el.nodeType !== 1) return null;
+    selectedNode = el;
+
+    var rect = el.getBoundingClientRect();
+    var cs = W.getComputedStyle(el);
+
+    var box = {
+      w: Math.round(rect.width * 10) / 10,
+      h: Math.round(rect.height * 10) / 10,
+      x: Math.round(rect.left * 10) / 10,
+      y: Math.round(rect.top * 10) / 10,
+      mt: cs.marginTop, mr: cs.marginRight, mb: cs.marginBottom, ml: cs.marginLeft,
+      bt: cs.borderTopWidth, br: cs.borderRightWidth, bb: cs.borderBottomWidth, bl: cs.borderLeftWidth,
+      pt: cs.paddingTop, pr: cs.paddingRight, pb: cs.paddingBottom, pl: cs.paddingLeft
+    };
+
+    var inline = [];
+    for (var i = 0; i < el.style.length; i++) {
+      var prop = el.style[i];
+      inline.push({
+        n: prop,
+        v: el.style.getPropertyValue(prop),
+        imp: el.style.getPropertyPriority(prop) === "important"
+      });
+    }
+
+    var rules = [];
+    var blockedSheets = 0;
+    try {
+      var sheets = document.styleSheets;
+      for (var s = 0; s < sheets.length && rules.length < 40; s++) {
+        var sheet = sheets[s];
+        var cssRules;
+        try { cssRules = sheet.cssRules; } catch (secErr) { blockedSheets++; continue; }
+        if (!cssRules) continue;
+        var sourceLabel = "inline";
+        if (sheet.href) {
+          try {
+            var u = new URL(sheet.href);
+            sourceLabel = u.pathname.split("/").filter(Boolean).pop() || u.host;
+          } catch (e) { sourceLabel = sheet.href; }
+        }
+        collectMatchingRules(el, cssRules, sourceLabel, rules);
+      }
+    } catch (e) {}
+
+    var computed = [];
+    if (allComputed) {
+      for (var k = 0; k < Math.min(cs.length, 300); k++) {
+        var pn = cs[k];
+        computed.push({ n: pn, v: cs.getPropertyValue(pn) });
+      }
+    } else {
+      for (var p = 0; p < KEY_COMPUTED_PROPS.length; p++) {
+        var kp = KEY_COMPUTED_PROPS[p];
+        computed.push({ n: kp, v: cs.getPropertyValue(kp) });
+      }
+    }
+
+    return {
+      nid: nid,
+      sel: cssSelectorFor(el),
+      box: box,
+      inline: inline,
+      rules: rules,
+      blockedSheets: blockedSheets,
+      computed: computed
+    };
+  }
+
+  function collectMatchingRules(el, cssRules, sourceLabel, out) {
+    for (var i = 0; i < cssRules.length && out.length < 40; i++) {
+      var r = cssRules[i];
+      if (r.type === 1 && r.selectorText) {
+        try {
+          if (el.matches(r.selectorText)) {
+            var decls = [];
+            for (var j = 0; j < r.style.length; j++) {
+              var pn = r.style[j];
+              decls.push({ n: pn, v: r.style.getPropertyValue(pn), imp: r.style.getPropertyPriority(pn) === "important" });
+            }
+            out.push({ sel: r.selectorText, src: sourceLabel, decls: decls });
+          }
+        } catch (e) {}
+      } else if (r.cssRules) {
+        collectMatchingRules(el, r.cssRules, sourceLabel, out);
+      }
+    }
+  }
+
+  // ---- Tap-to-Inspect Box-Model Picker ----
+  var pickerState = null;
+
+  function deepElementFromPoint(x, y) {
+    var el = document.elementFromPoint(x, y);
+    while (el && el.shadowRoot) {
+      var inner = el.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === el) break;
+      el = inner;
+    }
+    return el;
+  }
+
+  function pxNum(v) {
+    var n = parseFloat(v);
+    return isFinite(n) ? n : 0;
+  }
+
+  function updatePickerBox(el) {
+    if (!pickerState || !el || el.nodeType !== 1) return;
+    pickerState.target = el;
+    var r = el.getBoundingClientRect();
+    var cs = W.getComputedStyle(el);
+    var mt = pxNum(cs.marginTop), mr = pxNum(cs.marginRight), mb = pxNum(cs.marginBottom), ml = pxNum(cs.marginLeft);
+    var pt = pxNum(cs.paddingTop), pr = pxNum(cs.paddingRight), pb = pxNum(cs.paddingBottom), pl = pxNum(cs.paddingLeft);
+
+    var mEl = pickerState.marginBox;
+    mEl.style.left = (r.left - ml) + "px";
+    mEl.style.top = (r.top - mt) + "px";
+    mEl.style.width = Math.max(0, r.width + ml + mr) + "px";
+    mEl.style.height = Math.max(0, r.height + mt + mb) + "px";
+    mEl.style.display = "block";
+
+    var pEl = pickerState.paddingBox;
+    pEl.style.left = r.left + "px";
+    pEl.style.top = r.top + "px";
+    pEl.style.width = Math.max(0, r.width) + "px";
+    pEl.style.height = Math.max(0, r.height) + "px";
+    pEl.style.display = "block";
+
+    var cEl = pickerState.contentBox;
+    cEl.style.left = (r.left + pl) + "px";
+    cEl.style.top = (r.top + pt) + "px";
+    cEl.style.width = Math.max(0, r.width - pl - pr) + "px";
+    cEl.style.height = Math.max(0, r.height - pt - pb) + "px";
+    cEl.style.display = "block";
+
+    var tip = pickerState.tooltip;
+    tip.textContent = tagSummary(el) + "  " + Math.round(r.width) + " × " + Math.round(r.height);
+    var tipTop = r.top > 36 ? (r.top - 28) : (r.bottom + 6);
+    if (tipTop + 26 > window.innerHeight) tipTop = 8;
+    var tipLeft = Math.max(8, Math.min(r.left, window.innerWidth - 240));
+    tip.style.left = tipLeft + "px";
+    tip.style.top = tipTop + "px";
+    tip.style.display = "block";
+  }
+
+  function stopPicker() {
+    if (!pickerState) return;
+    try { pickerState.root.remove(); } catch (e) {}
+    pickerState = null;
+  }
+
+  function startPicker() {
+    stopPicker();
+    var root = document.createElement("div");
+    root.id = "__modafox_dt_picker";
+    root.style.cssText = "position:fixed;inset:0;z-index:2147483647;touch-action:none;pointer-events:auto;background:transparent;";
+
+    function mkBox(bg, border) {
+      var d = document.createElement("div");
+      d.style.cssText = "position:fixed;display:none;pointer-events:none;box-sizing:border-box;background:" + bg + ";" + (border ? "border:" + border + ";" : "");
+      root.appendChild(d);
+      return d;
+    }
+
+    var marginBox = mkBox("rgba(246,178,107,0.38)", "1px dashed rgba(230,145,56,0.9)");
+    var paddingBox = mkBox("rgba(147,196,125,0.38)", "1px solid rgba(106,168,79,0.85)");
+    var contentBox = mkBox("rgba(111,168,220,0.48)", "1.5px solid rgba(61,133,198,0.95)");
+
+    var tooltip = document.createElement("div");
+    tooltip.style.cssText = "position:fixed;display:none;pointer-events:none;padding:3px 8px;border-radius:6px;background:#1e1e24;color:#fff;font:600 11px/1.4 monospace;box-shadow:0 2px 8px rgba(0,0,0,0.35);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+    root.appendChild(tooltip);
+
+    pickerState = { root: root, marginBox: marginBox, paddingBox: paddingBox, contentBox: contentBox, tooltip: tooltip, target: null };
+
+    function hitAt(clientX, clientY) {
+      root.style.pointerEvents = "none";
+      var el = deepElementFromPoint(clientX, clientY);
+      root.style.pointerEvents = "auto";
+      if (el && el.id && el.id.indexOf("__modafox_dt_") === 0) return;
+      if (el) updatePickerBox(el);
+    }
+
+    function onMove(ev) {
+      ev.preventDefault();
+      var pt = ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+      hitAt(pt.clientX, pt.clientY);
+    }
+
+    function onEnd(ev) {
+      ev.preventDefault();
+      var pt = ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0] : ev;
+      hitAt(pt.clientX, pt.clientY);
+      var picked = pickerState && pickerState.target;
+      stopPicker();
+      if (picked) {
+        selectedNode = picked;
+        var nid = ensureNodeId(picked);
+        emit({
+          k: "dtPicked",
+          nid: nid,
+          path: buildNodePath(picked),
+          root: describeNode(document.documentElement, 1),
+          styles: inspectStyles(nid, false)
+        });
+      } else {
+        emit({ k: "dtPickerCancelled" });
+      }
+    }
+
+    root.addEventListener("touchstart", onMove, { passive: false });
+    root.addEventListener("touchmove", onMove, { passive: false });
+    root.addEventListener("touchend", onEnd, { passive: false });
+    root.addEventListener("pointerdown", onMove);
+    root.addEventListener("pointermove", onMove);
+    root.addEventListener("pointerup", onEnd);
+
+    (document.documentElement || document.body).appendChild(root);
+  }
+
+  // ---- Storage & Page Info ----
+  function listStorage(kind) {
+    var out = [];
+    try {
+      var st = kind === "session" ? W.sessionStorage : W.localStorage;
+      if (!st) return out;
+      for (var i = 0; i < Math.min(st.length, 300); i++) {
+        var key = st.key(i);
+        out.push({ k: key, v: trunc(st.getItem(key) || "", 4000) });
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function storageOp(kind, op, key, val) {
+    try {
+      var st = kind === "session" ? W.sessionStorage : W.localStorage;
+      if (!st) return false;
+      if (op === "set") st.setItem(key, val || "");
+      else if (op === "del") st.removeItem(key);
+      else if (op === "clear") st.clear();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  async function readPageInfo() {
+    var nav = null;
+    try {
+      var entries = performance.getEntriesByType("navigation");
+      if (entries && entries.length) {
+        var e = entries[0];
+        nav = {
+          type: e.type || "",
+          dns: Math.max(0, Math.round(e.domainLookupEnd - e.domainLookupStart)),
+          tcp: Math.max(0, Math.round(e.connectEnd - e.connectStart)),
+          ttfb: Math.max(0, Math.round(e.responseStart - e.requestStart)),
+          dcl: Math.max(0, Math.round(e.domContentLoadedEventEnd - e.startTime)),
+          load: Math.max(0, Math.round(e.loadEventEnd - e.startTime))
+        };
+      }
+    } catch (e) {}
+
+    var swCount = 0;
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        var regs = await navigator.serviceWorker.getRegistrations();
+        swCount = regs ? regs.length : 0;
+      }
+    } catch (e) {}
+
+    return {
+      url: location.href,
+      origin: location.origin,
+      title: document.title || "",
+      charset: document.characterSet || "",
+      compat: document.compatMode || "",
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+      dpr: window.devicePixelRatio || 1,
+      ua: navigator.userAgent || "",
+      swCount: swCount,
+      nav: nav
+    };
+  }
+
+  async function handleCmd(m) {
+    var id = m.id || "";
+    var cmd = m.cmd;
+    var res = null;
+    var ok = true;
+    try {
+      if (cmd === "expandObj") {
+        res = expandObject(m.oid);
+      } else if (cmd === "domRoot") {
+        res = {
+          root: describeNode(document.documentElement, 2),
+          selectedNid: selectedNode ? ensureNodeId(selectedNode) : 0,
+          selectedPath: selectedNode ? buildNodePath(selectedNode) : []
+        };
+      } else if (cmd === "domChildren") {
+        var parent = getNode(m.nid);
+        var list = [];
+        if (parent && parent.childNodes) {
+          for (var i = 0; i < parent.childNodes.length && list.length < 120; i++) {
+            var d = describeNode(parent.childNodes[i], 0);
+            if (d) list.push(d);
+          }
+        }
+        res = list;
+      } else if (cmd === "domSearch") {
+        var q = (m.q || "").trim();
+        var matches = [];
+        if (q) {
+          var els = [];
+          try { els = Array.prototype.slice.call(document.querySelectorAll(q), 0, 25); } catch (e) {}
+          if (!els.length) {
+            var low = q.toLowerCase();
+            var all = document.querySelectorAll("*");
+            for (var j = 0; j < all.length && els.length < 25; j++) {
+              var el = all[j];
+              if (el.id && el.id.indexOf("__modafox_dt_") === 0) continue;
+              var tag = el.tagName.toLowerCase();
+              var cid = (el.id || "").toLowerCase();
+              var ccls = (typeof el.className === "string" ? el.className : "").toLowerCase();
+              if (tag.indexOf(low) !== -1 || cid.indexOf(low) !== -1 || ccls.indexOf(low) !== -1) els.push(el);
+            }
+          }
+          matches = els.map(function (el) {
+            return { nid: ensureNodeId(el), label: tagSummary(el), path: buildNodePath(el) };
+          });
+        }
+        res = matches;
+      } else if (cmd === "styles") {
+        res = inspectStyles(m.nid, !!m.all);
+      } else if (cmd === "setStyle") {
+        var stEl = getNode(m.nid);
+        if (stEl && stEl.nodeType === 1) {
+          if (m.rm) stEl.style.removeProperty(m.prop);
+          else stEl.style.setProperty(m.prop, m.val || "");
+          res = inspectStyles(m.nid, !!m.all);
+        }
+      } else if (cmd === "setAttr") {
+        var atEl = getNode(m.nid);
+        if (atEl && atEl.nodeType === 1) {
+          if (m.rm) atEl.removeAttribute(m.name);
+          else atEl.setAttribute(m.name, m.val || "");
+          res = describeNode(atEl, 0);
+        }
+      } else if (cmd === "nodeOp") {
+        var opEl = getNode(m.nid);
+        if (opEl && opEl.nodeType === 1) {
+          if (m.op === "scroll") opEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          else if (m.op === "outerHtml") res = opEl.outerHTML;
+          else if (m.op === "selector") res = cssSelectorFor(opEl);
+          else if (m.op === "remove") {
+            if (selectedNode === opEl) selectedNode = null;
+            opEl.remove();
+            res = true;
+          }
+        }
+      } else if (cmd === "picker") {
+        if (m.on) startPicker(); else stopPicker();
+        res = true;
+      } else if (cmd === "storageList") {
+        res = listStorage(m.kind);
+      } else if (cmd === "storageOp") {
+        storageOp(m.kind, m.op, m.key, m.val);
+        res = listStorage(m.kind);
+      } else if (cmd === "pageInfo") {
+        res = await readPageInfo();
+      }
+    } catch (e) {
+      ok = false;
+      res = String(e && e.message ? e.message : e);
+    }
+    if (id) emit({ k: "dtCmdRes", id: id, ok: ok, res: res });
+  }
+
+  window.__modafoxDt = {
+    init: function (portRef, preserve) {
+      dtPort = portRef || dtPort;
+      active = true;
+      preserveLog = !!preserve;
+      installHooks();
+      emit({ k: "dtReady", url: location.href });
+    },
+    dispose: function () {
+      active = false;
+      stopPicker();
+    },
+    eval: function (id, code) {
+      if (!active) active = true;
+      evalRepl(id, code);
+    },
+    cmd: function (m) {
+      if (!active) active = true;
+      handleCmd(m);
+    }
+  };
+})();

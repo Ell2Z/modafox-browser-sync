@@ -102,7 +102,7 @@ internal fun MainActivity.applyWebContentLayout() {
     val findTop = if (find.open && find.barAtTop) find.barHeightPx else 0
     val findBottom = if (find.open && !find.barAtTop) find.barHeightPx else 0
     val paddingTop = uiState.statusBarInsetPx + (if (topFlexible) 0 else contentBarHeight) + findTop
-    val paddingBottom = maxOf(if (bottomFlexible) uiState.systemNavInsetPx else maxOf(uiState.bottomBarFullHeightPx, uiState.systemNavInsetPx), uiState.imeInsetPx) + findBottom
+    val paddingBottom = maxOf(if (bottomFlexible) uiState.systemNavInsetPx else maxOf(uiState.bottomBarFullHeightPx, uiState.systemNavInsetPx), uiState.imeInsetPx) + findBottom + uiState.devToolsPanelHeightPx
     if (swipeRefreshView.paddingLeft != 0 || swipeRefreshView.paddingTop != paddingTop ||
         swipeRefreshView.paddingRight != 0 || swipeRefreshView.paddingBottom != paddingBottom
     ) {
