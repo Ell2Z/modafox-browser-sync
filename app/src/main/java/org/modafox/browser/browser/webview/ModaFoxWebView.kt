@@ -747,6 +747,7 @@ class ModaFoxWebView(
         homeShown = true
         pagePainted = false
         awaitingRealLoad = false
+        progress = 100
         currentUrl = MODAFOX_HOME_URL
         rawUrl = "about:blank"
         currentTitle = context.getString(R.string.new_tab)

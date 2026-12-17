@@ -427,7 +427,16 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
     if (isIncognito && tabManager.tabs.none { it.isIncognito }) {
         org.modafox.browser.privacy.PrivacyGuard.unlockIncognito()
     }
-    val tab = BrowserTab(isIncognito = isIncognito, openerTabId = openerTabId, shortcutId = shortcutId, previousTabId = previousTabId, profileId = WebProfiles.profileOf(webView), groupId = resolvedGroupId, webView = webView)
+    val tab = BrowserTab(
+        isIncognito = isIncognito,
+        url = if (deferHomeOpen) url else "",
+        openerTabId = openerTabId,
+        shortcutId = shortcutId,
+        previousTabId = previousTabId,
+        profileId = WebProfiles.profileOf(webView),
+        groupId = resolvedGroupId,
+        webView = webView
+    )
     val index = tabManager.add(tab)
     if (isDesktopMode) addDesktopScript(tab)
     webView.webViewClient = ModaFoxWebViewClient(
@@ -581,6 +590,7 @@ internal fun MainActivity.detachEmptyWebViewState() {
     uiState.canGoBack = false
     uiState.canGoForward = false
     uiState.translateBarRequest = null
+    resetProgressBar()
     updateAddressBar("")
     updateTabCount()
 }
@@ -622,9 +632,15 @@ internal fun MainActivity.attachActiveWebView() {
     updateSwipeRefreshColors(tab.isIncognito)
     syncProfileToActiveTab(tab)
     updateTabCount()
-    updateAddressBar(tab.webView.url ?: tab.url)
-    uiState.pageLoadProgress = tab.webView.progress
-    uiState.isPageLoading = tab.webView.progress < 100
+    val activeUrl = tab.webView.url ?: tab.url
+    updateAddressBar(activeUrl)
+    if (org.modafox.browser.browser.home.isModaFoxHomeUrl(activeUrl)) {
+        uiState.pageLoadProgress = 100
+        uiState.isPageLoading = false
+    } else {
+        uiState.pageLoadProgress = tab.webView.progress
+        uiState.isPageLoading = tab.webView.progress < 100
+    }
     updateNavigationState()
     updateBookmarkIcon()
     nestedScrollActive = false

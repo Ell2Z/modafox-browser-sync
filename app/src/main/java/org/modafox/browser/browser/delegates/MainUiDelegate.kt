@@ -550,8 +550,13 @@ internal fun MainActivity.onPageStarted(url: String) {
     swipeRefreshView.isRefreshing = false
     uiState.video.candidate = null
     updateAddressBar(url)
-    uiState.isPageLoading = true
-    uiState.pageLoadProgress = 0
+    if (isModaFoxHomeUrl(url)) {
+        uiState.isPageLoading = false
+        uiState.pageLoadProgress = 100
+    } else {
+        uiState.isPageLoading = true
+        uiState.pageLoadProgress = 0
+    }
     updateNavigationState()
     if (hasWebBottomNav) {
         hasWebBottomNav = false

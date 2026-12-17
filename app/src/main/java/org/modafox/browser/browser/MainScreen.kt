@@ -791,15 +791,16 @@ private fun PageLoadProgress(
     state: MainUiState,
     modifier: Modifier = Modifier
 ) {
-    var visible by remember { mutableStateOf(state.isPageLoading) }
-    var wasLoading by remember { mutableStateOf(state.isPageLoading) }
+    val isLoading = state.isPageLoading && !state.isHomePage
+    var visible by remember { mutableStateOf(isLoading) }
+    var wasLoading by remember { mutableStateOf(isLoading) }
     val progressAnim = remember {
-        Animatable(if (state.isPageLoading) state.pageLoadProgress.coerceIn(8, 96) / 100f else 0f)
+        Animatable(if (isLoading) state.pageLoadProgress.coerceIn(8, 96) / 100f else 0f)
     }
-    val alphaAnim = remember { Animatable(if (state.isPageLoading) 1f else 0f) }
+    val alphaAnim = remember { Animatable(if (isLoading) 1f else 0f) }
 
-    LaunchedEffect(state.activeTabId) {
-        if (state.isPageLoading) {
+    LaunchedEffect(state.activeTabId, state.isHomePage) {
+        if (isLoading) {
             visible = true
             wasLoading = true
             progressAnim.snapTo(state.pageLoadProgress.coerceIn(8, 96) / 100f)
@@ -812,8 +813,8 @@ private fun PageLoadProgress(
         }
     }
 
-    LaunchedEffect(state.isPageLoading, state.activeTabId) {
-        if (state.isPageLoading) {
+    LaunchedEffect(isLoading, state.activeTabId) {
+        if (isLoading) {
             if (!wasLoading) {
                 visible = true
                 wasLoading = true
@@ -831,8 +832,8 @@ private fun PageLoadProgress(
         }
     }
 
-    LaunchedEffect(state.isPageLoading, state.pageLoadProgress, state.activeTabId) {
-        if (!state.isPageLoading) return@LaunchedEffect
+    LaunchedEffect(isLoading, state.pageLoadProgress, state.activeTabId) {
+        if (!isLoading) return@LaunchedEffect
         val target = state.pageLoadProgress.coerceIn(10, 96) / 100f
         if (target < progressAnim.value - 0.15f) {
             progressAnim.snapTo(target.coerceAtMost(0.12f))
