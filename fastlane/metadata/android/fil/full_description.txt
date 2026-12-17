@@ -1,69 +1,50 @@
-Ang ModaFox ay isang open-source na browser na batay sa Firefox, na may built-in na ADM (Advanced Download Manager) at Media Capture. Layunin ng ModaFox na maging all-in-one na browser mo habang nananatiling masarap gamitin at madaling i-customize. Sa bawat update, palapit nang palapit ang ModaFox sa layuning iyon.
+Ang ModaFox ay isang open-source na Android browser na pinapagana ng Mozilla GeckoView — may suporta sa mga Firefox extension, multi-part download manager, at stream media capture.
 
-Prayoridad din ang privacy. Naka-configure ang ModaFox na mag-opt out sa GeckoView at Mozilla telemetry, kaya walang telemetry data na napapadala sa Mozilla sa pamamagitan ng mga serbisyong iyon. Ang ModaFox mismo ay hindi nangongolekta ng personal mong data dahil wala itong backend, analytics, o server para sa pangongolekta ng data. Idinisenyo ang lahat para gumana mismo sa device mo.
+Pinapatay ng ModaFox ang telemetry ng GeckoView at Mozilla, walang backend o analytics server, at pinananatili ang browsing data sa iyong device.
 
 <b>GECKO ENGINE</b>
 • Pinapagana ng GeckoView, ang engine ng Firefox
-• Naka-opt out ang GeckoView at Mozilla telemetry
+• Naka-off ang telemetry at studies ng GeckoView at Mozilla
 
 <b>MGA EXTENSION</b>
-• Mag-install ng mga Firefox extension direkta sa browser
-• Mag-browse sa Firefox add-on store o magbukas ng .xpi file
-• Piliin kung puwedeng tumakbo ang extension sa mga incognito tab
-• Buksan ang options page ng extension mula sa extension manager
+• Mag-install ng mga Firefox extension nang direkta sa browser
+• Mag-browse sa Mozilla Add-ons o magbukas ng lokal na .xpi file
+• Hiwalay na extension process na may crash recovery at background updates
+• Indibidwal na incognito toggle at options page
 
-<b>BACKGROUND PLAYBACK</b>
-• Panatilihing tumutugtog ang audio at video kahit lumipat ka ng app o i-lock ang screen
-• Kontrolin ang playback mula sa media notification
-• Puwedeng i-on o i-off sa mga setting ng browser
+<b>MEDIA CAPTURE AT PLAYBACK</b>
+• Nakaka-detect ng video, audio, subtitle, HLS, at DASH stream
+• Built-in na Media3 player na may Picture-in-Picture at gesture controls
+• Background playback na may media notification controls
 
-<b>MEDIA CAPTURE</b>
-• Nakikita ang video, audio, at subtitle stream sa mga pahinang binibisita mo
-• Sinusuportahan ang normal na video, HLS/M3U8, at DASH
-• I-download ang mga nakitang media nang diretso mula sa browser
+<b>DOWNLOAD MANAGER</b>
+• Multi-part, multi-threaded downloads na may pause at resume
+• Queue, speed limits, scheduler, custom folders, at suporta sa MEGA links
 
-<b>ADM (ADVANCED DOWNLOAD MANAGER)</b>
-• Multi-threaded at multi-part na pag-download
-• I-pause at ituloy
-• Download scheduler
-• Speed limiter
-• Sariling piniling lokasyon ng mga download
-
-<b>UI AT PAGPAPASADYA</b>
-Ginawa ang ModaFox gamit ang Material 3 at Jetpack Compose, at madaling i-customize ang interface.
-• Light at Dark theme
-• 5 antas ng surface intensity
+<b>UI AT CUSTOMIZATION</b>
+Binuo gamit ang 100% Jetpack Compose at Material 3.
+• Dynamic Material You colors, accent presets, at HSV color picker
+• Light at Dark themes na may naa-adjust na surface intensity
+• Taas o ibabang address bar na may tab-swipe at tab groups
+• Awtomatikong pag-suspend ng mga tab para makatipid sa memorya
 
 <b>PRIVACY AT SEGURIDAD</b>
 • Enhanced Tracking Protection at Total Cookie Protection
-• Tracking protection, fingerprinting protection, Global Privacy Control, at WebRTC leak protection
+• Pagtanggal ng tracking parameters, fingerprinting protection, GPC, at WebRTC protection
 • Secure DNS over HTTPS (Cloudflare, Google, Quad9, o custom)
-• App lock gamit ang fingerprint, mukha, o screen lock
-• Block screenshots at incognito keyboard
-• Auto-clear ng clipboard at pag-clear ng data sa paglabas
-• Strict certificate checking
-• Walang backend, analytics, o pangongolekta ng data
+• Biometric App Lock (buong app o Incognito tabs lang), screenshot blocking, at incognito keyboard
+• Auto-clear clipboard at burahin ang data paglabas
 
-<b>MGA PROFILE</b>
-• Manatiling naka-sign in sa maraming account sa iisang website nang sabay-sabay
-• May sariling cookies, login, at site data ang bawat profile
-• Pumili ng profile kapag magbubukas ng bagong tab
-• Bigyan ng sariling pangalan at kulay ang bawat profile
+<b>MGA PROFILE, WIDGET AT SHORTCUT</b>
+• Hiwalay na multi-profile browsing na may sariling cookies, login, at site data
+• Material You home screen search widgets, keyword shortcuts (@w, @gh, @yt), at launcher shortcuts
+• Mag-pin ng mga website shortcut sa home screen sa Frameless mode
 
-<b>MGA SHORTCUT</b>
-• Idagdag ang kahit anong website sa home screen mo na may sariling pangalan at icon
-• Itinatago ng frameless mode ang search bar at bottom bar para parang totoong app ang dating
-• Pamahalaan ang lahat ng shortcut mo sa iisang lugar gamit ang built-in na Shortcut Manager
+<b>BROWSER AT DEVELOPER TOOLS</b>
+• Multi-tab browsing, tab groups, Incognito mode, Reader Mode, at Desktop Mode
+• Built-in na QR scanner & generator at on-device page translation
+• Local file viewer (HTML, PDF, Markdown, SVG, JSON)
+• Built-in Web Inspector (Console, Elements, Network, Storage) at Remote USB Debugging (about:debugging)
+• Find in page, hardware keyboard shortcuts, at Brave Search na may custom engines
 
-<b>BROWSER</b>
-• Maraming tab
-• Mga tab group
-• Incognito mode
-• Reader Mode
-• Desktop Mode
-• Proteksyon laban sa mga popup
-• Page translation sa mismong device
-
-I-download lang ang app at tuklasin mo mismo.
-
-Kailangan ng Android 8.0 (API 26) pataas.
+Kailangan ng Android 8.0 (API 26) o mas bago.

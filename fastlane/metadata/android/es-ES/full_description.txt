@@ -1,67 +1,50 @@
-ModaFox es un navegador de código abierto basado en Firefox, con un ADM (administrador de descargas avanzado) y captura de medios integrados. Su meta es ser el navegador todo en uno definitivo, sin dejar de ser agradable de usar y muy personalizable. Con cada actualización se acerca un poco más a ese objetivo.
+ModaFox es un navegador Android de código abierto con Mozilla GeckoView, compatibilidad con extensiones de Firefox, gestor de descargas multiparte y captura multimedia.
 
-La privacidad también es una prioridad. ModaFox está configurado para desactivar la telemetría de GeckoView y de Mozilla, de modo que no se envíen datos de telemetría a Mozilla a través de esos servicios. ModaFox en sí no recopila tus datos personales, porque no tiene servidor propio, ni analíticas, ni servidores de recopilación de datos. Todo está pensado para funcionar directamente en tu dispositivo.
+ModaFox desactiva la telemetría de GeckoView y Mozilla, no tiene servidores propios ni analítica y mantiene tus datos localmente en el dispositivo.
 
 <b>MOTOR GECKO</b>
-• Funciona con GeckoView, el motor de Firefox
-• Telemetría de GeckoView y de Mozilla desactivada
+• Impulsado por GeckoView, el motor de Firefox
+• Telemetría y estudios de Mozilla desactivados
 
 <b>EXTENSIONES</b>
-• Instala extensiones de Firefox directamente en el navegador
-• Explora la tienda de complementos de Firefox o abre un archivo .xpi
-• Elige si una extensión puede ejecutarse en pestañas de incógnito
-• Abre la página de opciones de una extensión desde el administrador de extensiones
+• Instala extensiones de Firefox directamente desde el navegador
+• Explora Mozilla Add-ons o abre archivos .xpi locales
+• Proceso aislado con recuperación ante fallos y actualizaciones en segundo plano
+• Selector de incógnito y páginas de opciones por extensión
 
-<b>REPRODUCCIÓN EN SEGUNDO PLANO</b>
-• Mantén el audio y el vídeo sonando al cambiar de aplicación o bloquear la pantalla
-• Controla la reproducción desde la notificación multimedia
-• Se puede activar o desactivar en los ajustes del navegador
+<b>CAPTURA Y REPRODUCCIÓN MULTIMEDIA</b>
+• Detecta flujos de vídeo, audio, subtítulos, HLS y DASH
+• Reproductor Media3 integrado con Imagen en imagen y controles gestuales
+• Reproducción en segundo plano con controles multimedia
 
-<b>CAPTURA DE MEDIOS</b>
-• Detecta flujos de vídeo, audio y subtítulos en las páginas web que visitas
-• Compatible con vídeo normal, HLS/M3U8 y DASH
-• Descarga los medios detectados directamente desde el navegador
-
-<b>ADM (ADMINISTRADOR DE DESCARGAS AVANZADO)</b>
-• Descargas multihilo y por partes
-• Pausa y reanudación
-• Programador de descargas
-• Límite de velocidad
-• Carpetas de descarga personalizadas
+<b>GESTOR DE DESCARGAS</b>
+• Descargas paralelas multiparte con pausa y reanudación
+• Cola, límites de velocidad, programador, carpetas personalizadas y enlaces MEGA
 
 <b>INTERFAZ Y PERSONALIZACIÓN</b>
-ModaFox está creado con Material 3 y Jetpack Compose, con una interfaz muy personalizable.
-• Temas claro y oscuro
-• 5 intensidades de superficie
+Construido al 100 % con Jetpack Compose y Material 3.
+• Colores dinámicos Material You, paletas y selector de color HSV
+• Temas claro y oscuro con intensidad de superficie ajustable
+• Barra de direcciones superior o inferior, deslizamiento entre pestañas y grupos
+• Suspensión automática de pestañas para ahorrar memoria
 
 <b>PRIVACIDAD Y SEGURIDAD</b>
-• Protección mejorada contra el rastreo y protección total contra cookies
-• Protección contra el rastreo y DNS seguro (DoH)
-• Bloqueo de la app con huella, rostro o bloqueo de pantalla
-• Bloqueo de capturas de pantalla y teclado de incógnito
-• Borrado automático del portapapeles y de los datos al salir
-• Sin servidor propio, analíticas ni recopilación de datos
+• Protección contra rastreo mejorada y Protección total de cookies
+• Eliminación de parámetros de rastreo, antihuellas, GPC y protección WebRTC
+• DNS seguro sobre HTTPS (Cloudflare, Google, Quad9 o personalizado)
+• Bloqueo biométrico (toda la app o solo pestañas de incógnito), bloqueo de capturas y teclado incógnito
+• Borrado automático del portapapeles y limpieza al salir
 
-<b>PERFILES</b>
-• Mantén la sesión iniciada en varias cuentas del mismo sitio web a la vez
-• Cada perfil guarda sus propias cookies, inicios de sesión y datos de sitios
-• Elige un perfil al abrir una pestaña nueva
-• Dale a cada perfil su propio nombre y color
+<b>PERFILES, WIDGETS Y ATAJOS</b>
+• Perfiles múltiples aislados con cookies, sesiones y datos independientes
+• Widgets de búsqueda Material You, atajos de palabras clave (@w, @gh, @yt) y accesos del lanzador
+• Fija sitios web en la pantalla de inicio con modo sin marco
 
-<b>ACCESOS DIRECTOS</b>
-• Añade cualquier sitio web a tu pantalla de inicio con nombre e icono personalizados
-• El modo sin marco oculta la barra de búsqueda y la barra inferior para que se sienta como una aplicación
-• Administra todos tus accesos directos en un solo lugar con el Administrador de accesos directos integrado
-
-<b>NAVEGADOR</b>
-• Navegación con varias pestañas
-• Grupos de pestañas
-• Modo incógnito
-• Modo lectura
-• Modo escritorio
-• Protección contra ventanas emergentes
-• Traducción de páginas en el dispositivo
-
-Solo descarga la aplicación y descúbrela por ti mismo.
+<b>NAVEGADOR Y HERRAMIENTAS WEB</b>
+• Pestañas, grupos, modo incógnito, modo lectura y modo escritorio
+• Escáner y generador de códigos QR integrados y traducción de páginas en el dispositivo
+• Visor de archivos locales (HTML, PDF, Markdown, SVG, JSON)
+• Inspector web integrado (Consola, Elementos, Red, Almacenamiento) y depuración USB remota (about:debugging)
+• Buscar en página, atajos de teclado físico y Brave Search por defecto
 
 Requiere Android 8.0 (API 26) o superior.

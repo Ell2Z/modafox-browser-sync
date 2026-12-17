@@ -1,69 +1,50 @@
-ModaFox est un navigateur open source basé sur Firefox, doté d'un gestionnaire de téléchargements avancé (ADM) et d'une capture de médias (Media Capture) intégrés. L'objectif de ModaFox est de devenir votre navigateur tout-en-un ultime, tout en restant agréable à utiliser et hautement personnalisable. À chaque mise à jour, ModaFox se rapproche un peu plus de cet objectif.
+ModaFox est un navigateur Android open source propulsé par Mozilla GeckoView, avec prise en charge des extensions Firefox, gestionnaire de téléchargements multipart et capture de flux média.
 
-La confidentialité est aussi une priorité. ModaFox est configuré pour désactiver la télémétrie de GeckoView et de Mozilla, ce qui empêche l'envoi de données de télémétrie à Mozilla par ces services. ModaFox lui-même ne collecte aucune donnée personnelle, car il n'a ni backend, ni outil d'analyse, ni serveur de collecte de données. Tout est conçu pour fonctionner directement sur votre appareil.
+ModaFox désactive la télémétrie GeckoView/Mozilla, ne repose sur aucun serveur d'analyse et conserve toutes vos données sur votre appareil.
 
 <b>MOTEUR GECKO</b>
 • Propulsé par GeckoView, le moteur de Firefox
-• La télémétrie de GeckoView et de Mozilla est désactivée
+• Télémétrie et études Mozilla désactivées
 
 <b>EXTENSIONS</b>
 • Installez des extensions Firefox directement dans le navigateur
-• Parcourez la boutique de modules Firefox ou ouvrez un fichier .xpi
-• Choisissez si une extension peut s'exécuter dans les onglets de navigation privée
-• Ouvrez la page d'options d'une extension depuis le gestionnaire d'extensions
+• Parcourez Mozilla Add-ons ou ouvrez des fichiers .xpi locaux
+• Processus isolé avec récupération après plantage et mises à jour en arrière-plan
+• Interrupteur navigation privée et pages d'options par extension
 
-<b>LECTURE EN ARRIÈRE-PLAN</b>
-• Continuez d'écouter l'audio et de regarder la vidéo lorsque vous changez d'application ou verrouillez l'écran
-• Contrôlez la lecture depuis la notification multimédia
-• Peut être activée ou désactivée dans les paramètres du navigateur
+<b>CAPTURE ET LECTURE MÉDIA</b>
+• Détecte les flux vidéo, audio, sous-titres, HLS et DASH
+• Lecteur Media3 intégré avec Picture-in-Picture et contrôles gestuels
+• Lecture en arrière-plan avec commandes dans les notifications
 
-<b>CAPTURE DE MÉDIAS</b>
-• Détecte les flux vidéo, audio et de sous-titres sur les pages web que vous visitez
-• Prend en charge les vidéos classiques et les flux HLS/M3U8 et DASH
-• Téléchargez les médias détectés directement depuis le navigateur
-
-<b>ADM (GESTIONNAIRE DE TÉLÉCHARGEMENTS AVANCÉ)</b>
-• Téléchargements multithread et en plusieurs parties
-• Pause et reprise
-• Planificateur de téléchargements
-• Limiteur de débit
-• Emplacements de téléchargement personnalisés
+<b>GESTIONNAIRE DE TÉLÉCHARGEMENTS</b>
+• Téléchargements parallèles multipart avec pause et reprise
+• File d'attente, limites de vitesse, planificateur, dossiers personnalisés et liens MEGA
 
 <b>INTERFACE ET PERSONNALISATION</b>
-ModaFox est conçu avec Material 3 et Jetpack Compose, avec une interface hautement personnalisable.
-• Thèmes clair et sombre
-• 5 intensités de surface
+Conçu 100 % avec Jetpack Compose et Material 3.
+• Couleurs dynamiques Material You, préréglages et sélecteur HSV
+• Thèmes clair et sombre avec intensité de surface réglable
+• Barre d'adresse en haut ou en bas, balayage d'onglets et groupes
+• Mise en veille automatique des onglets pour préserver la mémoire
 
-<b>CONFIDENTIALITÉ ET SÉCURITÉ</b>
-• Protection renforcée contre le pistage et protection totale contre les cookies
-• Protection contre le pistage : suppression des paramètres de pistage, protection contre l'empreinte numérique, Global Privacy Control et protection contre les fuites WebRTC
-• DNS sécurisé via HTTPS (Cloudflare, Google, Quad9 ou personnalisé)
-• Verrouillage de l'application par empreinte digitale, reconnaissance faciale ou verrouillage de l'écran
-• Blocage des captures d'écran et clavier incognito
-• Effacement automatique du presse-papiers et des données à la fermeture
-• Vérification stricte des certificats
-• Aucun backend, aucun outil d'analyse, aucune collecte de données
+<b>VIE PRIVÉE ET SÉCURITÉ</b>
+• Protection renforcée contre le pistage et protection totale des cookies
+• Suppression des paramètres de suivi, protection anti-empreinte, GPC et WebRTC
+• DNS sécurisé sur HTTPS (Cloudflare, Google, Quad9 ou personnalisé)
+• Verrouillage biométrique (application entière ou onglets privés uniquement), blocage des captures et clavier privé
+• Effacement auto du presse-papiers et des données à la fermeture
 
-<b>PROFILS</b>
-• Restez connecté à plusieurs comptes sur le même site web en même temps
-• Chaque profil conserve ses propres cookies, identifiants de connexion et données de sites
-• Choisissez un profil à l'ouverture d'un nouvel onglet
-• Donnez à chaque profil son propre nom et sa propre couleur
+<b>PROFILS, WIDGETS ET RACCOURCIS</b>
+• Profils multiples isolés avec cookies, connexions et données distincts
+• Widgets de recherche Material You, raccourcis par mot-clé (@w, @gh, @yt) et raccourcis du lanceur
+• Épinglez des raccourcis web sur l'écran d'accueil en mode sans bordure
 
-<b>RACCOURCIS</b>
-• Ajoutez n'importe quel site web à votre écran d'accueil avec un nom et une icône personnalisés
-• Le mode sans cadre masque la barre de recherche et la barre inférieure pour une impression d'application
-• Gérez tous vos raccourcis au même endroit avec le gestionnaire de raccourcis intégré
-
-<b>NAVIGATEUR</b>
-• Navigation multi-onglets
-• Groupes d'onglets
-• Navigation privée
-• Mode lecture
-• Mode ordinateur
-• Protection contre les fenêtres contextuelles
-• Traduction des pages directement sur l'appareil
-
-Il vous suffit de télécharger l'application et de l'explorer par vous-même.
+<b>NAVIGATEUR ET OUTILS DÉVELOPPEUR</b>
+• Navigation multi-onglets, groupes, navigation privée, mode lecture et ordinateur
+• Scanner et générateur QR intégrés, traduction de pages hors ligne
+• Visionneuse de fichiers locaux (HTML, PDF, Markdown, SVG, JSON)
+• Inspecteur Web intégré (Console, Éléments, Réseau, Stockage) et débogage USB à distance (about:debugging)
+• Recherche dans la page, raccourcis clavier matériel et Brave Search par défaut
 
 Nécessite Android 8.0 (API 26) ou version ultérieure.

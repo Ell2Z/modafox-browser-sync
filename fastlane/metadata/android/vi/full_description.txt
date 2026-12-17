@@ -1,69 +1,50 @@
-ModaFox là trình duyệt mã nguồn mở dựa trên Firefox, tích hợp sẵn ADM (Advanced Download Manager – Trình quản lý tải xuống nâng cao) và Media Capture (Thu thập phương tiện). Mục tiêu của ModaFox là trở thành trình duyệt đa năng tốt nhất dành cho bạn, đồng thời vẫn dễ chịu khi sử dụng và có khả năng tùy biến cao. Sau mỗi bản cập nhật, ModaFox lại tiến gần hơn đến mục tiêu đó.
+ModaFox là trình duyệt Android mã nguồn mở chạy trên nền Mozilla GeckoView — hỗ trợ tiện ích Firefox, trình quản lý tải xuống đa luồng và bắt luồng đa phương tiện.
 
-Quyền riêng tư cũng là một ưu tiên. ModaFox được cấu hình để từ chối gửi dữ liệu đo từ xa của GeckoView và Mozilla, nên không có dữ liệu đo từ xa nào được gửi đến Mozilla qua các dịch vụ đó. Bản thân ModaFox không thu thập dữ liệu cá nhân của bạn vì không có máy chủ backend, phân tích hay thu thập dữ liệu. Mọi thứ đều được thiết kế để hoạt động trực tiếp trên thiết bị của bạn.
+ModaFox tắt đo từ xa của GeckoView và Mozilla, không có máy chủ phân tích và luôn giữ dữ liệu duyệt web trên thiết bị của bạn.
 
-<b>CÔNG CỤ GECKO</b>
-• Chạy trên GeckoView, công cụ của Firefox
-• Đã từ chối dữ liệu đo từ xa của GeckoView và Mozilla
+<b>NHÂN GECKO</b>
+• Chạy trên GeckoView, nhân trình duyệt của Firefox
+• Đã tắt hoàn toàn đo từ xa và nghiên cứu của Mozilla
 
 <b>TIỆN ÍCH MỞ RỘNG</b>
-• Cài đặt tiện ích mở rộng Firefox ngay trong trình duyệt
-• Duyệt kho tiện ích bổ sung của Firefox hoặc mở tệp .xpi
-• Chọn xem tiện ích mở rộng có được chạy trong thẻ ẩn danh hay không
-• Mở trang tùy chọn của tiện ích mở rộng từ trình quản lý tiện ích mở rộng
+• Cài đặt tiện ích Firefox trực tiếp trong trình duyệt
+• Duyệt Mozilla Add-ons hoặc mở tệp .xpi cục bộ
+• Tiến trình tách biệt có tự phục hồi sự cố và cập nhật nền
+• Tùy chọn chế độ ẩn danh và trang cài đặt riêng cho từng tiện ích
 
-<b>PHÁT NỀN</b>
-• Giữ âm thanh và video tiếp tục phát khi bạn chuyển ứng dụng hoặc khóa màn hình
-• Điều khiển phát từ thông báo phương tiện
-• Có thể bật hoặc tắt trong cài đặt trình duyệt
+<b>BẮT & PHÁT ĐA PHƯƠNG TIỆN</b>
+• Phát hiện luồng video, âm thanh, phụ đề, HLS và DASH
+• Trình phát Media3 tích hợp hỗ trợ Hình trong hình và điều khiển cử chỉ
+• Phát nền kèm điều khiển trên thông báo
 
-<b>MEDIA CAPTURE (THU THẬP PHƯƠNG TIỆN)</b>
-• Phát hiện luồng video, âm thanh và phụ đề trên các trang web bạn truy cập
-• Hỗ trợ video thường, luồng HLS/M3U8 và DASH
-• Tải xuống phương tiện đã phát hiện trực tiếp từ trình duyệt
+<b>TRÌNH QUẢN LÝ TẢI XUỐNG</b>
+• Tải song song nhiều phần hỗ trợ tạm dừng và tiếp tục
+• Hàng đợi, giới hạn tốc độ, hẹn giờ, thư mục tùy chọn và liên kết MEGA
 
-<b>ADM (TRÌNH QUẢN LÝ TẢI XUỐNG NÂNG CAO)</b>
-• Tải xuống đa luồng và nhiều phần
-• Tạm dừng và tiếp tục
-• Lên lịch tải xuống
-• Giới hạn tốc độ
-• Vị trí tải xuống tùy chỉnh
+<b>GIAO DIỆN & TÙY BIẾN</b>
+Xây dựng 100% bằng Jetpack Compose và Material 3.
+• Màu động Material You, bảng màu nhấn và bộ chọn màu HSV
+• Giao diện Sáng/Tối tùy chỉnh độ tương phản bề mặt
+• Thanh địa chỉ trên/dưới, vuốt chuyển thẻ và nhóm thẻ
+• Tự động ngủ thẻ để tiết kiệm bộ nhớ
 
-<b>GIAO DIỆN VÀ TÙY BIẾN</b>
-ModaFox được xây dựng bằng Material 3 và Jetpack Compose, với giao diện có khả năng tùy biến cao.
-• Chủ đề Sáng và Tối
-• 5 mức độ đậm của bề mặt
-
-<b>QUYỀN RIÊNG TƯ VÀ BẢO MẬT</b>
-• Chống theo dõi nâng cao và Bảo vệ cookie toàn diện
-• Chống theo dõi: loại bỏ tham số theo dõi, chống nhận dạng dấu vân tay, Global Privacy Control và chống rò rỉ WebRTC
+<b>QUYỀN RIÊNG TƯ & BẢO MẬT</b>
+• Chống theo dõi nâng cao và bảo vệ cookie toàn diện
+• Xóa tham số theo dõi, chống lấy dấu vân tay, GPC và bảo vệ WebRTC
 • DNS bảo mật qua HTTPS (Cloudflare, Google, Quad9 hoặc tùy chỉnh)
-• Khóa ứng dụng bằng vân tay, khuôn mặt hoặc khóa màn hình
-• Chặn chụp màn hình và bàn phím ẩn danh
-• Tự động xóa bộ nhớ tạm và xóa dữ liệu khi thoát
-• Kiểm tra chứng chỉ nghiêm ngặt
-• Không có backend, phân tích hay thu thập dữ liệu
+• Khóa sinh trắc học (toàn ứng dụng hoặc chỉ thẻ Ẩn danh), chặn chụp màn hình và bàn phím ẩn danh
+• Tự xóa bộ nhớ tạm và dọn dữ liệu khi thoát
 
-<b>HỒ SƠ</b>
-• Duy trì đăng nhập nhiều tài khoản trên cùng một trang web cùng lúc
-• Mỗi hồ sơ có cookie, thông tin đăng nhập và dữ liệu trang web riêng
-• Chọn hồ sơ khi mở thẻ mới
-• Đặt tên và màu riêng cho từng hồ sơ
+<b>HỒ SƠ, TIỆN ÍCH & PHÍM TẮT</b>
+• Đa hồ sơ tách biệt hoàn toàn cookie, đăng nhập và dữ liệu trang
+• Tiện ích tìm kiếm Material You, phím tắt từ khóa (@w, @gh, @yt) và lối tắt màn hình chính
+• Ghim lối tắt trang web ở chế độ Không khung
 
-<b>LỐI TẮT</b>
-• Thêm bất kỳ trang web nào vào màn hình chính với tên và biểu tượng tùy chỉnh
-• Chế độ không khung ẩn thanh tìm kiếm và thanh dưới cùng để có cảm giác như một ứng dụng
-• Quản lý tất cả lối tắt ở một nơi với Trình quản lý lối tắt tích hợp
-
-<b>TRÌNH DUYỆT</b>
-• Duyệt nhiều thẻ
-• Nhóm thẻ
-• Chế độ ẩn danh
-• Chế độ đọc
-• Chế độ máy tính
-• Bảo vệ cửa sổ bật lên
-• Dịch trang ngay trên thiết bị
-
-Chỉ cần tải ứng dụng về và tự mình khám phá.
+<b>TRÌNH DUYỆT & CÔNG CỤ NHÀ PHÁT TRIỂN</b>
+• Đa thẻ, nhóm thẻ, Chế độ Ẩn danh, Chế độ Đọc và Chế độ Máy tính
+• Trình quét & tạo mã QR tích hợp cùng dịch trang trực tiếp trên thiết bị
+• Trình xem tệp cục bộ (HTML, PDF, Markdown, SVG, JSON)
+• Trình kiểm tra Web tích hợp (Console, Elements, Network, Storage) và gỡ lỗi USB từ xa (about:debugging)
+• Tìm trong trang, phím tắt bàn phím cứng và Brave Search mặc định
 
 Yêu cầu Android 8.0 (API 26) trở lên.

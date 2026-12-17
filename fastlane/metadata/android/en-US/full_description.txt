@@ -32,17 +32,19 @@ ModaFox is built with 100% Jetpack Compose and Material 3.
 • Enhanced Tracking Protection and Total Cookie Protection
 • Tracking parameter stripping, fingerprinting protection, GPC, and WebRTC protection
 • Secure DNS over HTTPS (Cloudflare, Google, Quad9, or custom)
-• Biometric or device-credential App Lock, screenshot blocking, and incognito keyboard
+• Biometric or device-credential App Lock (full app or Incognito tabs only), screenshot blocking, and incognito keyboard
 • Auto-clear clipboard and clear browsing data on exit
 
-<b>PROFILES & SHORTCUTS</b>
+<b>PROFILES, WIDGETS & SHORTCUTS</b>
 • Isolated multi-profile browsing with separate cookies, logins, and site data
+• Material You home screen search widgets, keyword shortcuts (@w, @gh, @yt), and launcher shortcuts
 • Pin website shortcuts to your home screen with Frameless mode
 
-<b>BROWSER</b>
+<b>BROWSER & DEVELOPER TOOLS</b>
 • Multi-tab browsing, tab groups, and tab suspension
-• Incognito mode, Reader Mode, and Desktop Mode
-• On-device page translation powered by GeckoView
-• Find in page and Brave Search default with custom search engines
+• Incognito mode, Reader Mode, Desktop Mode, and built-in QR scanner & generator
+• On-device page translation powered by GeckoView and local file viewer (HTML, PDF, Markdown, SVG, JSON)
+• Built-in Web Inspector (Console, Elements, Network, Storage) and Remote USB Debugging (about:debugging)
+• Find in page, hardware keyboard shortcuts, and Brave Search default with custom search engines
 
 Requires Android 8.0 (API 26) or higher.

@@ -1,69 +1,50 @@
-ModaFox ist ein Open-Source-Browser auf Firefox-Basis mit integriertem ADM (Advanced Download Manager) und Medienerfassung (Media Capture). Das Ziel von ModaFox ist es, dein ultimativer All-in-One-Browser zu sein, der dabei angenehm zu bedienen und stark anpassbar bleibt. Mit jedem Update kommt ModaFox diesem Ziel ein Stück näher.
+ModaFox ist ein funktionsreicher Open-Source-Android-Browser auf Basis von Mozilla GeckoView – mit integrierter Firefox-Erweiterungsunterstützung, Multi-Part-Download-Manager und Medien-Stream-Erkennung.
 
-Datenschutz ist ebenfalls eine Priorität. ModaFox ist so konfiguriert, dass die Telemetrie von GeckoView und Mozilla deaktiviert ist, sodass über diese Dienste keine Telemetriedaten an Mozilla gesendet werden. ModaFox selbst erfasst keine persönlichen Daten, da es weder Backend noch Analyse- oder Datenerfassungsserver gibt. Alles ist darauf ausgelegt, direkt auf deinem Gerät zu funktionieren.
+ModaFox deaktiviert GeckoView- und Mozilla-Telemetrie, betreibt keine eigenen Analyse-Server und speichert alle Browserdaten lokal auf deinem Gerät.
 
 <b>GECKO-ENGINE</b>
-• Basiert auf GeckoView, der Firefox-Engine
-• Die Telemetrie von GeckoView und Mozilla ist deaktiviert
+• Angetrieben von GeckoView, der Firefox-Engine
+• GeckoView- und Mozilla-Telemetrie deaktiviert
 
 <b>ERWEITERUNGEN</b>
 • Firefox-Erweiterungen direkt im Browser installieren
-• Den Firefox-Add-on-Store durchstöbern oder eine .xpi-Datei öffnen
-• Festlegen, ob eine Erweiterung in Inkognito-Tabs laufen darf
-• Die Optionsseite einer Erweiterung über die Erweiterungsverwaltung öffnen
+• Mozilla Add-ons durchsuchen oder lokale .xpi-Dateien öffnen
+• Isolierter Erweiterungsprozess mit Absturzwiederherstellung und Hintergrund-Updates
+• Inkognito-Schalter und Einstellungsseiten pro Erweiterung
 
-<b>WIEDERGABE IM HINTERGRUND</b>
-• Audio und Video weiter abspielen, wenn du die App wechselst oder den Bildschirm sperrst
-• Wiedergabe über die Medienbenachrichtigung steuern
-• In den Browsereinstellungen ein- oder ausschaltbar
+<b>MEDIEN-ERKENNUNG & WIEDERGABE</b>
+• Erkennt Video-, Audio-, Untertitel-, HLS- und DASH-Streams
+• Integrierter Media3-Player mit Bild-in-Bild und Gestensteuerung
+• Hintergrundwiedergabe mit Mediensteuerung in der Benachrichtigung
 
-<b>MEDIENERFASSUNG</b>
-• Erkennt Video-, Audio- und Untertitel-Streams auf den von dir besuchten Webseiten
-• Unterstützt normale Videos sowie HLS/M3U8- und DASH-Streams
-• Erkannte Medien direkt aus dem Browser herunterladen
+<b>DOWNLOAD-MANAGER</b>
+• Mehrteilige Downloads mit Pause und Fortsetzen
+• Warteschlange, Geschwindigkeitslimits, Zeitplaner, eigene Ordner und MEGA-Links
 
-<b>ADM (ADVANCED DOWNLOAD MANAGER)</b>
-• Multithread- und Mehrteil-Downloads
-• Pausieren und Fortsetzen
-• Download-Planer
-• Geschwindigkeitsbegrenzung
-• Eigene Download-Speicherorte
+<b>UI & ANPASSUNG</b>
+Komplett mit Jetpack Compose und Material 3 entwickelt.
+• Dynamische Material-You-Farben, Akzent-Presets und HSV-Farbwähler
+• Helle und dunkle Designs mit anpassbarer Oberflächenintensität
+• Adressleiste oben oder unten, Tab-Wischgesten und Tab-Gruppen
+• Automatischer Tab-Ruhezustand zum Speichern von RAM
 
-<b>OBERFLÄCHE UND ANPASSUNG</b>
-ModaFox basiert auf Material 3 und Jetpack Compose und bietet eine stark anpassbare Oberfläche.
-• Helles und dunkles Design
-• 5 Flächenintensitäten
+<b>DATENSCHUTZ & SICHERHEIT</b>
+• Verbesserter Schutz vor Aktivitätenverfolgung und vollständiger Cookie-Schutz
+• Entfernen von Tracking-Parametern, Fingerprinting-Schutz, GPC und WebRTC-Schutz
+• Sicheres DNS über HTTPS (Cloudflare, Google, Quad9 oder benutzerdefiniert)
+• Biometrische App-Sperre (ganze App oder nur Inkognito-Tabs), Screenshot-Schutz und Inkognito-Tastatur
+• Automatisches Zwischenablage-Löschen und Datenlöschung beim Beenden
 
-<b>DATENSCHUTZ UND SICHERHEIT</b>
-• Erweiterter Schutz vor Aktivitätenverfolgung und umfassender Cookie-Schutz
-• Tracking-Schutz: entfernt Tracking-Parameter, Schutz vor Fingerprinting, Global Privacy Control und Schutz vor WebRTC-Lecks
-• Sicheres DNS über HTTPS (Cloudflare, Google, Quad9 oder eigener Server)
-• App-Sperre per Fingerabdruck, Gesicht oder Displaysperre
-• Screenshots blockieren und Inkognito-Tastatur
-• Zwischenablage automatisch leeren und Daten beim Beenden löschen
-• Strenge Zertifikatsprüfung
-• Kein Backend, keine Analyse, keine Datenerfassung
+<b>PROFILE, WIDGETS & KURZBEFEHLE</b>
+• Isolierte Browser-Profile mit getrennten Cookies, Logins und Websitedaten
+• Material-You-Suchwidgets, Schlüsselwort-Kurzbefehle (@w, @gh, @yt) und Launcher-Shortcuts
+• Website-Verknüpfungen im rahmenlosen App-Modus anheften
 
-<b>PROFILE</b>
-• Bleibe bei mehreren Konten auf derselben Website gleichzeitig angemeldet
-• Jedes Profil behält seine eigenen Cookies, Anmeldungen und Websitedaten
-• Beim Öffnen eines neuen Tabs ein Profil auswählen
-• Jedem Profil einen eigenen Namen und eine eigene Farbe geben
-
-<b>VERKNÜPFUNGEN</b>
-• Jede Website mit eigenem Namen und Symbol zum Startbildschirm hinzufügen
-• Der rahmenlose Modus blendet Suchleiste und untere Leiste aus – für ein App-Gefühl
-• Alle Verknüpfungen an einem Ort verwalten mit der integrierten Verknüpfungsverwaltung
-
-<b>BROWSER</b>
-• Surfen in mehreren Tabs
-• Tab-Gruppen
-• Inkognito-Modus
-• Lesemodus
-• Desktop-Modus
-• Popup-Schutz
-• Seitenübersetzung direkt auf dem Gerät
-
-Lade die App einfach herunter und entdecke sie selbst.
+<b>BROWSER & ENTWICKLERTOOLS</b>
+• Tabs, Tab-Gruppen, Inkognito-Modus, Lesemodus und Desktop-Modus
+• Integrierter QR-Scanner & -Generator sowie Offline-Seitenübersetzung
+• Lokaler Dateibetrachter (HTML, PDF, Markdown, SVG, JSON)
+• Web-Inspektor (Konsole, Elemente, Netzwerk, Speicher) und Remote-USB-Debugging (about:debugging)
+• Auf Seite suchen, Tastaturkürzel und Brave Search als Standard
 
 Erfordert Android 8.0 (API 26) oder höher.

@@ -1,69 +1,50 @@
-ModaFox adalah browser open source berbasis Firefox dengan ADM (Advanced Download Manager) dan Media Capture bawaan. Tujuan ModaFox adalah menjadi browser serba bisa andalan Anda, yang tetap nyaman dipakai dan bisa diatur sesuka hati. Di setiap update, ModaFox makin dekat dengan tujuan itu.
+ModaFox adalah peramban Android sumber terbuka berbasis Mozilla GeckoView — dilengkapi dukungan ekstensi Firefox, pengelola unduhan multi-bagian, dan penangkap media streaming.
 
-Privasi juga jadi prioritas. ModaFox diatur untuk menonaktifkan telemetri GeckoView dan Mozilla, sehingga data telemetri tidak dikirim ke Mozilla lewat layanan tersebut. ModaFox sendiri tidak mengumpulkan data pribadi Anda karena tidak punya backend, analitik, atau server pengumpul data. Semuanya dirancang untuk berjalan langsung di perangkat Anda.
+ModaFox menonaktifkan telemetri GeckoView dan Mozilla, tidak memiliki server analitik, serta menjaga data penjelajahan tetap di perangkat Anda.
 
 <b>MESIN GECKO</b>
-• Ditenagai GeckoView, mesin yang dipakai Firefox
-• Telemetri GeckoView dan Mozilla dinonaktifkan
+• Didukung oleh GeckoView, mesin peramban Firefox
+• Telemetri dan studi Mozilla dinonaktifkan
 
 <b>EKSTENSI</b>
-• Pasang ekstensi Firefox langsung di browser
-• Jelajahi toko add-on Firefox atau buka file .xpi
-• Atur apakah ekstensi boleh berjalan di tab samaran
-• Buka halaman opsi ekstensi dari pengelola ekstensi
+• Pasang ekstensi Firefox langsung di peramban
+• Jelajahi Mozilla Add-ons atau buka file .xpi lokal
+• Proses terisolasi dengan pemulihan crash dan pembaruan latar belakang
+• Kontrol mode Samaran dan halaman opsi per ekstensi
 
-<b>PUTAR DI LATAR BELAKANG</b>
-• Audio dan video tetap berjalan saat Anda pindah aplikasi atau mengunci layar
-• Kontrol pemutaran dari notifikasi media
-• Bisa diaktifkan atau dinonaktifkan di setelan browser
+<b>PENANGKAP & PEMUTAR MEDIA</b>
+• Mendeteksi aliran video, audio, subtitel, HLS, dan DASH
+• Pemutar Media3 bawaan dengan Picture-in-Picture dan kontrol gestur
+• Pemutaran latar belakang dengan kontrol notifikasi media
 
-<b>MEDIA CAPTURE</b>
-• Mendeteksi stream video, audio, dan subtitel di halaman yang Anda buka
-• Mendukung video biasa serta stream HLS/M3U8 dan DASH
-• Download media yang terdeteksi langsung dari browser
+<b>PENGELOLA UNDUHAN</b>
+• Unduhan paralel multi-bagian dengan jeda dan lanjutkan
+• Antrean, batas kecepatan, penjadwal, folder khusus, dan dukungan tautan MEGA
 
-<b>ADM (ADVANCED DOWNLOAD MANAGER)</b>
-• Download multi-thread dan multi-part
-• Jeda dan lanjutkan
-• Penjadwal download
-• Pembatas kecepatan
-• Lokasi download sesuai pilihan
+<b>UI & KUSTOMISASI</b>
+Dibangun 100% dengan Jetpack Compose dan Material 3.
+• Warna dinamis Material You, preset aksen, dan pemilih warna HSV
+• Tema Terang dan Gelap dengan intensitas permukaan yang dapat diatur
+• Bilah alamat di atas atau bawah, geser antar-tab, dan grup tab
+• Penangguhan tab otomatis untuk menghemat memori
 
-<b>TAMPILAN DAN PENYESUAIAN</b>
-ModaFox dibuat dengan Material 3 dan Jetpack Compose, dengan tampilan yang bisa diatur sesuka hati.
-• Tema Terang dan Gelap
-• 5 tingkat intensitas permukaan
+<b>PRIVASI & KEAMANAN</b>
+• Enhanced Tracking Protection dan Total Cookie Protection
+• Penghapusan parameter pelacakan, perlindungan sidik jari, GPC, dan WebRTC
+• DNS Aman via HTTPS (Cloudflare, Google, Quad9, atau khusus)
+• Kunci Aplikasi biometrik (seluruh aplikasi atau tab Samaran saja), blokir tangkapan layar, dan papan ketik Samaran
+• Hapus papan klip otomatis dan hapus data saat keluar
 
-<b>PRIVASI DAN KEAMANAN</b>
-• Perlindungan Pelacakan yang Ditingkatkan dan Perlindungan Cookie Total
-• Hapus parameter pelacakan, perlindungan sidik jari digital, Global Privacy Control, dan perlindungan kebocoran WebRTC
-• DNS Aman lewat HTTPS (Cloudflare, Google, Quad9, atau kustom)
-• Kunci aplikasi dengan sidik jari, wajah, atau kunci layar
-• Blokir screenshot dan keyboard samaran
-• Hapus clipboard otomatis dan hapus data saat keluar
-• Pemeriksaan sertifikat ketat
-• Tanpa backend, analitik, atau pengumpulan data
+<b>PROFIL, WIDGET & PINTASAN</b>
+• Penjelajahan multi-profil terisolasi dengan cookie dan data situs terpisah
+• Widget pencarian Material You, pintasan kata kunci (@w, @gh, @yt), dan pintasan peluncur
+• Sematkan pintasan situs web dengan mode Tanpa Bingkai
 
-<b>PROFIL</b>
-• Tetap masuk ke beberapa akun di situs yang sama secara bersamaan
-• Setiap profil punya cookie, login, dan data situsnya sendiri
-• Pilih profil saat membuka tab baru
-• Beri setiap profil nama dan warnanya sendiri
-
-<b>PINTASAN</b>
-• Tambahkan situs apa pun ke layar utama dengan nama dan ikon pilihan Anda
-• Mode tanpa bingkai menyembunyikan bilah pencarian dan bilah bawah agar terasa seperti aplikasi
-• Kelola semua pintasan di satu tempat dengan Pengelola Pintasan
-
-<b>BROWSER</b>
-• Banyak tab sekaligus
-• Grup tab
-• Mode samaran
-• Mode Baca
-• Mode Desktop
-• Perlindungan pop-up
-• Terjemahan halaman langsung di perangkat
-
-Download saja aplikasinya dan jelajahi sendiri.
+<b>PERAMBAN & ALAT PENGEMBANG</b>
+• Multi-tab, grup tab, Mode Samaran, Mode Baca, dan Mode Desktop
+• Pemindai & pembuat QR bawaan serta terjemahan halaman di perangkat
+• Penampil berkas lokal (HTML, PDF, Markdown, SVG, JSON)
+• Inspektur Web bawaan (Console, Elements, Network, Storage) dan Debugging USB jarak jauh (about:debugging)
+• Cari di halaman, pintasan keyboard fisik, dan Brave Search bawaan
 
 Membutuhkan Android 8.0 (API 26) atau yang lebih baru.
