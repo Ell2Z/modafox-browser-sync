@@ -2,6 +2,35 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.5.0
+
+### Features
+
+- **localfile:** Fix nested image-link placeholders and upgrade safe Markdown renderer
+- **devtools:** Add built-in Web Inspector and remote USB debugging
+- **widget:** Add second rounded-square search bar widget variant
+- **widget:** Support vertical resize with semi-rounded corners at fixed height
+- **widget:** Add Material You resizable home screen search widget
+- **search:** Show and fetch website icons in keyword shortcuts settings
+- Include Brave and Ecosia in default keyword shortcuts
+- Add search engine keyword shortcuts with inline chip and settings manager
+- Add full hardware keyboard shortcuts for tabs, address bar, and navigation
+- Add Scan QR launcher icon shortcut
+- Add QR code generator, CameraX QR scanner, and Android 14+ share sheet actions
+- Add Lock Incognito Tabs Only biometric lock mode
+- Add optional Open in Incognito system share target
+- Add static launcher shortcuts for Search and New Incognito Tab
+- Add OS text-selection search, web search, and assistant intents
+
+### Bug Fixes
+
+- **privacy:** Enable STP in standard ETP, init cookie policy, and show HTTPS-Only dialog in Custom Tabs
+- **security:** Clear DevTools incognito sessions on lock/close and gate incognito intents
+- **privacy:** Make incognito unlock button reliable and defer auto-prompt to resume
+- **widget:** Keep inner elements pill/circle on rounded widget and add launcher previewImages
+- **shortcuts:** Generate shortcuts.xml per variant so targetPackage is concrete
+- Give light transparent shortcut favicons a dark backdrop
+
 # v1.4.3
 
 ### Features
