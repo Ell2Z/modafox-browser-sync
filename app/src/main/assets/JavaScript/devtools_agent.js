@@ -1057,6 +1057,11 @@
       preserveLog = !!preserve;
       installHooks();
       emit({ k: "dtReady", url: location.href });
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", function () {
+          if (active) emit({ k: "dtReady", url: location.href });
+        }, { once: true });
+      }
     },
     dispose: function () {
       active = false;

@@ -2190,6 +2190,7 @@
     <string name="devtools_net_general">General</string>
     <string name="devtools_net_res_headers">Response Headers</string>
     <string name="devtools_net_req_headers">Request Headers</string>
+    <string name="devtools_net_query_params">Query String Parameters</string>
     <string name="devtools_net_no_payload">No request payload captured.</string>
     <string name="devtools_net_no_response">Response body preview is captured for Fetch/XHR text responses.</string>
     <string name="devtools_page_info">Info</string>

@@ -1,9 +1,5 @@
 package org.modafox.browser.browser.devtools
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,10 +19,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -35,6 +34,7 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -62,21 +62,30 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.theme.LocalModaFoxColors
+import org.modafox.browser.ui.rememberSyncedTextFieldState
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private val ReplSnippets = listOf("\$0", "\$_", "document.title", "document.querySelector('')", "JSON.stringify(\$0)")
+
 @Composable
 internal fun DevToolsConsoleTab(
     state: DevToolsUiState,
+    theme: DevToolsTheme,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     var replInput by remember { mutableStateOf("") }
     var historyIdx by remember { mutableIntStateOf(-1) }
     val listState = rememberLazyListState()
+
+    val errorCount = remember(state.consoleEntries) {
+        state.consoleEntries.count { it.level == ConsoleLevel.ERROR || it.level == ConsoleLevel.EVAL_ERR }
+    }
+    val warnCount = remember(state.consoleEntries) {
+        state.consoleEntries.count { it.level == ConsoleLevel.WARN }
+    }
 
     val filtered = remember(state.consoleEntries, state.consoleFilterText, state.consoleLevelFilter) {
         val q = state.consoleFilterText.trim()
@@ -102,90 +111,95 @@ internal fun DevToolsConsoleTab(
         }
     }
 
+    fun submitRepl() {
+        if (replInput.isNotBlank()) {
+            DevToolsController.runRepl(replInput)
+            replInput = ""
+            historyIdx = -1
+        }
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         // Filter + Controls Bar
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.cardBackground.copy(alpha = 0.6f))
-                .padding(horizontal = 8.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                .background(theme.cardSurface.copy(alpha = 0.65f))
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(colors.background)
-                    .border(0.8.dp, colors.divider, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 5.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (state.consoleFilterText.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.devtools_filter_hint),
-                        fontSize = 11.sp,
-                        color = colors.secondaryText
-                    )
-                }
-                BasicTextField(
+                DevToolsSearchField(
                     value = state.consoleFilterText,
                     onValueChange = { DevToolsController.setConsoleFilter(it) },
-                    singleLine = true,
-                    textStyle = TextStyle(color = colors.onSurface, fontSize = 11.sp, fontFamily = FontFamily.Monospace),
-                    cursorBrush = SolidColor(colors.primary),
-                    modifier = Modifier.fillMaxWidth()
+                    placeholder = stringResource(R.string.devtools_filter_hint),
+                    theme = theme,
+                    modifier = Modifier.weight(1f)
                 )
+                IconButton(
+                    onClick = { DevToolsController.clearConsole() },
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.DeleteSweep,
+                        contentDescription = stringResource(R.string.devtools_clear),
+                        tint = theme.colors.iconTint,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
             }
 
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilterChipButton(
-                    label = stringResource(R.string.devtools_filter_all),
+                DevToolsFilterChip(
+                    label = "${stringResource(R.string.devtools_filter_all)} (${state.consoleEntries.size})",
                     selected = state.consoleLevelFilter == null,
+                    theme = theme,
                     onClick = { DevToolsController.setConsoleLevelFilter(null) }
                 )
-                FilterChipButton(
-                    label = stringResource(R.string.devtools_filter_errors),
+                DevToolsFilterChip(
+                    label = if (errorCount > 0) "${stringResource(R.string.devtools_filter_errors)} ($errorCount)"
+                    else stringResource(R.string.devtools_filter_errors),
                     selected = state.consoleLevelFilter == ConsoleLevel.ERROR,
+                    theme = theme,
+                    accentOverride = theme.colors.colorError,
                     onClick = {
                         DevToolsController.setConsoleLevelFilter(
                             if (state.consoleLevelFilter == ConsoleLevel.ERROR) null else ConsoleLevel.ERROR
                         )
                     }
                 )
-                FilterChipButton(
-                    label = stringResource(R.string.devtools_filter_warnings),
+                DevToolsFilterChip(
+                    label = if (warnCount > 0) "${stringResource(R.string.devtools_filter_warnings)} ($warnCount)"
+                    else stringResource(R.string.devtools_filter_warnings),
                     selected = state.consoleLevelFilter == ConsoleLevel.WARN,
+                    theme = theme,
+                    accentOverride = theme.warning,
                     onClick = {
                         DevToolsController.setConsoleLevelFilter(
                             if (state.consoleLevelFilter == ConsoleLevel.WARN) null else ConsoleLevel.WARN
                         )
                     }
                 )
-                FilterChipButton(
+                DevToolsFilterChip(
                     label = stringResource(R.string.devtools_preserve_log),
                     selected = state.preserveLog,
+                    theme = theme,
                     onClick = { DevToolsController.setPreserveLog(!state.preserveLog) }
-                )
-            }
-
-            IconButton(
-                onClick = { DevToolsController.clearConsole() },
-                modifier = Modifier.size(28.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.DeleteSweep,
-                    contentDescription = stringResource(R.string.devtools_clear),
-                    tint = colors.iconTint,
-                    modifier = Modifier.size(16.dp)
                 )
             }
         }
 
-        HorizontalDivider(thickness = 0.6.dp, color = colors.divider)
+        HorizontalDivider(thickness = 0.6.dp, color = theme.colors.divider)
 
         // Log stream
         LazyColumn(
@@ -195,102 +209,100 @@ internal fun DevToolsConsoleTab(
                 .fillMaxWidth()
         ) {
             if (filtered.isEmpty()) {
-                item(key = "empty") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.devtools_console_empty),
-                            fontSize = 12.sp,
-                            color = colors.secondaryText
-                        )
-                    }
+                item(key = "empty", contentType = "empty") {
+                    DevToolsEmptyState(
+                        icon = Icons.Filled.Terminal,
+                        message = stringResource(R.string.devtools_console_empty),
+                        theme = theme
+                    )
                 }
             } else {
-                items(filtered, key = { it.id }) { entry ->
+                items(filtered, key = { it.id }, contentType = { "console_row" }) { entry ->
                     ConsoleEntryRow(
                         entry = entry,
+                        theme = theme,
                         onCopy = { text -> copyDevToolsText(context, text) }
                     )
-                    HorizontalDivider(thickness = 0.5.dp, color = colors.divider.copy(alpha = 0.45f))
+                    HorizontalDivider(thickness = 0.5.dp, color = theme.colors.divider.copy(alpha = 0.45f))
                 }
             }
         }
 
-        HorizontalDivider(thickness = 0.8.dp, color = colors.divider)
+        HorizontalDivider(thickness = 0.7.dp, color = theme.colors.divider)
 
         // Quick-insert chips + Interactive REPL bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.cardBackground.copy(alpha = 0.5f))
+                .background(theme.cardSurface.copy(alpha = 0.55f))
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 4.dp),
+                .padding(horizontal = 10.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("\$0", "\$_", "document.title", "document.querySelector('')", "JSON.stringify(\$0)").forEach { snippet ->
+            ReplSnippets.forEach { snippet ->
                 Text(
                     text = snippet,
-                    fontSize = 10.sp,
+                    fontSize = 10.5.sp,
                     fontFamily = FontFamily.Monospace,
-                    color = colors.primary,
+                    color = theme.accent,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(colors.primary.copy(alpha = 0.1f))
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(theme.accent.copy(alpha = 0.11f))
                         .clickable {
                             replInput = if (replInput.isEmpty()) snippet else "$replInput $snippet"
                         }
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
                 )
             }
         }
 
+        val replState = rememberSyncedTextFieldState(replInput) { replInput = it }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.cardBackground)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .background(theme.cardSurface)
+                .padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = "›",
-                fontSize = 16.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                color = colors.primary
-            )
-            Box(
+            Row(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(theme.inputSurface)
+                    .border(0.8.dp, theme.colors.divider.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (replInput.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.devtools_repl_hint),
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = colors.secondaryText
-                    )
-                }
+                Text(
+                    text = "›",
+                    fontSize = 15.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold,
+                    color = theme.accent
+                )
                 BasicTextField(
-                    value = replInput,
-                    onValueChange = { replInput = it },
-                    maxLines = 3,
-                    textStyle = TextStyle(color = colors.onSurface, fontSize = 12.sp, fontFamily = FontFamily.Monospace),
-                    cursorBrush = SolidColor(colors.primary),
+                    state = replState,
+                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = {
-                        if (replInput.isNotBlank()) {
-                            DevToolsController.runRepl(replInput)
-                            replInput = ""
-                            historyIdx = -1
+                    onKeyboardAction = KeyboardActionHandler { submitRepl() },
+                    textStyle = TextStyle(color = theme.colors.onSurface, fontSize = 12.sp, fontFamily = FontFamily.Monospace),
+                    cursorBrush = SolidColor(theme.accent),
+                    modifier = Modifier.weight(1f),
+                    decorator = TextFieldDecorator { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (replState.text.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.devtools_repl_hint),
+                                    fontSize = 11.5.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = theme.colors.secondaryText
+                                )
+                            }
+                            innerTextField()
                         }
-                    }),
-                    modifier = Modifier.fillMaxWidth()
+                    }
                 )
             }
 
@@ -303,7 +315,7 @@ internal fun DevToolsConsoleTab(
                     },
                     modifier = Modifier.size(28.dp)
                 ) {
-                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, tint = theme.colors.iconTint, modifier = Modifier.size(16.dp))
                 }
                 IconButton(
                     onClick = {
@@ -317,25 +329,23 @@ internal fun DevToolsConsoleTab(
                     },
                     modifier = Modifier.size(28.dp)
                 ) {
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = theme.colors.iconTint, modifier = Modifier.size(16.dp))
                 }
             }
 
-            IconButton(
-                onClick = {
-                    if (replInput.isNotBlank()) {
-                        DevToolsController.runRepl(replInput)
-                        replInput = ""
-                        historyIdx = -1
-                    }
-                },
-                modifier = Modifier.size(30.dp)
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(if (replInput.isNotBlank()) theme.accent else theme.accent.copy(alpha = 0.14f))
+                    .clickable(enabled = replInput.isNotBlank()) { submitRepl() },
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Send,
                     contentDescription = stringResource(R.string.devtools_run),
-                    tint = colors.primary,
-                    modifier = Modifier.size(17.dp)
+                    tint = if (replInput.isNotBlank()) theme.onAccent else theme.accent,
+                    modifier = Modifier.size(15.dp)
                 )
             }
         }
@@ -345,79 +355,91 @@ internal fun DevToolsConsoleTab(
 @Composable
 private fun ConsoleEntryRow(
     entry: ConsoleEntry,
+    theme: DevToolsTheme,
     onCopy: (String) -> Unit
 ) {
-    val colors = LocalModaFoxColors.current
-    val warnAmber = Color(0xFFF59E0B)
     var showStack by remember { mutableStateOf(false) }
 
     val rowBg = when (entry.level) {
-        ConsoleLevel.ERROR, ConsoleLevel.EVAL_ERR -> colors.colorErrorContainer.copy(alpha = 0.28f)
-        ConsoleLevel.WARN -> warnAmber.copy(alpha = 0.12f)
+        ConsoleLevel.ERROR, ConsoleLevel.EVAL_ERR -> theme.colors.colorErrorContainer.copy(alpha = 0.24f)
+        ConsoleLevel.WARN -> theme.warning.copy(alpha = 0.10f)
         else -> Color.Transparent
     }
     val accent = when (entry.level) {
-        ConsoleLevel.ERROR, ConsoleLevel.EVAL_ERR -> colors.colorError
-        ConsoleLevel.WARN -> warnAmber
-        ConsoleLevel.EVAL_IN, ConsoleLevel.INFO -> colors.primary
-        else -> colors.secondaryText
+        ConsoleLevel.ERROR, ConsoleLevel.EVAL_ERR -> theme.colors.colorError
+        ConsoleLevel.WARN -> theme.warning
+        ConsoleLevel.EVAL_IN, ConsoleLevel.INFO -> theme.accent
+        else -> theme.colors.secondaryText
     }
 
-    val timeLabel = remember(entry.timestampMs) {
+    val timeLabel = remember(entry.id) {
         SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(entry.timestampMs))
     }
 
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(rowBg)
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .padding(start = 4.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
+        verticalAlignment = Alignment.Top
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            when (entry.level) {
-                ConsoleLevel.ERROR, ConsoleLevel.EVAL_ERR -> Icon(
-                    Icons.Filled.Error, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp).padding(top = 2.dp)
-                )
-                ConsoleLevel.WARN -> Icon(
-                    Icons.Filled.Warning, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp).padding(top = 2.dp)
-                )
-                ConsoleLevel.EVAL_IN -> Text("›", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = accent, fontSize = 13.sp)
-                ConsoleLevel.EVAL_OUT -> Text("‹", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = accent, fontSize = 13.sp)
-                else -> Spacer(modifier = Modifier.width(12.dp))
-            }
+        // Subtle severity indicator bar
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(16.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (entry.level == ConsoleLevel.LOG) Color.Transparent else accent)
+        )
 
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                entry.args.forEachIndexed { idx, arg ->
-                    InspectableValueNode(
-                        entryId = entry.id,
-                        argIndex = idx,
-                        path = emptyList(),
-                        label = null,
-                        value = arg,
-                        depth = 0,
-                        defaultTextColor = if (entry.level == ConsoleLevel.ERROR || entry.level == ConsoleLevel.EVAL_ERR) colors.colorError else colors.onSurface
+        Spacer(modifier = Modifier.width(6.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                when (entry.level) {
+                    ConsoleLevel.ERROR, ConsoleLevel.EVAL_ERR -> Icon(
+                        Icons.Filled.Error, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp).padding(top = 2.dp)
                     )
+                    ConsoleLevel.WARN -> Icon(
+                        Icons.Filled.Warning, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp).padding(top = 2.dp)
+                    )
+                    ConsoleLevel.EVAL_IN -> Text("›", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = accent, fontSize = 13.sp)
+                    ConsoleLevel.EVAL_OUT -> Text("‹", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, color = accent, fontSize = 13.sp)
+                    else -> Spacer(modifier = Modifier.width(12.dp))
                 }
-            }
 
-            Column(horizontalAlignment = Alignment.End) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    entry.args.forEachIndexed { idx, arg ->
+                        InspectableValueNode(
+                            entryId = entry.id,
+                            argIndex = idx,
+                            path = emptyList(),
+                            label = null,
+                            value = arg,
+                            depth = 0,
+                            theme = theme,
+                            defaultTextColor = if (entry.level == ConsoleLevel.ERROR || entry.level == ConsoleLevel.EVAL_ERR) theme.colors.colorError else theme.colors.onSurface
+                        )
+                    }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(
                         text = entry.source.ifEmpty { timeLabel },
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace,
-                        color = colors.secondaryText,
+                        color = theme.colors.secondaryText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Icon(
                         imageVector = Icons.Filled.ContentCopy,
                         contentDescription = stringResource(R.string.action_copy),
-                        tint = colors.secondaryText.copy(alpha = 0.7f),
+                        tint = theme.colors.secondaryText.copy(alpha = 0.7f),
                         modifier = Modifier
                             .size(13.dp)
                             .clickable {
@@ -428,28 +450,32 @@ private fun ConsoleEntryRow(
                     )
                 }
             }
-        }
 
-        val combinedStack = entry.stack.ifEmpty { entry.args.firstOrNull { it.stack.isNotEmpty() }?.stack.orEmpty() }
-        if (combinedStack.isNotEmpty()) {
-            Text(
-                text = if (showStack) stringResource(R.string.devtools_hide_stack) else stringResource(R.string.devtools_show_stack),
-                fontSize = 10.sp,
-                color = colors.primary,
-                modifier = Modifier
-                    .padding(start = 18.dp, top = 2.dp)
-                    .clickable { showStack = !showStack }
-            )
-            if (showStack) {
+            val combinedStack = entry.stack.ifEmpty { entry.args.firstOrNull { it.stack.isNotEmpty() }?.stack.orEmpty() }
+            if (combinedStack.isNotEmpty()) {
                 Text(
-                    text = combinedStack,
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = colors.secondaryText,
+                    text = if (showStack) stringResource(R.string.devtools_hide_stack) else stringResource(R.string.devtools_show_stack),
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = theme.accent,
                     modifier = Modifier
-                        .padding(start = 18.dp, top = 2.dp)
-                        .fillMaxWidth()
+                        .padding(start = 18.dp, top = 3.dp)
+                        .clickable { showStack = !showStack }
                 )
+                if (showStack) {
+                    Text(
+                        text = combinedStack,
+                        fontSize = 10.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = theme.colors.secondaryText,
+                        modifier = Modifier
+                            .padding(start = 18.dp, top = 3.dp)
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(theme.cardSurface.copy(alpha = 0.7f))
+                            .padding(8.dp)
+                    )
+                }
             }
         }
     }
@@ -463,18 +489,18 @@ private fun InspectableValueNode(
     label: String?,
     value: InspectableValue,
     depth: Int,
+    theme: DevToolsTheme,
     defaultTextColor: Color
 ) {
-    val colors = LocalModaFoxColors.current
     val expandable = value.objectId > 0
     val indent = (depth * 12).dp
 
     val valueColor = when (value.type) {
-        "str" -> if (colors.isLight) Color(0xFF0B6E4F) else Color(0xFF86EFAC)
-        "num", "bool", "big" -> colors.primary
-        "null", "undef" -> colors.secondaryText
-        "err" -> colors.colorError
-        "el" -> if (colors.isLight) Color(0xFF7C3AED) else Color(0xFFC4B5FD)
+        "str" -> theme.success
+        "num", "bool", "big" -> theme.accent
+        "null", "undef" -> theme.colors.secondaryText
+        "err" -> theme.colors.colorError
+        "el" -> theme.syntaxElement
         else -> defaultTextColor
     }
 
@@ -487,9 +513,11 @@ private fun InspectableValueNode(
                         expandable -> Modifier.clickable {
                             DevToolsController.toggleExpandObject(entryId, argIndex, path, value.objectId)
                         }
-                        value.nodeId > 0 -> Modifier.clickable {
-                            DevToolsController.selectDomNode(value.nodeId, jumpToElements = true)
-                        }
+                        value.nodeId > 0 -> Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(theme.syntaxElement.copy(alpha = 0.12f))
+                            .clickable { DevToolsController.selectDomNode(value.nodeId, jumpToElements = true) }
+                            .padding(horizontal = 5.dp, vertical = 1.dp)
                         else -> Modifier
                     }
                 )
@@ -498,7 +526,7 @@ private fun InspectableValueNode(
                 Icon(
                     imageVector = if (value.isExpanded) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = colors.secondaryText,
+                    tint = theme.colors.secondaryText,
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -507,12 +535,12 @@ private fun InspectableValueNode(
                     text = "$label: ",
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
-                    color = colors.secondaryText
+                    color = theme.colors.secondaryText
                 )
             }
             Text(
                 text = value.preview,
-                fontSize = 11.sp,
+                fontSize = 11.5.sp,
                 fontFamily = FontFamily.Monospace,
                 color = valueColor
             )
@@ -527,43 +555,10 @@ private fun InspectableValueNode(
                     label = prop.key,
                     value = prop.value,
                     depth = depth + 1,
+                    theme = theme,
                     defaultTextColor = defaultTextColor
                 )
             }
         }
     }
-}
-
-@Composable
-internal fun FilterChipButton(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = LocalModaFoxColors.current
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (selected) colors.primary.copy(alpha = 0.16f) else colors.background)
-            .border(
-                width = 0.8.dp,
-                color = if (selected) colors.primary else colors.divider,
-                shape = RoundedCornerShape(6.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 7.dp, vertical = 4.dp)
-    ) {
-        Text(
-            text = label,
-            fontSize = 10.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) colors.primary else colors.secondaryText
-        )
-    }
-}
-
-internal fun copyDevToolsText(context: Context, text: String) {
-    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    cm.setPrimaryClip(ClipData.newPlainText("DevTools", text))
-    Toast.makeText(context, R.string.about_copied, Toast.LENGTH_SHORT).show()
 }

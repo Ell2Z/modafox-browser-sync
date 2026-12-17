@@ -227,6 +227,9 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
 
         FindBar(activity, state, tabSwitcherOpen)
 
+        val hideStatusBarPref = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
+        val hideSystemNavigationPref = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }
+
         val devToolsState by org.modafox.browser.browser.devtools.DevToolsController.state.collectAsState()
         val devToolsVisible = devToolsState.isOpen && !state.isFullscreen && !state.searchOverlayOpen && !tabSwitcherOpen
         LaunchedEffect(devToolsVisible, devToolsState.dockMode, state.devToolsPanelHeightPx) {
@@ -239,6 +242,9 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             val dtBottomInsetPx = maxOf(state.contentPaddingBottomPx, state.imeInsetPx)
             org.modafox.browser.browser.devtools.DevToolsPanel(
                 state = devToolsState,
+                isIncognito = state.isIncognito,
+                hideStatusBar = hideStatusBarPref,
+                hideSystemNavigation = hideSystemNavigationPref,
                 bottomInsetDp = with(density) { dtBottomInsetPx.toDp() },
                 onReloadPage = { activity.tabManager.activeTab?.webView?.reload(true) },
                 onPanelHeightPx = { px ->
@@ -418,8 +424,6 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             org.modafox.browser.browser.sheets.ContentPreviewSheet(request = req, activity = activity, onDismiss = { state.contentPreviewRequest = null })
         }
 
-        val hideStatusBarPref = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
-        val hideSystemNavigationPref = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }
         org.modafox.browser.ui.listscreen.ConfirmDialogHost(state.confirmDialogConfig, hideStatusBarPref, hideSystemNavigationPref) { state.confirmDialogConfig = null }
         state.conflictDialogRequest?.let { req ->
             org.modafox.browser.downloads.DownloadConflictDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.conflictDialogRequest = null }
