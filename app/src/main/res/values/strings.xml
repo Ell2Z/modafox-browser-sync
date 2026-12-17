@@ -254,6 +254,8 @@
     <string name="about_section_project">Project &amp; community</string>
     <string name="about_report_issue_title">Report an issue</string>
     <string name="about_report_issue_summary">Report bugs or request features on GitHub</string>
+    <string name="about_star_github_title">Star on GitHub</string>
+    <string name="about_star_github_summary">Enjoying ModaFox? Give the repository a star \u2197</string>
     <string name="about_license_summary">GNU General Public License v3.0</string>
     <string name="about_diagnostics_template">ModaFox %1$s (build %2$d)\nEngine: GeckoView %3$s\nABI: %4$s\nAndroid %5$s (API %6$d) · %7$s</string>
     <string name="about_summary">Version %1$s</string>

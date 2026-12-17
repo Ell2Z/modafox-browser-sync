@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Policy
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -215,6 +216,15 @@ fun AboutScreen(
                 summary = stringResource(R.string.about_report_issue_summary),
                 colors = colors,
                 onClick = { onLinkClick(BrandConfig.GITHUB_ISSUES_URL) },
+                showChevron = true
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.Star,
+                title = stringResource(R.string.about_star_github_title),
+                summary = stringResource(R.string.about_star_github_summary),
+                colors = colors,
+                onClick = { onLinkClick(BrandConfig.GITHUB_URL) },
                 showChevron = true
             )
         }

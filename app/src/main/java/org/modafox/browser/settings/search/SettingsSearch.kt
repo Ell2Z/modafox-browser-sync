@@ -499,6 +499,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(if (BuildConfig.IS_FOSS) R.string.view_changelog_title else R.string.pref_updates_title, section = R.string.about_section_version, icon = Icons.Filled.Update)
         item(R.string.about_section_repository, section = R.string.about_section_project)
         item(R.string.about_report_issue_title, R.string.about_report_issue_summary, section = R.string.about_section_project)
+        item(R.string.about_star_github_title, R.string.about_star_github_summary, section = R.string.about_section_project)
         item(R.string.about_section_license, section = R.string.about_section_legal)
         item(R.string.document_viewer_privacy_policy_title, section = R.string.about_section_legal)
         item(R.string.document_viewer_terms_title, section = R.string.about_section_legal)
