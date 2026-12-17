@@ -1,17 +1,17 @@
 {
-  "version": "1.5.0",
-  "changelog": "### Features\n\n- **localfile:** Fix nested image-link placeholders and upgrade safe Markdown renderer\n- **devtools:** Add built-in Web Inspector and remote USB debugging\n- **widget:** Add second rounded-square search bar widget variant\n- **widget:** Support vertical resize with semi-rounded corners at fixed height\n- **widget:** Add Material You resizable home screen search widget\n- **search:** Show and fetch website icons in keyword shortcuts settings\n- Include Brave and Ecosia in default keyword shortcuts\n- Add search engine keyword shortcuts with inline chip and settings manager\n- Add full hardware keyboard shortcuts for tabs, address bar, and navigation\n- Add Scan QR launcher icon shortcut\n- Add QR code generator, CameraX QR scanner, and Android 14+ share sheet actions\n- Add Lock Incognito Tabs Only biometric lock mode\n- Add optional Open in Incognito system share target\n- Add static launcher shortcuts for Search and New Incognito Tab\n- Add OS text-selection search, web search, and assistant intents\n\n### Bug Fixes\n\n- **privacy:** Enable STP in standard ETP, init cookie policy, and show HTTPS-Only dialog in Custom Tabs\n- **security:** Clear DevTools incognito sessions on lock/close and gate incognito intents\n- **privacy:** Make incognito unlock button reliable and defer auto-prompt to resume\n- **widget:** Keep inner elements pill/circle on rounded widget and add launcher previewImages\n- **shortcuts:** Generate shortcuts.xml per variant so targetPackage is concrete\n- Give light transparent shortcut favicons a dark backdrop",
+  "version": "1.5.1",
+  "changelog": "### Features\n\n- **about:** Add Star on GitHub row in About screen\n- **qr:** Add local gallery image QR decoding\n- **settings:** Adopt Material 3 NavigableListDetailPaneScaffold for adaptive & foldable panes\n- **downloads:** Unify active download queue rows with library cards\n- **tabs:** Redesign tab menu overflow popups with expressive dynamic theming\n- **downloads:** Redesign library cards, file formatting, and view modes\n\n### Bug Fixes\n\n- **ui:** Remove borders from popup menus and find bar\n- **customtab:** Remove border around overflow menu\n- **i18n:** Add missing QR gallery and About star strings to all locales\n- **downloads:** Polish progress notifications, duplicate naming, and concurrency\n- **downloads:** Consolidate active notifications and add cancel/retry actions\n- **browser:** Prevent webpage progress bar from flashing on new home tabs\n\n### Performance\n\n- **startup:** Optimize cold start, external links, CustomTabsService warmup, and baseline profile",
   "downloads": {
-    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.5.0/ModaFox-1.5.0-arm64-v8a.apk",
-    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.5.0/ModaFox-1.5.0-armeabi-v7a.apk",
-    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.5.0/ModaFox-1.5.0-x86_64.apk",
-    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.5.0/ModaFox-1.5.0-universal.apk"
+    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.5.1/ModaFox-1.5.1-arm64-v8a.apk",
+    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.5.1/ModaFox-1.5.1-armeabi-v7a.apk",
+    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.5.1/ModaFox-1.5.1-x86_64.apk",
+    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.5.1/ModaFox-1.5.1-universal.apk"
   },
-  "versionCode": 1050099,
+  "versionCode": 1050199,
   "sha256": {
-    "arm64-v8a": "b73aee4a5b8567f6760e40d820f81d40d12153e221cdbeac7848015d66ed6b00",
-    "armeabi-v7a": "70dc2c8320773e8d90fced8243c88c834c71a49ac4d2b413e69b7a71b17fd798",
-    "x86_64": "e019a0c057dbbf08e8b861ea2f5029f371459b60605c83e222f8ccc26dbf5917",
-    "universal": "b63b42d2add77fc86ad7cd23d295b218b343254c313f93666446bc790caca9a7"
+    "arm64-v8a": "092d6770c9af75f32626244b69e6fe055853598e0ce72b051e199cb038fb5f42",
+    "armeabi-v7a": "c574bd16a759328868ee5ceda2e63fd2c89f42ff46e6b5eaa4a378430fdf3e54",
+    "x86_64": "2997179aae84f5d32d79af58aa4268a1d23df6b298dcacd27bfacc3bd43019e2",
+    "universal": "d0ab3f454e80d11803040e10cfea25def6945516387e7971ca1beeced581983e"
   }
 }

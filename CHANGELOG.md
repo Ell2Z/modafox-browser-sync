@@ -2,6 +2,30 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.5.1
+
+### Features
+
+- **about:** Add Star on GitHub row in About screen
+- **qr:** Add local gallery image QR decoding
+- **settings:** Adopt Material 3 NavigableListDetailPaneScaffold for adaptive & foldable panes
+- **downloads:** Unify active download queue rows with library cards
+- **tabs:** Redesign tab menu overflow popups with expressive dynamic theming
+- **downloads:** Redesign library cards, file formatting, and view modes
+
+### Bug Fixes
+
+- **ui:** Remove borders from popup menus and find bar
+- **customtab:** Remove border around overflow menu
+- **i18n:** Add missing QR gallery and About star strings to all locales
+- **downloads:** Polish progress notifications, duplicate naming, and concurrency
+- **downloads:** Consolidate active notifications and add cancel/retry actions
+- **browser:** Prevent webpage progress bar from flashing on new home tabs
+
+### Performance
+
+- **startup:** Optimize cold start, external links, CustomTabsService warmup, and baseline profile
+
 # v1.5.0
 
 ### Features

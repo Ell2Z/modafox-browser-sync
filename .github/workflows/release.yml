@@ -7,12 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Version bump from v1.5.0 (ignored when explicit version is provided)'
+        description: 'Version bump from v1.5.1 (ignored when explicit version is provided)'
         type: choice
         required: true
-        default: 'patch (1.5.1 — fixes & polish)'
+        default: 'patch (1.5.2 — fixes & polish)'
         options:
-          - 'patch (1.5.1 — fixes & polish)'
+          - 'patch (1.5.2 — fixes & polish)'
           - 'minor (1.6.0 — new features)'
           - 'major (2.0.0 — major release)'
       version:
