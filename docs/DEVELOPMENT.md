@@ -78,7 +78,7 @@ All workflows run on `ubuntu-latest` (JDK 17 for Android builds):
 | `.github/workflows/pages.yml` | Pushes to `main` touching `docs/**` or `pages.yml`, plus `workflow_dispatch` | Deploys `docs/` to GitHub Pages. |
 
 **Release details:**
-- **Secrets:** `BASE_64_SIGNING_KEY`, `LOCAL_PROPERTIES`, `GIT_USERNAME`, `GIT_EMAIL` (and optional `PERSONAL_GITHUB_TOKEN` to push commits/tags; falls back to `GITHUB_TOKEN`).
+- **Secrets:** `BASE_64_SIGNING_KEY`, `LOCAL_PROPERTIES`, `GIT_USERNAME`, `GIT_EMAIL` (and optional `PERSONAL_GITHUB_TOKEN` to push commits/tags; falls back to `GITHUB_TOKEN`). `PERSONAL_GITHUB_TOKEN` also needs the `workflow` scope for the release run to refresh the bump labels (e.g. `patch (1.5.1)`) in the Run workflow dropdown; without it the labels go stale.
 - **`versionCode` formula:** `MAJOR * 1_000_000 + MINOR * 10_000 + PATCH * 100 + offset` (`99` for stable, `1..98` for `-betaN`).
 - **Changelog:** Uses an existing `# vX.Y.Z` section in `CHANGELOG.md` verbatim; otherwise auto-generates one from `feat:`, `fix:`, and `perf:` commits since the previous tag.
 
