@@ -17,7 +17,7 @@
 
 Signed APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) with SHA-256 checksums and built-in updates.
 
-<p><a href="https://github.com/abidhasansojib/modafox-browser/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="60" /></a> <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/abidhasansojib/modafox-browser"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="60" /></a></p>
+<p><a href="https://github.com/abidhasansojib/modafox-browser/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="60" /></a> <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/abidhasansojib/modafox-browser"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="60" /></a> <a href="https://rookieenough.github.io/Orion-Data/app/?id=modafox-browser"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" height="60" /></a></p>
 
 ## Features
 
