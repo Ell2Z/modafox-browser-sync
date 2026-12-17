@@ -21,9 +21,9 @@ Signed APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) with SHA-256 che
 
 ## Features
 
-- **Privacy & Isolation** — No telemetry; Enhanced Tracking Protection, Total Cookie Protection, DNS-over-HTTPS, isolated profiles, and App Lock.
+- **Privacy & Isolation** — No telemetry; Enhanced Tracking Protection, Total Cookie Protection, DNS-over-HTTPS, isolated profiles, and App / Incognito Lock.
 - **Firefox Add-ons** — Install extensions from AMO or local `.xpi` files with isolated processes, auto-updates, and incognito support.
-- **Customizable Browsing** — Top or bottom address bar, tab groups, auto-suspend, Reader Mode, WebAuthn passkeys, and on-device translation.
+- **Customizable Browsing** — Top or bottom address bar, tab groups, auto-suspend, Reader Mode, QR scanner, search widgets, keyword shortcuts, Web Inspector, WebAuthn passkeys, and on-device translation.
 - **Download Manager** — Multi-part parallel downloads with pause/resume, speed limits, scheduling, custom folders, and APK installs.
 - **Media Capture** — Detects video, audio, HLS, and DASH streams for preview or download, with PiP and background playback.
 
