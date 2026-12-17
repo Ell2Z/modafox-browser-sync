@@ -193,6 +193,7 @@ object ModaFoxGecko {
         org.modafox.browser.translation.ModaFoxTranslations.warmup(appContext)
         SecureDns.apply(appContext)
         org.modafox.browser.privacy.PrivacyPrefs.applyGeckoPrefs(appContext)
+        setCookiePolicy(org.modafox.browser.privacy.PrivacyPrefs.cookiePolicy(startupPrefs))
         applyTrackingProtection(appContext)
         org.modafox.browser.privacy.PrivacyGuard.onRuntimeReady(appContext)
         org.modafox.browser.extensions.ModaFoxExtensions.init(appContext, runtime)
@@ -855,7 +856,8 @@ object ModaFoxGecko {
         trackingProtectionLevel = level
         val categories = when (level) {
             org.modafox.browser.privacy.PrivacyPrefs.ETP_LEVEL_STRICT -> ContentBlocking.AntiTracking.STRICT
-            org.modafox.browser.privacy.PrivacyPrefs.ETP_LEVEL_STANDARD -> ContentBlocking.AntiTracking.DEFAULT or ContentBlocking.AntiTracking.CRYPTOMINING
+            org.modafox.browser.privacy.PrivacyPrefs.ETP_LEVEL_STANDARD ->
+                ContentBlocking.AntiTracking.DEFAULT or ContentBlocking.AntiTracking.CRYPTOMINING or ContentBlocking.AntiTracking.STP
             else -> ContentBlocking.AntiTracking.NONE
         }
         val antiTracking = if (fingerprinting) {

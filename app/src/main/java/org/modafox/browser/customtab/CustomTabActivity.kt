@@ -61,6 +61,8 @@ import org.modafox.browser.browser.delegates.DownloadFolderPickerHost
 import org.modafox.browser.browser.delegates.applyWebDarkMode
 import org.modafox.browser.browser.delegates.downloadFolderPickerIntent
 import org.modafox.browser.browser.delegates.showPopupWindowPrompt
+import org.modafox.browser.browser.dialogs.HttpsOnlyDialog
+import org.modafox.browser.browser.dialogs.HttpsOnlyRequest
 import org.modafox.browser.browser.dialogs.JsDialog
 import org.modafox.browser.browser.dialogs.JsDialogRequest
 import org.modafox.browser.browser.webview.CustomViewCallback
@@ -96,6 +98,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     private var isDesktopMode by mutableStateOf(false)
     private var desktopReloadHost: String? = null
     private var jsDialogRequest by mutableStateOf<JsDialogRequest?>(null)
+    private var httpsOnlyRequest by mutableStateOf<HttpsOnlyRequest?>(null)
     private var isFullscreen by mutableStateOf(false)
     private var fullscreenCallback: CustomViewCallback? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -139,7 +142,13 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
             prefs = prefs,
             onPageStartedCallback = { url -> settleDesktopModeForUrl(url, reloadIfChanged = true, view = view) },
             onTabUrlUpdatedCallback = { _, url -> pageUrl = url },
-            getTabId = { "custom_tab" }
+            getTabId = { "custom_tab" },
+            onHttpsOnlyBlocked = { req ->
+                runOnUiThread {
+                    httpsOnlyRequest?.cancel()
+                    httpsOnlyRequest = req
+                }
+            }
         )
         view.webChromeClient = ModaFoxWebChromeClient(
             onTitleChanged = { pageTitle = it },
@@ -220,6 +229,9 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                     overlayContent?.invoke()
                     jsDialogRequest?.let { request ->
                         JsDialog(request, hideStatusBar, hideSystemNavigation) { jsDialogRequest = null }
+                    }
+                    httpsOnlyRequest?.let { req ->
+                        HttpsOnlyDialog(req, hideStatusBar, hideSystemNavigation) { httpsOnlyRequest = null }
                     }
                     ConfirmDialogHost(confirmDialogConfig, hideStatusBar, hideSystemNavigation) { confirmDialogConfig = null }
                     ModaFoxSnackbarHost(snackbarHostState)
