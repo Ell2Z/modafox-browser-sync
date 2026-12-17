@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -220,7 +219,6 @@ private fun FindBarContent(activity: MainActivity, state: MainUiState) {
     Surface(
         shape = FindBarShape,
         color = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke),
         shadowElevation = 8.dp,
         modifier = Modifier.fillMaxWidth().widthIn(max = FindBarMaxWidth)
     ) {
@@ -450,7 +448,6 @@ private fun FindResultsPanel(activity: MainActivity, state: MainUiState) {
     Surface(
         shape = FindBarShape,
         color = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke),
         shadowElevation = 8.dp,
         modifier = Modifier.fillMaxWidth().widthIn(max = FindBarMaxWidth).heightIn(max = maxHeight)
     ) {

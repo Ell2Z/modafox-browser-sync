@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,8 +82,7 @@ internal fun HomeTileMenu(entries: List<HomeMenuEntry>, onDismiss: () -> Unit) {
         expanded = true,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         entries.forEach { entry ->
             ListMenuItem(entry.icon, entry.label, checked = false) {

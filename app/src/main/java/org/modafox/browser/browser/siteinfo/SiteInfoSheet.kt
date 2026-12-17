@@ -6,7 +6,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -536,8 +535,7 @@ private fun PermissionRow(permission: SiteInfoPermission, onPermissionChange: (t
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
             shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            containerColor = colors.popupBackground
         ) {
             ListMenuItem(Icons.Filled.Check, stringResource(R.string.site_permission_always_allow), checked = allowed) {
                 menuOpen = false

@@ -7,7 +7,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -250,8 +249,7 @@ private fun ExtensionSortButton() {
             expanded = open,
             onDismissRequest = { open = false },
             shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            containerColor = colors.popupBackground
         ) {
             Text(
                 stringResource(R.string.ext_menu_sort),
@@ -329,8 +327,7 @@ internal fun ExtensionsSearchBarButton(activity: MainActivity, topIds: Set<Strin
             onDismissRequest = { expanded = false },
             modifier = Modifier.width(288.dp).heightIn(max = maxMenuHeight),
             shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            containerColor = colors.popupBackground
         ) {
             Text(
                 stringResource(R.string.ext_title),
