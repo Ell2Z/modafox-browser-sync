@@ -2243,4 +2243,8 @@
     <string name="devtools_edit_cookie">Куки</string>
     <string name="devtools_storage_key">Ключ / Имя</string>
     <string name="devtools_storage_value">Значение</string>
+    <string name="qr_scanner_pick_image">Сканировать из галереи</string>
+    <string name="qr_scanner_no_code_found">QR-код на изображении не найден</string>
+    <string name="about_star_github_title">Поставить звезду на GitHub</string>
+    <string name="about_star_github_summary">Нравится ModaFox? Поставьте звезду репозиторию \u2197</string>
 </resources>

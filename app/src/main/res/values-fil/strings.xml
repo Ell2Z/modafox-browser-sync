@@ -2184,4 +2184,8 @@
     <string name="devtools_edit_cookie">Cookie</string>
     <string name="devtools_storage_key">Key / Pangalan</string>
     <string name="devtools_storage_value">Halaga</string>
+    <string name="qr_scanner_pick_image">I-scan mula sa gallery</string>
+    <string name="qr_scanner_no_code_found">Walang nakitang QR code sa larawan</string>
+    <string name="about_star_github_title">I-star sa GitHub</string>
+    <string name="about_star_github_summary">Gusto mo ba ang ModaFox? Bigyan ng star ang repository \u2197</string>
 </resources>

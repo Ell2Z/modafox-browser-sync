@@ -2199,4 +2199,8 @@
     <string name="devtools_edit_cookie">Cookie</string>
     <string name="devtools_storage_key">Clave / Nombre</string>
     <string name="devtools_storage_value">Valor</string>
+    <string name="qr_scanner_pick_image">Escanear desde la galería</string>
+    <string name="qr_scanner_no_code_found">No se encontró ningún código QR en la imagen</string>
+    <string name="about_star_github_title">Dar estrella en GitHub</string>
+    <string name="about_star_github_summary">¿Te gusta ModaFox? Dale una estrella al repositorio \u2197</string>
 </resources>

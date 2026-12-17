@@ -2240,4 +2240,8 @@
     <string name="devtools_edit_cookie">ملف تعريف ارتباط</string>
     <string name="devtools_storage_key">المفتاح / الاسم</string>
     <string name="devtools_storage_value">القيمة</string>
+    <string name="qr_scanner_pick_image">المسح من المعرض</string>
+    <string name="qr_scanner_no_code_found">لم يتم العثور على رمز QR في الصورة</string>
+    <string name="about_star_github_title">قيّم على GitHub</string>
+    <string name="about_star_github_summary">هل يعجبك ModaFox؟ امنح المستودع نجمة \u2197</string>
 </resources>

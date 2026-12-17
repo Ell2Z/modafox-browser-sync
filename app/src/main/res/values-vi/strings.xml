@@ -2105,4 +2105,8 @@
     <string name="devtools_edit_cookie">Cookie</string>
     <string name="devtools_storage_key">Khóa / Tên</string>
     <string name="devtools_storage_value">Giá trị</string>
+    <string name="qr_scanner_pick_image">Quét từ thư viện ảnh</string>
+    <string name="qr_scanner_no_code_found">Không tìm thấy mã QR trong ảnh</string>
+    <string name="about_star_github_title">Gắn sao trên GitHub</string>
+    <string name="about_star_github_summary">Thích ModaFox? Hãy gắn sao cho kho mã nguồn \u2197</string>
 </resources>

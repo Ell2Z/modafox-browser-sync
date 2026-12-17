@@ -2105,4 +2105,8 @@
     <string name="devtools_edit_cookie">Cookie</string>
     <string name="devtools_storage_key">键 / 名称</string>
     <string name="devtools_storage_value">值</string>
+    <string name="qr_scanner_pick_image">从相册扫描</string>
+    <string name="qr_scanner_no_code_found">图片中未找到二维码</string>
+    <string name="about_star_github_title">在 GitHub 上点星标</string>
+    <string name="about_star_github_summary">喜欢 ModaFox？给仓库点个星标 \u2197</string>
 </resources>

@@ -2164,4 +2164,8 @@
     <string name="devtools_edit_cookie">कुकी</string>
     <string name="devtools_storage_key">कुंजी / नाम</string>
     <string name="devtools_storage_value">मान</string>
+    <string name="qr_scanner_pick_image">गैलरी से स्कैन करें</string>
+    <string name="qr_scanner_no_code_found">छवि में कोई QR कोड नहीं मिला</string>
+    <string name="about_star_github_title">GitHub पर स्टार दें</string>
+    <string name="about_star_github_summary">ModaFox पसंद आ रहा है? रिपॉजिटरी को स्टार दें \u2197</string>
 </resources>
