@@ -4,6 +4,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -20,23 +21,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationItem
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth
+import androidx.compose.material3.adaptive.navigation.BackNavigationBehavior
+import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
+import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -164,80 +167,75 @@ class SettingsActivity : ModaFoxActivity(), OverlayHostActivity {
     }
 }
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 private fun SettingsNavHost(activity: SettingsActivity, initialDestination: String?) {
-    var selectedDestination by rememberSaveable { mutableStateOf(initialDestination) }
-    var hasShownList by rememberSaveable { mutableStateOf(initialDestination == null) }
+    val initialHistory = remember(initialDestination) {
+        if (initialDestination != null) {
+            listOf(ThreePaneScaffoldDestinationItem(ListDetailPaneScaffoldRole.Detail, initialDestination))
+        } else {
+            listOf(ThreePaneScaffoldDestinationItem<String>(ListDetailPaneScaffoldRole.List, null))
+        }
+    }
+    val directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(currentWindowAdaptiveInfoV2())
+    val navigator = rememberListDetailPaneScaffoldNavigator<String>(
+        scaffoldDirective = directive,
+        initialDestinationHistory = initialHistory
+    )
+    val scope = rememberCoroutineScope()
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchTarget by remember { mutableStateOf<SettingsSearchTarget?>(null) }
-    val isTwoPane = calculateWindowSizeClass(activity).widthSizeClass != WindowWidthSizeClass.Compact
+    val isTwoPane = navigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded &&
+        navigator.scaffoldValue[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded
+    val selectedDestination = navigator.currentDestination?.contentKey
 
     val navigate: (String, String?) -> Unit = { destination, targetTitle ->
         searchTarget = targetTitle?.let { SettingsSearchTarget(it) }
-        selectedDestination = destination
+        scope.launch {
+            navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, destination)
+        }
     }
 
-    val listPane: @Composable (onNavigate: (String, String?) -> Unit) -> Unit = { onNavigate ->
-        SettingsListPane(
-            activity = activity,
-            selectedDestination = if (isTwoPane) selectedDestination else null,
-            searchActive = searchActive,
-            searchQuery = searchQuery,
-            onSearchActiveChange = { active ->
-                searchActive = active
-                if (!active) searchQuery = ""
-            },
-            onSearchQueryChange = { searchQuery = it },
-            onNavigate = onNavigate
-        )
-    }
-
-    if (isTwoPane) {
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.width(360.dp).fillMaxHeight()) {
-                listPane(navigate)
+    val handleDetailBack: () -> Unit = {
+        scope.launch {
+            if (!navigator.navigateBack(BackNavigationBehavior.PopUntilContentChange)) {
+                activity.finish()
             }
-            Box(Modifier.width(1.dp).fillMaxHeight().background(LocalModaFoxColors.current.divider))
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+        }
+    }
+
+    NavigableListDetailPaneScaffold(
+        navigator = navigator,
+        defaultBackBehavior = BackNavigationBehavior.PopUntilContentChange,
+        listPane = {
+            AnimatedPane {
+                SettingsListPane(
+                    activity = activity,
+                    selectedDestination = if (isTwoPane) selectedDestination else null,
+                    searchActive = searchActive,
+                    searchQuery = searchQuery,
+                    onSearchActiveChange = { active ->
+                        searchActive = active
+                        if (!active) searchQuery = ""
+                    },
+                    onSearchQueryChange = { searchQuery = it },
+                    onNavigate = navigate
+                )
+            }
+        },
+        detailPane = {
+            AnimatedPane {
                 SettingsDetailPane(
                     activity = activity,
                     destination = selectedDestination,
                     searchTarget = searchTarget,
                     onNavigate = { navigate(it, null) },
-                    onBack = { selectedDestination = selectedDestination?.let(::parentDestination) }
+                    onBack = handleDetailBack
                 )
             }
         }
-    } else {
-        val handleBack: () -> Unit = {
-            if (hasShownList) selectedDestination = selectedDestination?.let(::parentDestination) else activity.finish()
-        }
-        if (selectedDestination != null) {
-            BackHandler(onBack = handleBack)
-        }
-        AnimatedContent(
-            targetState = selectedDestination,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "settings_pane"
-        ) { destination ->
-            if (destination == null) {
-                listPane { newDestination, targetTitle ->
-                    hasShownList = true
-                    navigate(newDestination, targetTitle)
-                }
-            } else {
-                SettingsDetailPane(
-                    activity = activity,
-                    destination = destination,
-                    searchTarget = searchTarget,
-                    onNavigate = { navigate(it, null) },
-                    onBack = handleBack
-                )
-            }
-        }
-    }
+    )
 }
 
 @Composable
@@ -348,14 +346,6 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
     DEST_SITE_SETTINGS -> MainSettingsEntry.SITE_SETTINGS
     DEST_DOWNLOADS, DEST_DOWNLOAD_ENGINE -> MainSettingsEntry.DOWNLOADS
     DEST_ABOUT -> MainSettingsEntry.ABOUT
-    else -> null
-}
-
-private fun parentDestination(destination: String): String? = when (destination) {
-    DEST_TRANSLATIONS, DEST_FIND_IN_PAGE -> DEST_BROWSER
-    DEST_HOMEPAGE -> DEST_APPEARANCE
-    DEST_SUGGESTIONS, DEST_SEARCH_SHORTCUTS -> DEST_SEARCH
-    DEST_DOWNLOAD_ENGINE -> DEST_DOWNLOADS
     else -> null
 }
 
