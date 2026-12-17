@@ -1,5 +1,6 @@
 package org.modafox.browser.privacy
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,9 +24,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.launch
 import org.modafox.browser.R
@@ -53,8 +55,8 @@ internal fun IncognitoLockOverlay(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
-    val scope = rememberCoroutineScope()
     var authInProgress by remember { mutableStateOf(false) }
+    var lastHandledTick by remember { mutableIntStateOf(PrivacyGuard.foregroundPromptTick) }
 
     val bgColor = if (useIncognitoStyling) Color(0xFF141418) else colors.background
     val accentColor = if (useIncognitoStyling) ModaFoxPalette.incognitoAccent else colors.primary
@@ -65,21 +67,28 @@ internal fun IncognitoLockOverlay(
     fun triggerAuth() {
         if (authInProgress || activity.isFinishing || activity.isDestroyed) return
         authInProgress = true
-        scope.launch {
-            val result = DeviceAuthGate.authenticate(
-                activity,
-                activity.getString(R.string.app_lock_prompt_title, activity.getString(R.string.app_name)),
-                activity.getString(R.string.app_lock_prompt_subtitle)
-            )
-            authInProgress = false
-            when (result) {
-                is AuthGateResult.Success -> PrivacyGuard.unlockIncognito()
-                is AuthGateResult.NotAvailable -> {
-                    val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
-                    PrivacyPrefs.setAppLockMode(prefs, PrivacyPrefs.APP_LOCK_MODE_OFF)
-                    PrivacyGuard.refreshLockMode(activity)
+        activity.lifecycleScope.launch {
+            try {
+                val result = DeviceAuthGate.authenticate(
+                    activity,
+                    activity.getString(R.string.app_lock_prompt_title, activity.getString(R.string.app_name)),
+                    activity.getString(R.string.app_lock_prompt_subtitle)
+                )
+                when (result) {
+                    is AuthGateResult.Success -> PrivacyGuard.unlockIncognito()
+                    is AuthGateResult.NotAvailable -> {
+                        val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
+                        PrivacyPrefs.setAppLockMode(prefs, PrivacyPrefs.APP_LOCK_MODE_OFF)
+                        PrivacyGuard.refreshLockMode(activity)
+                    }
+                    is AuthGateResult.Error -> {
+                        val msg = result.message?.takeIf { it.isNotBlank() }
+                        if (msg != null) Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                    }
+                    AuthGateResult.Failed -> {}
                 }
-                else -> {}
+            } finally {
+                authInProgress = false
             }
         }
     }
@@ -89,7 +98,11 @@ internal fun IncognitoLockOverlay(
     }
 
     LaunchedEffect(PrivacyGuard.foregroundPromptTick) {
-        triggerAuth()
+        val currentTick = PrivacyGuard.foregroundPromptTick
+        if (currentTick > lastHandledTick) {
+            lastHandledTick = currentTick
+            triggerAuth()
+        }
     }
 
     Box(

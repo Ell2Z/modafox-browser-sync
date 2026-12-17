@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.withResumed
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 private const val ALLOWED_AUTHENTICATORS =
@@ -26,40 +29,51 @@ object DeviceAuthGate {
 
     suspend fun authenticate(activity: FragmentActivity, title: String, subtitle: String): AuthGateResult {
         if (!isAuthenticationAvailable(activity)) return AuthGateResult.NotAvailable
+        if (activity.isFinishing || activity.isDestroyed) return AuthGateResult.Failed
 
         PrivacyGuard.beginAuth()
         try {
-            return suspendCancellableCoroutine { continuation ->
-                val executor = androidx.core.content.ContextCompat.getMainExecutor(activity)
-                val callback = object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        if (continuation.isActive) continuation.resume(AuthGateResult.Success)
-                    }
+            return withContext(Dispatchers.Main.immediate) {
+                // Ensure the host Activity is RESUMED so BiometricPrompt never drops or fails in onStart.
+                activity.lifecycle.withResumed {}
+                if (activity.isFinishing || activity.isDestroyed) return@withContext AuthGateResult.Failed
 
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        if (continuation.isActive) {
-                            val result = when (errorCode) {
-                                BiometricPrompt.ERROR_USER_CANCELED,
-                                BiometricPrompt.ERROR_CANCELED,
-                                BiometricPrompt.ERROR_NEGATIVE_BUTTON -> AuthGateResult.Failed
-                                else -> AuthGateResult.Error(errString.toString())
-                            }
-                            continuation.resume(result)
+                suspendCancellableCoroutine<AuthGateResult> { continuation ->
+                    val executor = androidx.core.content.ContextCompat.getMainExecutor(activity)
+                    val callback = object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            if (continuation.isActive) continuation.resume(AuthGateResult.Success)
                         }
+
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            if (continuation.isActive) {
+                                val result = when (errorCode) {
+                                    BiometricPrompt.ERROR_USER_CANCELED,
+                                    BiometricPrompt.ERROR_CANCELED,
+                                    BiometricPrompt.ERROR_NEGATIVE_BUTTON -> AuthGateResult.Failed
+                                    else -> AuthGateResult.Error(errString.toString())
+                                }
+                                continuation.resume(result)
+                            }
+                        }
+
+                        override fun onAuthenticationFailed() {}
                     }
 
-                    override fun onAuthenticationFailed() {}
+                    runCatching {
+                        val prompt = BiometricPrompt(activity, executor, callback)
+                        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+                            .setTitle(title)
+                            .setSubtitle(subtitle)
+                            .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
+                            .build()
+
+                        continuation.invokeOnCancellation { runCatching { prompt.cancelAuthentication() } }
+                        prompt.authenticate(promptInfo)
+                    }.onFailure { err ->
+                        if (continuation.isActive) continuation.resume(AuthGateResult.Error(err.message))
+                    }
                 }
-
-                val prompt = BiometricPrompt(activity, executor, callback)
-                val promptInfo = BiometricPrompt.PromptInfo.Builder()
-                    .setTitle(title)
-                    .setSubtitle(subtitle)
-                    .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
-                    .build()
-
-                continuation.invokeOnCancellation { runCatching { prompt.cancelAuthentication() } }
-                prompt.authenticate(promptInfo)
             }
         } finally {
             PrivacyGuard.endAuth()

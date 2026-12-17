@@ -66,24 +66,27 @@ class AppLockActivity : ModaFoxActivity() {
         if (authInProgress) return
         authInProgress = true
         lifecycleScope.launch {
-            val result = DeviceAuthGate.authenticate(
-                this@AppLockActivity,
-                getString(R.string.app_lock_prompt_title, getString(R.string.app_name)),
-                getString(R.string.app_lock_prompt_subtitle)
-            )
-            authInProgress = false
-            when (result) {
-                is AuthGateResult.Success -> {
-                    PrivacyGuard.unlock()
-                    finish()
+            try {
+                val result = DeviceAuthGate.authenticate(
+                    this@AppLockActivity,
+                    getString(R.string.app_lock_prompt_title, getString(R.string.app_name)),
+                    getString(R.string.app_lock_prompt_subtitle)
+                )
+                when (result) {
+                    is AuthGateResult.Success -> {
+                        PrivacyGuard.unlock()
+                        finish()
+                    }
+                    is AuthGateResult.NotAvailable -> {
+                        val prefs = PreferenceManager.getDefaultSharedPreferences(this@AppLockActivity)
+                        PrivacyPrefs.setAppLockMode(prefs, PrivacyPrefs.APP_LOCK_MODE_OFF)
+                        PrivacyGuard.refreshLockMode(this@AppLockActivity)
+                        finish()
+                    }
+                    else -> {}
                 }
-                is AuthGateResult.NotAvailable -> {
-                    val prefs = PreferenceManager.getDefaultSharedPreferences(this@AppLockActivity)
-                    PrivacyPrefs.setAppLockMode(prefs, PrivacyPrefs.APP_LOCK_MODE_OFF)
-                    PrivacyGuard.refreshLockMode(this@AppLockActivity)
-                    finish()
-                }
-                else -> {}
+            } finally {
+                authInProgress = false
             }
         }
     }

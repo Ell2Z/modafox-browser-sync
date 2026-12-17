@@ -35,6 +35,7 @@ object PrivacyGuard {
     private var locked = false
     private var lockVisible = false
     private var authDepth = 0
+    private var pendingForegroundPrompt = false
     private var clearRunning = false
     private var clipboardTask: Runnable? = null
     private var clipboardStamp = 0L
@@ -115,6 +116,12 @@ object PrivacyGuard {
 
         override fun onActivityResumed(activity: Activity) {
             applyScreenGuard(activity)
+            if (pendingForegroundPrompt && activity !is AppLockActivity) {
+                pendingForegroundPrompt = false
+                if (lockMode == PrivacyPrefs.APP_LOCK_MODE_INCOGNITO && !incognitoUnlocked && authDepth == 0) {
+                    foregroundPromptTick++
+                }
+            }
         }
 
         override fun onActivityPaused(activity: Activity) {}
@@ -163,9 +170,7 @@ object PrivacyGuard {
         }
         if (!appLockEnabled) locked = false
         if (!incognitoLockEnabled) incognitoUnlocked = false
-        if (incognitoLockEnabled && !incognitoUnlocked && authDepth == 0) {
-            foregroundPromptTick++
-        }
+        pendingForegroundPrompt = incognitoLockEnabled && !incognitoUnlocked && authDepth == 0
         if (locked) showLock(activity)
     }
 
