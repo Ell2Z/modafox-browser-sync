@@ -95,6 +95,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     )
 
     internal var refreshLinkSession: RefreshLinkSession? = null
+    internal var pendingLockedIncognitoTask: (() -> Unit)? = null
 
     internal val uiState = MainUiState()
 
@@ -537,7 +538,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                     }
                     null -> if (!intentUrl.isNullOrEmpty()) {
                         restoreTabs(deferAll = true)
-                        openNewTab(isIncognito = isIncognitoShare, url = intentUrl, skipInitialAppPrompt = true)
+                        openIncognitoOrDirectTab(isIncognitoShare, intentUrl)
                     } else {
                         val restored = restoreTabs()
                         if (shouldReopenInIncognito()) {
@@ -662,7 +663,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             SearchOrAssistIntent.VoiceSearch -> launchVoiceSearchShortcut()
             null -> if (!url.isNullOrEmpty()) {
                 clearTransientBrowserUi()
-                openNewTab(isIncognito = isIncognitoShare, url = url, skipInitialAppPrompt = true)
+                openIncognitoOrDirectTab(isIncognitoShare, url)
             }
         }
     }
@@ -1235,6 +1236,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             tabId = tab.id,
             webView = tab.webView,
             pageUrl = tab.webView.url ?: tab.url,
+            isIncognito = tab.isIncognito,
             initialTab = initialTab,
             startPicker = startPicker
         )
@@ -1523,10 +1525,43 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         openSearchOverlay(isBottom = isBottom)
     }
 
+    internal fun runAfterIncognitoUnlock(action: () -> Unit) {
+        val hasIncognito = tabManager.tabs.any { it.isIncognito }
+        if (org.modafox.browser.privacy.PrivacyGuard.isIncognitoLocked(hasIncognito)) {
+            pendingLockedIncognitoTask = action
+            clearTransientBrowserUi()
+            switchToTabMode(true)
+        } else {
+            action()
+        }
+    }
+
+    internal fun consumePendingLockedIncognitoTask() {
+        val task = pendingLockedIncognitoTask ?: return
+        pendingLockedIncognitoTask = null
+        task()
+    }
+
+    internal fun clearPendingLockedIncognitoTask() {
+        pendingLockedIncognitoTask = null
+    }
+
+    private fun openIncognitoOrDirectTab(isIncognito: Boolean, url: String) {
+        if (isIncognito) {
+            runAfterIncognitoUnlock {
+                openNewTab(isIncognito = true, url = url, skipInitialAppPrompt = true)
+            }
+        } else {
+            openNewTab(isIncognito = false, url = url, skipInitialAppPrompt = true)
+        }
+    }
+
     private fun launchIncognitoAssistSearch() {
-        clearTransientBrowserUi()
-        openNewTab(isIncognito = true, url = getHomepageUrl(true))
-        openSearchOverlay(isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM)
+        runAfterIncognitoUnlock {
+            clearTransientBrowserUi()
+            openNewTab(isIncognito = true, url = getHomepageUrl(true))
+            openSearchOverlay(isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM)
+        }
     }
 
     private fun launchQrScannerShortcut() {

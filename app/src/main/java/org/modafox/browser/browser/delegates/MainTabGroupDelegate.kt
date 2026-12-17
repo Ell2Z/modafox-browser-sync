@@ -148,6 +148,7 @@ internal fun MainActivity.closeTabsSilently(ids: List<String>) {
     val closedProfiles = LinkedHashSet<String>()
     targets.forEach { tab ->
         removeDesktopScript(tab)
+        org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(tab.id)
         uiState.megaOffers.remove(tab.id)
         org.modafox.browser.mediacapture.MediaCaptureStore.removeTab(tab.id)
         if (!tab.isIncognito) {
@@ -277,6 +278,7 @@ private fun MainActivity.reopenClosedTabs(
     val placeholder = placeholderTabId?.let { id -> tabManager.tabs.firstOrNull { it.id == id } }
     val placeholderUntouched = placeholder != null && isModaFoxHomeUrl(placeholder.webView.url ?: placeholder.url) && !placeholder.webView.canGoBack()
     if (placeholderUntouched) {
+        org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(placeholder.id)
         tabManager.closeTab(tabManager.tabs.indexOf(placeholder))
     }
     val activeReopenedId = snapshots.indexOfFirst { it.wasActive }.takeIf { it >= 0 }?.let { reopenedIds[it] } ?: reopenedIds.first()

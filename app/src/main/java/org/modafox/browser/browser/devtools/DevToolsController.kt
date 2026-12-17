@@ -33,6 +33,7 @@ object DevToolsController {
 
     private class TabSession(
         val tabId: String,
+        val isIncognito: Boolean,
         var webViewRef: WeakReference<ModaFoxWebView>,
         var ui: DevToolsUiState
     )
@@ -58,6 +59,7 @@ object DevToolsController {
         tabId: String,
         webView: ModaFoxWebView,
         pageUrl: String,
+        isIncognito: Boolean = false,
         initialTab: DevToolsTab? = null,
         startPicker: Boolean = false
     ) {
@@ -66,6 +68,7 @@ object DevToolsController {
         val session = sessions.getOrPut(tabId) {
             TabSession(
                 tabId = tabId,
+                isIncognito = isIncognito,
                 webViewRef = WeakReference(webView),
                 ui = DevToolsUiState(
                     isOpen = true,
@@ -131,6 +134,11 @@ object DevToolsController {
 
     fun onTabClosed(tabId: String) {
         close(tabId)
+    }
+
+    fun closeIncognitoSessions() {
+        val incognitoIds = sessions.entries.filter { it.value.isIncognito }.map { it.key }
+        incognitoIds.forEach { close(it) }
     }
 
     fun onLocationChanged(tabId: String, url: String) {

@@ -566,6 +566,11 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             )
         }
 
+        val incognitoUnlocked = org.modafox.browser.privacy.PrivacyGuard.incognitoUnlocked
+        LaunchedEffect(incognitoUnlocked) {
+            if (incognitoUnlocked) activity.consumePendingLockedIncognitoTask()
+        }
+
         val incognitoLockedOnActiveTab = !tabSwitcherOpen &&
             state.isIncognito &&
             org.modafox.browser.privacy.PrivacyGuard.isIncognitoLocked(state.hasIncognitoTabs)
@@ -574,7 +579,10 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 activity = activity,
                 showSwitchToNormal = true,
                 interceptBack = true,
-                onSwitchToNormal = { activity.switchToTabMode(false) }
+                onSwitchToNormal = {
+                    activity.clearPendingLockedIncognitoTask()
+                    activity.switchToTabMode(false)
+                }
             )
         }
     }

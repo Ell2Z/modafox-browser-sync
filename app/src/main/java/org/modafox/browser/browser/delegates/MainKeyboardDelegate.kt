@@ -115,8 +115,16 @@ private fun MainActivity.hasBlockingBrowserDialog(): Boolean =
         uiState.webPermissionDialogRequest != null
 
 private fun MainActivity.openTabWithAddressFocus(isIncognito: Boolean) {
+    if (isIncognito) {
+        runAfterIncognitoUnlock {
+            clearTransientBrowserUi()
+            openNewTab(isIncognito = true, url = getHomepageUrl(true))
+            openSearchOverlay(isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM)
+        }
+        return
+    }
     clearTransientBrowserUi()
-    openNewTab(isIncognito = isIncognito, url = getHomepageUrl(isIncognito))
+    openNewTab(isIncognito = false, url = getHomepageUrl(false))
     openSearchOverlay(isBottom = uiState.addressBarPosition == AddressBarPosition.BOTTOM)
 }
 

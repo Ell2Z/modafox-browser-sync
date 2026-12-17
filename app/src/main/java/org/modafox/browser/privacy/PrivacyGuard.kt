@@ -76,7 +76,10 @@ object PrivacyGuard {
         val mode = PrivacyPrefs.appLockMode(prefs(context))
         lockMode = mode
         if (mode != PrivacyPrefs.APP_LOCK_MODE_APP) locked = false
-        if (mode != PrivacyPrefs.APP_LOCK_MODE_INCOGNITO) incognitoUnlocked = false
+        if (mode != PrivacyPrefs.APP_LOCK_MODE_INCOGNITO) {
+            incognitoUnlocked = false
+            org.modafox.browser.browser.devtools.DevToolsController.closeIncognitoSessions()
+        }
     }
 
     fun isIncognitoLocked(hasIncognitoTabs: Boolean): Boolean =
@@ -88,6 +91,7 @@ object PrivacyGuard {
 
     fun onIncognitoTabsCleared() {
         incognitoUnlocked = false
+        org.modafox.browser.browser.devtools.DevToolsController.closeIncognitoSessions()
     }
 
     fun refreshScreenGuard(activity: Activity) {
@@ -165,11 +169,17 @@ object PrivacyGuard {
             if (!clearRunning) prefs.edit().putBoolean(PrivacyPrefs.EXIT_CLEAR_PENDING, false).apply()
             if (authDepth == 0 && elapsedExceeded) {
                 if (appLockEnabled && !locked) locked = true
-                if (incognitoLockEnabled && incognitoUnlocked) incognitoUnlocked = false
+                if (incognitoLockEnabled && incognitoUnlocked) {
+                    incognitoUnlocked = false
+                    org.modafox.browser.browser.devtools.DevToolsController.closeIncognitoSessions()
+                }
             }
         }
         if (!appLockEnabled) locked = false
-        if (!incognitoLockEnabled) incognitoUnlocked = false
+        if (!incognitoLockEnabled) {
+            incognitoUnlocked = false
+            org.modafox.browser.browser.devtools.DevToolsController.closeIncognitoSessions()
+        }
         pendingForegroundPrompt = incognitoLockEnabled && !incognitoUnlocked && authDepth == 0
         if (locked) showLock(activity)
     }
@@ -183,6 +193,7 @@ object PrivacyGuard {
             prefs.getInt(PrivacyPrefs.APP_LOCK_TIMEOUT, PrivacyPrefs.DEFAULT_APP_LOCK_TIMEOUT) == 0
         ) {
             incognitoUnlocked = false
+            org.modafox.browser.browser.devtools.DevToolsController.closeIncognitoSessions()
         }
         if (prefs.getBoolean(PrivacyPrefs.CLEAR_ON_EXIT, PrivacyPrefs.DEFAULT_CLEAR_ON_EXIT)) {
             prefs.edit().putBoolean(PrivacyPrefs.EXIT_CLEAR_PENDING, true).apply()

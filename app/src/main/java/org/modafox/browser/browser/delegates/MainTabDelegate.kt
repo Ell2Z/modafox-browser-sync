@@ -187,6 +187,7 @@ internal fun MainActivity.closeInactiveTabs() {
     recordClosedTabs(expired, now)
     expired.forEach { tab ->
         removeDesktopScript(tab)
+        org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(tab.id)
         org.modafox.browser.mediacapture.MediaCaptureStore.removeTab(tab.id)
         if (!tab.isIncognito) org.modafox.browser.ui.FaviconCache.evict(this, tab.url)
         TabThumbnailCache.evict(this, tab.id)
@@ -539,7 +540,10 @@ internal fun MainActivity.openLocalFile(request: LocalFileRequest, ensureFallbac
         if (payload != null) {
             if (tabIdx != -1) tab.webView.loadLocalDocument(payload)
         } else {
-            if (tabIdx != -1) tabManager.closeTab(tabIdx)
+            if (tabIdx != -1) {
+                org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(tab.id)
+                tabManager.closeTab(tabIdx)
+            }
             if (tabManager.tabs.isEmpty()) {
                 if (ensureFallbackTab) openNewTab(isIncognito = false, url = getHomepageUrl(false))
                 else detachEmptyWebViewState()
@@ -704,6 +708,7 @@ internal fun MainActivity.cleanupRefreshLinkTabs() {
     val previousIndex = refreshLinkSession?.previousTabIndex ?: -1
     val indices = tabManager.tabs.indices.filter { tabManager.tabs[it].isRefreshLinkTab }.reversed()
     for (i in indices) {
+        tabManager.tabs.getOrNull(i)?.let { org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(it.id) }
         tabManager.closeTab(i)
     }
     resetProgressBar()
@@ -751,6 +756,7 @@ private fun MainActivity.closeTabAndSwitchTo(tab: BrowserTab, targetId: String):
     if (closingIndex !in tabManager.tabs.indices) return false
 
     removeDesktopScript(tab)
+    org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(tab.id)
     uiState.megaOffers.remove(tab.id)
     org.modafox.browser.mediacapture.MediaCaptureStore.removeTab(tab.id)
     if (!tab.isIncognito) org.modafox.browser.ui.FaviconCache.evict(this, tab.url)
