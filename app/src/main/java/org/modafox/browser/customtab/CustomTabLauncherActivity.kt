@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import org.modafox.browser.browser.MainActivity
+import org.modafox.browser.util.runQuietly
 
 class CustomTabLauncherActivity : Activity() {
 
@@ -21,7 +22,7 @@ class CustomTabLauncherActivity : Activity() {
                     .setClass(this, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            runCatching { startActivity(target) }
+            runQuietly { startActivity(target) }
         }
         finish()
     }

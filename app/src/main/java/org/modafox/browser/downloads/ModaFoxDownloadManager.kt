@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
+import org.modafox.browser.util.runQuietly
 
 object ModaFoxDownloadManager {
 
@@ -221,11 +222,11 @@ object ModaFoxDownloadManager {
 
     fun removeProfileDownloads(context: Context, profileId: String) {
         downloadsFlow.value.filter { it.profileId == profileId }.forEach { remove(context, it.id, false) }
-        runCatching { DownloadPersistence.deleteProfile(context, profileId) }
+        runQuietly { DownloadPersistence.deleteProfile(context, profileId) }
     }
 
     fun reassignProfile(context: Context, profileId: String) {
-        runCatching { DownloadPersistence.reassignProfile(context, profileId) }
+        runQuietly { DownloadPersistence.reassignProfile(context, profileId) }
         downloadsFlow.value.filter { it.profileId == profileId }.forEach { item ->
             updateItem(item.id) { it.copy(profileId = "default") }
         }
@@ -249,7 +250,7 @@ object ModaFoxDownloadManager {
             if (parts.size != 2 || parts[0] != "primary") return
             File(Environment.getExternalStorageDirectory(), parts[1]).absolutePath
         }
-        runCatching { MediaScannerConnection.scanFile(context, arrayOf(path), null, null) }
+        runQuietly { MediaScannerConnection.scanFile(context, arrayOf(path), null, null) }
     }
 
     internal fun onDownloadCompleted(context: Context, item: DownloadItem) {
@@ -475,7 +476,7 @@ object ModaFoxDownloadManager {
         val referenced = downloadsFlow.value.mapNotNullTo(HashSet()) { it.file?.absolutePath }
         DownloadFileHelper.tempDownloadDir(context).listFiles()?.forEach { file ->
             if (file.isFile && file.absolutePath !in referenced && file.lastModified() < initStartedAt) {
-                runCatching { file.delete() }
+                runQuietly { file.delete() }
             }
         }
         DownloadBlobStore.sweep(context, initStartedAt)
@@ -484,7 +485,7 @@ object ModaFoxDownloadManager {
     private fun sweepStreamWorkDirs(context: Context, keepIds: Set<Int>, maxLoadedId: Int) {
         File(context.filesDir, "stream_downloads").listFiles()?.forEach { dir ->
             val id = dir.name.toIntOrNull()
-            if (id == null || (id !in keepIds && id <= maxLoadedId)) runCatching { dir.deleteRecursively() }
+            if (id == null || (id !in keepIds && id <= maxLoadedId)) runQuietly { dir.deleteRecursively() }
         }
     }
 
@@ -1025,8 +1026,8 @@ object ModaFoxDownloadManager {
                     tryDequeueNext(context)
                 }
             } catch (e: Throwable) {
-                runCatching { blob.delete() }
-                if (current.file == null) destination?.let { runCatching { it.delete() } }
+                runQuietly { blob.delete() }
+                if (current.file == null) destination?.let { runQuietly { it.delete() } }
                 DownloadWorker.fail(context, current, e.message ?: context.getString(R.string.download_error_unknown), scheduleRetry = false)
             }
         }
@@ -1403,8 +1404,8 @@ object ModaFoxDownloadManager {
             if (deleteFile) {
                 item?.file?.delete()
                 item?.contentUri?.let { uriStr ->
-                    runCatching {
-                        val ctx = appCtx ?: return@runCatching
+                    runQuietly {
+                        val ctx = appCtx ?: return@runQuietly
                         val docFile = DocumentFile.fromSingleUri(ctx, Uri.parse(uriStr))
                         docFile?.delete()
                     }
@@ -1414,7 +1415,7 @@ object ModaFoxDownloadManager {
             if (leftover != null && appCtx != null &&
                 (DownloadFileHelper.isInTempDir(appCtx, leftover) || DownloadFileHelper.isPartFile(leftover) || DownloadBlobStore.isPausedBlob(appCtx, leftover))
             ) {
-                runCatching { leftover.delete() }
+                runQuietly { leftover.delete() }
             }
             val partialDocument = item?.takeIf { it.file == null && it.status != DownloadStatus.COMPLETE }?.contentUri
             if (partialDocument != null && appCtx != null) SafDirectWriter.deleteIfPart(appCtx, Uri.parse(partialDocument))

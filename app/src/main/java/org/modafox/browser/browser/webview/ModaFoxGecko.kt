@@ -29,6 +29,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import org.modafox.browser.util.runQuietly
 
 object ModaFoxGecko {
 
@@ -200,8 +201,8 @@ object ModaFoxGecko {
         installExtension()
         main.postDelayed({ markReady() }, READY_TIMEOUT_MS)
         io.execute {
-            runCatching { loadRuntime() }
-            runCatching { "https://www.example.com/".toHttpUrlOrNull()?.topPrivateDomain() }
+            runQuietly { loadRuntime() }
+            runQuietly { "https://www.example.com/".toHttpUrlOrNull()?.topPrivateDomain() }
         }
     }
 
@@ -245,16 +246,16 @@ object ModaFoxGecko {
 
     private fun applyFindColors() {
         findColorPrefs.forEach { (pref, value) ->
-            runCatching { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
+            runQuietly { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
         }
     }
 
     private fun disableTelemetry() {
         telemetryOffBooleans.forEach { pref ->
-            runCatching { GeckoPreferenceController.setGeckoPref(pref, false, GeckoPreferenceController.PREF_BRANCH_USER) }
+            runQuietly { GeckoPreferenceController.setGeckoPref(pref, false, GeckoPreferenceController.PREF_BRANCH_USER) }
         }
         telemetryOffStrings.forEach { (pref, value) ->
-            runCatching { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
+            runQuietly { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
         }
     }
 
@@ -399,7 +400,7 @@ object ModaFoxGecko {
         val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastTrimAt < TRIM_DEBOUNCE_MS) return
         lastTrimAt = now
-        runCatching { rt.storageController.clearData(StorageController.ClearFlags.IMAGE_CACHE) }
+        runQuietly { rt.storageController.clearData(StorageController.ClearFlags.IMAGE_CACHE) }
     }
 
     fun onAppForeground() {
@@ -453,7 +454,7 @@ object ModaFoxGecko {
         if (!extensionSpawningDisabled || startedActivities == 0 || runtimeRef == null) return
         extensionSpawningDisabled = false
         lastExtensionRespawnAt = android.os.SystemClock.elapsedRealtime()
-        runCatching { runtime.webExtensionController.enableExtensionProcessSpawning() }
+        runQuietly { runtime.webExtensionController.enableExtensionProcessSpawning() }
     }
 
     fun noteNonce(nonce: String, view: ModaFoxWebView) {
@@ -532,7 +533,7 @@ object ModaFoxGecko {
         val queued = synchronized(queuedObservations) { queuedObservations.remove(tabId) } ?: return
         io.execute {
             queued.forEach { msg ->
-                runCatching {
+                runQuietly {
                     val view = tabByExt[tabId]?.get() ?: viewForPage(msg.optString("page"))
                     if (view != null) deliverObservation(view, msg)
                 }
@@ -557,7 +558,7 @@ object ModaFoxGecko {
 
     private fun handleObservation(msg: JSONObject) {
         io.execute {
-            runCatching { resolveObservation(msg)?.let { deliverObservation(it, msg) } }
+            runQuietly { resolveObservation(msg)?.let { deliverObservation(it, msg) } }
         }
     }
 
@@ -753,7 +754,7 @@ object ModaFoxGecko {
     }
 
     private val restoreFullscreenGate = Runnable {
-        runCatching { GeckoPreferenceController.clearGeckoUserPref("full-screen-api.allow-trusted-requests-only") }
+        runQuietly { GeckoPreferenceController.clearGeckoUserPref("full-screen-api.allow-trusted-requests-only") }
     }
 
     fun installUnsignedAsync(path: String, callback: (JSONObject?) -> Unit) {
@@ -826,7 +827,7 @@ object ModaFoxGecko {
         } else {
             ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS
         }
-        runCatching {
+        runQuietly {
             runtime.settings.contentBlocking
                 .setCookieBehavior(behavior)
                 .setCookieBehaviorPrivateMode(privateBehavior)
@@ -875,7 +876,7 @@ object ModaFoxGecko {
             org.modafox.browser.privacy.PrivacyPrefs.ETP_LEVEL_STANDARD -> ContentBlocking.EtpCategory.STANDARD
             else -> ContentBlocking.EtpCategory.CUSTOM
         }
-        runCatching {
+        runQuietly {
             runtime.settings.contentBlocking
                 .setEnhancedTrackingProtectionLevel(etpLevel)
                 .setEnhancedTrackingProtectionCategory(category)
@@ -891,7 +892,7 @@ object ModaFoxGecko {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val auto = org.modafox.browser.settings.accessibility.AccessibilityPrefs.autoFontSize(prefs)
         val percent = org.modafox.browser.settings.accessibility.AccessibilityPrefs.fontSizePercent(prefs)
-        runCatching {
+        runQuietly {
             rt.settings.setAutomaticFontSizeAdjustment(auto)
             if (!auto) rt.settings.setFontSizeFactor(percent / 100f)
         }
@@ -901,14 +902,14 @@ object ModaFoxGecko {
         val rt = runtimeRef ?: return
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val enabled = org.modafox.browser.settings.accessibility.AccessibilityPrefs.forceZoom(prefs)
-        runCatching { rt.settings.setForceUserScalableEnabled(enabled) }
+        runQuietly { rt.settings.setForceUserScalableEnabled(enabled) }
     }
 
     fun applyRemoteDebugging(context: Context) {
         val rt = runtimeRef ?: return
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
         val enabled = prefs.getBoolean(PREF_REMOTE_DEBUGGING, false)
-        runCatching { rt.settings.remoteDebuggingEnabled = enabled }
+        runQuietly { rt.settings.remoteDebuggingEnabled = enabled }
     }
 
     @Volatile

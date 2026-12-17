@@ -30,6 +30,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import org.modafox.browser.util.runQuietly
 
 object GeckoWebNotifications : WebNotificationDelegate {
 
@@ -77,13 +78,13 @@ object GeckoWebNotifications : WebNotificationDelegate {
 
     override fun onShowNotification(notification: WebNotification) {
         val context = appContextOrNull() ?: run {
-            runCatching { notification.dismiss() }
+            runQuietly { notification.dismiss() }
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
-            runCatching { notification.dismiss() }
+            runQuietly { notification.dismiss() }
             return
         }
 
@@ -154,11 +155,11 @@ object GeckoWebNotifications : WebNotificationDelegate {
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm == null) {
             active.remove(key)
-            runCatching { notification.dismiss() }
+            runQuietly { notification.dismiss() }
             return
         }
         nm.notify(notifTag, notifId, buildNotif(null))
-        runCatching { notification.show() }
+        runQuietly { notification.show() }
 
         if (!notification.privateBrowsing) {
             val imageUrl = notification.imageUrl.orEmpty()
@@ -246,13 +247,13 @@ object GeckoWebNotifications : WebNotificationDelegate {
 
     fun handleClick(key: String): Boolean {
         val entry = active.remove(key) ?: return false
-        runCatching { entry.notification.click() }
+        runQuietly { entry.notification.click() }
         return true
     }
 
     fun handleDismiss(key: String) {
         val entry = active.remove(key) ?: return
-        runCatching { entry.notification.dismiss() }
+        runQuietly { entry.notification.dismiss() }
     }
 }
 

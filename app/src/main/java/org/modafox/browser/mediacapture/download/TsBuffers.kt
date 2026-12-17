@@ -1,5 +1,6 @@
 package org.modafox.browser.mediacapture.download
 
+import org.modafox.browser.util.runQuietly
 internal class TsUnsupportedException(message: String) : Exception(message)
 
 internal class GrowableBytes(initialCapacity: Int = 1 shl 16) {
@@ -293,7 +294,7 @@ internal object H264Sps {
         val height = (2 - frameMbsOnly) * heightMapUnits * 16 - cropUnitY * (cropTop + cropBottom)
         var sarWidth = 1
         var sarHeight = 1
-        runCatching {
+        runQuietly {
             if (reader.bit() == 1 && reader.bit() == 1) {
                 val idc = reader.bits(8)
                 if (idc == 255) {

@@ -14,6 +14,7 @@ import java.security.MessageDigest
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import org.modafox.browser.util.runQuietly
 
 object FaviconCache {
 
@@ -66,7 +67,7 @@ object FaviconCache {
             val bmp = tryFetch(faviconUrl) ?: tryFetch(fallbackUrlFor(faviconUrl))
             if (bmp != null) {
                 memoryCache.put(key, bmp)
-                runCatching {
+                runQuietly {
                     file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
             }
@@ -98,7 +99,7 @@ object FaviconCache {
         val key = keyFor(faviconUrl)
         memoryCache.remove(key)
         val appContext = context.applicationContext
-        executor.execute { runCatching { diskFile(appContext, key).delete() } }
+        executor.execute { runQuietly { diskFile(appContext, key).delete() } }
     }
 
     @Suppress("DEPRECATION")

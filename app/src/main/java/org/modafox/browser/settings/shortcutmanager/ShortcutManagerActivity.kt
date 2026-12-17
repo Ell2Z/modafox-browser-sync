@@ -24,6 +24,7 @@ import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.modafox.browser.util.runQuietly
 
 class ShortcutManagerActivity : ModaFoxActivity() {
 
@@ -147,7 +148,7 @@ class ShortcutManagerActivity : ModaFoxActivity() {
             ShortcutIconStore.delete(this, id)
             ShortcutTabSessionManager.clear(this, id)
         }
-        runCatching {
+        runQuietly {
             ShortcutManagerCompat.disableShortcuts(this, ids, getString(R.string.shortcut_manager_disabled_message))
         }
     }

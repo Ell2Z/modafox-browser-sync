@@ -9,6 +9,7 @@ import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.modafox.browser.util.runQuietly
 
 class CrashHandler(private val context: Context) : Thread.UncaughtExceptionHandler {
 
@@ -58,7 +59,7 @@ class CrashHandler(private val context: Context) : Thread.UncaughtExceptionHandl
                     base = "crash_${stamp}_gecko$index"
                 }
                 if (minidump != null && minidump.isFile) {
-                    runCatching { minidump.copyTo(File(dir, "$base.dmp"), overwrite = true) }
+                    runQuietly { minidump.copyTo(File(dir, "$base.dmp"), overwrite = true) }
                 }
                 val file = File(dir, "$base.txt")
                 file.writeText(body)

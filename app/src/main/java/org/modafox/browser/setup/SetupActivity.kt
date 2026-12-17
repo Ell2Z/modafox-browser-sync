@@ -33,6 +33,7 @@ import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.BrandConfig
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.util.LocaleHelper
+import org.modafox.browser.util.runQuietly
 
 class SetupActivity : ModaFoxActivity(), OverlayHostActivity {
 
@@ -169,13 +170,13 @@ class SetupActivity : ModaFoxActivity(), OverlayHostActivity {
             } catch (_: Exception) {
             }
         }
-        runCatching { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
+        runQuietly { startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)) }
     }
 
     fun installAddon(addon: SetupAddon) {
         uiState.addonRequests = uiState.addonRequests + addon.id
         writeChoices(complete = false)
-        runCatching {
+        runQuietly {
             ModaFoxGecko.init(this)
             ModaFoxExtensions.install(addon.downloadUrl)
         }

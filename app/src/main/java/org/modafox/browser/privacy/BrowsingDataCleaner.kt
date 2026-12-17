@@ -15,6 +15,7 @@ import org.json.JSONObject
 import org.mozilla.geckoview.StorageController
 import java.io.File
 import kotlin.coroutines.resume
+import org.modafox.browser.util.runQuietly
 
 enum class BrowsingDataRange(val key: String, val millis: Long?) {
     LAST_HOUR("last_hour", 60L * 60L * 1000L),
@@ -219,7 +220,7 @@ object BrowsingDataCleaner {
     }
 
     private fun ensureRuntime(app: Context): Boolean {
-        runCatching { ModaFoxGecko.init(app) }
+        runQuietly { ModaFoxGecko.init(app) }
         return ModaFoxGecko.isRuntimeReady()
     }
 

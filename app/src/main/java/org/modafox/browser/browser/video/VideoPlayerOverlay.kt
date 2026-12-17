@@ -130,6 +130,7 @@ import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import org.modafox.browser.util.runQuietly
 
 private val SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
 
@@ -586,7 +587,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 }
                                 3 -> {
                                     val value = (startVolume - total.y / size.height * maxVolume * 1.2f).roundToInt().coerceIn(0, maxVolume)
-                                    runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) }
+                                    runQuietly { audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) }
                                     val icon = if (value == 0) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp
                                     showFeedback(
                                         PlayerFeedback.Level(

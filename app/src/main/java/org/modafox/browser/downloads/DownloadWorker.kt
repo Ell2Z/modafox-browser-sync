@@ -41,6 +41,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
+import org.modafox.browser.util.runQuietly
 
 internal object DownloadWorker {
 
@@ -114,7 +115,7 @@ internal object DownloadWorker {
     }
 
     private fun extendReadTimeout(response: Response, socketHolder: SocketHolder) {
-        runCatching {
+        runQuietly {
             response.body.source().timeout().timeout(NON_RESUMABLE_READ_TIMEOUT_SEC, TimeUnit.SECONDS)
             if (response.protocol == Protocol.HTTP_1_1 || response.protocol == Protocol.HTTP_1_0) {
                 socketHolder.socket?.soTimeout = TimeUnit.SECONDS.toMillis(NON_RESUMABLE_READ_TIMEOUT_SEC).toInt()
@@ -515,7 +516,7 @@ internal object DownloadWorker {
                             is DownloadTarget.Document -> initialItem.filename
                         }
                     } else {
-                        if (existing != null) runCatching { existing.delete(context) }
+                        if (existing != null) runQuietly { existing.delete(context) }
                         val document = if (safMode) SafDirectWriter.createPart(context, planned, finalFilename) else null
                         if (document != null) {
                             DownloadTarget.Document(document.uri) to document.finalName
@@ -764,7 +765,7 @@ internal object DownloadWorker {
                         }
                     } finally {
                         call.cancel()
-                        runCatching { inputStream.close() }
+                        runQuietly { inputStream.close() }
                     }
                 }
                 try {
@@ -918,12 +919,12 @@ internal object DownloadWorker {
             ModaFoxDownloadManager.tryDequeueNext(context)
         } catch (e: Throwable) {
             if (copied) {
-                runCatching { tempFile.delete() }
+                runQuietly { tempFile.delete() }
             } else {
-                createdDoc?.let { doc -> runCatching { doc.delete() } }
+                createdDoc?.let { doc -> runQuietly { doc.delete() } }
             }
             if (e is CancellationException) {
-                if (ModaFoxDownloadManager.isRemoved(initialItem.id)) runCatching { tempFile.delete() }
+                if (ModaFoxDownloadManager.isRemoved(initialItem.id)) runQuietly { tempFile.delete() }
                 throw e
             }
             if (item.status != DownloadStatus.PAUSED) {

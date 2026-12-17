@@ -24,6 +24,7 @@ import org.mozilla.geckoview.TranslationsController.SessionTranslation
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
+import org.modafox.browser.util.runQuietly
 
 const val PREF_TRANSLATION_OFFER = "translation_offer"
 const val DEFAULT_TRANSLATION_OFFER = false
@@ -147,7 +148,7 @@ class PageTranslator(
             if (restore != null && !next.isRequested && next.docLanguage != null) {
                 pendingRestorePair = null
                 val options = SessionTranslation.TranslationOptions.Builder().downloadModel(false).build()
-                runCatching { session.sessionTranslation?.translate(restore.first, restore.second, options) }
+                runQuietly { session.sessionTranslation?.translate(restore.first, restore.second, options) }
                 return
             }
             if (next != prev) {
@@ -366,10 +367,10 @@ object ModaFoxTranslations {
 
     fun applyPrefs(context: Context) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        runCatching {
+        runQuietly {
             GeckoPreferenceController.setGeckoPref("browser.translations.enable", true, GeckoPreferenceController.PREF_BRANCH_USER)
         }
-        runCatching {
+        runQuietly {
             GeckoPreferenceController.setGeckoPref(
                 "browser.translations.automaticallyPopup",
                 isOfferPopupEnabled(prefs),

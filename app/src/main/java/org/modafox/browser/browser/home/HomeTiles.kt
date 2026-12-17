@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import org.modafox.browser.util.runQuietly
 
 internal sealed class HomeTile {
     abstract val id: String
@@ -229,7 +230,7 @@ internal object HomeTileStore {
 
     @Synchronized
     private fun save(context: Context, tiles: List<HomeTile>, profileId: String?) {
-        runCatching {
+        runQuietly {
             val dir = homepageImageDir(context)
             dir.mkdirs()
             val target = dataFile(context, profileId)
@@ -242,7 +243,7 @@ internal object HomeTileStore {
             val keep = HashSet(customIconNames(tiles))
             dir.listFiles()?.forEach { other ->
                 if (other.name.startsWith("home_tiles") && other.name.endsWith(".json") && other != target) {
-                    runCatching { keep.addAll(customIconNames(parse(JSONArray(other.readText())))) }
+                    runQuietly { keep.addAll(customIconNames(parse(JSONArray(other.readText())))) }
                 }
             }
             dir.listFiles()?.forEach { if (it.name.startsWith(ICON_PREFIX) && it.name !in keep) it.delete() }

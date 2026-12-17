@@ -58,6 +58,7 @@ import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import java.io.File
 import java.io.FileOutputStream
+import org.modafox.browser.util.runQuietly
 
 data class QrCodeRequest(val url: String, val title: String = "")
 
@@ -103,7 +104,7 @@ private fun saveQrToPictures(context: Context, bitmap: Bitmap): Boolean = runCat
             values.put(MediaStore.Images.Media.IS_PENDING, 0)
             resolver.update(uri, values, null, null)
         } catch (t: Throwable) {
-            runCatching { resolver.delete(uri, null, null) }
+            runQuietly { resolver.delete(uri, null, null) }
             throw t
         }
         true

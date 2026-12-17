@@ -54,6 +54,7 @@ import org.modafox.browser.ui.SnackbarHostActivity
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.ThemeMode
 import org.modafox.browser.update.UpdateChecker
+import org.modafox.browser.util.runQuietly
 
 class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, DownloadFolderPickerHost {
 
@@ -229,7 +230,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         } else {
             null
         }
-        cameraImageUri?.takeIf { uris?.contains(it) != true }?.let { runCatching { contentResolver.delete(it, null, null) } }
+        cameraImageUri?.takeIf { uris?.contains(it) != true }?.let { runQuietly { contentResolver.delete(it, null, null) } }
         filePathCallback?.onReceiveValue(uris)
         filePathCallback = null
         cameraImageUri = null
@@ -1125,7 +1126,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, currentUri)
                 .setPackage(appMatches[0].activityInfo.packageName)
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            runCatching { startActivity(intent) }
+            runQuietly { startActivity(intent) }
         } else {
             webClient.tryOpenInApp(tabManager.activeTab?.webView ?: return, currentUri, force = true)
         }

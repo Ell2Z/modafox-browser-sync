@@ -6,6 +6,7 @@ import android.net.Uri
 import org.modafox.browser.history.SearchHistoryManager
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.modafox.browser.util.runQuietly
 
 data class SavedTab(
     val position: Int,
@@ -55,11 +56,11 @@ object TabSessionManager {
 
     private fun runOnWriterUnit(block: () -> Unit) {
         if (Thread.currentThread() === writerThread) {
-            runCatching(block)
+            runQuietly(block)
             return
         }
-        runCatching {
-            writer.submit(Runnable { runCatching(block) }).get(PENDING_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        runQuietly {
+            writer.submit(Runnable { runQuietly(block) }).get(PENDING_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         }
     }
 
@@ -71,18 +72,18 @@ object TabSessionManager {
 
     fun saveAsync(context: Context, tabs: List<SavedTab>, groups: List<TabGroup> = emptyList()) {
         val appContext = context.applicationContext
-        writer.execute { runCatching { saveInternal(appContext, tabs, groups) } }
+        writer.execute { runQuietly { saveInternal(appContext, tabs, groups) } }
     }
 
     fun clearAsync(context: Context) {
         val appContext = context.applicationContext
-        writer.execute { runCatching { clearInternal(appContext) } }
+        writer.execute { runQuietly { clearInternal(appContext) } }
     }
 
     fun addClosedAsync(context: Context, entries: List<ClosedTab>) {
         if (entries.isEmpty()) return
         val appContext = context.applicationContext
-        writer.execute { runCatching { addClosedInternal(appContext, entries) } }
+        writer.execute { runQuietly { addClosedInternal(appContext, entries) } }
     }
 
     fun addClosed(context: Context, entries: List<ClosedTab>) {
@@ -120,7 +121,7 @@ object TabSessionManager {
     fun removeClosedBatchAsync(context: Context, closedAt: Long) {
         val appContext = context.applicationContext
         writer.execute {
-            runCatching {
+            runQuietly {
                 db(appContext).writableDatabase.delete(
                     TabDatabase.CLOSED_TABLE,
                     "${TabDatabase.COL_CLOSED_AT} = ?",
@@ -133,7 +134,7 @@ object TabSessionManager {
     fun removeClosedAsync(context: Context, id: Long) {
         val appContext = context.applicationContext
         writer.execute {
-            runCatching {
+            runQuietly {
                 db(appContext).writableDatabase.delete(
                     TabDatabase.CLOSED_TABLE,
                     "${TabDatabase.COL_ID} = ?",
@@ -145,7 +146,7 @@ object TabSessionManager {
 
     fun clearClosedAsync(context: Context) {
         val appContext = context.applicationContext
-        writer.execute { runCatching { clearClosedInternal(appContext) } }
+        writer.execute { runQuietly { clearClosedInternal(appContext) } }
     }
 
     fun loadClosed(context: Context): List<ClosedTab> {
@@ -305,7 +306,7 @@ object TabSessionManager {
 
     fun awaitPendingWrites() {
         if (Thread.currentThread() === writerThread) return
-        runCatching { writer.submit(Runnable {}).get(PENDING_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
+        runQuietly { writer.submit(Runnable {}).get(PENDING_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
     }
 
     fun save(context: Context, tabs: List<SavedTab>, groups: List<TabGroup> = emptyList()) {

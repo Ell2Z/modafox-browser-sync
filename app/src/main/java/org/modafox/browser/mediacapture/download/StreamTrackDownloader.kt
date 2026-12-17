@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.Protocol
 import okhttp3.Request
+import org.modafox.browser.util.runQuietly
 
 class StreamCancelledException : Exception()
 
@@ -357,7 +358,7 @@ object StreamTrackDownloader {
                     if (!temp.renameTo(plain)) throw IOException("Could not store decrypted segment: ${seg.file.name}")
                 }
             }
-            runCatching { seg.file.delete() }
+            runQuietly { seg.file.delete() }
             completed++
             onProgress(completed, encryptedTotal)
             DownloadedSegment(plain, null)
@@ -395,8 +396,8 @@ object StreamTrackDownloader {
             for (seg in segments) {
                 checkActive()
                 val size = transferAll(seg.file, out)
-                runCatching { seg.file.delete() }
-                runCatching { File(seg.file.path + ".dec").delete() }
+                runQuietly { seg.file.delete() }
+                runQuietly { File(seg.file.path + ".dec").delete() }
                 written += size
                 if (totalBytes > 0L) {
                     val pct = ((written * 100L) / totalBytes).toInt().coerceIn(0, 100)
@@ -411,8 +412,8 @@ object StreamTrackDownloader {
 
     fun cleanup(segments: List<DownloadedSegment>) {
         for (seg in segments) {
-            runCatching { seg.file.delete() }
-            runCatching { File(seg.file.path + ".dec").delete() }
+            runQuietly { seg.file.delete() }
+            runQuietly { File(seg.file.path + ".dec").delete() }
         }
     }
 }

@@ -28,6 +28,7 @@ import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxDialogActionFooter
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+import org.modafox.browser.util.runQuietly
 
 enum class JsDialogType { Alert, Confirm, Prompt, BeforeUnload }
 
@@ -66,7 +67,7 @@ internal fun JsDialog(request: JsDialogRequest, hideStatusBar: Boolean, hideSyst
     DisposableEffect(request) { onDispose { request.cancel() } }
 
     if (request.type == JsDialogType.Prompt) {
-        LaunchedEffect(request) { runCatching { focusRequester.requestFocus() } }
+        LaunchedEffect(request) { runQuietly { focusRequester.requestFocus() } }
     }
 
     ModaFoxDialog(

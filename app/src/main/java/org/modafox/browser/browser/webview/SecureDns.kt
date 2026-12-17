@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.preference.PreferenceManager
 import org.mozilla.geckoview.GeckoPreferenceController
+import org.modafox.browser.util.runQuietly
 
 object SecureDns {
 
@@ -50,7 +51,7 @@ object SecureDns {
             MODE_MAX -> TRR_MODE_ONLY
             else -> TRR_MODE_OFF_BY_CHOICE
         }
-        runCatching {
+        runQuietly {
             if (mode != MODE_OFF) {
                 GeckoPreferenceController.setGeckoPref("network.trr.uri", resolveUri(provider, customUrl), GeckoPreferenceController.PREF_BRANCH_USER)
             }

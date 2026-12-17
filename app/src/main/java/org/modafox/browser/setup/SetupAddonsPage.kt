@@ -27,6 +27,7 @@ import org.modafox.browser.R
 import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.extensions.ModaFoxExtensions
 import java.io.File
+import org.modafox.browser.util.runQuietly
 
 class SetupAddon(
     val id: String,
@@ -73,7 +74,7 @@ internal object AddonIconCache {
             ?: detail.optString("icon_url").takeIf { it.startsWith("https://") }
             ?: return@runCatching null
         val bitmap = httpBitmap(iconUrl) ?: return@runCatching null
-        runCatching { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+        runQuietly { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         bitmap
     }.getOrNull()
 

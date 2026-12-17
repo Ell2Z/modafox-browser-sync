@@ -22,6 +22,7 @@ import org.modafox.browser.history.SearchHistoryManager
 import org.modafox.browser.tabs.TabSessionManager
 import org.mozilla.geckoview.StorageController
 import java.util.concurrent.atomic.AtomicInteger
+import org.modafox.browser.util.runQuietly
 
 object PrivacyGuard {
 
@@ -231,8 +232,8 @@ object PrivacyGuard {
         if ((cookies || cache) && !ModaFoxGecko.isRuntimeReady()) {
             if (history || tabs) {
                 Thread {
-                    if (history) runCatching { SearchHistoryManager.clearAllProfiles(context) }
-                    if (history || tabs) runCatching { TabSessionManager.clearClosed(context) }
+                    if (history) runQuietly { SearchHistoryManager.clearAllProfiles(context) }
+                    if (history || tabs) runQuietly { TabSessionManager.clearClosed(context) }
                 }.start()
             }
             return
@@ -248,8 +249,8 @@ object PrivacyGuard {
             }
         }
         Thread {
-            if (history) runCatching { SearchHistoryManager.clearAllProfiles(context) }
-            if (history || tabs) runCatching { TabSessionManager.clearClosed(context) }
+            if (history) runQuietly { SearchHistoryManager.clearAllProfiles(context) }
+            if (history || tabs) runQuietly { TabSessionManager.clearClosed(context) }
             finished()
         }.start()
         if (cookies) {
@@ -276,7 +277,7 @@ object PrivacyGuard {
 
     private fun clearClipboardIfUnchanged(app: Application) {
         clipboardTask = null
-        runCatching {
+        runQuietly {
             val manager = clipboard(app)
             if (manager.primaryClipDescription?.timestamp == clipboardStamp) {
                 ignoreClipUntil = SystemClock.elapsedRealtime() + 2000L

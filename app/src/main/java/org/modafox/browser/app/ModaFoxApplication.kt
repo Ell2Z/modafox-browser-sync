@@ -13,6 +13,7 @@ import org.modafox.browser.media.MediaPlaybackController
 import org.modafox.browser.util.LocaleHelper
 import org.modafox.browser.ui.theme.SystemDarkState
 import java.lang.ref.WeakReference
+import org.modafox.browser.util.runQuietly
 
 class ModaFoxApplication : Application() {
 
@@ -34,7 +35,7 @@ class ModaFoxApplication : Application() {
         MediaPlaybackController.init(this)
         org.modafox.browser.browser.delegates.KnownPublicTlds.prewarm(this)
         if (isForegroundLaunch() && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("setup_complete", false)) {
-            runCatching { ModaFoxGecko.init(this) }
+            runQuietly { ModaFoxGecko.init(this) }
         }
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             org.modafox.browser.downloads.ModaFoxDownloadManager.init(this)

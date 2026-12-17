@@ -11,6 +11,7 @@ import org.modafox.browser.mediacapture.download.StreamRequestHeaders
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 import okhttp3.Request
+import org.modafox.browser.util.runQuietly
 
 object HlsResolutionProbe {
 
@@ -103,7 +104,7 @@ object HlsResolutionProbe {
             }
         } catch (_: Exception) {
         } finally {
-            runCatching { extractor.release() }
+            runQuietly { extractor.release() }
         }
         return result
     }

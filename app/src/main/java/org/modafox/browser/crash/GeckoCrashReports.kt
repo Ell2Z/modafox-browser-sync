@@ -10,6 +10,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import org.modafox.browser.util.runQuietly
 
 object GeckoCrashReports {
 
@@ -31,7 +32,7 @@ object GeckoCrashReports {
         if (!killed) return
         val appContext = context.applicationContext
         ModaFoxGecko.io.execute {
-            runCatching {
+            runQuietly {
                 val body = buildString {
                     appendReportHeader(appContext, "CONTENT PROCESS KILLED")
                     appendLine("Crash Type    : Content process killed by Android (usually low memory)")
@@ -94,8 +95,8 @@ object GeckoCrashReports {
         }
 
         CrashHandler.saveReport(context, body, dump)
-        runCatching { dump?.delete() }
-        runCatching { extrasPath?.let { File(it).delete() } }
+        runQuietly { dump?.delete() }
+        runQuietly { extrasPath?.let { File(it).delete() } }
     }
 
     private fun readAnnotations(extrasPath: String?): JSONObject? {

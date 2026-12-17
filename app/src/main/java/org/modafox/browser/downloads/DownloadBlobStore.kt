@@ -5,6 +5,7 @@ import android.util.Base64
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
+import org.modafox.browser.util.runQuietly
 
 internal object DownloadBlobStore {
 
@@ -69,7 +70,7 @@ internal object DownloadBlobStore {
 
     fun sweep(context: Context, olderThan: Long) {
         File(context.cacheDir, DIR).listFiles()?.forEach { file ->
-            if (file.isFile && file.lastModified() < olderThan) runCatching { file.delete() }
+            if (file.isFile && file.lastModified() < olderThan) runQuietly { file.delete() }
         }
     }
 }

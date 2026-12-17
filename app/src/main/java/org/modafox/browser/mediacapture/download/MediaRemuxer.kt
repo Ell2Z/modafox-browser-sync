@@ -17,6 +17,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.util.Locale
+import org.modafox.browser.util.runQuietly
 
 data class RemuxResult(val success: Boolean, val errorMessage: String?)
 
@@ -47,7 +48,7 @@ object MediaRemuxer {
             } catch (e: Exception) {
                 MuxVerification.UNREADABLE
             } finally {
-                runCatching { extractor.release() }
+                runQuietly { extractor.release() }
             }
         }
 
@@ -107,7 +108,7 @@ object MediaRemuxer {
             } catch (e: Exception) {
                 RemuxResult(false, e.message)
             } finally {
-                extractors.forEach { runCatching { it.release() } }
+                extractors.forEach { runQuietly { it.release() } }
             }
         }
     }
@@ -137,8 +138,8 @@ object MediaRemuxer {
             } catch (e: Exception) {
                 RemuxResult(false, e.message)
             } finally {
-                extractors.forEach { runCatching { it.release() } }
-                sources.forEach { runCatching { it.close() } }
+                extractors.forEach { runQuietly { it.release() } }
+                sources.forEach { runQuietly { it.close() } }
             }
         }
     }
@@ -324,7 +325,7 @@ object MediaRemuxer {
                 .setSampleCopyingEnabled(true)
                 .build()
         } catch (e: Exception) {
-            runCatching { outputStream.close() }
+            runQuietly { outputStream.close() }
             return RemuxResult(false, e.message)
         }
 
@@ -455,10 +456,10 @@ object MediaRemuxer {
             onProgress?.invoke(100)
             RemuxResult(true, null)
         } catch (e: CancelledRemuxException) {
-            runCatching { muxer.close() }
+            runQuietly { muxer.close() }
             RemuxResult(false, "Cancelled")
         } catch (e: Exception) {
-            runCatching { muxer.close() }
+            runQuietly { muxer.close() }
             RemuxResult(false, e.message)
         }
     }

@@ -35,6 +35,7 @@ import org.modafox.browser.ui.ModaFoxDialogActionFooter
 import org.modafox.browser.ui.ModaFoxOutlinedPasswordField
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+import org.modafox.browser.util.runQuietly
 
 class HttpAuthRequest(
     val host: String,
@@ -67,7 +68,7 @@ internal fun HttpAuthDialog(request: HttpAuthRequest, hideStatusBar: Boolean, hi
     val focusRequester = remember(request) { FocusRequester() }
 
     DisposableEffect(request) { onDispose { request.cancel() } }
-    LaunchedEffect(request) { runCatching { focusRequester.requestFocus() } }
+    LaunchedEffect(request) { runQuietly { focusRequester.requestFocus() } }
 
     ModaFoxDialog(
         title = stringResource(R.string.http_auth_title),

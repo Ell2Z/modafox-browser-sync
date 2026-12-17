@@ -65,6 +65,7 @@ import okhttp3.Request
 import java.net.URLDecoder
 import java.nio.ByteBuffer
 import java.util.concurrent.TimeUnit
+import org.modafox.browser.util.runQuietly
 
 data class ImageLongPressRequest(
     val imageUrl: String,
@@ -294,7 +295,7 @@ private fun fetchImageBytes(context: android.content.Context, url: String, refer
 
 private fun decodeThumbnailDrawable(bytes: ByteArray): Drawable? {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        runCatching {
+        runQuietly {
             val source = ImageDecoder.createSource(ByteBuffer.wrap(bytes))
             return ImageDecoder.decodeDrawable(source)
         }

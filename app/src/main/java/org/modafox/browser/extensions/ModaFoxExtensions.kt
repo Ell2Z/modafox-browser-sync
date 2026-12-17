@@ -36,6 +36,7 @@ import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes
 import org.mozilla.geckoview.WebExtensionController
 import org.mozilla.geckoview.WebResponse
 import java.util.WeakHashMap
+import org.modafox.browser.util.runQuietly
 
 object ModaFoxExtensions {
 
@@ -121,7 +122,7 @@ object ModaFoxExtensions {
         c.setPromptDelegate(promptDelegate)
         c.setAddonManagerDelegate(addonDelegate)
         c.setExtensionProcessDelegate(extensionProcessDelegate)
-        runCatching { ExtensionUpdateWorker.schedule(appContext) }
+        runQuietly { ExtensionUpdateWorker.schedule(appContext) }
         refresh()
     }
 
@@ -130,14 +131,14 @@ object ModaFoxExtensions {
     fun restartExtensionProcess() {
         processDisabledPrompt = false
         org.modafox.browser.browser.webview.ModaFoxGecko.onExtensionProcessReset()
-        runCatching { controller?.enableExtensionProcessSpawning() }
+        runQuietly { controller?.enableExtensionProcessSpawning() }
         refresh()
     }
 
     fun keepExtensionProcessDisabled() {
         processDisabledPrompt = false
         org.modafox.browser.browser.webview.ModaFoxGecko.onExtensionProcessReset()
-        runCatching { controller?.disableExtensionProcessSpawning() }
+        runQuietly { controller?.disableExtensionProcessSpawning() }
     }
 
     internal fun onProcessRespawnExhausted() {
@@ -202,7 +203,7 @@ object ModaFoxExtensions {
 
     fun installFromWebResponse(response: WebResponse): Boolean {
         if (controller == null) {
-            runCatching { response.body?.close() }
+            runQuietly { response.body?.close() }
             return false
         }
         val body = response.body
@@ -297,7 +298,7 @@ object ModaFoxExtensions {
 
     private fun loadIcon(image: Image?, size: Int, onDone: (ImageBitmap) -> Unit) {
         if (image == null) return
-        runCatching {
+        runQuietly {
             image.getBitmap(size).accept(
                 { bitmap -> if (bitmap != null) onDone(bitmap.asImageBitmap()) },
                 { }
@@ -311,8 +312,8 @@ object ModaFoxExtensions {
         ext.setTabDelegate(tabDelegate)
         val known = synchronized(sessions) { sessions.keys.toList() }
         known.forEach {
-            runCatching { it.webExtensionController.setActionDelegate(ext, sessionActionDelegate) }
-            runCatching { it.webExtensionController.setTabDelegate(ext, sessionTabDelegate) }
+            runQuietly { it.webExtensionController.setActionDelegate(ext, sessionActionDelegate) }
+            runQuietly { it.webExtensionController.setTabDelegate(ext, sessionTabDelegate) }
         }
     }
 
@@ -320,8 +321,8 @@ object ModaFoxExtensions {
         synchronized(sessions) { sessions[session] = true }
         if (controller == null) return
         extensions.forEach { info ->
-            runCatching { session.webExtensionController.setActionDelegate(info.raw, sessionActionDelegate) }
-            runCatching { session.webExtensionController.setTabDelegate(info.raw, sessionTabDelegate) }
+            runQuietly { session.webExtensionController.setActionDelegate(info.raw, sessionActionDelegate) }
+            runQuietly { session.webExtensionController.setTabDelegate(info.raw, sessionTabDelegate) }
         }
     }
 
@@ -339,8 +340,8 @@ object ModaFoxExtensions {
         if (activeSession === session) {
             val c = controller
             if (c != null) {
-                runCatching { c.setTabActive(session, false) }
-                runCatching { c.setTabActive(session, true) }
+                runQuietly { c.setTabActive(session, false) }
+                runQuietly { c.setTabActive(session, true) }
             }
         }
         actionVersion++
@@ -359,7 +360,7 @@ object ModaFoxExtensions {
         val c = controller ?: return
         val session = activeSession ?: return
         if (!session.isOpen) return
-        runCatching { c.setTabActive(session, true) }
+        runQuietly { c.setTabActive(session, true) }
         actionVersion++
     }
 
@@ -368,8 +369,8 @@ object ModaFoxExtensions {
         val previous = activeSession
         if (previous === session) return
         activeSession = session
-        previous?.let { if (it.isOpen) runCatching { c.setTabActive(it, false) } }
-        session?.let { if (it.isOpen) runCatching { c.setTabActive(it, true) } }
+        previous?.let { if (it.isOpen) runQuietly { c.setTabActive(it, false) } }
+        session?.let { if (it.isOpen) runQuietly { c.setTabActive(it, true) } }
         actionVersion++
     }
 
@@ -396,7 +397,7 @@ object ModaFoxExtensions {
     fun clickAction(id: String) {
         val action = actionFor(id) ?: return
         if (action.enabled == false) return
-        runCatching { action.click() }
+        runQuietly { action.click() }
     }
 
     private fun toast(res: Int, vararg args: Any) {
@@ -426,7 +427,7 @@ object ModaFoxExtensions {
             { ext ->
                 installsInFlight = (installsInFlight - 1).coerceAtLeast(0)
                 if (installsInFlight == 0) installingName = null
-                tempFileToClean?.let { runCatching { it.delete() } }
+                tempFileToClean?.let { runQuietly { it.delete() } }
                 if (ext != null) {
                     register(ext)
                     ProfileExtensions.set(appContext, activeProfileId(), ext.id, true, liveEnabledIds())
@@ -441,7 +442,7 @@ object ModaFoxExtensions {
                 if ((error as? WebExtension.InstallException)?.code == ErrorCodes.ERROR_SIGNEDSTATE_REQUIRED) {
                     offerUnsigned(uri)
                 } else {
-                    tempFileToClean?.let { runCatching { it.delete() } }
+                    tempFileToClean?.let { runQuietly { it.delete() } }
                     reportFailure(error, null)
                 }
             }
@@ -580,7 +581,7 @@ object ModaFoxExtensions {
         if (!::appContext.isInitialized) return
         val prefs = unsignedPrefs(appContext)
         val name = prefs.getString(id, null) ?: return
-        runCatching { java.io.File(unsignedDir(appContext), name).delete() }
+        runQuietly { java.io.File(unsignedDir(appContext), name).delete() }
         prefs.edit().remove(id).apply()
     }
 
@@ -1195,7 +1196,7 @@ object ModaFoxExtensions {
         finishFilePick(emptyList())
         popupDialog?.cancel()
         popupDialog = null
-        main.postDelayed({ runCatching { current.session.close() } }, 400)
+        main.postDelayed({ runQuietly { current.session.close() } }, 400)
     }
 
     fun finishFilePick(uris: List<Uri>) {
@@ -1225,7 +1226,7 @@ object ModaFoxExtensions {
     private fun saveDownload(response: WebResponse) {
         val uri = response.uri
         if (!ResponseDownloads.isInline(uri) && (uri.startsWith("http://", true) || uri.startsWith("https://", true))) {
-            runCatching { response.body?.close() }
+            runQuietly { response.body?.close() }
             openInTab(uri)
             return
         }
@@ -1305,8 +1306,7 @@ object ModaFoxExtensions {
     fun openInTab(url: String, context: Context? = null) {
         val current = (appContext as? ModaFoxApplication)?.currentActivity
         val opener = tabOpener
-        if (opener != null && current is MainActivity) {
-            opener(url, true, false)
+        if (opener != null && current is MainActivity && opener(url, true, false) != null) {
             return
         }
         val host = context ?: current ?: appContext
@@ -1314,7 +1314,7 @@ object ModaFoxExtensions {
             .setClass(host, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         if (host !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { host.startActivity(intent) }
+        runQuietly { host.startActivity(intent) }
     }
 
     fun currentActivityContext(): Context =

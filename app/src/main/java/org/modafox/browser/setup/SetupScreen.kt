@@ -36,6 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import org.modafox.browser.R
+import org.modafox.browser.util.runQuietly
 
 internal class SetupHaptics(private val feedback: HapticFeedback) {
     fun tick() = feedback.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -203,7 +204,7 @@ fun SetupScreen(activity: SetupActivity, state: SetupUiState) {
                             palette = palette,
                             onAllow = {
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    runCatching { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                                    runQuietly { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
                                 } else {
                                     advanceOrFinish()
                                 }

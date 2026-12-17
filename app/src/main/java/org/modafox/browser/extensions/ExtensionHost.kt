@@ -67,6 +67,7 @@ import org.modafox.browser.ui.ModaFoxDialogActionFooter
 import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.mozilla.geckoview.GeckoView
+import org.modafox.browser.util.runQuietly
 
 @Composable
 fun ExtensionHost(bottomOffset: Dp? = null) {
@@ -186,7 +187,7 @@ private fun ExtensionPromptDialog(prompt: ExtensionPrompt, hideStatusBar: Boolea
     var allowPrivate by remember(prompt) { mutableStateOf(false) }
     var icon by remember(prompt) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(prompt) {
-        runCatching {
+        runQuietly {
             prompt.extension.metaData.icon.getBitmap(144).accept(
                 { bitmap -> if (bitmap != null) icon = bitmap.asImageBitmap() },
                 { }
@@ -461,7 +462,7 @@ private fun ExtensionPopupDialog(popup: ExtensionPopup) {
                                 setSession(popup.session)
                             }
                         },
-                        onRelease = { view -> runCatching { view.releaseSession() } },
+                        onRelease = { view -> runQuietly { view.releaseSession() } },
                         modifier = Modifier.fillMaxWidth().weight(1f)
                     )
                 }

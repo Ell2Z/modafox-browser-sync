@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStream
+import org.modafox.browser.util.runQuietly
 
 object TsToAacConverter {
 
@@ -18,7 +19,7 @@ object TsToAacConverter {
         } catch (_: Exception) {
         } catch (_: OutOfMemoryError) {
         } finally {
-            if (!success) runCatching { output.delete() }
+            if (!success) runQuietly { output.delete() }
         }
         return success
     }

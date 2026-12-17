@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
+import org.modafox.browser.util.runQuietly
 
 private const val ALLOWED_AUTHENTICATORS =
     BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -68,7 +69,7 @@ object DeviceAuthGate {
                             .setAllowedAuthenticators(ALLOWED_AUTHENTICATORS)
                             .build()
 
-                        continuation.invokeOnCancellation { runCatching { prompt.cancelAuthentication() } }
+                        continuation.invokeOnCancellation { runQuietly { prompt.cancelAuthentication() } }
                         prompt.authenticate(promptInfo)
                     }.onFailure { err ->
                         if (continuation.isActive) continuation.resume(AuthGateResult.Error(err.message))

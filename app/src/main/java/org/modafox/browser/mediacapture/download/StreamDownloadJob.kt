@@ -23,6 +23,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import org.modafox.browser.util.runQuietly
 
 object StreamDownloadJob {
 
@@ -217,7 +218,7 @@ object StreamDownloadJob {
                                     }
                                 }
                             } catch (e: Throwable) {
-                                runCatching { assembled.delete() }
+                                runQuietly { assembled.delete() }
                                 throw e
                             }
                             directAssembledFile = assembled
@@ -276,7 +277,7 @@ object StreamDownloadJob {
                 }
                 prefetchKeys(context, trackSpecs, current.streamPageUrl, current.userAgent, current.streamHeaders, ::isCancelled)
                 val totalSegments = track.segments.size + if (track.initSegment != null) 1 else 0
-                runCatching {
+                runQuietly {
                     workDir.mkdirs()
                     File(workDir, "$name.total").writeText(totalSegments.toString())
                 }
@@ -476,7 +477,7 @@ object StreamDownloadJob {
             val inputTracks = listOfNotNull(videoTrack, audioTrack)
 
             if (!DownloadFileHelper.isCustomLocationAccessible(context, locationMode, customLocationUri)) {
-                directAssembledFile?.let { runCatching { it.delete() } }
+                directAssembledFile?.let { runQuietly { it.delete() } }
                 DownloadWorker.fail(
                     context, current.withClockStopped().copy(streamStage = StreamStage.NONE),
                     context.getString(R.string.download_location_invalid_message), scheduleRetry = false
@@ -495,14 +496,14 @@ object StreamDownloadJob {
             val finalFilename = DownloadFileHelper.finalNameOf(finalFile)
 
             suspend fun placeTsFallback(failedTarget: File): File {
-                runCatching { failedTarget.delete() }
+                runQuietly { failedTarget.delete() }
                 currentCoroutineContext().ensureActive()
                 if (isCancelled()) throw StreamCancelledException()
                 val fallback = withContext(Dispatchers.IO) { reserveOutput(destDir, "${baseName(finalFilename)}.ts") }
                 try {
                     placeTrack(videoTrack, fallback) { }
                 } catch (e: Throwable) {
-                    runCatching { fallback.delete() }
+                    runQuietly { fallback.delete() }
                     throw e
                 }
                 return fallback
@@ -516,11 +517,11 @@ object StreamDownloadJob {
                         current.streamAudioLanguage
                     ) { pct -> onTransformProgress(pct) }
                 } catch (e: CancellationException) {
-                    runCatching { finalFile.delete() }
+                    runQuietly { finalFile.delete() }
                     throw e
                 }
                 if (!result.success) {
-                    runCatching { finalFile.delete() }
+                    runQuietly { finalFile.delete() }
                     val message = result.errorMessage?.let {
                         context.getString(R.string.download_error_mux_failed_detail, it)
                     } ?: context.getString(R.string.download_error_mux_failed)
@@ -531,7 +532,7 @@ object StreamDownloadJob {
                 }
                 val verification = MediaRemuxer.verify(finalFile.path, expectVideo = true, expectAudio = true)
                 if (verification != MuxVerification.OK) {
-                    runCatching { finalFile.delete() }
+                    runQuietly { finalFile.delete() }
                     val messageRes = when (verification) {
                         MuxVerification.MISSING_VIDEO -> R.string.download_error_mux_missing_video
                         MuxVerification.MISSING_AUDIO -> R.string.download_error_mux_missing_audio
@@ -560,7 +561,7 @@ object StreamDownloadJob {
                 try {
                     placeTrack(videoTrack, placementTarget) { pct -> onTransformProgress(pct) }
                 } catch (e: Throwable) {
-                    runCatching { placementTarget.delete() }
+                    runQuietly { placementTarget.delete() }
                     throw e
                 }
             }
@@ -579,7 +580,7 @@ object StreamDownloadJob {
 
             if (!safMode) {
                 current.streamSubtitleUrl?.let { subUrl ->
-                    runCatching {
+                    runQuietly {
                         downloadSubtitleSidecar(subUrl, current.streamPageUrl, current.userAgent, current.streamHeaders, destDir, finalFile)
                     }
                 }
@@ -752,7 +753,7 @@ object StreamDownloadJob {
         var containerHint = "ts"
         val log = File(workDir, LIVE_STATE_FILE)
         if (log.isFile) {
-            runCatching {
+            runQuietly {
                 log.forEachLine { line ->
                     val parts = line.split('\t')
                     when {
@@ -773,7 +774,7 @@ object StreamDownloadJob {
     }
 
     private fun appendLiveState(workDir: File, containerHint: String, specs: List<SegmentSpec>, saved: List<DownloadedSegment>) {
-        runCatching {
+        runQuietly {
             val text = buildString {
                 append("container\t").append(containerHint).append('\n')
                 for (segment in saved) {

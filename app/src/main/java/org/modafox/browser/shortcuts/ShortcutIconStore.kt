@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import java.io.File
+import org.modafox.browser.util.runQuietly
 
 object ShortcutIconStore {
 
@@ -20,7 +21,7 @@ object ShortcutIconStore {
     }
 
     fun delete(context: Context, shortcutId: String) {
-        runCatching { fileFor(context, shortcutId).delete() }
+        runQuietly { fileFor(context, shortcutId).delete() }
     }
 
     fun directory(context: Context): File =

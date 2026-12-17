@@ -9,6 +9,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.concurrent.TimeUnit
 import okhttp3.Request
+import org.modafox.browser.util.runQuietly
 
 object MediaFileMetadataProbe {
 
@@ -65,8 +66,8 @@ object MediaFileMetadataProbe {
             }
         } catch (_: Exception) {
         } finally {
-            runCatching { extractor.release() }
-            runCatching { source.close() }
+            runQuietly { extractor.release() }
+            runQuietly { source.close() }
         }
         return result
     }

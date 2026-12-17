@@ -15,6 +15,7 @@ import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import java.util.Calendar
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import org.modafox.browser.util.runQuietly
 
 internal object DownloadScheduleMonitor {
 
@@ -107,7 +108,7 @@ class DownloadScheduleWorker(appContext: Context, params: WorkerParameters) :
     CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        runCatching { setForeground(foregroundInfo()) }
+        runQuietly { setForeground(foregroundInfo()) }
         ModaFoxDownloadManager.init(applicationContext).join()
         DownloadScheduleMonitor.reconcile(applicationContext)
         return Result.success()

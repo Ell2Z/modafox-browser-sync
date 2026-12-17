@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.withPermit
 import org.modafox.browser.mediacapture.download.HlsPlaylistFetcher
 import org.modafox.browser.mediacapture.download.TrackKind
 import okhttp3.Request
+import org.modafox.browser.util.runQuietly
 
 object MediaCaptureDetector {
 
@@ -201,17 +202,17 @@ object MediaCaptureDetector {
     private fun applyHeaders(builder: Request.Builder, original: Map<String, String>?, url: String, refererUrl: String? = null) {
         original?.forEach { (key, value) ->
             if (!key.equals("Range", ignoreCase = true) && !key.equals("Accept-Encoding", ignoreCase = true) && !key.equals(org.modafox.browser.profiles.WebProfiles.PROFILE_HEADER, ignoreCase = true)) {
-                runCatching { builder.header(key, value) }
+                runQuietly { builder.header(key, value) }
             }
         }
         val hasCookie = original?.keys?.any { it.equals("Cookie", ignoreCase = true) } == true
         if (!hasCookie) {
             val cookie = org.modafox.browser.profiles.WebProfiles.cookieForHeaders(original, url)
-            if (cookie.isNotBlank()) runCatching { builder.header("Cookie", cookie) }
+            if (cookie.isNotBlank()) runQuietly { builder.header("Cookie", cookie) }
         }
         val hasReferer = original?.keys?.any { it.equals("Referer", ignoreCase = true) } == true
         if (!hasReferer && !refererUrl.isNullOrBlank()) {
-            runCatching { builder.header("Referer", refererUrl) }
+            runQuietly { builder.header("Referer", refererUrl) }
         }
     }
 

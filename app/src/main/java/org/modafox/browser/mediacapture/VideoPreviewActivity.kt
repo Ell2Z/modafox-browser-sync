@@ -75,6 +75,7 @@ import org.modafox.browser.browser.video.videoPipParams
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.delay
+import org.modafox.browser.util.runQuietly
 
 private const val EXTRA_TAB_ID = "tab_id"
 private const val EXTRA_MEDIA_ID = "media_id"
@@ -484,12 +485,12 @@ class VideoPreviewActivity : ModaFoxActivity() {
     private fun syncPlayback() {
         if (video.paused) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        if (video.inPip) runCatching { setPictureInPictureParams(videoPipParams(video)) }
+        if (video.inPip) runQuietly { setPictureInPictureParams(videoPipParams(video)) }
     }
 
     private fun enterPreviewPip() {
         if (!canEnterVideoPip()) return
-        runCatching { enterPictureInPictureMode(videoPipParams(video)) }
+        runQuietly { enterPictureInPictureMode(videoPipParams(video)) }
     }
 
     override fun onUserLeaveHint() {
@@ -526,7 +527,7 @@ class VideoPreviewActivity : ModaFoxActivity() {
     }
 
     private fun releasePipReceiver() {
-        pipReceiver?.let { runCatching { unregisterReceiver(it) } }
+        pipReceiver?.let { runQuietly { unregisterReceiver(it) } }
         pipReceiver = null
     }
 

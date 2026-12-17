@@ -41,8 +41,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -400,13 +403,13 @@ internal fun TabGroupModal(
 ) {
     val colors = LocalModaFoxColors.current
     val focusManager = LocalFocusManager.current
-    var titleText by remember(group.id, group.name) { mutableStateOf(group.name) }
+    val titleState = remember(group.id, group.name) { TextFieldState(group.name.take(TAB_GROUP_NAME_MAX_LENGTH)) }
     var titleFocused by remember { mutableStateOf(false) }
     var showColorPicker by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
 
     fun commitTitle() {
-        val trimmed = titleText.trim()
+        val trimmed = titleState.text.toString().trim()
         if (trimmed != group.name) onRename(trimmed)
     }
 
@@ -519,7 +522,7 @@ internal fun TabGroupModal(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Box(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-                            if (titleText.isEmpty()) {
+                            if (titleState.text.isEmpty()) {
                                 Text(
                                     stringResource(R.string.tab_group_untitled),
                                     color = colors.secondaryText.copy(alpha = 0.65f),
@@ -529,9 +532,9 @@ internal fun TabGroupModal(
                                 )
                             }
                             BasicTextField(
-                                value = titleText,
-                                onValueChange = { if (it.length <= TAB_GROUP_NAME_MAX_LENGTH) titleText = it },
-                                singleLine = true,
+                                state = titleState,
+                                inputTransformation = InputTransformation.maxLengthReject(TAB_GROUP_NAME_MAX_LENGTH),
+                                lineLimits = TextFieldLineLimits.SingleLine,
                                 textStyle = TextStyle(
                                     color = colors.onSurface,
                                     fontSize = 21.sp,
@@ -539,10 +542,10 @@ internal fun TabGroupModal(
                                 ),
                                 cursorBrush = SolidColor(Color(group.color)),
                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                keyboardActions = KeyboardActions(onDone = {
+                                onKeyboardAction = {
                                     commitTitle()
                                     focusManager.clearFocus()
-                                }),
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .onFocusChanged { state ->

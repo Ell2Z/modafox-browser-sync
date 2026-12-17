@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import org.mozilla.geckoview.GeckoPreferenceController
+import org.modafox.browser.util.runQuietly
 
 object PrivacyPrefs {
 
@@ -112,6 +113,6 @@ object PrivacyPrefs {
     }
 
     private fun setBoolean(pref: String, value: Boolean) {
-        runCatching { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
+        runQuietly { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
     }
 }

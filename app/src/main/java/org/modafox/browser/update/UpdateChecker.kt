@@ -33,6 +33,7 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipFile
+import org.modafox.browser.util.runQuietly
 
 object UpdateChecker {
 
@@ -101,7 +102,7 @@ object UpdateChecker {
                         startDownload(activity, version, url, versionCode, expectedSha256, state, dismiss)
                     },
                     onViewGithub = {
-                        runCatching {
+                        runQuietly {
                             activity.startActivity(
                                 Intent(Intent.ACTION_VIEW, Uri.parse(BrandConfig.GITHUB_RELEASES_URL))
                             )
@@ -248,7 +249,7 @@ object UpdateChecker {
         val foundAbis = mutableSetOf<String>()
         for (path in apkPaths) {
             if (path.isNullOrEmpty()) continue
-            runCatching {
+            runQuietly {
                 ZipFile(path).use { zip ->
                     val entries = zip.entries()
                     while (entries.hasMoreElements()) {
@@ -474,7 +475,7 @@ object UpdateChecker {
 
     private fun openUnknownSourcesSettings(activity: Activity) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        runCatching {
+        runQuietly {
             activity.startActivity(
                 Intent(
                     Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -492,6 +493,6 @@ object UpdateChecker {
             setDataAndType(uri, "application/vnd.android.package-archive")
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
         }
-        runCatching { activity.startActivity(intent) }
+        runQuietly { activity.startActivity(intent) }
     }
 }

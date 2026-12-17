@@ -8,6 +8,7 @@ import org.modafox.browser.profiles.ActiveProfile
 import org.json.JSONArray
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import org.modafox.browser.util.runQuietly
 
 object BookmarkManager {
 
@@ -64,7 +65,7 @@ object BookmarkManager {
         if (!prefs.contains(LEGACY_KEY)) return
         val json = prefs.getString(LEGACY_KEY, null) ?: return
         val writable = database.writableDatabase
-        runCatching {
+        runQuietly {
             val array = JSONArray(json)
             for (i in 0 until array.length()) {
                 val obj = array.getJSONObject(i)

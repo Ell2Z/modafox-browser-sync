@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import org.modafox.browser.browser.MainActivity
+import org.modafox.browser.util.runQuietly
 
 class ShortcutLaunchActivity : Activity() {
 
@@ -17,7 +18,7 @@ class ShortcutLaunchActivity : Activity() {
                 putExtra(MainActivity.EXTRA_SHORTCUT_ID, shortcutId)
                 putExtra(MainActivity.EXTRA_INTERNAL_TOKEN, MainActivity.INTERNAL_LAUNCH_TOKEN)
             }
-            runCatching { startActivity(forward) }
+            runQuietly { startActivity(forward) }
         }
         finish()
     }

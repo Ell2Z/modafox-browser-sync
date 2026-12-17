@@ -1,6 +1,7 @@
 package org.modafox.browser.mediacapture.download
 
 import okhttp3.Request
+import org.modafox.browser.util.runQuietly
 
 enum class TrackKind { VIDEO, AUDIO }
 
@@ -73,7 +74,7 @@ object StreamRequestHeaders {
         extraHeaders: Map<String, String>
     ) {
         buildMap(url, referer, cookies, userAgent, extraHeaders).forEach { (key, value) ->
-            runCatching { builder.header(key, value) }
+            runQuietly { builder.header(key, value) }
         }
     }
 

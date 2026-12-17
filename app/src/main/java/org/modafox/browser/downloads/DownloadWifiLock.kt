@@ -6,6 +6,7 @@ import android.os.Build
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import org.modafox.browser.util.runQuietly
 
 internal object DownloadWifiLock {
 
@@ -27,7 +28,7 @@ internal object DownloadWifiLock {
                 .map { list -> list.any { it.status in TRANSFERRING } }
                 .distinctUntilChanged()
                 .collect { transferring ->
-                    runCatching {
+                    runQuietly {
                         if (transferring && !lock.isHeld) lock.acquire()
                         if (!transferring && lock.isHeld) lock.release()
                     }

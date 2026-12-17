@@ -101,6 +101,7 @@ import org.modafox.browser.ui.rememberSheetFlingConnection
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
 import java.util.Locale
+import org.modafox.browser.util.runQuietly
 
 private const val INFO_SEPARATOR = "  •  "
 
@@ -952,7 +953,7 @@ private fun startExternalStream(context: android.content.Context, media: Detecte
     val intent = Intent(Intent.ACTION_VIEW).apply {
         setDataAndType(Uri.parse(media.url), mime)
     }
-    runCatching { context.startActivity(Intent.createChooser(intent, media.url)) }
+    runQuietly { context.startActivity(Intent.createChooser(intent, media.url)) }
 }
 
 private fun shareDownloadLink(context: android.content.Context, url: String) {
@@ -960,7 +961,7 @@ private fun shareDownloadLink(context: android.content.Context, url: String) {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, url)
     }
-    runCatching { context.startActivity(Intent.createChooser(intent, context.getString(R.string.link_share))) }
+    runQuietly { context.startActivity(Intent.createChooser(intent, context.getString(R.string.link_share))) }
 }
 
 @Composable

@@ -10,6 +10,7 @@ import android.os.SystemClock
 import org.modafox.browser.R
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.mozilla.geckoview.MediaSession
+import org.modafox.browser.util.runQuietly
 
 internal class MediaEntry(val view: ModaFoxWebView, var session: MediaSession) {
     var title: String? = null
@@ -64,7 +65,7 @@ object MediaPlaybackController {
 
     private fun pauseEntry(entry: MediaEntry) {
         if (pauseHandler?.invoke(entry.view) == true) return
-        runCatching { entry.session.pause() }
+        runQuietly { entry.session.pause() }
     }
 
     private val muteMethod by lazy {
@@ -77,7 +78,7 @@ object MediaPlaybackController {
                 val resumable = entries.values.filter { it.resumeOnFocusGain }
                 resumable.forEach {
                     it.resumeOnFocusGain = false
-                    runCatching { it.session.play() }
+                    runQuietly { it.session.play() }
                 }
             }
             AudioManager.AUDIOFOCUS_LOSS -> {
@@ -168,7 +169,7 @@ object MediaPlaybackController {
         entry.metaVersion++
         val token = ++entry.artworkToken
         if (artwork != null) {
-            runCatching {
+            runQuietly {
                 artwork.getBitmap(ARTWORK_REQUEST_SIZE).accept(
                     { bitmap ->
                         if (bitmap != null && entry.artworkToken == token && entries[view] === entry) {
@@ -238,13 +239,13 @@ object MediaPlaybackController {
 
     fun applyNativeMute(view: ModaFoxWebView, muted: Boolean) {
         val entry = entries[view] ?: return
-        runCatching { muteMethod?.invoke(entry.session, muted) }
+        runQuietly { muteMethod?.invoke(entry.session, muted) }
     }
 
     fun play() {
         val entry = current() ?: return
         if (shouldBlockPlayback()) return
-        runCatching { entry.session.play() }
+        runQuietly { entry.session.play() }
     }
 
     fun pauseCurrent() {
@@ -258,15 +259,15 @@ object MediaPlaybackController {
     }
 
     fun stopCurrent() {
-        runCatching { current()?.session?.stop() }
+        runQuietly { current()?.session?.stop() }
     }
 
     fun next() {
-        runCatching { current()?.session?.nextTrack() }
+        runQuietly { current()?.session?.nextTrack() }
     }
 
     fun previous() {
-        runCatching { current()?.session?.previousTrack() }
+        runQuietly { current()?.session?.previousTrack() }
     }
 
     fun supportsNext(view: ModaFoxWebView): Boolean =
@@ -276,24 +277,24 @@ object MediaPlaybackController {
         ((entries[view]?.features ?: 0L) and MediaSession.Feature.PREVIOUS_TRACK) != 0L
 
     fun nextFor(view: ModaFoxWebView) {
-        runCatching { entries[view]?.session?.nextTrack() }
+        runQuietly { entries[view]?.session?.nextTrack() }
     }
 
     fun previousFor(view: ModaFoxWebView) {
-        runCatching { entries[view]?.session?.previousTrack() }
+        runQuietly { entries[view]?.session?.previousTrack() }
     }
 
     fun seekForward() {
-        runCatching { current()?.session?.seekForward() }
+        runQuietly { current()?.session?.seekForward() }
     }
 
     fun seekBackward() {
-        runCatching { current()?.session?.seekBackward() }
+        runQuietly { current()?.session?.seekBackward() }
     }
 
     fun seekTo(positionMs: Long) {
         val entry = current() ?: return
-        runCatching { entry.session.seekTo(positionMs / 1000.0, false) }
+        runQuietly { entry.session.seekTo(positionMs / 1000.0, false) }
         entry.positionMs = positionMs
         entry.positionStamp = SystemClock.elapsedRealtime()
     }
@@ -310,14 +311,14 @@ object MediaPlaybackController {
             .setOnAudioFocusChangeListener(focusListener)
             .build()
         focusRequest = request
-        runCatching { manager.requestAudioFocus(request) }
+        runQuietly { manager.requestAudioFocus(request) }
     }
 
     private fun abandonFocus() {
         val request = focusRequest ?: return
         focusRequest = null
         val manager = appContext.getSystemService(AudioManager::class.java) ?: return
-        runCatching { manager.abandonAudioFocusRequest(request) }
+        runQuietly { manager.abandonAudioFocusRequest(request) }
     }
 
     private fun releaseFocusIfIdle() {

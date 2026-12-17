@@ -30,6 +30,7 @@ import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.browser.webview.loadJsAsset
 import org.json.JSONArray
 import org.json.JSONObject
+import org.modafox.browser.util.runQuietly
 
 private val CANDIDATE_ID = Regex("[a-z0-9-]{1,48}")
 
@@ -121,7 +122,7 @@ internal fun MainActivity.onVideoState(webView: ModaFoxWebView, json: String?) {
             enterVideoPip()
         }
     } else if (video.inPip && wasPaused != video.paused) {
-        runCatching { setPictureInPictureParams(videoPipParams(uiState.video)) }
+        runQuietly { setPictureInPictureParams(videoPipParams(uiState.video)) }
     }
 }
 
@@ -158,7 +159,7 @@ internal fun MainActivity.onVideoPlaybackChanged() {
     }
     if (video.paused != playing) return
     video.paused = !playing
-    if (video.inPip) runCatching { setPictureInPictureParams(videoPipParams(uiState.video)) }
+    if (video.inPip) runQuietly { setPictureInPictureParams(videoPipParams(uiState.video)) }
 }
 
 internal fun MainActivity.onVideoDetached(webView: ModaFoxWebView) {
@@ -208,7 +209,7 @@ internal fun MainActivity.videoCommand(name: String, arg: String = "0") {
 
 internal fun MainActivity.setVideoPaused(paused: Boolean) {
     uiState.video.paused = paused
-    if (uiState.video.inPip) runCatching { setPictureInPictureParams(videoPipParams(uiState.video)) }
+    if (uiState.video.inPip) runQuietly { setPictureInPictureParams(videoPipParams(uiState.video)) }
     videoCommand(if (paused) "pause" else "play")
 }
 
@@ -256,7 +257,7 @@ internal fun MainActivity.enterVideoPip() {
     if (!canEnterVideoPip()) return
     uiState.video.pipRequestedAt = android.os.SystemClock.elapsedRealtime()
     uiState.video.resumeAfterPip = uiState.video.active && !uiState.video.paused
-    runCatching { enterPictureInPictureMode(videoPipParams(uiState.video)) }
+    runQuietly { enterPictureInPictureMode(videoPipParams(uiState.video)) }
 }
 
 internal fun MainActivity.onVideoPipModeChanged(inPip: Boolean) {
@@ -271,7 +272,7 @@ internal fun MainActivity.onVideoPipModeChanged(inPip: Boolean) {
                     VideoPipAction.REWIND -> skipVideo(-VideoPlayerSettings.DEFAULT_SKIP_SECONDS)
                     VideoPipAction.FORWARD -> skipVideo(VideoPlayerSettings.DEFAULT_SKIP_SECONDS)
                 }
-                runCatching { setPictureInPictureParams(videoPipParams(uiState.video)) }
+                runQuietly { setPictureInPictureParams(videoPipParams(uiState.video)) }
             }
         }
         return
@@ -290,7 +291,7 @@ internal fun MainActivity.scheduleVideoPipDismissCheck() {
 }
 
 internal fun MainActivity.releaseVideoPipReceiver() {
-    videoPipReceiver?.let { runCatching { unregisterReceiver(it) } }
+    videoPipReceiver?.let { runQuietly { unregisterReceiver(it) } }
     videoPipReceiver = null
 }
 

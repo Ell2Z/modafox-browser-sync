@@ -10,6 +10,7 @@ import java.util.concurrent.Semaphore
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
+import org.modafox.browser.util.runQuietly
 
 internal class DownloadFileWriter(private val channel: FileChannel, private val chunkBytes: Int) : Closeable {
 
@@ -94,7 +95,7 @@ internal class DownloadFileWriter(private val channel: FileChannel, private val 
         closed = true
         try {
             flush()
-            runCatching { channel.force(false) }
+            runQuietly { channel.force(false) }
         } finally {
             queue.put(STOP)
             thread.join()

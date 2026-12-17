@@ -10,6 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import android.view.View
 import android.view.autofill.AutofillManager
+import org.modafox.browser.util.runQuietly
 
 object ModaFoxAutofill {
     const val PREF_AUTOFILL_ENABLED = "autofill_enabled"
@@ -54,7 +55,7 @@ object ModaFoxAutofill {
     }
 
     fun cancel(context: Context) {
-        runCatching { manager(context)?.cancel() }
+        runQuietly { manager(context)?.cancel() }
     }
 
     fun openServicePicker(context: Context): Boolean {

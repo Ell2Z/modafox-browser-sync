@@ -38,6 +38,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import org.modafox.browser.util.runQuietly
 
 private const val MAX_BUNDLE_ICON_BYTES = 2 * 1024 * 1024
 
@@ -257,7 +258,7 @@ internal object DownloadThumbnailLoader {
                     ?: retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUMARTIST))?.takeIf { it.isNotBlank() }
             )
         } finally {
-            runCatching { retriever.release() }
+            runQuietly { retriever.release() }
         }
     }
 

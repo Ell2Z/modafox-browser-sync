@@ -10,6 +10,7 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import org.modafox.browser.util.runQuietly
 
 internal object DownloadPersistence {
 
@@ -40,7 +41,7 @@ internal object DownloadPersistence {
     private fun migrateLegacyPrefs(context: Context, writable: SQLiteDatabase) {
         val prefs = context.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
         val json = prefs.getString(LEGACY_KEY_DOWNLOADS, null) ?: return
-        runCatching {
+        runQuietly {
             val arr = JSONArray(json)
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
@@ -356,7 +357,7 @@ internal object DownloadPersistence {
     }
 
     fun checkpointProgress(context: Context, id: Int, bytesDownloaded: Long, completedPartsMask: Long, partOffsets: String, partMap: String) {
-        runCatching {
+        runQuietly {
             val values = ContentValues().apply {
                 put(DownloadDatabase.COL_BYTES_DOWNLOADED, bytesDownloaded)
                 put(DownloadDatabase.COL_COMPLETED_PARTS_MASK, completedPartsMask)

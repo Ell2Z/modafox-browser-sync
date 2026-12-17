@@ -4,6 +4,7 @@ import android.content.Context
 import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import java.util.concurrent.ConcurrentHashMap
+import org.modafox.browser.util.runQuietly
 
 enum class ProfileDeleteResult { DELETED, IN_USE }
 
@@ -55,12 +56,12 @@ object WebProfiles {
 
     fun clearData(profileId: String) {
         if (profileId == DEFAULT_ID) return
-        runCatching { ModaFoxGecko.clearContextData(profileId) }
+        runQuietly { ModaFoxGecko.clearContextData(profileId) }
     }
 
     fun deleteProfileData(profileId: String): ProfileDeleteResult {
         if (tabProfiles.containsValue(profileId)) return ProfileDeleteResult.IN_USE
-        runCatching { ModaFoxGecko.clearContextData(profileId) }
+        runQuietly { ModaFoxGecko.clearContextData(profileId) }
         return ProfileDeleteResult.DELETED
     }
 }

@@ -14,13 +14,14 @@ import org.modafox.browser.R
 import org.modafox.browser.ui.theme.resolveNotificationErrorColor
 import org.modafox.browser.util.LocaleHelper
 import org.mozilla.geckoview.GeckoRuntime
+import org.modafox.browser.util.runQuietly
 
 class GeckoCrashService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        runCatching { promoteToForeground() }
+        runQuietly { promoteToForeground() }
         if (intent?.action == GeckoRuntime.ACTION_CRASHED) {
             runCatching {
                 GeckoCrashReports.handleNativeCrash(

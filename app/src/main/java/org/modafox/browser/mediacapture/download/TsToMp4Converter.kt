@@ -2,6 +2,7 @@ package org.modafox.browser.mediacapture.download
 
 import java.io.File
 import java.io.InputStream
+import org.modafox.browser.util.runQuietly
 
 object TsToMp4Converter {
 
@@ -199,7 +200,7 @@ private class TsConversion(
             success = true
         } finally {
             sink.close()
-            if (!success) runCatching { output.delete() }
+            if (!success) runQuietly { output.delete() }
         }
         onProgress(100)
         return true

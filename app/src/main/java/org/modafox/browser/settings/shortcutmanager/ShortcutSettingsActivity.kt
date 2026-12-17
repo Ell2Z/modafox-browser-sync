@@ -28,6 +28,7 @@ import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.modafox.browser.util.runQuietly
 
 class ShortcutSettingsActivity : ModaFoxActivity() {
 
@@ -113,7 +114,7 @@ class ShortcutSettingsActivity : ModaFoxActivity() {
     }
 
     private fun updatePinnedShortcut(shortcut: WebAppShortcut, icon: Bitmap?) {
-        runCatching {
+        runQuietly {
             val builder = ShortcutInfoCompat.Builder(this, shortcut.id)
                 .setShortLabel(shortcut.name)
                 .setLongLabel(shortcut.name)

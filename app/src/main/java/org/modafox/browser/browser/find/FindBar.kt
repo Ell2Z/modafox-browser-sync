@@ -98,6 +98,7 @@ import org.modafox.browser.ui.rememberSyncedTextFieldState
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
+import org.modafox.browser.util.runQuietly
 
 private val FindBarMaxWidth = 640.dp
 private val FindBarShape = RoundedCornerShape(18.dp)
@@ -210,9 +211,9 @@ private fun FindBarContent(activity: MainActivity, state: MainUiState) {
     LaunchedEffect(Unit) {
         if (find.query.isEmpty()) {
             delay(150)
-            runCatching { focusRequester.requestFocus() }
+            runQuietly { focusRequester.requestFocus() }
             keyboardController?.show()
-            runCatching { WindowCompat.getInsetsController(activity.window, view).show(WindowInsetsCompat.Type.ime()) }
+            runQuietly { WindowCompat.getInsetsController(activity.window, view).show(WindowInsetsCompat.Type.ime()) }
         }
     }
 

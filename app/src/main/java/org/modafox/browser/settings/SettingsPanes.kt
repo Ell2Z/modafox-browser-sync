@@ -58,6 +58,7 @@ import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.util.LocaleHelper
 import kotlinx.coroutines.launch
+import org.modafox.browser.util.runQuietly
 
 private const val PREF_CUSTOM_USER_AGENT = "custom_user_agent"
 private const val PREF_HTTPS_ONLY = "https_only"
@@ -792,7 +793,7 @@ private fun aboutOpenLink(context: Context, url: String) {
     } else {
         Intent(Intent.ACTION_VIEW, Uri.parse(url))
     }
-    runCatching { context.startActivity(intent) }
+    runQuietly { context.startActivity(intent) }
 }
 
 private fun showGrantAllFilesAccessRow(): Boolean =
@@ -851,7 +852,7 @@ fun DownloadSettingsPane(
     val folderPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val uri = result.data?.data ?: return@rememberLauncherForActivityResult
-            runCatching {
+            runQuietly {
                 activity.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION

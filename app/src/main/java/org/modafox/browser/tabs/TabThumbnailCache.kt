@@ -18,6 +18,7 @@ import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
+import org.modafox.browser.util.runQuietly
 
 object TabThumbnailCache {
     private const val MAX_DIMENSION_PX = 512
@@ -80,7 +81,7 @@ object TabThumbnailCache {
             source
         }
         try {
-            runCatching {
+            runQuietly {
                 val bitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.RGB_565)
                 val canvas = Canvas(bitmap)
                 canvas.drawBitmap(
@@ -147,7 +148,7 @@ object TabThumbnailCache {
     fun pruneDisk(context: Context, keepTabIds: Set<String>) {
         val appContext = context.applicationContext
         ioExecutor.execute {
-            runCatching {
+            runQuietly {
                 diskDir(appContext).listFiles()?.forEach { file ->
                     val stem = file.nameWithoutExtension
                     if (stem !in keepTabIds && stem != HOME_FALLBACK_KEY) file.delete()
@@ -185,7 +186,7 @@ object TabThumbnailCache {
 
     @Suppress("DEPRECATION")
     private fun writeToDisk(context: Context, tabId: String, bitmap: Bitmap) {
-        runCatching {
+        runQuietly {
             val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Bitmap.CompressFormat.WEBP_LOSSY
             } else {

@@ -26,6 +26,7 @@ import androidx.core.content.ContextCompat
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.ui.theme.resolveNotificationAccentColor
+import org.modafox.browser.util.runQuietly
 
 class MediaPlaybackService : Service() {
 
@@ -100,9 +101,9 @@ class MediaPlaybackService : Service() {
         stopping = true
         handler.removeCallbacksAndMessages(null)
         unregisterNoisy()
-        runCatching { mediaSession.isActive = false }
-        runCatching { mediaSession.release() }
-        runCatching { notificationManager.cancel(NOTIFICATION_ID) }
+        runQuietly { mediaSession.isActive = false }
+        runQuietly { mediaSession.release() }
+        runQuietly { notificationManager.cancel(NOTIFICATION_ID) }
         super.onDestroy()
     }
 
@@ -148,7 +149,7 @@ class MediaPlaybackService : Service() {
     }
 
     private fun stopForegroundCompat(remove: Boolean) {
-        runCatching {
+        runQuietly {
             stopForeground(if (remove) STOP_FOREGROUND_REMOVE else STOP_FOREGROUND_DETACH)
         }
     }
@@ -168,7 +169,7 @@ class MediaPlaybackService : Service() {
             )
         }
         mustPromote = false
-        runCatching { mediaSession.isActive = false }
+        runQuietly { mediaSession.isActive = false }
         stopForegroundCompat(true)
         foreground = false
         notificationManager.cancel(NOTIFICATION_ID)
@@ -186,7 +187,7 @@ class MediaPlaybackService : Service() {
     private fun unregisterNoisy() {
         if (!noisyRegistered) return
         noisyRegistered = false
-        runCatching { unregisterReceiver(noisyReceiver) }
+        runQuietly { unregisterReceiver(noisyReceiver) }
     }
 
     private fun supportedActions(entry: MediaEntry): Long {

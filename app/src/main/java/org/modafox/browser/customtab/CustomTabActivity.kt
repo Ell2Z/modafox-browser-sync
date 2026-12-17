@@ -84,6 +84,7 @@ import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+import org.modafox.browser.util.runQuietly
 
 class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, DownloadFolderPickerHost {
 
@@ -325,7 +326,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
 
     private fun shareCurrent() {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, currentUrl())
-        runCatching { startActivity(Intent.createChooser(send, null)) }
+        runQuietly { startActivity(Intent.createChooser(send, null)) }
     }
 
     private fun copyCurrent() {
@@ -345,7 +346,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         val open = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .setClass(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { startActivity(open) }
+        runQuietly { startActivity(open) }
     }
 
     override fun onResume() {

@@ -37,6 +37,7 @@ import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import org.modafox.browser.util.runQuietly
 
 typealias PromptResponse = GeckoSession.PromptDelegate.PromptResponse
 
@@ -225,7 +226,7 @@ class ModaFoxWebView(
             ports.add(port)
             if (audioState.muted) port.postMessage(muteMessage(true))
             if (webViewClient?.isMediaCaptureEnabled() == true) port.postMessage(mediaScanMessage(false))
-            ensureVideoTakeoverMessage()?.let { runCatching { port.postMessage(it) } }
+            ensureVideoTakeoverMessage()?.let { runQuietly { port.postMessage(it) } }
             port.setDelegate(object : WebExtension.PortDelegate {
                 override fun onPortMessage(message: Any, port: WebExtension.Port) {
                     (message as? JSONObject)?.let { handleDevToolsMessage(it) }
@@ -238,7 +239,7 @@ class ModaFoxWebView(
             if (top) {
                 topPort = port
                 if (devToolsActive) {
-                    runCatching {
+                    runQuietly {
                         port.postMessage(JSONObject().put("k", "dtInit").put("preserve", devToolsPreserveLog))
                     }
                 }
@@ -317,7 +318,7 @@ class ModaFoxWebView(
         } else {
             JSONObject().put("k", "dtDispose")
         }
-        topPort?.let { runCatching { it.postMessage(msg) } }
+        topPort?.let { runQuietly { it.postMessage(msg) } }
     }
 
     fun setDevToolsDisableCache(disableCache: Boolean) {
@@ -379,7 +380,7 @@ class ModaFoxWebView(
         val args = msg.optJSONArray("a") ?: JSONArray()
         ModaFoxGecko.bridgeExecutor.execute {
             val out = JSONObject()
-            runCatching {
+            runQuietly {
                 val value = invokeBridge(iface, method, args)
                 if (value != null) out.put("r", value)
             }
@@ -431,20 +432,20 @@ class ModaFoxWebView(
         if (activePorts.isEmpty()) {
             dispatchToPage(message)
         } else {
-            activePorts.forEach { runCatching { it.postMessage(message) } }
+            activePorts.forEach { runQuietly { it.postMessage(message) } }
         }
     }
 
     fun rescanMedia() {
         val message = mediaScanMessage(true)
-        ArrayList(ports).forEach { runCatching { it.postMessage(message) } }
+        ArrayList(ports).forEach { runQuietly { it.postMessage(message) } }
     }
 
     fun setAudioMuted(muted: Boolean) {
         audioState.muted = muted
         MediaPlaybackController.applyNativeMute(this, muted)
         val message = muteMessage(muted)
-        ArrayList(ports).forEach { runCatching { it.postMessage(message) } }
+        ArrayList(ports).forEach { runQuietly { it.postMessage(message) } }
     }
 
     fun reapplyAudioMute() {
@@ -470,7 +471,7 @@ class ModaFoxWebView(
 
     fun broadcastScript(script: String) {
         val message = JSONObject().put("k", "eval").put("code", script).put("id", "")
-        ArrayList(ports).forEach { runCatching { it.postMessage(message) } }
+        ArrayList(ports).forEach { runQuietly { it.postMessage(message) } }
     }
 
     fun queryVideoSize(callback: (String?) -> Unit) {
@@ -691,7 +692,7 @@ class ModaFoxWebView(
         val cb = networkRetryCallback ?: return
         networkRetryCallback = null
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
-        runCatching { manager.unregisterNetworkCallback(cb) }
+        runQuietly { manager.unregisterNetworkCallback(cb) }
     }
 
     private fun scheduleNetworkRetryWatcher(targetUrl: String, wasOffline: Boolean) {
@@ -842,7 +843,7 @@ class ModaFoxWebView(
     private fun coverSurface() {
         if (destroyed || loadingBackground == 0) return
         surfaceComposited = false
-        runCatching { geckoView.coverUntilFirstPaint(loadingBackground) }
+        runQuietly { geckoView.coverUntilFirstPaint(loadingBackground) }
     }
 
     private fun showCover() {
@@ -897,8 +898,8 @@ class ModaFoxWebView(
         queuedEvals.clear()
         ModaFoxGecko.clearForeground(this)
         MediaPlaybackController.onViewReleased(this)
-        runCatching { geckoView.releaseSession() }
-        runCatching { session.close() }
+        runQuietly { geckoView.releaseSession() }
+        runQuietly { session.close() }
         return true
     }
 
@@ -961,9 +962,9 @@ class ModaFoxWebView(
         org.modafox.browser.extensions.ModaFoxExtensions.onSessionDestroyed(session)
         ModaFoxGecko.clearForeground(this)
         ModaFoxGecko.unregisterView(this)
-        runCatching { geckoView.releaseSession() }
-        runCatching { session.close() }
-        runCatching {
+        runQuietly { geckoView.releaseSession() }
+        runQuietly { session.close() }
+        runQuietly {
             session.contentDelegate = null
             session.navigationDelegate = null
             session.progressDelegate = null
@@ -1019,11 +1020,11 @@ class ModaFoxWebView(
         if (max != dynamicToolbarMaxHeight) {
             dynamicToolbarMaxHeight = max
             dynamicToolbarClipping = 0
-            runCatching { geckoView.setDynamicToolbarMaxHeight(max) }
+            runQuietly { geckoView.setDynamicToolbarMaxHeight(max) }
         }
         if (clip != dynamicToolbarClipping) {
             dynamicToolbarClipping = clip
-            runCatching { geckoView.setVerticalClipping(clip) }
+            runQuietly { geckoView.setVerticalClipping(clip) }
         }
     }
 
@@ -1117,7 +1118,7 @@ class ModaFoxWebView(
         get() = trackingPermission?.value == GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
 
     fun applyTrackingProtection() {
-        runCatching { session.settings.useTrackingProtection = ModaFoxGecko.blocksTrackingContent(isPrivate) }
+        runQuietly { session.settings.useTrackingProtection = ModaFoxGecko.blocksTrackingContent(isPrivate) }
     }
 
     fun loadContentBlockingLog(onResult: (List<ContentBlockingController.LogEntry>) -> Unit) {
@@ -1358,7 +1359,7 @@ class ModaFoxWebView(
                     response.uri
                 ) && org.modafox.browser.extensions.ModaFoxExtensions.installFromWebResponse(response)
             ) return
-            runCatching { response.body?.close() }
+            runQuietly { response.body?.close() }
             downloadListener?.onDownloadStart(
                 response.uri,
                 settings.userAgentString,
@@ -1404,7 +1405,7 @@ class ModaFoxWebView(
         neverOpened = false
         pagePainted = false
         sessionDeactivated = false
-        runCatching { geckoView.releaseSession() }
+        runQuietly { geckoView.releaseSession() }
         if (!session.isOpen) session.open(ModaFoxGecko.runtime)
         geckoView.setSession(session)
         coverSurface()

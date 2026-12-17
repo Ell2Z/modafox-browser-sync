@@ -68,6 +68,7 @@ import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import org.modafox.browser.util.runQuietly
 
 private class QrFrameAnalyzer(
     private val onQrDetected: (String) -> Unit
@@ -190,7 +191,7 @@ internal fun QrScannerDialog(
         future.addListener(listener, ContextCompat.getMainExecutor(context))
 
         onDispose {
-            runCatching {
+            runQuietly {
                 if (future.isDone) future.get().unbindAll()
             }
             camera = null
