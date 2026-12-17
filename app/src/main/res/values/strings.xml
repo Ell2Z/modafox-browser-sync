@@ -28,6 +28,8 @@
     <string name="qr_scanner_hint">Align QR code within the frame</string>
     <string name="qr_scanner_torch_on">Turn flashlight on</string>
     <string name="qr_scanner_torch_off">Turn flashlight off</string>
+    <string name="qr_scanner_pick_image">Scan from gallery</string>
+    <string name="qr_scanner_no_code_found">No QR code found in image</string>
     <string name="qr_scanner_camera_permission_denied">Camera permission is required to scan QR codes</string>
     <string name="qr_scanner_unavailable">Camera is unavailable</string>
     <string name="privacy_settings">Privacy &amp; Security</string>
