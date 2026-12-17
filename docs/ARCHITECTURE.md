@@ -9,7 +9,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | Language & Build | Kotlin `2.5.0`, JDK `17`, AGP `9.5.3`, `compileSdk 37.2`, `targetSdk 37`, `minSdk 26` |
 | UI | Jetpack Compose BOM `2026.12.00` + Material 3 (`0` XML layouts) |
 | Browser Engine | Mozilla GeckoView `162.0.20261204170453` (telemetry, studies, and captive portal checks disabled) |
-| Key Libraries | Media3 `1.11.1`, OkHttp `5.5.1`, Coroutines `1.11.0`, WorkManager `2.12.0`, ProfileInstaller `1.4.1`, Biometric `1.4.0`, Markwon `4.6.2`, AndroidSVG `1.4`, SimpleMagic `1.17` |
+| Key Libraries | Media3 `1.11.1`, OkHttp `5.5.1`, Coroutines `1.11.0`, WorkManager `2.12.0`, ProfileInstaller `1.4.1`, Biometric `1.4.0`, Markwon `4.6.2`, AndroidSVG `1.4`, SimpleMagic `1.17`, ZXing Core `3.5.3`, CameraX `1.4.2` |
 | Native Code | None — pure Kotlin/Java + GeckoView + JS assets (no NDK/CMake) |
 
 ### Build Variants (`app/build.gradle.kts`)
@@ -17,6 +17,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 - **Flavors (`distribution`):** `github` (`IS_FOSS = false`, includes GitHub update checker) and `foss` (`IS_FOSS = true`, no self-updater).
 - **Build types:** `debug` (`.debug` suffix, debuggable) and `release` (R8 minification + resource shrinking; bypass with `-PskipMinify`).
 - **ABI splits:** `arm64-v8a`, `armeabi-v7a`, `x86_64`, plus universal APK. Pass `-PonlyAbi=arm64-v8a` for fast single-ABI dev builds.
+- **Generated resources:** `GenerateShortcutsXmlTask` substitutes `@APPLICATION_ID@` in `src/main/res-templates/xml/shortcuts.xml` per variant so static launcher shortcuts target the concrete package (`org.modafox.browser` or `.debug`).
 
 ## Runtime Layers
 
@@ -29,8 +30,8 @@ Technical overview of ModaFox (`org.modafox.browser`).
 3. **Injected JS Runtime (`app/src/main/assets/JavaScript/`):**
    - Loaded via `JsAssetLoader` and coordinated by `modafox_runtime.js`.
    - Powers Readability (`readability.js`), media detection and video controls (`media_scanner.js`, `video_takeover.js`, `background_playback.js`), on-demand Web Inspector (`devtools_agent.js`), desktop mode, hit-testing, scroll/touch tracking, and input/notification bridges.
-4. **Compose UI (`browser/`, `ui/`, feature packages):**
-   - Material 3 screens driven by immutable UI state models.
+4. **Compose UI & OS Integrations (`browser/`, `ui/`, feature packages):**
+   - Material 3 screens driven by immutable UI state models, hardware keyboard shortcut dispatch (`MainKeyboardDelegate`), home screen search widgets (`ModaFoxSearchWidgetProvider` — Pill & Rounded Square), Android 14+ share sheet receiver (`ShareActionReceiver`), and optional incognito share target (`IncognitoShareTarget`).
    - `BrandConfig.kt` centralizes repository, update, issue, and legal URLs.
 
 ## Package Map (`org.modafox.browser`)
@@ -38,13 +39,13 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | Package | Responsibility |
 | --- | --- |
 | `app`, `base`, `util` | `ModaFoxApplication`, shared Activity/lifecycle helpers, utilities |
-| `browser` | `MainActivity`, `MainScreen`, `MainUiState`, address bar, `SearchOverlay`, search engines/suggestions, plus subpackages (`cookiescontrol`, `delegates`, `devtools`, `dialogs`, `find`, `home`, `menu`, `reader`, `sheets`, `siteinfo`, `toolbar`, `video`, `webview`) |
+| `browser` | `MainActivity`, `MainScreen`, `MainUiState`, address bar, `SearchOverlay`, search engines/suggestions/keyword shortcuts (`SearchShortcutStore`, `SearchShortcutIcon`), `ShareActionReceiver`, plus subpackages (`cookiescontrol`, `delegates`, `devtools`, `dialogs`, `find`, `home`, `localfile`, `menu`, `qr`, `reader`, `sheets`, `siteinfo`, `suggestions`, `toolbar`, `video`, `webview`, `widget`) |
 | `tabs` | Tab lifecycle & persistence (`TabManager`, `TabDatabase`, `TabSessionManager`), inactive suspension (`InactiveTabsPolicy`), tab groups, switcher UI, thumbnails, recently closed |
 | `extensions` | AMO & `.xpi` installs, isolated extension process + crash recovery, `ExtensionHost`, `ExtensionUpdateWorker`, per-profile state |
 | `downloads` | Multi-part `ParallelDownloader`, `ModaFoxDownloadManager`, auto-tuning, background workers/services, unified `DownloadsScreen`, scheduler, limiters, `mega/` |
 | `mediacapture`, `media` | Stream detection, HLS/DASH parsing, Media3 muxing, previews, `MediaPlaybackService` background playback |
 | `translation` | On-device GeckoView translations (`ModaFoxTranslations`, `TranslateBar`) |
-| `privacy`, `profiles` | `AppLockActivity`, `DeviceAuthGate`, `BrowsingDataCleaner`, `TrackingParams`, `PrivacyGuard`, incognito helpers, isolated multi-profile support |
+| `privacy`, `profiles` | `AppLockActivity`, `DeviceAuthGate`, `IncognitoLockOverlay`, `IncognitoShareTarget`, `BrowsingDataCleaner`, `TrackingParams`, `PrivacyGuard`, incognito helpers, isolated multi-profile support |
 | `bookmarks`, `history`, `shortcuts` | Nested bookmarks with import/export, browsing history, customizable home shortcuts |
 | `customtab`, `setup`, `crash`, `update`, `settings`, `ui` | Android Custom Tabs, onboarding, local crash logs, SHA-256 update checker, modular Compose settings, shared theme & components |
 
