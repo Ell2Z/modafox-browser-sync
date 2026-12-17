@@ -13,7 +13,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -416,8 +415,7 @@ private fun CustomTabBar(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
                 shape = PopupShape,
-                containerColor = colors.popupBackground,
-                border = BorderStroke(1.dp, colors.popupStroke)
+                containerColor = colors.popupBackground
             ) {
                 ListMenuItem(Icons.Filled.Share, stringResource(R.string.download_menu_share), checked = false) {
                     menuOpen = false; onShare()
