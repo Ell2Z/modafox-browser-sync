@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -79,12 +80,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
+import org.modafox.browser.ui.ExpressivePopupDangerRow
+import org.modafox.browser.ui.ExpressivePopupRow
 import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxDialogActionFooter
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
-import org.modafox.browser.ui.listscreen.ListMenuItem
-import org.modafox.browser.ui.listscreen.PopupShape
+import org.modafox.browser.ui.rememberTabPopupPalette
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 object TabGroupPrefs {
@@ -375,25 +377,45 @@ internal fun TabGroupMenu(
     onCloseGroup: () -> Unit,
     showCollapseOption: Boolean = true
 ) {
-    val colors = LocalModaFoxColors.current
+    val palette = rememberTabPopupPalette(isIncognito = false)
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        shape = PopupShape,
-        containerColor = colors.popupBackground
+        shape = RoundedCornerShape(22.dp),
+        containerColor = palette.container,
+        tonalElevation = 0.dp,
+        shadowElevation = 8.dp
     ) {
-        ListMenuItem(Icons.Filled.Add, stringResource(R.string.tab_group_new_tab_in_group), checked = false) { onDismiss(); onNewTab() }
-        ListMenuItem(Icons.Filled.Edit, stringResource(R.string.tab_group_edit), checked = false) { onDismiss(); onEdit() }
-        if (showCollapseOption) {
-            ListMenuItem(
-                if (collapsed) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess,
-                stringResource(if (collapsed) R.string.tab_group_expand else R.string.tab_group_collapse),
-                checked = false
-            ) { onDismiss(); onToggleCollapsed() }
+        Column(
+            modifier = Modifier
+                .width(236.dp)
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            ExpressivePopupRow(Icons.Filled.Add, stringResource(R.string.tab_group_new_tab_in_group), palette) {
+                onDismiss(); onNewTab()
+            }
+            ExpressivePopupRow(Icons.Filled.Edit, stringResource(R.string.tab_group_edit), palette) {
+                onDismiss(); onEdit()
+            }
+            if (showCollapseOption) {
+                ExpressivePopupRow(
+                    if (collapsed) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess,
+                    stringResource(if (collapsed) R.string.tab_group_expand else R.string.tab_group_collapse),
+                    palette
+                ) { onDismiss(); onToggleCollapsed() }
+            }
+            ExpressivePopupRow(Icons.Filled.Checklist, stringResource(R.string.tab_group_select_tabs), palette) {
+                onDismiss(); onSelectTabs()
+            }
+            HorizontalDivider(color = palette.divider, modifier = Modifier.padding(vertical = 6.dp))
+            ExpressivePopupRow(Icons.Filled.LinkOff, stringResource(R.string.tab_group_ungroup), palette) {
+                onDismiss(); onUngroup()
+            }
+            Spacer(Modifier.height(6.dp))
+            ExpressivePopupDangerRow(Icons.Filled.Close, stringResource(R.string.tab_group_close), palette) {
+                onDismiss(); onCloseGroup()
+            }
         }
-        ListMenuItem(Icons.Filled.Checklist, stringResource(R.string.tab_group_select_tabs), checked = false) { onDismiss(); onSelectTabs() }
-        ListMenuItem(Icons.Filled.LinkOff, stringResource(R.string.tab_group_ungroup), checked = false) { onDismiss(); onUngroup() }
-        ListMenuItem(Icons.Filled.Close, stringResource(R.string.tab_group_close), checked = false) { onDismiss(); onCloseGroup() }
     }
 }
 
