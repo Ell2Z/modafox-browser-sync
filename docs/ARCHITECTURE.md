@@ -47,7 +47,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | `translation` | On-device GeckoView translations (`ModaFoxTranslations`, `TranslateBar`) |
 | `privacy`, `profiles` | `AppLockActivity`, `DeviceAuthGate`, `IncognitoLockOverlay`, `IncognitoShareTarget`, `BrowsingDataCleaner`, `TrackingParams`, `PrivacyGuard`, incognito helpers, isolated multi-profile support |
 | `bookmarks`, `history`, `shortcuts` | Nested bookmarks with import/export, browsing history, customizable home shortcuts |
-| `customtab`, `setup`, `crash`, `update`, `settings`, `ui` | Android Custom Tabs, onboarding, local crash logs, SHA-256 update checker, modular Compose settings, shared theme & components |
+| `customtab`, `setup`, `crash`, `update`, `settings`, `ui` | Android Custom Tabs, onboarding, local crash logs, SHA-256 update checker, modular adaptive list-detail Compose settings, shared theme & components |
 
 ## Runtime & R8 Invariants
 

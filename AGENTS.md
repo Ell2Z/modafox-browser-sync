@@ -16,7 +16,19 @@ For architecture, features, and local setup, see [docs/README.md](docs/README.md
 - **Plan and read selectively:** Identify target files with search/grep first and read only the needed line ranges.
 - **Keep the repo clean:** No dead code, commented-out blocks, placeholder TODOs, or speculative abstractions. Remove unused code and strings when deleting features.
 - **Keep docs in sync:** Update [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) or [docs/FEATURES.md](docs/FEATURES.md) when behavior or features change.
-- **Git hygiene:** Work on `main` or branches off `main` (`feat/*`, `fix/*`).
+- **Git hygiene:** Work on `main` or branches off `main` (`feat/*`, `fix/*`). Use Conventional Commits (`feat(scope):`, `fix(scope):`, `perf(scope):`); the release workflow builds `CHANGELOG.md` from them, so never hand-edit it for unreleased work. `docs`, `chore`, `style`, `ci`, `test`, and `build` commits are excluded.
+- **Translations:** When adding or changing a string in `values/strings.xml`, add it to every `values-<lang>/strings.xml` in the same change. Keep keys, placeholders (`%s`, `%1$d`), and `\uXXXX` escapes intact; escape apostrophes (`\'`). Never finish a task that touches strings without verifying every locale has the same keys (except `translatable="false"`), and never leave a string untranslated or in English.
+
+## Documentation Format
+
+Write docs for both humans and AI agents, following the style of [docs/FEATURES.md](docs/FEATURES.md):
+
+- **Scannable:** One bullet per capability, led by a bold label (`- **Label:** ...`) under a short `###` heading; no long prose paragraphs.
+- **Anchored:** Name the real package, class, or file in backticks (`tabs/`, `InactiveTabsPolicy`) so agents can grep it.
+- **Factual and current:** Describe behavior that exists now. Record removed upstream features only in the "Removed" sections of FEATURES.md.
+- **One home per fact:** Features in `FEATURES.md`, structure and invariants in `ARCHITECTURE.md`, setup and CI in `DEVELOPMENT.md`; link instead of duplicating.
+- **Tables for maps and lists of files/commands;** fenced code blocks for commands.
+- Keep the root `README.md` a short overview that links into `docs/`.
 
 ## Coding & UI Standards
 
