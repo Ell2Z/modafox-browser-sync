@@ -164,6 +164,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         }
 
         val openTabSwitcher: () -> Unit = {
+            activity.flushDeferredTabRestore()
             activity.captureActiveTabThumbnail()
             state.tabSwitcherOpen = true
         }

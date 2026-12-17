@@ -122,7 +122,9 @@ object ModaFoxExtensions {
         c.setPromptDelegate(promptDelegate)
         c.setAddonManagerDelegate(addonDelegate)
         c.setExtensionProcessDelegate(extensionProcessDelegate)
-        runQuietly { ExtensionUpdateWorker.schedule(appContext) }
+        org.modafox.browser.browser.webview.ModaFoxGecko.io.execute {
+            runQuietly { ExtensionUpdateWorker.schedule(appContext) }
+        }
         refresh()
     }
 

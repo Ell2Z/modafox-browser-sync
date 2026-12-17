@@ -2,6 +2,7 @@ package org.modafox.browser.profiles
 
 import android.content.ContentValues
 import android.content.Context
+import androidx.preference.PreferenceManager
 import java.util.UUID
 
 data class BrowserProfile(val id: String, val name: String, val color: Int, val temporary: Boolean = false)
@@ -15,8 +16,38 @@ object ProfileRepository {
         0xFF8E24AA, 0xFF00ACC1, 0xFFD81B60, 0xFF6D4C41
     ).map { it.toInt() }
 
+    private const val PREF_HAS_TEMPORARY_PROFILES = "has_temporary_profiles"
+
     @Volatile
     private var db: ProfileDatabase? = null
+
+    fun mayHaveTemporaryProfiles(context: Context): Boolean {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+        if (!prefs.contains(PREF_HAS_TEMPORARY_PROFILES)) {
+            val hasTemp = hasTemporary(context)
+            prefs.edit().putBoolean(PREF_HAS_TEMPORARY_PROFILES, hasTemp).apply()
+            return hasTemp
+        }
+        return prefs.getBoolean(PREF_HAS_TEMPORARY_PROFILES, false)
+    }
+
+    fun refreshTemporaryFlag(context: Context) {
+        val appContext = context.applicationContext
+        val hasTemp = hasTemporary(appContext)
+        PreferenceManager.getDefaultSharedPreferences(appContext)
+            .edit().putBoolean(PREF_HAS_TEMPORARY_PROFILES, hasTemp).apply()
+    }
+
+    private fun hasTemporary(context: Context): Boolean {
+        database(context).readableDatabase.query(
+            ProfileDatabase.TABLE,
+            arrayOf(ProfileDatabase.COL_ID),
+            "${ProfileDatabase.COL_TEMPORARY} = 1",
+            null, null, null, null, "1"
+        ).use { cursor ->
+            return cursor.moveToFirst()
+        }
+    }
 
     private fun database(context: Context): ProfileDatabase =
         db ?: synchronized(this) {
@@ -49,6 +80,10 @@ object ProfileRepository {
             put(ProfileDatabase.COL_TEMPORARY, if (temporary) 1 else 0)
         }
         database(context).writableDatabase.insert(ProfileDatabase.TABLE, null, values)
+        if (temporary) {
+            PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+                .edit().putBoolean(PREF_HAS_TEMPORARY_PROFILES, true).apply()
+        }
         return profile
     }
 
@@ -59,9 +94,11 @@ object ProfileRepository {
             put(ProfileDatabase.COL_TEMPORARY, if (temporary) 1 else 0)
         }
         database(context).writableDatabase.update(ProfileDatabase.TABLE, values, "${ProfileDatabase.COL_ID} = ?", arrayOf(id))
+        refreshTemporaryFlag(context)
     }
 
     fun remove(context: Context, id: String) {
         database(context).writableDatabase.delete(ProfileDatabase.TABLE, "${ProfileDatabase.COL_ID} = ?", arrayOf(id))
+        refreshTemporaryFlag(context)
     }
 }

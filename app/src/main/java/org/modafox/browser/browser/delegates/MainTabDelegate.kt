@@ -76,6 +76,7 @@ internal fun MainActivity.cancelScheduledSaveTabs() {
 }
 
 internal fun MainActivity.saveTabs() {
+    flushDeferredTabRestore()
     cancelScheduledSaveTabs()
     tabManager.touchActive()
     val activeTab = tabManager.activeTab
@@ -117,6 +118,7 @@ internal fun MainActivity.saveTabs() {
 }
 
 internal fun MainActivity.discardSavedTabs() {
+    deferredTabRestore = null
     cancelScheduledSaveTabs()
     TabSessionManager.awaitPendingWrites()
     TabSessionManager.clear(this)
@@ -125,6 +127,7 @@ internal fun MainActivity.discardSavedTabs() {
 }
 
 internal fun MainActivity.discardSavedTabsAsync() {
+    deferredTabRestore = null
     cancelScheduledSaveTabs()
     TabSessionManager.clearAsync(this)
     TabSessionManager.clearClosedAsync(this)
@@ -132,40 +135,82 @@ internal fun MainActivity.discardSavedTabsAsync() {
 }
 
 internal fun MainActivity.restoreTabs(deferAll: Boolean = false): Boolean {
-    TabSessionManager.awaitPendingWrites()
-    migrateTabsFromPrefsIfNeeded()
-    val savedTabs = TabSessionManager.load(this).filter { it.shortcutId == null }
-    if (savedTabs.isEmpty()) return false
-    val activeIndex = savedTabs.indexOfFirst { it.isActive }.coerceAtLeast(0)
+    val preloaded = TabSessionManager.consumePreloaded(this)
     val groupsEnabled = TabGroupPrefs.isEnabled(prefs)
+    val savedTabs: List<SavedTab>
+    val allGroups: List<org.modafox.browser.tabs.TabGroup>
+    if (preloaded != null) {
+        savedTabs = preloaded.tabs.filter { it.shortcutId == null }
+        allGroups = preloaded.groups
+    } else {
+        TabSessionManager.awaitPendingWrites()
+        migrateTabsFromPrefsIfNeeded()
+        savedTabs = TabSessionManager.load(this).filter { it.shortcutId == null }
+        allGroups = if (groupsEnabled) TabSessionManager.loadGroups(this) else emptyList()
+    }
+    if (savedTabs.isEmpty()) {
+        TabThumbnailCache.pruneDisk(this, emptySet())
+        return false
+    }
     val referencedGroupIds = savedTabs.mapNotNull { it.groupId }.toSet()
-    if (groupsEnabled) {
-        TabSessionManager.loadGroups(this)
-            .filter { it.id in referencedGroupIds }
-            .forEach { tabManager.restoreGroup(it) }
-    }
-    savedTabs.forEachIndexed { index, saved ->
-        openNewTabSilent(
-            url = saved.url,
-            id = saved.tabId,
-            shortcutId = saved.shortcutId,
-            deferLoad = deferAll || index != activeIndex,
-            title = saved.title,
-            profileId = saved.profileId,
-            groupId = saved.groupId.takeIf { groupsEnabled },
-            isPinned = saved.isPinned,
-            sessionState = saved.sessionState
+    val filteredGroups = if (groupsEnabled) allGroups.filter { it.id in referencedGroupIds } else emptyList()
+    filteredGroups.forEach { tabManager.restoreGroup(it) }
+    if (deferAll) {
+        deferredTabRestore = MainActivity.DeferredTabRestore(
+            allSavedTabs = savedTabs,
+            groups = filteredGroups,
+            groupsEnabled = groupsEnabled,
+            skipTabId = null,
+            insertBeforeForeground = true
         )
+        updateTabCount()
+        return true
     }
-    tabManager.pruneEmptyGroups()
-    val activeTabId = savedTabs[activeIndex].tabId
-    tabManager.switchTo(tabManager.tabs.indexOfFirst { it.id == activeTabId }.coerceAtLeast(0))
-    savedTabs.forEach { saved ->
-        tabManager.tabs.firstOrNull { it.id == saved.tabId }?.lastActiveAt = saved.lastActiveAt
+    val activeIndex = savedTabs.indexOfFirst { it.isActive }.coerceAtLeast(0)
+    val activeSaved = savedTabs[activeIndex]
+    val activeTab = createRestoredTab(activeSaved, deferLoad = false, groupsEnabled = groupsEnabled)
+    tabManager.add(activeTab)
+    activeTab.lastActiveAt = activeSaved.lastActiveAt
+    tabManager.switchTo(tabManager.tabs.indexOfFirst { it.id == activeSaved.tabId }.coerceAtLeast(0))
+    attachActiveWebView()
+    if (savedTabs.size > 1) {
+        deferredTabRestore = MainActivity.DeferredTabRestore(
+            allSavedTabs = savedTabs,
+            groups = filteredGroups,
+            groupsEnabled = groupsEnabled,
+            skipTabId = activeSaved.tabId,
+            insertBeforeForeground = false
+        )
+        updateTabCount()
+    } else {
+        tabManager.pruneEmptyGroups()
+        TabThumbnailCache.pruneDisk(this, savedTabs.map { it.tabId }.toSet())
     }
-    if (!deferAll) attachActiveWebView()
-    TabThumbnailCache.pruneDisk(this, savedTabs.map { it.tabId }.toSet())
     return true
+}
+
+internal fun MainActivity.flushDeferredTabRestore() {
+    val pending = deferredTabRestore ?: return
+    deferredTabRestore = null
+    if (isFinishing || isDestroyed) return
+    val currentActiveId = tabManager.activeTab?.id
+    val before = ArrayList<BrowserTab>()
+    val after = ArrayList<BrowserTab>()
+    var seenSkipped = false
+    pending.allSavedTabs.forEach { saved ->
+        if (pending.skipTabId != null && saved.tabId == pending.skipTabId) {
+            seenSkipped = true
+            return@forEach
+        }
+        if (tabManager.tabs.any { it.id == saved.tabId }) return@forEach
+        val tab = createRestoredTab(saved, deferLoad = true, groupsEnabled = pending.groupsEnabled)
+        tab.lastActiveAt = saved.lastActiveAt
+        if (pending.insertBeforeForeground || !seenSkipped) before.add(tab) else after.add(tab)
+    }
+    pending.groups.forEach { tabManager.restoreGroup(it) }
+    tabManager.insertRestoredBatch(before, after, currentActiveId)
+    TabThumbnailCache.pruneDisk(this, pending.allSavedTabs.map { it.tabId }.toSet())
+    updateTabCount()
 }
 
 internal fun MainActivity.closeInactiveTabs() {
@@ -234,8 +279,25 @@ private fun MainActivity.migrateTabsFromPrefsIfNeeded() {
         .apply()
 }
 
+private fun MainActivity.createRestoredTab(
+    saved: SavedTab,
+    deferLoad: Boolean,
+    groupsEnabled: Boolean
+): BrowserTab = buildSilentTab(
+    url = saved.url,
+    id = saved.tabId,
+    shortcutId = saved.shortcutId,
+    deferLoad = deferLoad,
+    title = saved.title,
+    profileId = saved.profileId,
+    groupId = saved.groupId.takeIf { groupsEnabled },
+    isPinned = saved.isPinned,
+    isIncognito = false,
+    sessionState = saved.sessionState
+)
+
 @SuppressLint("SetJavaScriptEnabled")
-internal fun MainActivity.openNewTabSilent(
+private fun MainActivity.buildSilentTab(
     url: String,
     id: String = java.util.UUID.randomUUID().toString(),
     shortcutId: String? = null,
@@ -246,7 +308,7 @@ internal fun MainActivity.openNewTabSilent(
     isPinned: Boolean = false,
     isIncognito: Boolean = false,
     sessionState: String? = null
-) {
+): BrowserTab {
     val resolvedProfile = if (isIncognito) WebProfiles.DEFAULT_ID else WebProfiles.resolve(this, profileId)
     val shouldDefer = deferLoad && !isIncognito
     val deferSessionOpen = shouldDefer || org.modafox.browser.browser.home.isModaFoxHomeUrl(url)
@@ -262,14 +324,13 @@ internal fun MainActivity.openNewTabSilent(
         webView = webView
     )
     if (!title.isNullOrBlank()) tab.title = title
-    tabManager.add(tab)
     if (isDesktopMode) addDesktopScript(tab)
     webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
-        onPageStartedCallback = { url -> if (tabManager.activeTab?.id == tab.id) onPageStarted(url) },
-        onPageFinishedCallback = { url -> if (tabManager.activeTab?.id == tab.id) onPageFinished(url) },
-        onTabUrlUpdatedCallback = { wv, url -> onTabUrlUpdated(wv, url) },
+        onPageStartedCallback = { u -> if (tabManager.activeTab?.id == tab.id) onPageStarted(u) },
+        onPageFinishedCallback = { u -> if (tabManager.activeTab?.id == tab.id) onPageFinished(u) },
+        onTabUrlUpdatedCallback = { wv, u -> onTabUrlUpdated(wv, u) },
         getDesktopHeaders = { buildRequestHeaders() },
         getTabId = { tab.id },
         isIncognito = { tab.isIncognito },
@@ -279,12 +340,12 @@ internal fun MainActivity.openNewTabSilent(
     )
     webView.webChromeClient = ModaFoxWebChromeClient(
         isActive = { tabManager.activeTab?.id == tab.id },
-        onTitleChanged = { title ->
-            tab.title = title
+        onTitleChanged = { t ->
+            tab.title = t
             if (tabManager.activeTab?.id == tab.id) updateTabCount() else if (uiState.tabStrip != null) refreshTabStrip()
         },
         onProgressChanged = { progress -> if (tabManager.activeTab?.id == tab.id) onProgressChanged(progress) },
-        onUrlChanged = { url -> if (tabManager.activeTab?.id == tab.id) updateAddressBar(url) },
+        onUrlChanged = { u -> if (tabManager.activeTab?.id == tab.id) updateAddressBar(u) },
         onFullscreenShow = { view, cb -> onShowCustomView(view, cb) },
         onFullscreenHide = { onPageFullscreenHidden() },
         onFileChooser = { callback, params -> onShowFileChooser(callback, params) },
@@ -304,6 +365,24 @@ internal fun MainActivity.openNewTabSilent(
     } else {
         webView.loadUrl(url)
     }
+    return tab
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+internal fun MainActivity.openNewTabSilent(
+    url: String,
+    id: String = java.util.UUID.randomUUID().toString(),
+    shortcutId: String? = null,
+    deferLoad: Boolean = false,
+    title: String? = null,
+    profileId: String = WebProfiles.DEFAULT_ID,
+    groupId: String? = null,
+    isPinned: Boolean = false,
+    isIncognito: Boolean = false,
+    sessionState: String? = null
+) {
+    val tab = buildSilentTab(url, id, shortcutId, deferLoad, title, profileId, groupId, isPinned, isIncognito, sessionState)
+    tabManager.add(tab)
 }
 
 internal fun MainActivity.openNewTabInBackground(
@@ -378,6 +457,7 @@ internal fun MainActivity.syncProfileToActiveTab(tab: BrowserTab) {
 }
 
 internal fun MainActivity.switchProfile(profileId: String) {
+    flushDeferredTabRestore()
     val resolved = WebProfiles.resolve(this, profileId)
     val active = tabManager.activeTab
     if (active != null && !active.isIncognito && active.profileId == resolved) return

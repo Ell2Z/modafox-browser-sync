@@ -57,6 +57,7 @@ object ModaFoxGecko {
     const val DEFAULT_WEBSITE_ISOLATION = false
     const val PREF_WEB_INSPECTOR = "web_inspector_enabled"
     const val PREF_REMOTE_DEBUGGING = "remote_debugging_enabled"
+    private const val PREF_TELEMETRY_SYNCED_VERSION = "gecko_telemetry_synced_version"
 
     private lateinit var appContext: Context
     internal fun appContextOrNull(): Context? = if (::appContext.isInitialized) appContext else null
@@ -185,15 +186,13 @@ object ModaFoxGecko {
             pendingActivityDelegate?.let { rt.activityDelegate = it }
             rt.webNotificationDelegate = GeckoWebNotifications
         }
-        disableTelemetry()
+        disableTelemetryIfNeeded(startupPrefs)
         applyFindColors()
         applyFontSize(appContext)
         applyForceZoom(appContext)
         applyColorFilter(appContext)
         org.modafox.browser.translation.ModaFoxTranslations.applyPrefs(appContext)
-        org.modafox.browser.translation.ModaFoxTranslations.warmup(appContext)
         SecureDns.apply(appContext)
-        org.modafox.browser.privacy.PrivacyPrefs.applyGeckoPrefs(appContext)
         setCookiePolicy(org.modafox.browser.privacy.PrivacyPrefs.cookiePolicy(startupPrefs))
         applyTrackingProtection(appContext)
         org.modafox.browser.privacy.PrivacyGuard.onRuntimeReady(appContext)
@@ -204,6 +203,7 @@ object ModaFoxGecko {
             runQuietly { loadRuntime() }
             runQuietly { "https://www.example.com/".toHttpUrlOrNull()?.topPrivateDomain() }
         }
+        main.postDelayed({ org.modafox.browser.translation.ModaFoxTranslations.warmup(appContext) }, 600L)
     }
 
     private val telemetryOffBooleans = listOf(
@@ -248,6 +248,13 @@ object ModaFoxGecko {
         findColorPrefs.forEach { (pref, value) ->
             runQuietly { GeckoPreferenceController.setGeckoPref(pref, value, GeckoPreferenceController.PREF_BRANCH_USER) }
         }
+    }
+
+    private fun disableTelemetryIfNeeded(prefs: android.content.SharedPreferences) {
+        val currentVersion = org.modafox.browser.BuildConfig.VERSION_CODE
+        if (prefs.getInt(PREF_TELEMETRY_SYNCED_VERSION, -1) == currentVersion) return
+        disableTelemetry()
+        prefs.edit().putInt(PREF_TELEMETRY_SYNCED_VERSION, currentVersion).apply()
     }
 
     private fun disableTelemetry() {

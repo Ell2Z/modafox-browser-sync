@@ -30,8 +30,10 @@ object ProfileWiper {
     }
 
     fun purgeTemporary(context: Context, synchronous: Boolean) {
+        if (!ProfileRepository.mayHaveTemporaryProfiles(context)) return
         ProfileRepository.all(context).filter { it.temporary }.forEach {
             eraseData(context, it.id, keepDownloads = false, synchronous = synchronous)
         }
+        ProfileRepository.refreshTemporaryFlag(context)
     }
 }

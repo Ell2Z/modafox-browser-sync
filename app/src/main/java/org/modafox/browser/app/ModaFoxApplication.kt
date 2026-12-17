@@ -8,14 +8,20 @@ import android.os.Build
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.preference.PreferenceManager
+import androidx.work.Configuration
 import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.media.MediaPlaybackController
+import org.modafox.browser.shortcuts.ShortcutStore
+import org.modafox.browser.tabs.TabSessionManager
 import org.modafox.browser.util.LocaleHelper
 import org.modafox.browser.ui.theme.SystemDarkState
 import java.lang.ref.WeakReference
 import org.modafox.browser.util.runQuietly
 
-class ModaFoxApplication : Application() {
+class ModaFoxApplication : Application(), Configuration.Provider {
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().build()
 
     private var _currentActivity: WeakReference<Activity>? = null
     private var mainProcess = true
@@ -33,13 +39,18 @@ class ModaFoxApplication : Application() {
         SystemDarkState.install(this)
         org.modafox.browser.privacy.PrivacyGuard.install(this)
         MediaPlaybackController.init(this)
-        org.modafox.browser.browser.delegates.KnownPublicTlds.prewarm(this)
-        if (isForegroundLaunch() && PreferenceManager.getDefaultSharedPreferences(this).getBoolean("setup_complete", false)) {
-            runQuietly { ModaFoxGecko.init(this) }
+        val foregroundLaunch = isForegroundLaunch()
+        if (foregroundLaunch) {
+            TabSessionManager.prewarmAsync(this)
+            ShortcutStore.prewarmFramelessIds(this)
+            if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean("setup_complete", false)) {
+                runQuietly { ModaFoxGecko.init(this) }
+            }
         }
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            org.modafox.browser.browser.delegates.KnownPublicTlds.prewarm(this)
             org.modafox.browser.downloads.ModaFoxDownloadManager.init(this)
-        }
+        }, 1200L)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
             override fun onActivityStarted(activity: Activity) {

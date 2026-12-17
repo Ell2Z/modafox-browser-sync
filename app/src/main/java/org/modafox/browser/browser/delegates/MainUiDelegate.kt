@@ -662,7 +662,13 @@ internal fun MainActivity.updateNavigationState() {
 
 internal fun MainActivity.updateTabCount() {
     val activeIncognito = tabManager.activeTab?.isIncognito ?: uiState.isIncognito
-    val count = tabManager.previews().count { it.isIncognito == activeIncognito }
+    val pendingNormalCount = if (!activeIncognito) {
+        val pending = deferredTabRestore
+        pending?.allSavedTabs?.count { saved ->
+            saved.tabId != pending.skipTabId && tabManager.tabs.none { it.id == saved.tabId }
+        } ?: 0
+    } else 0
+    val count = tabManager.previews().count { it.isIncognito == activeIncognito } + pendingNormalCount
     uiState.tabCountText = if (count > 99) ":D" else count.toString()
     val activeTabId = tabManager.activeTab?.id
     org.modafox.browser.privacy.BrowsingDataCleaner.openTabs = tabManager.tabs

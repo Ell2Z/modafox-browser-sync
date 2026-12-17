@@ -20,6 +20,7 @@ data class WebAppShortcut(
 object ShortcutStore {
 
     @Volatile private var db: ShortcutDatabase? = null
+    @Volatile private var cachedFramelessIds: Set<String>? = null
 
     private val urlChangedIds: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
@@ -71,6 +72,7 @@ object ShortcutStore {
         db(context).writableDatabase.insertWithOnConflict(
             ShortcutDatabase.TABLE, null, values, SQLiteDatabase.CONFLICT_REPLACE
         )
+        cachedFramelessIds = null
     }
 
     fun get(context: Context, id: String): WebAppShortcut? {
@@ -91,14 +93,25 @@ object ShortcutStore {
         return list
     }
 
+    fun prewarmFramelessIds(context: Context) {
+        if (cachedFramelessIds != null) return
+        val appContext = context.applicationContext
+        org.modafox.browser.browser.webview.ModaFoxGecko.io.execute {
+            if (cachedFramelessIds == null) framelessIds(appContext)
+        }
+    }
+
     fun framelessIds(context: Context): Set<String> {
+        cachedFramelessIds?.let { return it }
         val cursor = db(context).readableDatabase.query(
             ShortcutDatabase.TABLE, arrayOf(ShortcutDatabase.COL_ID),
             "${ShortcutDatabase.COL_FRAMELESS} = 1", null, null, null, null
         )
         val ids = mutableSetOf<String>()
         cursor.use { while (it.moveToNext()) ids.add(it.getString(0)) }
-        return ids
+        val snapshot = ids.toSet()
+        cachedFramelessIds = snapshot
+        return snapshot
     }
 
     fun update(context: Context, shortcut: WebAppShortcut) {
@@ -112,6 +125,7 @@ object ShortcutStore {
         db(context).writableDatabase.update(
             ShortcutDatabase.TABLE, values, "${ShortcutDatabase.COL_ID} = ?", arrayOf(shortcut.id)
         )
+        cachedFramelessIds = null
     }
 
     fun clearProfile(context: Context, profileId: String) {
@@ -132,5 +146,6 @@ object ShortcutStore {
         db(context).writableDatabase.delete(
             ShortcutDatabase.TABLE, "${ShortcutDatabase.COL_ID} = ?", arrayOf(id)
         )
+        cachedFramelessIds = null
     }
 }

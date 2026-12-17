@@ -30,6 +30,18 @@ class TabManager {
         return tabs.indexOf(tab)
     }
 
+    fun insertRestoredBatch(
+        beforeActive: List<BrowserTab>,
+        afterActive: List<BrowserTab>,
+        activeId: String? = activeTab?.id
+    ) {
+        if (beforeActive.isEmpty() && afterActive.isEmpty()) return
+        tabs.addAll(0, beforeActive)
+        tabs.addAll(afterActive)
+        normalizeGroups(activeId)
+        pruneEmptyGroups()
+    }
+
     fun closeTab(index: Int) {
         if (index !in tabs.indices) return
         val tab = tabs[index]

@@ -95,8 +95,18 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         val pageUrl: String = ""
     )
 
+    internal data class DeferredTabRestore(
+        val allSavedTabs: List<org.modafox.browser.tabs.SavedTab>,
+        val groups: List<org.modafox.browser.tabs.TabGroup>,
+        val groupsEnabled: Boolean,
+        val skipTabId: String?,
+        val insertBeforeForeground: Boolean
+    )
+
     internal var refreshLinkSession: RefreshLinkSession? = null
     internal var pendingLockedIncognitoTask: (() -> Unit)? = null
+    internal var deferredTabRestore: DeferredTabRestore? = null
+    private var initialResumePending = true
 
     internal val uiState = MainUiState()
 
@@ -419,7 +429,6 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         org.modafox.browser.browser.webview.ModaFoxGecko.pushConfig()
         ModaFoxDownloadManager.incognitoSource = downloadIncognitoSource
         setupExtensions()
-        org.modafox.browser.browser.webview.ModaFoxGecko.setCookiePolicy(org.modafox.browser.privacy.PrivacyPrefs.cookiePolicy(prefs))
         syncWebDarkModeGlobal()
         lifecycleScope.launch(Dispatchers.IO) {
             syncBaseScripts()
@@ -454,9 +463,16 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         if (savedInstanceState == null) org.modafox.browser.profiles.ProfileWiper.purgeTemporary(this, synchronous = true)
         window.decorView.post {
             if (isFinishing || isDestroyed) return@post
-            ModaFoxDownloadManager.init(this)
-            createWebNotificationChannel()
-            org.modafox.browser.shortcuts.ShortcutPinner.migrateLaunchIntents(this)
+            flushDeferredTabRestore()
+            android.os.Looper.myQueue().addIdleHandler {
+                if (!isFinishing && !isDestroyed) {
+                    org.modafox.browser.browser.delegates.KnownPublicTlds.prewarm(this)
+                    ModaFoxDownloadManager.init(this)
+                    createWebNotificationChannel()
+                    org.modafox.browser.shortcuts.ShortcutPinner.migrateLaunchIntents(this)
+                }
+                false
+            }
         }
         val trustedInternal = isTrustedInternalIntent(intent)
         val isWebNotifClick = trustedInternal && intent.action == org.modafox.browser.browser.webview.GeckoWebNotifications.ACTION_CLICK
@@ -538,8 +554,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                         launchVoiceSearchShortcut()
                     }
                     null -> if (!intentUrl.isNullOrEmpty()) {
-                        restoreTabs(deferAll = true)
                         openIncognitoOrDirectTab(isIncognitoShare, intentUrl)
+                        restoreTabs(deferAll = true)
                     } else {
                         val restored = restoreTabs()
                         if (shouldReopenInIncognito()) {
@@ -580,6 +596,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        flushDeferredTabRestore()
         val trustedInternal = isTrustedInternalIntent(intent)
         if (trustedInternal && intent.action == ACTION_SHOW_QR_CODE) {
             val qrUrl = intent.getStringExtra(EXTRA_QR_URL)?.takeIf { it.isNotBlank() }
@@ -675,9 +692,13 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         org.modafox.browser.privacy.PrivacyGuard.refreshLockMode(this)
         ModaFoxDownloadManager.resumeTimeoutPaused(this)
         org.modafox.browser.extensions.ModaFoxExtensions.reassertActiveSession()
-        lifecycleScope.launch(Dispatchers.IO) {
-            addBackgroundPlaybackScript()
-            addVideoTakeoverScript()
+        if (initialResumePending) {
+            initialResumePending = false
+        } else {
+            lifecycleScope.launch(Dispatchers.IO) {
+                addBackgroundPlaybackScript()
+                addVideoTakeoverScript()
+            }
         }
         syncFramelessShortcuts()
         val storedProfile = org.modafox.browser.profiles.ActiveProfile.id(this)

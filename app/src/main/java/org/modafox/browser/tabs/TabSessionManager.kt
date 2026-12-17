@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import org.modafox.browser.history.SearchHistoryManager
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import org.modafox.browser.util.runQuietly
@@ -40,11 +41,37 @@ object TabSessionManager {
 
     private val SEARCH_QUERY_PARAMS = listOf("q", "p", "query", "text", "search", "wd", "k")
 
+    data class PreloadedSessionData(
+        val tabs: List<SavedTab>,
+        val groups: List<TabGroup>
+    )
+
     @Volatile private var db: TabDatabase? = null
     @Volatile private var writerThread: Thread? = null
+    @Volatile private var preloadedFuture: CompletableFuture<PreloadedSessionData>? = null
 
     private val writer = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "tab-session-io").also { writerThread = it }
+    }
+
+    private fun invalidatePreload() {
+        preloadedFuture = null
+    }
+
+    fun prewarmAsync(context: Context) {
+        if (preloadedFuture != null) return
+        val appContext = context.applicationContext
+        preloadedFuture = CompletableFuture.supplyAsync({
+            runCatching {
+                PreloadedSessionData(loadInternal(appContext), loadGroupsInternal(appContext))
+            }.getOrDefault(PreloadedSessionData(emptyList(), emptyList()))
+        }, writer)
+    }
+
+    fun consumePreloaded(context: Context): PreloadedSessionData? {
+        val future = preloadedFuture ?: return null
+        preloadedFuture = null
+        return runCatching { future.get(PENDING_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS) }.getOrNull()
     }
 
     private fun <T> runOnWriter(default: T, block: () -> T): T {
@@ -71,11 +98,13 @@ object TabSessionManager {
     }
 
     fun saveAsync(context: Context, tabs: List<SavedTab>, groups: List<TabGroup> = emptyList()) {
+        invalidatePreload()
         val appContext = context.applicationContext
         writer.execute { runQuietly { saveInternal(appContext, tabs, groups) } }
     }
 
     fun clearAsync(context: Context) {
+        invalidatePreload()
         val appContext = context.applicationContext
         writer.execute { runQuietly { clearInternal(appContext) } }
     }
@@ -278,6 +307,7 @@ object TabSessionManager {
     }
 
     fun deleteSavedTabsSince(context: Context, since: Long) {
+        invalidatePreload()
         val appContext = context.applicationContext
         runOnWriterUnit {
             if (since <= 0L) {
@@ -310,6 +340,7 @@ object TabSessionManager {
     }
 
     fun save(context: Context, tabs: List<SavedTab>, groups: List<TabGroup> = emptyList()) {
+        invalidatePreload()
         val appContext = context.applicationContext
         runOnWriterUnit { saveInternal(appContext, tabs, groups) }
     }
@@ -354,6 +385,10 @@ object TabSessionManager {
 
     fun load(context: Context): List<SavedTab> {
         awaitPendingWrites()
+        return loadInternal(context)
+    }
+
+    private fun loadInternal(context: Context): List<SavedTab> {
         val cursor = db(context).readableDatabase.query(
             TabDatabase.TABLE,
             arrayOf(
@@ -397,6 +432,10 @@ object TabSessionManager {
 
     fun loadGroups(context: Context): List<TabGroup> {
         awaitPendingWrites()
+        return loadGroupsInternal(context)
+    }
+
+    private fun loadGroupsInternal(context: Context): List<TabGroup> {
         val cursor = db(context).readableDatabase.query(
             TabDatabase.GROUPS_TABLE,
             arrayOf(
@@ -436,6 +475,7 @@ object TabSessionManager {
     }
 
     fun removeProfile(context: Context, profileId: String) {
+        invalidatePreload()
         val appContext = context.applicationContext
         runOnWriterUnit {
             val writable = db(appContext).writableDatabase
@@ -445,6 +485,7 @@ object TabSessionManager {
     }
 
     fun clear(context: Context) {
+        invalidatePreload()
         val appContext = context.applicationContext
         runOnWriterUnit { clearInternal(appContext) }
     }
