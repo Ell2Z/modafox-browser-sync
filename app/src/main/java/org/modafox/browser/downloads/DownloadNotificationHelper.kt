@@ -20,6 +20,7 @@ import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.ui.theme.resolveNotificationAccentColor
 import org.modafox.browser.ui.theme.resolveNotificationErrorColor
+import org.modafox.browser.util.runQuietly
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -109,13 +110,16 @@ internal object DownloadNotificationHelper {
 
     fun createNotificationChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
+        runQuietly { nm.deleteNotificationChannel(ModaFoxDownloadManager.LEGACY_CHANNEL_ID) }
         val progressChannel = NotificationChannel(
             ModaFoxDownloadManager.CHANNEL_ID,
             context.getString(R.string.download_notification_channel_name),
-            NotificationManager.IMPORTANCE_LOW
+            NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
             description = context.getString(R.string.download_notification_channel_desc)
             setSound(null, null)
+            enableVibration(false)
+            setShowBadge(false)
         }
         nm.createNotificationChannel(progressChannel)
         val eventChannel = NotificationChannel(
@@ -221,6 +225,7 @@ internal object DownloadNotificationHelper {
     ): Notification {
         val appearance = appearance(context)
         val statusText: String
+        val subText: String?
         val metaText: String?
         val indeterminate: Boolean
         val progress: Int
@@ -230,7 +235,8 @@ internal object DownloadNotificationHelper {
             DownloadStatus.CONNECTING -> {
                 val sizeStr = if (item.totalBytes > 0) formatFileSize(item.totalBytes) else null
                 statusText = sizeStr ?: context.getString(R.string.download_status_connecting)
-                metaText = if (sizeStr != null) context.getString(R.string.download_status_connecting) else null
+                subText = context.getString(R.string.download_status_connecting)
+                metaText = null
                 indeterminate = true
                 progress = 0
                 showPause = true
@@ -239,6 +245,7 @@ internal object DownloadNotificationHelper {
                 val pct = item.allocationProgress
                 val allocStr = context.getString(R.string.download_status_allocating, pct)
                 statusText = if (item.totalBytes > 0) formatFileSize(item.totalBytes) else allocStr
+                subText = if (pct > 0) "$pct%" else allocStr
                 metaText = if (item.totalBytes > 0) allocStr else null
                 indeterminate = pct == 0
                 progress = pct
@@ -261,6 +268,7 @@ internal object DownloadNotificationHelper {
                 else
                     context.getString(R.string.download_status_retrying)
                 statusText = sizeStr ?: retryStr
+                subText = retryStr
                 metaText = if (sizeStr != null) retryStr else null
                 indeterminate = true
                 progress = 0
@@ -268,10 +276,12 @@ internal object DownloadNotificationHelper {
             }
             DownloadStatus.DECRYPTING -> {
                 val total = item.segmentsTotal.coerceAtLeast(1)
+                val pct = item.segmentsCompleted * 100 / total
                 statusText = context.getString(R.string.download_status_decrypting)
+                subText = "$pct%"
                 metaText = context.getString(R.string.download_status_segment_progress, item.segmentsCompleted, item.segmentsTotal)
                 indeterminate = false
-                progress = item.segmentsCompleted * 100 / total
+                progress = pct
                 showPause = false
             }
             DownloadStatus.MUXING -> {
@@ -280,11 +290,13 @@ internal object DownloadNotificationHelper {
                 val muxFraction = muxProgressFraction(item)
                 indeterminate = muxFraction == null
                 progress = ((muxFraction ?: 0f) * 100).toInt()
+                subText = if (!indeterminate) "$progress%" else statusText
                 showPause = false
             }
             DownloadStatus.CONVERTING -> {
                 val pct = item.muxProgress
                 statusText = context.getString(R.string.download_status_converting, pct)
+                subText = if (pct > 0) "$pct%" else statusText
                 metaText = null
                 indeterminate = pct <= 0
                 progress = pct
@@ -293,6 +305,7 @@ internal object DownloadNotificationHelper {
             DownloadStatus.COPYING_TEMP -> {
                 val pct = item.copyProgress
                 statusText = context.getString(R.string.download_copying_temp_notification, pct)
+                subText = if (pct > 0) "$pct%" else statusText
                 metaText = null
                 indeterminate = pct == 0
                 progress = pct
@@ -300,6 +313,7 @@ internal object DownloadNotificationHelper {
             }
             DownloadStatus.DELETING_TEMP -> {
                 statusText = context.getString(R.string.download_deleting_temp_notification)
+                subText = statusText
                 metaText = null
                 indeterminate = true
                 progress = 0
@@ -308,18 +322,20 @@ internal object DownloadNotificationHelper {
             else -> {
                 val pct = item.progressPercent
                 val downloaded = formatFileSize(item.bytesDownloaded)
-                statusText = if (pct >= 0) {
-                    if (item.totalBytes > 0)
-                        context.getString(R.string.download_status_progress, pct, downloaded, formatFileSize(item.totalBytes))
-                    else
-                        context.getString(R.string.download_status_progress_unknown_total, pct, downloaded)
+                statusText = if (item.totalBytes > 0) {
+                    context.getString(R.string.downloads_bytes_of, downloaded, formatFileSize(item.totalBytes))
                 } else {
-                    context.getString(R.string.download_status_progress_indeterminate, downloaded)
+                    downloaded
                 }
                 val speedEtaText = if (appearance.notifSpeed) buildSpeedEtaText(context, item) else null
+                val etaOnly = if (appearance.notifSpeed) buildEtaOnly(context, item) else null
                 val segmentText = if (item.segmentsTotal > 0) context.getString(R.string.download_status_segment_progress, item.segmentsCompleted, item.segmentsTotal) else null
                 val combinedMeta = listOfNotNull(streamStageLabel(context, item), segmentText, speedEtaText)
                 metaText = if (combinedMeta.isEmpty()) null else combinedMeta.joinToString(DOT)
+                subText = listOfNotNull(
+                    pct.takeIf { it >= 0 }?.let { "$it%" },
+                    etaOnly
+                ).joinToString(DOT).takeIf { it.isNotEmpty() }
                 indeterminate = pct < 0
                 progress = pct.coerceAtLeast(0)
                 showPause = item.resumable
@@ -336,6 +352,7 @@ internal object DownloadNotificationHelper {
                     item = item,
                     appearance = appearance,
                     contentText = contentText,
+                    subText = subText,
                     progress = progress,
                     indeterminate = indeterminate,
                     showPause = showPause,
@@ -351,6 +368,7 @@ internal object DownloadNotificationHelper {
             .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(item.filename)
             .setContentText(contentText)
+            .setSubText(subText)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -518,11 +536,7 @@ internal object DownloadNotificationHelper {
         val downloadsPi = downloadsPendingIntent(context, item.id + 20000)
 
         val completeLabel = context.getString(R.string.download_notification_complete)
-        val contentText = if (item.bytesDownloaded > 0L) {
-            "${formatFileSize(item.bytesDownloaded)}$DOT$completeLabel"
-        } else {
-            completeLabel
-        }
+        val sizeSubText = if (item.bytesDownloaded > 0L) formatFileSize(item.bytesDownloaded) else null
 
         val appearance = appearance(context)
         fun buildComplete(thumb: Bitmap?): Notification {
@@ -533,7 +547,8 @@ internal object DownloadNotificationHelper {
                 .setSmallIcon(R.drawable.ic_stat_download_done_24)
                 .setColor(resolveNotificationAccentColor(context))
                 .setContentTitle(item.filename)
-                .setContentText(contentText)
+                .setContentText(completeLabel)
+                .setSubText(sizeSubText)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setOngoing(false)
@@ -626,10 +641,19 @@ internal object DownloadNotificationHelper {
     }
 
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.BAKLAVA)
-    fun supportsLiveUpdates(): Boolean = when {
-        Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA -> true
-        Build.VERSION.SDK_INT == Build.VERSION_CODES.BAKLAVA -> sdkIntFull() >= Build.VERSION_CODES_FULL.BAKLAVA_1
-        else -> false
+    fun supportsLiveUpdates(): Boolean {
+        if (isXiaomiHyperOs()) return false
+        return when {
+            Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA -> true
+            Build.VERSION.SDK_INT == Build.VERSION_CODES.BAKLAVA -> sdkIntFull() >= Build.VERSION_CODES_FULL.BAKLAVA_1
+            else -> false
+        }
+    }
+
+    private fun isXiaomiHyperOs(): Boolean {
+        val brand = Build.BRAND.lowercase()
+        val manufacturer = Build.MANUFACTURER.lowercase()
+        return manufacturer == "xiaomi" || brand == "xiaomi" || brand == "redmi" || brand == "poco"
     }
 
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
@@ -646,6 +670,7 @@ internal object DownloadNotificationHelper {
         item: DownloadItem,
         appearance: DownloadAppearance,
         contentText: String,
+        subText: String?,
         progress: Int,
         indeterminate: Boolean,
         showPause: Boolean,
@@ -657,6 +682,7 @@ internal object DownloadNotificationHelper {
             .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(item.filename)
             .setContentText(contentText)
+            .setSubText(subText)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
@@ -763,6 +789,15 @@ internal object DownloadNotificationHelper {
                 context.getString(R.string.download_status_progress_indeterminate, formatFileSize(item.bytesDownloaded))
             else -> null
         }
+    }
+
+    private fun buildEtaOnly(context: Context, item: DownloadItem): String? {
+        val speed = item.speedBytesPerSec
+        if (speed <= 0L || item.totalBytes <= 0L) return null
+        val remaining = item.totalBytes - item.bytesDownloaded
+        if (remaining <= 0L) return null
+        val etaSpeed = item.averageSpeedBytesPerSec().takeIf { it > 0L } ?: speed
+        return formatEta(context, remaining / etaSpeed)
     }
 
     private fun buildSpeedEtaText(context: Context, item: DownloadItem): String? {

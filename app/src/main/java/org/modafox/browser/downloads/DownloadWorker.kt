@@ -552,6 +552,12 @@ internal object DownloadWorker {
                         )
                         return
                     }
+                    val effectiveParts = DownloadAutoTuner.plannedParts(context, item, item.url.toHttpUrlOrNull()?.host.orEmpty(), MIN_PART_BYTES)
+                    val switchToParallel = item.resumable && effectiveParts > 1 && !item.parallelRateLimited
+                    if (switchToParallel) {
+                        call.cancel()
+                        runQuietly { response.close() }
+                    }
                     val allocated = preAllocateFile(context, item, createdTarget)
                     if (allocated == null) return
                     item = allocated
@@ -561,10 +567,8 @@ internal object DownloadWorker {
                         return
                     }
 
-                    val effectiveParts = DownloadAutoTuner.plannedParts(context, item, item.url.toHttpUrlOrNull()?.host.orEmpty(), MIN_PART_BYTES)
-                    if (item.resumable && effectiveParts > 1 && !item.parallelRateLimited) {
+                    if (switchToParallel) {
                         DownloadLog.i(item.id, "PARTS") { "Server supports ranges; switching to $effectiveParts parts with ${if (DownloadAutoTuner.isAuto(item.multithreadingParts)) "auto" else item.multithreadingParts} connections" }
-                        response.close()
                         item = item.copy(status = DownloadStatus.DOWNLOADING, activeStartedAt = System.currentTimeMillis())
                         ModaFoxDownloadManager.persistDownload(item)
                         ModaFoxDownloadManager.publish(item)

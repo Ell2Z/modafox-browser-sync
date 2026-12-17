@@ -33,13 +33,14 @@ import org.modafox.browser.util.runQuietly
 
 object ModaFoxDownloadManager {
 
-    internal const val CHANNEL_ID = "modafox_downloads"
+    internal const val CHANNEL_ID = "modafox_downloads_v2"
+    internal const val LEGACY_CHANNEL_ID = "modafox_downloads"
     internal const val EVENT_CHANNEL_ID = "modafox_download_events_v2"
 
     internal val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
-        .connectionPool(ConnectionPool(32, 5, TimeUnit.MINUTES))
+        .connectionPool(ConnectionPool(48, 5, TimeUnit.MINUTES))
         .build()
 
     internal val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -787,7 +788,8 @@ object ModaFoxDownloadManager {
         val guessedFilename = "$guessedBase.$guessedExt"
         val destDir = if (safMode) rawDestDir else DownloadCategories.resolveDir(effectiveCategorizeEnabled, rawDestDir, guessedFilename)
         destDir.mkdirs()
-        val previewName = DownloadFileHelper.previewUniqueName(destDir, guessedFilename)
+        val reserved = downloadsFlow.value.filter { it.status in DownloadStatus.NOT_FINISHED }.mapTo(HashSet()) { it.filename }
+        val previewName = DownloadFileHelper.previewUniqueName(destDir, guessedFilename, reserved)
         val item = baseItem.copy(filename = previewName)
         if (startPaused) {
             val paused = item.copy(status = DownloadStatus.PAUSED)
@@ -1157,7 +1159,8 @@ object ModaFoxDownloadManager {
         val rawDestDir = directCustomDir ?: if (safMode) DownloadFileHelper.tempDownloadDir(context) else DownloadFileHelper.resolveDownloadDir()
         val destDir = if (safMode) rawDestDir else DownloadCategories.resolveDir(categorizeEnabled, rawDestDir, filename)
         destDir.mkdirs()
-        val previewName = DownloadFileHelper.previewUniqueName(destDir, filename)
+        val reserved = downloadsFlow.value.filter { it.status in DownloadStatus.NOT_FINISHED }.mapTo(HashSet()) { it.filename }
+        val previewName = DownloadFileHelper.previewUniqueName(destDir, filename, reserved)
         if (startPaused) {
             val paused = baseItem.copy(filename = previewName, status = DownloadStatus.PAUSED, scheduledStartAtMillis = 0L)
             DownloadLog.i(id, "USER") { "Added to the list paused" }
@@ -1211,7 +1214,8 @@ object ModaFoxDownloadManager {
             val rawDestDir = directCustomDir ?: if (safMode) DownloadFileHelper.tempDownloadDir(context) else DownloadFileHelper.resolveDownloadDir()
             val destDir = if (safMode) rawDestDir else MegaPaths.localDir(DownloadCategories.resolveDir(baseItem.categorizeEnabled, rawDestDir, filename), baseItem)
             destDir.mkdirs()
-            val previewName = DownloadFileHelper.previewUniqueName(destDir, filename)
+            val reserved = downloadsFlow.value.filter { it.status in DownloadStatus.NOT_FINISHED }.mapTo(HashSet()) { it.filename }
+            val previewName = DownloadFileHelper.previewUniqueName(destDir, filename, reserved)
             if (startPaused) {
                 val paused = baseItem.copy(filename = previewName, status = DownloadStatus.PAUSED, scheduledStartAtMillis = 0L)
                 DownloadLog.i(paused.id, "USER") { "Added to the list paused" }

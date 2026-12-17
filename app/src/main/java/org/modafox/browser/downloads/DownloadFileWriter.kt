@@ -104,7 +104,7 @@ internal class DownloadFileWriter(private val channel: FileChannel, private val 
     }
 
     private companion object {
-        const val MAX_QUEUED_BYTES = 16 * 1024 * 1024
+        const val MAX_QUEUED_BYTES = 32 * 1024 * 1024
         private val STOP = Chunk(-1L, ByteArray(0), 0)
     }
 }

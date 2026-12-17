@@ -119,22 +119,96 @@ internal object DownloadFileHelper {
         return cleaned.take(200)
     }
 
-    fun uniqueFile(dir: File, name: String): File {
+    private val INDEXED_STEM_REGEX = Regex("""^(.*)\((\d+)\)$""")
+
+    internal data class IndexedNameParts(
+        val stem: String,
+        val startIndex: Int,
+        val ext: String
+    )
+
+    internal fun splitIndexedName(name: String): IndexedNameParts {
         val safeName = sanitizeFileName(name)
         val dot = safeName.lastIndexOf('.')
-        val base = if (dot > 0) safeName.substring(0, dot) else safeName
+        val rawBase = if (dot > 0) safeName.substring(0, dot) else safeName
         val ext = if (dot > 0) safeName.substring(dot) else ""
-        var candidate = File(dir, safeName)
-        var i = 1
-        while (i <= 1000) {
+        val match = INDEXED_STEM_REGEX.matchEntire(rawBase)
+        if (match != null) {
+            val stripped = match.groupValues[1]
+            val index = match.groupValues[2].toIntOrNull()
+            if (stripped.isNotEmpty() && index != null && index in 1 until 100_000) {
+                return IndexedNameParts(stripped, index, ext)
+            }
+        }
+        return IndexedNameParts(rawBase, 0, ext)
+    }
+
+    internal fun candidateName(parts: IndexedNameParts, index: Int): String =
+        if (index == 0) "${parts.stem}${parts.ext}" else "${parts.stem}($index)${parts.ext}"
+
+    fun targetExists(
+        context: Context,
+        filename: String,
+        locationMode: String,
+        customLocationUri: String?,
+        categorizeEnabled: Boolean
+    ): Boolean {
+        val safeName = sanitizeFileName(filename)
+        val directDir = resolveTargetBaseDir(context, locationMode, customLocationUri)
+        if (directDir != null) {
+            val dir = DownloadCategories.resolveDir(categorizeEnabled, directDir, safeName)
+            return File(dir, safeName).exists()
+        }
+        val treeUri = customLocationUri?.let { Uri.parse(it) } ?: getSafTreeUri(context)
+        val docDir = treeUri?.let { DocumentFile.fromTreeUri(context, it) } ?: return false
+        val targetDir = DownloadCategories.findExistingSafDir(categorizeEnabled, docDir, safeName)
+        return targetDir.findFile(safeName) != null
+    }
+
+    fun deleteTargetFile(
+        context: Context,
+        filename: String,
+        locationMode: String,
+        customLocationUri: String?,
+        categorizeEnabled: Boolean
+    ) {
+        val safeName = sanitizeFileName(filename)
+        val directDir = resolveTargetBaseDir(context, locationMode, customLocationUri)
+        if (directDir != null) {
+            val dir = DownloadCategories.resolveDir(categorizeEnabled, directDir, safeName)
+            File(dir, safeName).delete()
+            return
+        }
+        val treeUri = customLocationUri?.let { Uri.parse(it) } ?: getSafTreeUri(context)
+        val docDir = treeUri?.let { DocumentFile.fromTreeUri(context, it) } ?: return
+        val targetDir = DownloadCategories.findExistingSafDir(categorizeEnabled, docDir, safeName)
+        targetDir.findFile(safeName)?.delete()
+    }
+
+    private fun resolveTargetBaseDir(
+        context: Context,
+        locationMode: String,
+        customLocationUri: String?
+    ): File? {
+        if (locationMode != DownloadSettingsKeys.MODE_CUSTOM) return resolveDownloadDir()
+        if (!canWriteSharedStorageDirectly(context)) return null
+        val treeUri = customLocationUri?.let { Uri.parse(it) } ?: getSafTreeUri(context) ?: return null
+        return safTreeUriToFile(treeUri)
+    }
+
+    fun uniqueFile(dir: File, name: String): File {
+        val parts = splitIndexedName(name)
+        var i = parts.startIndex
+        val limit = parts.startIndex + 1000
+        while (i <= limit) {
+            val candidate = File(dir, candidateName(parts, i))
             try {
                 if (candidate.createNewFile()) return candidate
             } catch (_: java.io.IOException) {
             }
-            candidate = File(dir, "$base($i)$ext")
             i++
         }
-        return File(dir, "$base(${System.nanoTime()})$ext")
+        return File(dir, "${parts.stem}(${System.nanoTime()})${parts.ext}")
     }
 
     const val PART_SUFFIX = ".part"
@@ -144,13 +218,11 @@ internal object DownloadFileHelper {
     fun finalNameOf(file: File): String = file.name.removeSuffix(PART_SUFFIX)
 
     fun uniquePartFile(dir: File, name: String): File {
-        val safeName = sanitizeFileName(name)
-        val dot = safeName.lastIndexOf('.')
-        val base = if (dot > 0) safeName.substring(0, dot) else safeName
-        val ext = if (dot > 0) safeName.substring(dot) else ""
-        var i = 0
-        while (i <= 1000) {
-            val candidate = if (i == 0) safeName else "$base($i)$ext"
+        val parts = splitIndexedName(name)
+        var i = parts.startIndex
+        val limit = parts.startIndex + 1000
+        while (i <= limit) {
+            val candidate = candidateName(parts, i)
             if (!File(dir, candidate).exists()) {
                 val part = File(dir, candidate + PART_SUFFIX)
                 try {
@@ -160,50 +232,49 @@ internal object DownloadFileHelper {
             }
             i++
         }
-        return File(dir, "$base(${System.nanoTime()})$ext$PART_SUFFIX")
+        return File(dir, "${parts.stem}(${System.nanoTime()})${parts.ext}$PART_SUFFIX")
     }
 
     fun promotePartFile(part: File): File? {
         if (!isPartFile(part)) return part
         val dir = part.parentFile ?: return null
-        val name = finalNameOf(part)
-        val dot = name.lastIndexOf('.')
-        val base = if (dot > 0) name.substring(0, dot) else name
-        val ext = if (dot > 0) name.substring(dot) else ""
-        var i = 0
-        while (i <= 1000) {
-            val target = File(dir, if (i == 0) name else "$base($i)$ext")
+        val parts = splitIndexedName(finalNameOf(part))
+        var i = parts.startIndex
+        val limit = parts.startIndex + 1000
+        while (i <= limit) {
+            val target = File(dir, candidateName(parts, i))
             if (!target.exists()) return if (part.renameTo(target)) target else null
             i++
         }
         return null
     }
 
-    fun previewUniqueName(dir: File, name: String): String {
-        val safeName = sanitizeFileName(name)
-        if (!File(dir, safeName).exists()) return safeName
-        val dot = safeName.lastIndexOf('.')
-        val base = if (dot > 0) safeName.substring(0, dot) else safeName
-        val ext = if (dot > 0) safeName.substring(dot) else ""
-        var i = 1
-        while (i <= 1000) {
-            val candidate = "$base($i)$ext"
-            if (!File(dir, candidate).exists()) return candidate
+    fun previewUniqueName(dir: File, name: String, reservedNames: Set<String> = emptySet()): String {
+        val parts = splitIndexedName(name)
+        var i = parts.startIndex
+        val limit = parts.startIndex + 1000
+        while (i <= limit) {
+            val candidate = candidateName(parts, i)
+            if (candidate !in reservedNames &&
+                !File(dir, candidate).exists() &&
+                !File(dir, candidate + PART_SUFFIX).exists()
+            ) {
+                return candidate
+            }
             i++
         }
-        return "$base(${System.nanoTime()})$ext"
+        return "${parts.stem}(${System.nanoTime()})${parts.ext}"
     }
 
     fun uniqueSafName(docDir: DocumentFile, name: String): String {
-        val safeName = sanitizeFileName(name)
-        if (docDir.findFile(safeName) == null) return safeName
-        val dot = safeName.lastIndexOf('.')
-        val base = if (dot > 0) safeName.substring(0, dot) else safeName
-        val ext = if (dot > 0) safeName.substring(dot) else ""
-        var i = 1
-        var candidate = "$base($i)$ext"
-        while (docDir.findFile(candidate) != null) { i++; candidate = "$base($i)$ext" }
-        return candidate
+        val parts = splitIndexedName(name)
+        val taken = docDir.listFiles().mapNotNullTo(HashSet()) { it.name }
+        var i = parts.startIndex
+        while (true) {
+            val candidate = candidateName(parts, i)
+            if (candidate !in taken) return candidate
+            i++
+        }
     }
 
     fun extractFilenameFromContentDisposition(cd: String): String? {

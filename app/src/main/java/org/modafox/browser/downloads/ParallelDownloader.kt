@@ -126,14 +126,14 @@ internal object ParallelDownloader {
     private const val MIN_SPLIT_BYTES = 512L * 1024L
     private const val BUFFER_BYTES = 256 * 1024
     private const val MONITOR_TICK_MS = 200L
-    private const val CHECKPOINT_INTERVAL_MS = 2000L
+    private const val CHECKPOINT_INTERVAL_MS = 3000L
     private const val RAMP_UP_INTERVAL_MS = 3000L
     private const val NO_PROGRESS_LIMIT_MS = 180_000L
     private const val MAX_BACKOFF_MS = 30_000L
     private const val MAX_RATE_LIMIT_WAIT_SEC = 300L
     private const val GIVE_UP_FAILURES = 8
-    private const val RANGE_STALL_MS = 30_000L
-    private const val STALL_RETRY_MS = 500L
+    private const val RANGE_STALL_MS = 15_000L
+    private const val STALL_RETRY_MS = 250L
     private const val SPEED_WINDOW_MS = 1000L
     private const val MAX_WHOLE_FILE_ANSWERS = 3
 

@@ -140,14 +140,11 @@ internal object SafDirectWriter {
     }
 
     private fun freeName(dir: DocumentFile, name: String): String {
-        val safeName = DownloadFileHelper.sanitizeFileName(name)
+        val parts = DownloadFileHelper.splitIndexedName(name)
         val taken = dir.listFiles().mapNotNullTo(HashSet()) { it.name }
-        val dot = safeName.lastIndexOf('.')
-        val base = if (dot > 0) safeName.substring(0, dot) else safeName
-        val ext = if (dot > 0) safeName.substring(dot) else ""
-        var index = 0
+        var index = parts.startIndex
         while (true) {
-            val candidate = if (index == 0) safeName else "$base($index)$ext"
+            val candidate = DownloadFileHelper.candidateName(parts, index)
             if (candidate !in taken && candidate + DownloadFileHelper.PART_SUFFIX !in taken) return candidate
             index++
         }

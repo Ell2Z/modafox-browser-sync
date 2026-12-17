@@ -191,14 +191,7 @@ private fun MainActivity.checkFilenameConflictAndEnqueue(
         it.status in org.modafox.browser.downloads.DownloadStatus.NOT_FINISHED && it.url == url
     }
 
-    val isSaf = locationMode == DownloadSettingsKeys.MODE_CUSTOM
-    val fileExists = if (isSaf) {
-        val treeUri = customLocationUri?.let { Uri.parse(it) }
-            ?: DownloadFileHelper.getSafTreeUri(this)
-        treeUri?.let { DocumentFile.fromTreeUri(this, it)?.findFile(filename) } != null
-    } else {
-        File(DownloadFileHelper.resolveDownloadDir(), filename).exists()
-    }
+    val fileExists = DownloadFileHelper.targetExists(this, filename, locationMode, customLocationUri, categorizeEnabled)
 
     if (!fileExists && pendingMatch == null) {
         onDismiss()
@@ -218,7 +211,7 @@ private fun MainActivity.checkFilenameConflictAndEnqueue(
         },
         onOverride = {
             if (pendingMatch != null) ModaFoxDownloadManager.remove(this, pendingMatch.id, deleteFile = true)
-            else deleteExistingDownload(filename, locationMode, customLocationUri)
+            else deleteExistingDownload(filename, locationMode, customLocationUri, categorizeEnabled)
             onDismiss()
             maybeRequestDownloadNotificationPermission()
             ModaFoxDownloadManager.enqueue(this, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused = startPaused)
@@ -238,17 +231,10 @@ private fun MainActivity.checkFilenameConflictAndEnqueue(
 private fun MainActivity.deleteExistingDownload(
     filename: String,
     locationMode: String,
-    customLocationUri: String?
+    customLocationUri: String?,
+    categorizeEnabled: Boolean
 ) {
     val matchingIds = ModaFoxDownloadManager.downloadsFlow.value.filter { it.filename == filename }.map { it.id }
     matchingIds.forEach { ModaFoxDownloadManager.remove(this, it, deleteFile = true) }
-
-    val isSaf = locationMode == DownloadSettingsKeys.MODE_CUSTOM
-    if (isSaf) {
-        val treeUri = customLocationUri?.let { Uri.parse(it) }
-            ?: DownloadFileHelper.getSafTreeUri(this)
-        treeUri?.let { DocumentFile.fromTreeUri(this, it)?.findFile(filename)?.delete() }
-    } else {
-        File(DownloadFileHelper.resolveDownloadDir(), filename).delete()
-    }
+    DownloadFileHelper.deleteTargetFile(this, filename, locationMode, customLocationUri, categorizeEnabled)
 }

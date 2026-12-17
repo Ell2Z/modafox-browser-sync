@@ -128,16 +128,9 @@ private fun DownloadsActivity.checkFilenameConflictAndEnqueueManual(
     onDismiss: () -> Unit,
     onRename: () -> Unit
 ) {
-    val isSaf = submission.locationMode == DownloadSettingsKeys.MODE_CUSTOM
-    val fileExists = if (isSaf) {
-        val treeUri = submission.customLocationUri?.let { Uri.parse(it) } ?: DownloadFileHelper.getSafTreeUri(this)
-        val docDir = treeUri?.let { DocumentFile.fromTreeUri(this, it) }
-        val targetDir = docDir?.let { DownloadCategories.findExistingSafDir(submission.categorizeEnabled, it, submission.filename) }
-        targetDir?.findFile(submission.filename) != null
-    } else {
-        val targetDir = DownloadCategories.resolveDir(submission.categorizeEnabled, DownloadFileHelper.resolveDownloadDir(), submission.filename)
-        File(targetDir, submission.filename).exists()
-    }
+    val fileExists = DownloadFileHelper.targetExists(
+        this, submission.filename, submission.locationMode, submission.customLocationUri, submission.categorizeEnabled
+    )
     if (!fileExists) {
         enqueueManualDownload(submission, userAgent, onDismiss)
         return
@@ -162,14 +155,5 @@ private fun DownloadsActivity.deleteExistingManual(
 ) {
     val matchingIds = ModaFoxDownloadManager.downloadsFlow.value.filter { it.filename == filename }.map { it.id }
     matchingIds.forEach { ModaFoxDownloadManager.remove(this, it, deleteFile = true) }
-    val isSaf = locationMode == DownloadSettingsKeys.MODE_CUSTOM
-    if (isSaf) {
-        val treeUri = customLocationUri?.let { Uri.parse(it) } ?: DownloadFileHelper.getSafTreeUri(this)
-        val docDir = treeUri?.let { DocumentFile.fromTreeUri(this, it) }
-        val targetDir = docDir?.let { DownloadCategories.findExistingSafDir(categorizeEnabled, it, filename) }
-        targetDir?.findFile(filename)?.delete()
-    } else {
-        val targetDir = DownloadCategories.resolveDir(categorizeEnabled, DownloadFileHelper.resolveDownloadDir(), filename)
-        File(targetDir, filename).delete()
-    }
+    DownloadFileHelper.deleteTargetFile(this, filename, locationMode, customLocationUri, categorizeEnabled)
 }

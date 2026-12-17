@@ -16,14 +16,14 @@ internal object DownloadAutoTuner {
     const val MIN_AUTO_PART_BYTES = 1024L * 1024L
     private const val TARGET_AUTO_PART_BYTES = 16L * 1024L * 1024L
 
-    private const val MAX_CONNECTIONS = 16
-    private const val METERED_CONNECTIONS = 8
-    private const val CONSTRAINED_CONNECTIONS = 4
+    private const val MAX_CONNECTIONS = 20
+    private const val METERED_CONNECTIONS = 12
+    private const val CONSTRAINED_CONNECTIONS = 6
     private const val MAX_SEGMENTS_MULTIPLEXED = 32
     private const val MAX_SEGMENTS_HTTP1 = 16
     private const val METERED_SEGMENTS = 12
-    private const val CONSTRAINED_SEGMENTS = 6
-    private const val START_CONNECTIONS = 8
+    private const val CONSTRAINED_SEGMENTS = 8
+    private const val START_CONNECTIONS = 10
     private const val START_SEGMENTS = 4
 
     private const val PREFS_NAME = "modafox_download_auto"
@@ -44,7 +44,7 @@ internal object DownloadAutoTuner {
         if (power != null) {
             if (power.isPowerSaveMode) return Condition.CONSTRAINED
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
+                power.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
             ) return Condition.CONSTRAINED
         }
         val connectivity = ctx.getSystemService(ConnectivityManager::class.java)
@@ -191,11 +191,11 @@ internal class AutoConcurrencyController(
 
     private companion object {
         const val WINDOW_MS = 1000L
-        const val STABLE_SAMPLES = 5
-        const val MAX_DEVIATION = 0.15
-        const val PROBE_SETTLE_MS = 5000L
+        const val STABLE_SAMPLES = 3
+        const val MAX_DEVIATION = 0.30
+        const val PROBE_SETTLE_MS = 3000L
         const val GROWTH_STEP = 4
-        const val REQUIRED_GAIN_SHARE = 0.8
+        const val REQUIRED_GAIN_SHARE = 0.35
         const val LIMIT_SATURATION = 0.9
     }
 }
