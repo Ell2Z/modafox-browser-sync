@@ -250,13 +250,15 @@ private fun LibraryContentGrid(
                         onResumeAll = onResumeAll
                     )
                 }
+                val activeLastIndex = unfinished.lastIndex
                 itemsIndexed(
                     items = unfinished,
                     key = { _, item -> "active_${item.id}" },
                     span = { _, _ -> GridItemSpan(maxLineSpan) }
-                ) { _, item ->
+                ) { index, item ->
                     ActiveDownloadRow(
                         item = item,
+                        shape = libraryGroupShape(isFirst = index == 0, isLast = index == activeLastIndex, compact = isCompact),
                         isSelected = item.id in state.selectedIds,
                         isInSelectionMode = state.isInSelectionMode,
                         onPause = onPause,
@@ -265,7 +267,8 @@ private fun LibraryContentGrid(
                         onClick = { onItemClick(item) },
                         onLongClick = { onItemLongClick(item) },
                         onMore = { onShowSheet(item) },
-                        onRemove = { onRemove(item) }
+                        onRemove = { onRemove(item) },
+                        modifier = Modifier.animateItem()
                     )
                 }
             }

@@ -1,5 +1,6 @@
 package org.modafox.browser.downloads
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,12 +38,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -261,37 +263,40 @@ internal fun InProgressHeader(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(start = inset, end = inset, top = 12.dp, bottom = 4.dp),
+            .padding(start = inset, end = inset, top = 10.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "${stringResource(R.string.downloads_group_downloading)} ($count)",
-            color = colors.onSurface,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
+            text = "${stringResource(R.string.downloads_group_downloading)} · $count",
+            color = colors.primary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.2.sp,
             modifier = Modifier.weight(1f)
         )
         if (count > 1 && canPauseAll) {
             Text(
                 text = stringResource(R.string.downloads_pause_all),
                 color = colors.primary,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(CircleShape)
+                    .background(colors.primary.copy(alpha = 0.12f))
                     .clickable(onClick = onPauseAll)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             )
         } else if (count > 1 && canResumeAll) {
             Text(
                 text = stringResource(R.string.downloads_resume_all),
                 color = colors.primary,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(CircleShape)
+                    .background(colors.primary.copy(alpha = 0.12f))
                     .clickable(onClick = onResumeAll)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             )
         }
     }
@@ -301,6 +306,7 @@ internal fun InProgressHeader(
 @Composable
 internal fun ActiveDownloadRow(
     item: DownloadItem,
+    shape: Shape,
     isSelected: Boolean,
     isInSelectionMode: Boolean,
     onPause: (Int) -> Unit,
@@ -309,7 +315,8 @@ internal fun ActiveDownloadRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onMore: () -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
     val context = LocalContext.current
@@ -319,6 +326,10 @@ internal fun ActiveDownloadRow(
         info.muted -> colors.secondaryText
         else -> colors.primary
     }
+    val cardColor by animateColorAsState(
+        targetValue = if (isSelected) lerp(colors.cardBackground, colors.primary, 0.20f) else colors.cardBackground,
+        label = "activeDownloadBg"
+    )
     val subtitle = when (item.status) {
         DownloadStatus.DOWNLOADING -> buildList {
             add(info.headline)
@@ -344,39 +355,62 @@ internal fun ActiveDownloadRow(
 
     SwipeActionsBox(
         enabled = !isInSelectionMode,
-        shape = RectangleShape,
+        shape = shape,
         startAction = if (info.action != null && info.actionIcon != null) {
             SwipeAction(info.actionLabel, info.actionIcon, colors.primary, colors.onPrimary, info.action)
         } else null,
         endAction = SwipeAction(stringResource(R.string.action_delete), Icons.Filled.Delete, colors.colorErrorContainer, colors.colorOnErrorContainer, onRemove),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth().padding(vertical = 1.5.dp)
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .background(if (isSelected) colors.primary.copy(alpha = 0.14f).compositeOver(colors.background) else colors.background)
+                .clip(shape)
+                .background(cardColor)
                 .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+                .padding(
+                    start = 12.dp,
+                    end = if (isInSelectionMode) 12.dp else 4.dp,
+                    top = 10.dp,
+                    bottom = 10.dp
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             DownloadThumb(
                 item = item,
                 modifier = Modifier.size(44.dp),
                 requestPx = rememberPx(44.dp),
-                corner = 10.dp,
+                corner = 12.dp,
                 iconSize = 22.dp,
                 selected = isSelected
             )
-            Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) {
-                Text(
-                    text = item.filename,
-                    color = colors.onSurface,
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.MiddleEllipsis
-                )
+            Column(Modifier.weight(1f).padding(start = 12.dp, end = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = item.filename,
+                        color = if (isSelected) colors.primary else colors.onSurface,
+                        fontSize = 14.5.sp,
+                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.MiddleEllipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (info.percent != null) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "${info.percent}%",
+                            color = accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(accent.copy(alpha = 0.12f))
+                                .padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
+                }
                 Text(
                     text = subtitle,
                     color = if (info.isError) colors.colorError else colors.secondaryText,
@@ -393,12 +427,30 @@ internal fun ActiveDownloadRow(
             }
             if (!isInSelectionMode) {
                 if (info.action != null && info.actionIcon != null) {
-                    IconButton(onClick = info.action, modifier = Modifier.size(40.dp)) {
-                        Icon(info.actionIcon, contentDescription = info.actionLabel, tint = accent, modifier = Modifier.size(20.dp))
+                    Box(
+                        modifier = Modifier
+                            .padding(end = 2.dp)
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(accent.copy(alpha = 0.12f))
+                            .clickable(onClick = info.action),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = info.actionIcon,
+                            contentDescription = info.actionLabel,
+                            tint = accent,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
-                IconButton(onClick = onMore, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.download_more_desc), tint = colors.iconTint, modifier = Modifier.size(20.dp))
+                IconButton(onClick = onMore, modifier = Modifier.size(38.dp)) {
+                    Icon(
+                        imageVector = Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.download_more_desc),
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
@@ -408,7 +460,7 @@ internal fun ActiveDownloadRow(
 @Composable
 private fun DownloadProgressBar(progress: DownloadRowProgress, color: Color) {
     val track = color.copy(alpha = 0.16f)
-    val mod = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape)
+    val mod = Modifier.fillMaxWidth().height(3.5.dp).clip(CircleShape)
     when (progress) {
         DownloadRowProgress.None -> {}
         DownloadRowProgress.Indeterminate -> LinearProgressIndicator(modifier = mod, color = color, trackColor = track)
