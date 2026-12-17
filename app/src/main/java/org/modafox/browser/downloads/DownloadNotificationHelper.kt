@@ -34,6 +34,7 @@ internal object DownloadNotificationHelper {
     private const val GLOBAL_PROGRESS_POSTS_PER_WINDOW = 4
     private const val REPOST_DELAY_MS = 1500L
     private const val COMPLETE_THUMB_PX = 192
+    private const val DOT = " · "
 
     private val lastProgressPostAt = ConcurrentHashMap<Int, Long>()
     private val recentPosts = ArrayDeque<Long>()
@@ -51,9 +52,21 @@ internal object DownloadNotificationHelper {
     private fun stateKey(item: DownloadItem): String =
         "${item.status}|${item.waitingForNetwork}|${item.waitingForUnmetered}|${item.waitingForSchedule}|${item.waitingForCustomSchedule}"
 
+    private fun activeWorkingItems(): List<DownloadItem> =
+        ModaFoxDownloadManager.downloadsFlow.value.filter { it.status in DownloadStatus.ACTIVELY_WORKING }
+
     private fun isStillWorking(id: Int): Boolean {
         val status = ModaFoxDownloadManager.downloadsFlow.value.firstOrNull { it.id == id }?.status ?: return false
         return status in DownloadStatus.ACTIVELY_WORKING
+    }
+
+    private fun targetNotificationIdForActive(itemId: Int): Int {
+        val active = activeWorkingItems()
+        return if (active.size == 1 && active[0].id == itemId) {
+            DownloadForegroundService.FOREGROUND_ID
+        } else {
+            itemId
+        }
     }
 
     private fun shouldPostProgress(id: Int): Boolean {
@@ -115,14 +128,32 @@ internal object DownloadNotificationHelper {
         nm.createNotificationChannel(eventChannel)
     }
 
-    fun buildSummaryNotification(context: Context, activeCount: Int): Notification {
-        val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    fun buildForegroundNotification(context: Context): Notification {
+        val active = activeWorkingItems()
+        val single = active.singleOrNull()
+        return if (single != null) {
+            buildProgressNotificationForItem(context, single, grouped = false)
+        } else {
+            buildSummaryNotification(context, active.size)
         }
-        val downloadsPi = PendingIntent.getActivity(
-            context, 0, downloadsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+    }
+
+    fun syncActiveForegroundTransition(context: Context, nm: NotificationManager?) {
+        val active = activeWorkingItems()
+        if (active.size == 1) {
+            val single = active[0]
+            nm?.cancel(single.id)
+            nm?.notify(DownloadForegroundService.FOREGROUND_ID, buildProgressNotificationForItem(context, single, grouped = false))
+        } else if (active.size > 1) {
+            nm?.notify(DownloadForegroundService.FOREGROUND_ID, buildSummaryNotification(context, active.size))
+            active.forEach { item ->
+                nm?.notify(item.id, buildProgressNotificationForItem(context, item, grouped = true))
+            }
+        }
+    }
+
+    fun buildSummaryNotification(context: Context, activeCount: Int): Notification {
+        val downloadsPi = downloadsPendingIntent(context, 0)
         val text = if (activeCount > 0)
             context.resources.getQuantityString(R.plurals.download_notification_group_summary, activeCount, activeCount)
         else
@@ -138,6 +169,7 @@ internal object DownloadNotificationHelper {
             .setContentIntent(downloadsPi)
             .setGroup(DOWNLOAD_GROUP_KEY)
             .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
             .build()
     }
 
@@ -150,13 +182,18 @@ internal object DownloadNotificationHelper {
             .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(item.filename)
             .setContentText(context.getString(R.string.download_status_queued))
-            .setGroup(DOWNLOAD_GROUP_KEY)
+            .setContentIntent(downloadsPendingIntent(context, item.id + 50000))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setProgress(0, 0, false)
+        if (activeWorkingItems().size > 1) {
+            builder.setGroup(DOWNLOAD_GROUP_KEY)
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+        }
         if (appearance(context).notifActions) {
             builder.addAction(0, context.getString(R.string.action_pause), pausePendingIntent(context, item.id))
+            builder.addAction(0, context.getString(R.string.action_cancel), cancelPendingIntent(context, item.id))
         }
         nm.notify(item.id, builder.build())
     }
@@ -169,10 +206,20 @@ internal object DownloadNotificationHelper {
 
     private fun postProgressNotification(context: Context, item: DownloadItem) {
         if (ModaFoxDownloadManager.isRemoved(item.id)) return
-        val appearance = appearance(context)
         lastProgressPostAt[item.id] = SystemClock.elapsedRealtime()
         val nm = context.getSystemService(NotificationManager::class.java)
+        val targetId = targetNotificationIdForActive(item.id)
+        val grouped = targetId != DownloadForegroundService.FOREGROUND_ID
+        if (!grouped) nm.cancel(item.id)
+        nm.notify(targetId, buildProgressNotificationForItem(context, item, grouped = grouped))
+    }
 
+    private fun buildProgressNotificationForItem(
+        context: Context,
+        item: DownloadItem,
+        grouped: Boolean
+    ): Notification {
+        val appearance = appearance(context)
         val statusText: String
         val metaText: String?
         val indeterminate: Boolean
@@ -187,6 +234,15 @@ internal object DownloadNotificationHelper {
                 indeterminate = true
                 progress = 0
                 showPause = true
+            }
+            DownloadStatus.ALLOCATING -> {
+                val pct = item.allocationProgress
+                val allocStr = context.getString(R.string.download_status_allocating, pct)
+                statusText = if (item.totalBytes > 0) formatFileSize(item.totalBytes) else allocStr
+                metaText = if (item.totalBytes > 0) allocStr else null
+                indeterminate = pct == 0
+                progress = pct
+                showPause = false
             }
             DownloadStatus.RETRYING -> {
                 val pct = item.progressPercent
@@ -234,6 +290,21 @@ internal object DownloadNotificationHelper {
                 progress = pct
                 showPause = false
             }
+            DownloadStatus.COPYING_TEMP -> {
+                val pct = item.copyProgress
+                statusText = context.getString(R.string.download_copying_temp_notification, pct)
+                metaText = null
+                indeterminate = pct == 0
+                progress = pct
+                showPause = false
+            }
+            DownloadStatus.DELETING_TEMP -> {
+                statusText = context.getString(R.string.download_deleting_temp_notification)
+                metaText = null
+                indeterminate = true
+                progress = 0
+                showPause = false
+            }
             else -> {
                 val pct = item.progressPercent
                 val downloaded = formatFileSize(item.bytesDownloaded)
@@ -248,32 +319,31 @@ internal object DownloadNotificationHelper {
                 val speedEtaText = if (appearance.notifSpeed) buildSpeedEtaText(context, item) else null
                 val segmentText = if (item.segmentsTotal > 0) context.getString(R.string.download_status_segment_progress, item.segmentsCompleted, item.segmentsTotal) else null
                 val combinedMeta = listOfNotNull(streamStageLabel(context, item), segmentText, speedEtaText)
-                metaText = if (combinedMeta.isEmpty()) null else combinedMeta.joinToString("  \u2022  ")
+                metaText = if (combinedMeta.isEmpty()) null else combinedMeta.joinToString(DOT)
                 indeterminate = pct < 0
                 progress = pct.coerceAtLeast(0)
                 showPause = item.resumable
             }
         }
 
-        val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        val downloadsPi = PendingIntent.getActivity(
-            context, item.id + 50000, downloadsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val contentText = if (metaText != null) "$statusText  \u2022  $metaText" else statusText
+        val downloadsPi = downloadsPendingIntent(context, item.id + 50000)
+        val contentText = if (metaText != null) "$statusText$DOT$metaText" else statusText
 
         if (appearance.notifLiveUpdate && canPostLiveUpdates(context)) {
-            val posted = runCatching {
-                postLiveProgressNotification(
-                    context, nm, item, appearance,
-                    statusText, metaText, contentText,
-                    progress, indeterminate, showPause, downloadsPi
+            val live = runCatching {
+                buildLiveProgressNotification(
+                    context = context,
+                    item = item,
+                    appearance = appearance,
+                    contentText = contentText,
+                    progress = progress,
+                    indeterminate = indeterminate,
+                    showPause = showPause,
+                    grouped = grouped,
+                    contentIntent = downloadsPi
                 )
-            }.isSuccess
-            if (posted) return
+            }.getOrNull()
+            if (live != null) return live
         }
 
         val builder = NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
@@ -281,46 +351,34 @@ internal object DownloadNotificationHelper {
             .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(item.filename)
             .setContentText(contentText)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
-            .setGroup(DOWNLOAD_GROUP_KEY)
             .setContentIntent(downloadsPi)
+
+        if (grouped) {
+            builder.setGroup(DOWNLOAD_GROUP_KEY)
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+        }
 
         if (appearance.notifProgress) {
             builder.setProgress(100, progress, indeterminate)
         }
 
-        if (showPause && appearance.notifActions) {
-            builder.addAction(0, context.getString(R.string.action_pause), pausePendingIntent(context, item.id))
+        if (appearance.notifActions) {
+            if (showPause) {
+                builder.addAction(0, context.getString(R.string.action_pause), pausePendingIntent(context, item.id))
+            }
+            builder.addAction(0, context.getString(R.string.action_cancel), cancelPendingIntent(context, item.id))
         }
 
-        nm.notify(item.id, builder.build())
+        return builder.build()
     }
 
     fun showAllocationNotification(context: Context, item: DownloadItem) {
         if (ModaFoxDownloadManager.isRemoved(item.id)) return
         takeGlobalSlot(force = true)
-        val nm = context.getSystemService(NotificationManager::class.java)
-        val pct = item.allocationProgress
-        val allocStr = context.getString(R.string.download_status_allocating, pct)
-        val contentText = if (item.totalBytes > 0)
-            "${formatFileSize(item.totalBytes)}  \u2022  $allocStr"
-        else
-            allocStr
-        NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_download_24)
-            .setColor(resolveNotificationAccentColor(context))
-            .setContentTitle(item.filename)
-            .setContentText(contentText)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setProgress(100, pct, pct == 0)
-            .setGroup(DOWNLOAD_GROUP_KEY)
-            .build()
-            .let { nm.notify(item.id, it) }
+        postProgressNotification(context, item)
     }
 
     fun showCopyingTempNotification(context: Context, item: DownloadItem) {
@@ -333,37 +391,20 @@ internal object DownloadNotificationHelper {
         if (ModaFoxDownloadManager.isRemoved(item.id)) return
         lastProgressPostAt[item.id] = SystemClock.elapsedRealtime()
         val nm = context.getSystemService(NotificationManager::class.java)
-        val progress = item.copyProgress
-        NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_download_24)
-            .setColor(resolveNotificationAccentColor(context))
-            .setContentTitle(item.filename)
-            .setContentText(context.getString(R.string.download_copying_temp_notification, progress))
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setProgress(100, progress, progress == 0)
-            .setGroup(DOWNLOAD_GROUP_KEY)
-            .build()
-            .let { nm.notify(item.id, it) }
+        val targetId = targetNotificationIdForActive(item.id)
+        val grouped = targetId != DownloadForegroundService.FOREGROUND_ID
+        if (!grouped) nm.cancel(item.id)
+        nm.notify(targetId, buildProgressNotificationForItem(context, item, grouped = grouped))
     }
 
     fun showDeletingTempNotification(context: Context, item: DownloadItem) {
         if (ModaFoxDownloadManager.isRemoved(item.id)) return
         takeGlobalSlot(force = true)
         val nm = context.getSystemService(NotificationManager::class.java)
-        NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_download_24)
-            .setColor(resolveNotificationAccentColor(context))
-            .setContentTitle(item.filename)
-            .setContentText(context.getString(R.string.download_deleting_temp_notification))
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setSilent(true)
-            .setProgress(0, 0, true)
-            .setGroup(DOWNLOAD_GROUP_KEY)
-            .build()
-            .let { nm.notify(item.id, it) }
+        val targetId = targetNotificationIdForActive(item.id)
+        val grouped = targetId != DownloadForegroundService.FOREGROUND_ID
+        if (!grouped) nm.cancel(item.id)
+        nm.notify(targetId, buildProgressNotificationForItem(context, item, grouped = grouped))
     }
 
     fun showPausedNotification(context: Context, item: DownloadItem) {
@@ -433,18 +474,18 @@ internal object DownloadNotificationHelper {
         val progressText = buildPausedProgressText(context, item)
         val metaLabel = if (includeElapsed) {
             val elapsedSec = item.activeElapsedMs / 1000L
-            if (elapsedSec >= 1L) "$label  \u2022  ${formatElapsed(elapsedSec)}" else label
+            if (elapsedSec >= 1L) "$label$DOT${formatElapsed(elapsedSec)}" else label
         } else label
-        val contentText = if (progressText != null) "$progressText  \u2022  $metaLabel" else metaLabel
+        val contentText = if (progressText != null) "$progressText$DOT$metaLabel" else metaLabel
 
         val appearance = appearance(context)
         val builder = NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_download_pause_24)
             .setColor(resolveNotificationAccentColor(context))
-            .setGroup(DOWNLOAD_GROUP_KEY)
             .setContentTitle(item.filename)
             .setContentText(contentText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
+            .setContentIntent(downloadsPendingIntent(context, item.id + 50000))
             .setOngoing(false)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -453,6 +494,7 @@ internal object DownloadNotificationHelper {
         }
         if (appearance.notifActions) {
             builder.addAction(0, actionLabel, actionPendingIntent)
+            builder.addAction(0, context.getString(R.string.action_cancel), cancelPendingIntent(context, item.id))
         }
         notifyReplacing(nm, item, builder.build())
     }
@@ -460,12 +502,10 @@ internal object DownloadNotificationHelper {
     fun showCompleteNotification(context: Context, item: DownloadItem) {
         lastProgressPostAt.remove(item.id)
         val nm = context.getSystemService(NotificationManager::class.java)
+        nm.cancel(item.id)
         if (item.file == null && item.contentUri == null) {
-            nm.cancel(item.id)
             return
         }
-
-        nm.cancel(item.id)
 
         val openIntent = Intent(context, DownloadsActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -475,14 +515,14 @@ internal object DownloadNotificationHelper {
             context, item.id + 10000, openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val downloadsPi = downloadsPendingIntent(context, item.id + 20000)
 
-        val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val completeLabel = context.getString(R.string.download_notification_complete)
+        val contentText = if (item.bytesDownloaded > 0L) {
+            "${formatFileSize(item.bytesDownloaded)}$DOT$completeLabel"
+        } else {
+            completeLabel
         }
-        val downloadsPi = PendingIntent.getActivity(
-            context, item.id + 20000, downloadsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
 
         val appearance = appearance(context)
         fun buildComplete(thumb: Bitmap?): Notification {
@@ -493,9 +533,9 @@ internal object DownloadNotificationHelper {
                 .setSmallIcon(R.drawable.ic_stat_download_done_24)
                 .setColor(resolveNotificationAccentColor(context))
                 .setContentTitle(item.filename)
-                .setContentText(context.getString(R.string.download_notification_complete))
+                .setContentText(contentText)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setAutoCancel(false)
+                .setAutoCancel(true)
                 .setOngoing(false)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(downloadsPi)
@@ -533,56 +573,56 @@ internal object DownloadNotificationHelper {
     fun showFailedNotification(context: Context, item: DownloadItem) {
         lastProgressPostAt.remove(item.id)
         val nm = context.getSystemService(NotificationManager::class.java)
-        val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        val downloadsPi = PendingIntent.getActivity(
-            context, item.id + 30000, downloadsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        NotificationCompat.Builder(context, ModaFoxDownloadManager.EVENT_CHANNEL_ID)
+        val downloadsPi = downloadsPendingIntent(context, item.id + 30000)
+        val baseLabel = context.getString(R.string.download_notification_failed)
+        val reason = item.errorMessage?.takeIf { it.isNotBlank() }
+        val contentText = if (reason != null) "$baseLabel$DOT$reason" else baseLabel
+        val builder = NotificationCompat.Builder(context, ModaFoxDownloadManager.EVENT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_download_error_24)
             .setColor(resolveNotificationErrorColor(context))
             .setContentTitle(item.filename)
-            .setContentText(context.getString(R.string.download_notification_failed))
-            .setGroup(DOWNLOAD_GROUP_KEY)
+            .setContentText(contentText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(contentText))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(downloadsPi)
-            .build()
-            .let { notifyReplacing(nm, item, it) }
+        if (appearance(context).notifActions) {
+            builder.addAction(0, context.getString(R.string.downloads_action_retry), retryPendingIntent(context, item.id))
+        }
+        notifyReplacing(nm, item, builder.build())
     }
 
     fun showRetryingNotification(context: Context, item: DownloadItem) {
         lastProgressPostAt.remove(item.id)
         val nm = context.getSystemService(NotificationManager::class.java)
-        nm.cancel(item.id)
-        val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        }
-        val downloadsPi = PendingIntent.getActivity(
-            context, item.id + 60000, downloadsIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val downloadsPi = downloadsPendingIntent(context, item.id + 60000)
         val retryText = if (item.retryDelaySec > 0)
             context.getString(R.string.download_notification_retrying_in, item.retryDelaySec)
         else
             context.getString(R.string.download_notification_retrying)
-        NotificationCompat.Builder(context, ModaFoxDownloadManager.EVENT_CHANNEL_ID)
+        val targetId = targetNotificationIdForActive(item.id)
+        val grouped = targetId != DownloadForegroundService.FOREGROUND_ID
+        if (!grouped) nm.cancel(item.id)
+        val builder = NotificationCompat.Builder(context, ModaFoxDownloadManager.EVENT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_download_pause_24)
             .setColor(resolveNotificationAccentColor(context))
             .setContentTitle(item.filename)
             .setContentText(retryText)
-            .setGroup(DOWNLOAD_GROUP_KEY)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setOngoing(false)
+            .setAutoCancel(false)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setContentIntent(downloadsPi)
-            .build()
-            .let {
-                takeGlobalSlot(force = true)
-                nm.notify(item.id, it)
-            }
+        if (grouped) {
+            builder.setGroup(DOWNLOAD_GROUP_KEY)
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+        }
+        if (appearance(context).notifActions) {
+            builder.addAction(0, context.getString(R.string.action_pause), pausePendingIntent(context, item.id))
+            builder.addAction(0, context.getString(R.string.action_cancel), cancelPendingIntent(context, item.id))
+        }
+        takeGlobalSlot(force = true)
+        nm.notify(targetId, builder.build())
     }
 
     @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.BAKLAVA)
@@ -601,30 +641,32 @@ internal object DownloadNotificationHelper {
             runCatching { context.getSystemService(NotificationManager::class.java).canPostPromotedNotifications() }.getOrDefault(false)
 
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
-    private fun postLiveProgressNotification(
+    private fun buildLiveProgressNotification(
         context: Context,
-        nm: NotificationManager,
         item: DownloadItem,
         appearance: DownloadAppearance,
-        statusText: String,
-        metaText: String?,
         contentText: String,
         progress: Int,
         indeterminate: Boolean,
         showPause: Boolean,
+        grouped: Boolean,
         contentIntent: PendingIntent
-    ) {
+    ): Notification {
         val builder = Notification.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_download_24)
             .setColor(resolveNotificationAccentColor(context))
-            .setContentTitle(if (indeterminate) statusText else "$progress%")
-            .setContentText(item.filename)
-            .setSubText(if (indeterminate) metaText else contentText)
+            .setContentTitle(item.filename)
+            .setContentText(contentText)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setContentIntent(contentIntent)
             .setRequestPromotedOngoing(true)
+
+        if (grouped) {
+            builder.setGroup(DOWNLOAD_GROUP_KEY)
+                .setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
+        }
 
         if (!indeterminate) {
             builder.setShortCriticalText("$progress%")
@@ -651,7 +693,7 @@ internal object DownloadNotificationHelper {
             )
         }
 
-        nm.notify(item.id, builder.build())
+        return builder.build()
     }
 
     private fun liveAction(context: Context, iconRes: Int, labelRes: Int, intent: PendingIntent): Notification.Action =
@@ -659,6 +701,16 @@ internal object DownloadNotificationHelper {
 
     private fun appearance(context: Context): DownloadAppearance =
         DownloadAppearance.read(PreferenceManager.getDefaultSharedPreferences(context))
+
+    private fun downloadsPendingIntent(context: Context, requestCode: Int): PendingIntent {
+        val downloadsIntent = Intent(context, DownloadsActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
+        return PendingIntent.getActivity(
+            context, requestCode, downloadsIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
 
     private fun pausePendingIntent(context: Context, id: Int): PendingIntent =
         PendingIntent.getBroadcast(
@@ -690,6 +742,16 @@ internal object DownloadNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+    private fun retryPendingIntent(context: Context, id: Int): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, id + 80000,
+            Intent(context, DownloadActionReceiver::class.java).apply {
+                action = DownloadActionReceiver.ACTION_RETRY
+                putExtra(DownloadActionReceiver.EXTRA_ID, id)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
     private fun buildPausedProgressText(context: Context, item: DownloadItem): String? {
         val pct = item.progressPercent
         return when {
@@ -706,18 +768,17 @@ internal object DownloadNotificationHelper {
     private fun buildSpeedEtaText(context: Context, item: DownloadItem): String? {
         val speed = item.speedBytesPerSec
         val elapsedMs = item.activeElapsedMs +
-                if (item.activeStartedAt > 0L) System.currentTimeMillis() - item.activeStartedAt else 0L
+            if (item.activeStartedAt > 0L) System.currentTimeMillis() - item.activeStartedAt else 0L
         val elapsedStr = if (elapsedMs >= 1000L) formatElapsed(elapsedMs / 1000L) else null
         if (speed <= 0L) return elapsedStr
         val remaining = item.totalBytes - item.bytesDownloaded
         val speedEta = if (item.totalBytes <= 0L || remaining <= 0L)
             context.getString(R.string.download_speed_only, formatFileSize(speed))
         else {
-
             val etaSpeed = item.averageSpeedBytesPerSec().takeIf { it > 0L } ?: speed
             context.getString(R.string.download_speed_eta, formatFileSize(speed), formatEta(context, remaining / etaSpeed))
         }
-        return if (elapsedStr != null) "$speedEta  \u2022  $elapsedStr" else speedEta
+        return if (elapsedStr != null) "$speedEta$DOT$elapsedStr" else speedEta
     }
 
     private fun formatElapsed(seconds: Long): String = when {
@@ -731,5 +792,4 @@ internal object DownloadNotificationHelper {
         seconds < 3600 -> context.getString(R.string.download_eta_minutes, seconds / 60, seconds % 60)
         else -> context.getString(R.string.download_eta_hours, seconds / 3600, (seconds % 3600) / 60)
     }
-
 }

@@ -113,7 +113,7 @@ class DownloadForegroundService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        val notification = DownloadNotificationHelper.buildSummaryNotification(this, ModaFoxDownloadManager.activeCount())
+        val notification = DownloadNotificationHelper.buildForegroundNotification(this)
         val initialType = typeFor(ModaFoxDownloadManager.downloadsFlow.value)
         if (!promote(notification, initialType) && !promote(notification, typeFor(emptyList()))) {
             DownloadBackgroundJobService.schedule(applicationContext)
@@ -139,12 +139,14 @@ class DownloadForegroundService : LifecycleService() {
                             if (holdWakeLock && !lock.isHeld) lock.acquire(WAKE_LOCK_TIMEOUT_MS)
                             if (!holdWakeLock && lock.isHeld) lock.release()
                         }
-                        val summary = DownloadNotificationHelper.buildSummaryNotification(this@DownloadForegroundService, activeCount)
-                        if (type != currentType) promote(summary, type)
-                        nm.notify(FOREGROUND_ID, summary)
+                        if (type != currentType) {
+                            promote(DownloadNotificationHelper.buildForegroundNotification(this@DownloadForegroundService), type)
+                        }
+                        DownloadNotificationHelper.syncActiveForegroundTransition(this@DownloadForegroundService, nm)
                     } else {
                         wakeLock?.let { if (it.isHeld) it.release() }
-                        delay(1000)
+                        delay(150L)
+                        stopForeground(STOP_FOREGROUND_REMOVE)
                         stopSelf()
                     }
                 }

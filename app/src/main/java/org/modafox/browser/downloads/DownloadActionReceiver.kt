@@ -10,6 +10,7 @@ class DownloadActionReceiver : BroadcastReceiver() {
         const val ACTION_PAUSE  = "org.modafox.browser.DOWNLOAD_PAUSE"
         const val ACTION_RESUME = "org.modafox.browser.DOWNLOAD_RESUME"
         const val ACTION_CANCEL = "org.modafox.browser.DOWNLOAD_CANCEL"
+        const val ACTION_RETRY  = "org.modafox.browser.DOWNLOAD_RETRY"
         const val EXTRA_ID = "download_id"
     }
 
@@ -25,6 +26,7 @@ class DownloadActionReceiver : BroadcastReceiver() {
                     ACTION_PAUSE  -> ModaFoxDownloadManager.pauseByUser(appContext, id)
                     ACTION_RESUME -> ModaFoxDownloadManager.resume(appContext, id)
                     ACTION_CANCEL -> ModaFoxDownloadManager.cancel(appContext, id)
+                    ACTION_RETRY  -> ModaFoxDownloadManager.retryFailed(appContext, id)
                 }
             } finally {
                 pendingResult.finish()

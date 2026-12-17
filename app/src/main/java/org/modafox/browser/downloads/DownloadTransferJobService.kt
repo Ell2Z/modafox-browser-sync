@@ -70,11 +70,10 @@ class DownloadTransferJobService : JobService() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
         running = true
         ModaFoxDownloadManager.createNotificationChannel(this)
-        val initialCount = ModaFoxDownloadManager.downloadsFlow.value.count { it.status in DownloadStatus.ACTIVELY_WORKING }
         setNotification(
             params,
             DownloadForegroundService.FOREGROUND_ID,
-            DownloadNotificationHelper.buildSummaryNotification(this, initialCount),
+            DownloadNotificationHelper.buildForegroundNotification(this),
             JOB_END_NOTIFICATION_POLICY_REMOVE
         )
         val nm = getSystemService(NotificationManager::class.java)
@@ -85,9 +84,9 @@ class DownloadTransferJobService : JobService() {
                 .distinctUntilChanged()
                 .collectLatest { count ->
                     if (count > 0) {
-                        nm?.notify(DownloadForegroundService.FOREGROUND_ID, DownloadNotificationHelper.buildSummaryNotification(this@DownloadTransferJobService, count))
+                        DownloadNotificationHelper.syncActiveForegroundTransition(this@DownloadTransferJobService, nm)
                     } else {
-                        delay(1500L)
+                        delay(150L)
                         running = false
                         jobFinished(params, false)
                     }
