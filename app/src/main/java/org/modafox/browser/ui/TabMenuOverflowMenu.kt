@@ -1,6 +1,5 @@
 package org.modafox.browser.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.AccountCircle
@@ -17,7 +16,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.modafox.browser.R
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
@@ -47,7 +45,6 @@ fun TabMenuOverflowMenu(
 ) {
     val colors = LocalModaFoxColors.current
     val containerColor = if (isIncognito) IncognitoMenuBg else colors.popupBackground
-    val borderColor = if (isIncognito) IncognitoMenuAccent.copy(alpha = 0.28f) else colors.popupStroke
     val iconTint = if (isIncognito) IncognitoMenuAccent else null
     val textColor = if (isIncognito) IncognitoMenuText else null
 
@@ -55,8 +52,7 @@ fun TabMenuOverflowMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = containerColor,
-        border = BorderStroke(1.dp, borderColor)
+        containerColor = containerColor
     ) {
         ListMenuItem(Icons.Filled.Add, stringResource(R.string.new_tab), checked = false, iconTintOverride = iconTint, textColorOverride = textColor) {
             onDismiss(); onNewTab()
@@ -119,7 +115,6 @@ fun TabSelectionOverflowMenu(
 ) {
     val colors = LocalModaFoxColors.current
     val containerColor = if (isIncognito) IncognitoMenuBg else colors.popupBackground
-    val borderColor = if (isIncognito) IncognitoMenuAccent.copy(alpha = 0.28f) else colors.popupStroke
     val iconTint = if (isIncognito) IncognitoMenuAccent else null
     val textColor = if (isIncognito) IncognitoMenuText else null
 
@@ -127,8 +122,7 @@ fun TabSelectionOverflowMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = containerColor,
-        border = BorderStroke(1.dp, borderColor)
+        containerColor = containerColor
     ) {
         ListMenuItem(Icons.Filled.SelectAll, stringResource(R.string.tab_menu_select_all), checked = false, iconTintOverride = iconTint, textColorOverride = textColor) {
             onDismiss(); onSelectAll()
