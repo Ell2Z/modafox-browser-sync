@@ -24,12 +24,10 @@ import androidx.compose.material.icons.filled.Tune
 
 import org.modafox.browser.R
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.ListSortOrder
 import org.modafox.browser.ui.listscreen.PopupShape
@@ -53,8 +51,7 @@ fun DownloadsSortMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         ListMenuItem(androidx.compose.material.icons.Icons.Filled.Abc, stringResource(R.string.downloads_sort_by_name), sortKey == DownloadSortKey.NAME) {
             onDismiss(); onSortByName()
@@ -91,8 +88,7 @@ fun DownloadsOverflowMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         ListMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, stringResource(R.string.downloads_resume_all), false) { onDismiss(); onResumeAll() }
         ListMenuItem(androidx.compose.material.icons.Icons.Filled.Pause, stringResource(R.string.downloads_pause_all), false) { onDismiss(); onPauseAll() }

@@ -7,7 +7,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.SwapVert
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -45,8 +44,7 @@ fun SortMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         ListMenuItem(androidx.compose.material.icons.Icons.Filled.Abc, stringResource(R.string.history_sort_by_title), sortKey == ListSortKey.TITLE) {
             onDismiss(); onSortByTitle()
@@ -77,8 +75,7 @@ fun SelectionOptionsMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         ListMenuItem(androidx.compose.material.icons.Icons.Filled.Check, stringResource(R.string.history_select_all), checked = false) {
             onDismiss(); onSelectAll()

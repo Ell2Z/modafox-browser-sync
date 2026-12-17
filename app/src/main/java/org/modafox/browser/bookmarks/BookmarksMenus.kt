@@ -1,6 +1,5 @@
 package org.modafox.browser.bookmarks
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Abc
@@ -18,7 +17,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.modafox.browser.R
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.ListSortOrder
@@ -42,8 +40,7 @@ fun BookmarksSortMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         ListMenuItem(Icons.Filled.Abc, stringResource(R.string.history_sort_by_title), sortKey == BookmarksSortKey.TITLE) {
             onDismiss(); onSortByTitle()
@@ -76,8 +73,7 @@ fun BookmarksMoreMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         ListMenuItem(Icons.Filled.FileUpload, stringResource(R.string.bookmarks_import), checked = false) {
             onDismiss(); onImportClick()
@@ -106,8 +102,7 @@ fun BookmarksSelectionItemOptionsMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         ListMenuItem(Icons.AutoMirrored.Filled.DriveFileMove, stringResource(R.string.bookmarks_move_to), checked = false) {
             onDismiss(); onMoveTo()
@@ -148,8 +143,7 @@ fun BookmarkItemContextMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         ListMenuItem(Icons.Filled.Edit, stringResource(R.string.bookmarks_edit_bookmark), checked = false) {
             onDismiss(); onEdit()
@@ -183,8 +177,7 @@ fun FolderItemContextMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         ListMenuItem(Icons.Filled.Edit, stringResource(R.string.bookmarks_rename_folder), checked = false) {
             onDismiss(); onRename()

@@ -18,7 +18,6 @@ import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -314,8 +313,7 @@ private fun HistoryActionsMenu(expanded: Boolean, onDismiss: () -> Unit, onClear
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         ListMenuItem(androidx.compose.material.icons.Icons.Filled.DeleteSweep, stringResource(R.string.delete_data_title), checked = false) {
             onDismiss(); onDeleteBrowsingDataClick()

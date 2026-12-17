@@ -2,7 +2,6 @@ package org.modafox.browser.downloads
 
 import android.content.SharedPreferences
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -11,7 +10,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import org.modafox.browser.R
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import org.modafox.browser.ui.listscreen.ListMenuItem
@@ -69,8 +67,7 @@ internal fun LibraryViewModeMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
+        containerColor = colors.popupBackground
     ) {
         LibraryViewMode.entries.forEach { mode ->
             ListMenuItem(
