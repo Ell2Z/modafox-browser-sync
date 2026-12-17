@@ -779,7 +779,6 @@
     <string name="downloads_view_mode_grid">Сетка</string>
     <string name="downloads_view_mode_list">Список</string>
     <string name="downloads_view_mode_list_compact">Компактный список</string>
-    <string name="downloads_view_mode_list_no_image">Список без изображений</string>
     <plurals name="downloads_library_summary">
         <item quantity="one">%1$d файл · %2$s</item>
         <item quantity="few">%1$d файла · %2$s</item>

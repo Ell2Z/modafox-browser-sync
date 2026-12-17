@@ -936,7 +936,6 @@
     <string name="downloads_view_mode_grid">Grid</string>
     <string name="downloads_view_mode_list">List</string>
     <string name="downloads_view_mode_list_compact">Compact list</string>
-    <string name="downloads_view_mode_list_no_image">List without images</string>
     <plurals name="downloads_library_summary">
         <item quantity="one">%1$d file · %2$s</item>
         <item quantity="other">%1$d files · %2$s</item>

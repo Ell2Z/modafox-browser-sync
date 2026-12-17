@@ -767,7 +767,6 @@
     <string name="downloads_view_mode_grid">Kisi</string>
     <string name="downloads_view_mode_list">Daftar</string>
     <string name="downloads_view_mode_list_compact">Daftar ringkas</string>
-    <string name="downloads_view_mode_list_no_image">Daftar tanpa gambar</string>
     <plurals name="downloads_library_summary">
         <item quantity="other">%1$d file · %2$s</item>
     </plurals>

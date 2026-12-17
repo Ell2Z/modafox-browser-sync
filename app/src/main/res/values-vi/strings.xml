@@ -754,7 +754,6 @@
     <string name="downloads_view_mode_grid">Lưới</string>
     <string name="downloads_view_mode_list">Danh sách</string>
     <string name="downloads_view_mode_list_compact">Danh sách gọn</string>
-    <string name="downloads_view_mode_list_no_image">Danh sách không hình ảnh</string>
     <plurals name="downloads_library_summary">
         <item quantity="other">%1$d tệp · %2$s</item>
     </plurals>

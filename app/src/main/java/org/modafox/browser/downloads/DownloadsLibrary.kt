@@ -1,19 +1,24 @@
 package org.modafox.browser.downloads
 
 import android.content.SharedPreferences
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.stopScroll
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,35 +30,27 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,26 +59,17 @@ import org.modafox.browser.R
 import org.modafox.browser.ui.AdaptiveWidthContainer
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
-import kotlinx.coroutines.launch
 import java.util.Calendar
-import kotlin.math.roundToInt
 
-private enum class LibraryBucket { TODAY, YESTERDAY, THIS_WEEK, THIS_MONTH, OLDER }
+private val LibraryBottomPadding = 104.dp
+private val GridMinCardWidth = 156.dp
+private val GridSpacing = 10.dp
 
-private class LibrarySectionStats(val bucket: LibraryBucket?, val count: Int, val bytes: Long)
-
-private fun bucketFor(timestamp: Long, todayStart: Long): LibraryBucket {
-    val day = 24L * 60L * 60L * 1000L
-    return when {
-        timestamp >= todayStart -> LibraryBucket.TODAY
-        timestamp >= todayStart - day -> LibraryBucket.YESTERDAY
-        timestamp >= todayStart - 6 * day -> LibraryBucket.THIS_WEEK
-        timestamp >= todayStart - 29 * day -> LibraryBucket.THIS_MONTH
-        else -> LibraryBucket.OLDER
-    }
-}
-
-internal fun libraryTimestamp(item: DownloadItem): Long = item.completedAt.takeIf { it > 0L } ?: item.startedAt
+private data class LibrarySection(
+    val bucket: LibraryBucket?,
+    val items: List<DownloadItem>,
+    val totalBytes: Long
+)
 
 @Composable
 internal fun DownloadsLibraryContent(
@@ -90,8 +78,6 @@ internal fun DownloadsLibraryContent(
     items: List<DownloadItem>,
     gridState: LazyGridState,
     maxContentWidth: Dp?,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onPause: (Int) -> Unit,
     onResume: (Int) -> Unit,
     onRetry: (Int) -> Unit,
@@ -103,23 +89,35 @@ internal fun DownloadsLibraryContent(
     onShare: (DownloadItem) -> Unit,
     onRemove: (DownloadItem) -> Unit
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
-    val scope = rememberCoroutineScope()
-    val morph = remember(scope) { ViewModeMorphState(scope) }
+    val haptics = LocalHapticFeedback.current
     val allCombined = remember(unfinished, items) { unfinished + items }
     val kindCounts = remember(allCombined) { allCombined.groupingBy { downloadFileKind(it.filename) }.eachCount() }
     val kind = state.libraryKind
-    val visibleUnfinished = remember(unfinished, kind) { if (kind == null) unfinished else unfinished.filter { downloadFileKind(it.filename) == kind } }
-    val visible = remember(items, kind) { if (kind == null) items else items.filter { downloadFileKind(it.filename) == kind } }
-    val grouped = remember(visible, state.sortKey) {
-        if (state.sortKey != DownloadSortKey.DATE) listOf<Pair<LibraryBucket?, List<DownloadItem>>>(null to visible)
-        else {
+    val visibleUnfinished = remember(unfinished, kind) {
+        if (kind == null) unfinished else unfinished.filter { downloadFileKind(it.filename) == kind }
+    }
+    val visible = remember(items, kind) {
+        if (kind == null) items else items.filter { downloadFileKind(it.filename) == kind }
+    }
+    val sections = remember(visible, state.sortKey) {
+        if (state.sortKey != DownloadSortKey.DATE) {
+            if (visible.isEmpty()) emptyList()
+            else listOf(LibrarySection(null, visible, visible.sumOf { it.bytesDownloaded }))
+        } else {
             val todayStart = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
             }.timeInMillis
             val buckets = visible.groupBy { bucketFor(libraryTimestamp(it), todayStart) }
-            LibraryBucket.values().mapNotNull { bucket -> buckets[bucket]?.let { bucket to it } }
+            LibraryBucket.entries.mapNotNull { bucket ->
+                buckets[bucket]?.let { list ->
+                    LibrarySection(bucket, list, list.sumOf { it.bytesDownloaded })
+                }
+            }
         }
     }
 
@@ -130,27 +128,46 @@ internal fun DownloadsLibraryContent(
                 total = allCombined.size,
                 selected = kind,
                 viewMode = state.libraryViewMode,
-                onSelect = { state.libraryKind = it },
-                onOpenViewModes = { state.libraryViewModeDialogOpen = true }
+                menuOpen = state.libraryViewModeMenuOpen,
+                onSelectKind = { state.libraryKind = it },
+                onOpenViewMenu = { state.libraryViewModeMenuOpen = true },
+                onDismissViewMenu = { state.libraryViewModeMenuOpen = false },
+                onSelectViewMode = { mode ->
+                    if (mode != state.libraryViewMode) {
+                        state.libraryViewMode = mode
+                        LibraryViewModeStore.save(prefs, mode)
+                    }
+                }
             )
         }
+
         if (visibleUnfinished.isEmpty() && visible.isEmpty()) {
             DownloadsEmptyState(
-                title = stringResource(if (allCombined.isEmpty() && state.searchQuery.isBlank()) R.string.downloads_library_empty_title else R.string.downloads_empty_filtered),
+                title = stringResource(
+                    if (allCombined.isEmpty() && state.searchQuery.isBlank()) R.string.downloads_library_empty_title
+                    else R.string.downloads_empty_filtered
+                ),
                 hint = if (allCombined.isEmpty() && state.searchQuery.isBlank()) stringResource(R.string.downloads_library_empty_hint) else null,
                 actionLabel = null,
                 onAction = {}
             )
             return@Column
         }
+
         AdaptiveWidthContainer(maxContentWidth) {
-            LibraryMorphList(
+            LibraryContentGrid(
                 state = state,
-                morph = morph,
                 prefs = prefs,
                 unfinished = visibleUnfinished,
-                grouped = grouped,
+                sections = sections,
+                totalCount = visible.size,
+                totalBytes = visible.sumOf { it.bytesDownloaded },
                 gridState = gridState,
+                onStepViewMode = { nextMode ->
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    state.libraryViewMode = nextMode
+                    LibraryViewModeStore.save(prefs, nextMode)
+                },
                 onPause = onPause,
                 onResume = onResume,
                 onRetry = onRetry,
@@ -164,32 +181,18 @@ internal fun DownloadsLibraryContent(
             )
         }
     }
-
-    if (state.libraryViewModeDialogOpen) {
-        LibraryViewModeDialog(
-            current = state.libraryViewMode,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
-            onDismiss = { state.libraryViewModeDialogOpen = false },
-            onSelect = { mode ->
-                state.libraryViewModeDialogOpen = false
-                if (visibleUnfinished.isNotEmpty() || !morph.morphTo(mode)) {
-                    state.libraryViewMode = mode
-                    LibraryViewModeStore.save(prefs, mode)
-                }
-            }
-        )
-    }
 }
 
 @Composable
-private fun LibraryMorphList(
+private fun LibraryContentGrid(
     state: DownloadsUiState,
-    morph: ViewModeMorphState,
     prefs: SharedPreferences,
     unfinished: List<DownloadItem>,
-    grouped: List<Pair<LibraryBucket?, List<DownloadItem>>>,
+    sections: List<LibrarySection>,
+    totalCount: Int,
+    totalBytes: Long,
     gridState: LazyGridState,
+    onStepViewMode: (LibraryViewMode) -> Unit,
     onPause: (Int) -> Unit,
     onResume: (Int) -> Unit,
     onRetry: (Int) -> Unit,
@@ -201,207 +204,199 @@ private fun LibraryMorphList(
     onShare: (DownloadItem) -> Unit,
     onRemove: (DownloadItem) -> Unit
 ) {
-    val colors = LocalModaFoxColors.current
-    val density = LocalDensity.current
-    val haptics = LocalHapticFeedback.current
-    val scope = rememberCoroutineScope()
-    val tiles = remember(grouped) { grouped.flatMap { it.second } }
-    val stats = remember(grouped) { grouped.map { (bucket, list) -> LibrarySectionStats(bucket, list.size, list.sumOf { it.bytesDownloaded }) } }
-    val sectionCounts = remember(stats) { stats.map { it.count } }
-    val hasHeaders = stats.firstOrNull()?.bucket != null
-    val totalBytes = remember(stats) { stats.sumOf { it.bytes } }
-    val mode = state.libraryViewMode
-    val bottomPx = with(density) { LibraryBottomPadding.roundToPx() }
     val canPauseAll = remember(unfinished) {
-        unfinished.any { it.status == DownloadStatus.QUEUED || (it.status in DownloadStatus.ACTIVELY_WORKING && (it.resumable || it.bytesDownloaded == 0L)) }
+        unfinished.any {
+            it.status == DownloadStatus.QUEUED ||
+                (it.status in DownloadStatus.ACTIVELY_WORKING && (it.resumable || it.bytesDownloaded == 0L))
+        }
     }
     val canResumeAll = remember(unfinished) { unfinished.any { it.status == DownloadStatus.PAUSED } }
 
-    BoxWithConstraints(Modifier.fillMaxSize().viewModePinch(morph)) {
-        val viewportWidth = constraints.maxWidth
-        val viewportHeight = constraints.maxHeight
-        val geometries = remember(viewportWidth, viewportHeight, bottomPx, sectionCounts, hasHeaders, density) {
-            LibraryViewMode.entries.associateWith { entry ->
-                computeModeGeometry(entry, viewportWidth, viewportHeight, bottomPx, sectionCounts, hasHeaders, density)
-            }
-        }
-        val geometry = geometries.getValue(mode)
-        val style = geometry.style
-        val staticFrame = remember(style) { TileFrame(style, 0, 0) }
-        val sidePadding = with(density) { geometry.horizontalPadding.toDp() }
+    AnimatedContent(
+        targetState = state.libraryViewMode,
+        transitionSpec = {
+            (fadeIn(tween(180)) + scaleIn(initialScale = 0.98f, animationSpec = tween(180)))
+                .togetherWith(fadeOut(tween(120)))
+        },
+        label = "downloadsViewMode",
+        modifier = Modifier
+            .fillMaxSize()
+            .viewModeStepPinch(
+                enabled = !state.libraryViewModeMenuOpen && totalCount > 0,
+                currentMode = state.libraryViewMode,
+                onStep = onStepViewMode
+            )
+    ) { mode ->
+        val isGrid = mode.isGrid
+        val isCompact = mode == LibraryViewMode.COMPACT
+        val sidePadding = 16.dp
 
-        SideEffect {
-            morph.pinchEnabled = !state.libraryViewModeDialogOpen && unfinished.isEmpty() && tiles.isNotEmpty()
-            morph.currentMode = { state.libraryViewMode }
-            morph.onStep = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
-            morph.captureSession = capture@{
-                if (tiles.isEmpty() || unfinished.isNotEmpty()) return@capture null
-                val current = geometries.getValue(state.libraryViewMode)
-                val scroll = current.scrollFromLazy(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
-                scope.launch { gridState.stopScroll() }
-                val anchor = current.anchorAt(scroll)
-                MorphSession(
-                    tiles = tiles,
-                    anchorIndex = anchor,
-                    anchorViewportY = (current.contentTopOf(anchor) - scroll).toFloat()
-                )
+        LazyVerticalGrid(
+            columns = if (isGrid) GridCells.Adaptive(minSize = GridMinCardWidth) else GridCells.Fixed(1),
+            state = gridState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = sidePadding, end = sidePadding, bottom = LibraryBottomPadding),
+            horizontalArrangement = if (isGrid) Arrangement.spacedBy(GridSpacing) else Arrangement.Start,
+            verticalArrangement = if (isGrid) Arrangement.spacedBy(GridSpacing) else Arrangement.Top
+        ) {
+            if (unfinished.isNotEmpty()) {
+                item(key = "h_in_progress", span = { GridItemSpan(maxLineSpan) }) {
+                    InProgressHeader(
+                        count = unfinished.size,
+                        canPauseAll = canPauseAll,
+                        canResumeAll = canResumeAll,
+                        inset = 4.dp,
+                        onPauseAll = onPauseAll,
+                        onResumeAll = onResumeAll
+                    )
+                }
+                itemsIndexed(
+                    items = unfinished,
+                    key = { _, item -> "active_${item.id}" },
+                    span = { _, _ -> GridItemSpan(maxLineSpan) }
+                ) { _, item ->
+                    ActiveDownloadRow(
+                        item = item,
+                        isSelected = item.id in state.selectedIds,
+                        isInSelectionMode = state.isInSelectionMode,
+                        onPause = onPause,
+                        onResume = onResume,
+                        onRetry = onRetry,
+                        onClick = { onItemClick(item) },
+                        onLongClick = { onItemLongClick(item) },
+                        onMore = { onShowSheet(item) },
+                        onRemove = { onRemove(item) }
+                    )
+                }
             }
-            morph.commit = { target ->
-                val targetGeometry = geometries.getValue(target)
-                val session = morph.session
-                val scroll = if (session != null) targetGeometry.scrollFor(session).roundToInt() else 0
-                val (index, offset) = targetGeometry.lazyPosition(scroll)
-                gridState.requestScrollToItem(index, offset)
-                state.libraryViewMode = target
-                LibraryViewModeStore.save(prefs, target)
-            }
-        }
 
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (morph.session != null) 0f else 1f }) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(geometry.columns),
-                state = gridState,
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = sidePadding, end = sidePadding, bottom = LibraryBottomPadding),
-                horizontalArrangement = Arrangement.spacedBy(style.gridSpacing),
-                verticalArrangement = Arrangement.spacedBy(style.gridSpacing)
-            ) {
-                if (unfinished.isNotEmpty()) {
-                    item(key = "h_in_progress", span = { GridItemSpan(maxLineSpan) }) {
-                        InProgressHeader(
-                            count = unfinished.size,
-                            canPauseAll = canPauseAll,
-                            canResumeAll = canResumeAll,
-                            inset = (LibraryHeaderInset - sidePadding).coerceAtLeast(0.dp),
-                            onPauseAll = onPauseAll,
-                            onResumeAll = onResumeAll
-                        )
+            if (totalCount > 0) {
+                item(key = "summary", span = { GridItemSpan(maxLineSpan) }) {
+                    LibrarySummaryRow(totalCount, totalBytes)
+                }
+            }
+
+            sections.forEach { section ->
+                if (section.bucket != null) {
+                    item(key = "h_${section.bucket.name}", span = { GridItemSpan(maxLineSpan) }) {
+                        LibrarySectionHeaderRow(section.bucket, section.items.size, section.totalBytes)
                     }
-                    items(unfinished, key = { "active_${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { item ->
-                        ActiveDownloadRow(
+                }
+                val lastIndex = section.items.lastIndex
+                itemsIndexed(
+                    items = section.items,
+                    key = { _, item -> item.id }
+                ) { index, item ->
+                    val isSelected = item.id in state.selectedIds
+                    if (isGrid) {
+                        LibraryGridCard(
                             item = item,
-                            isSelected = item.id in state.selectedIds,
-                            isInSelectionMode = state.isInSelectionMode,
-                            onPause = onPause,
-                            onResume = onResume,
-                            onRetry = onRetry,
+                            bucket = section.bucket,
+                            selected = isSelected,
+                            selectionMode = state.isInSelectionMode,
                             onClick = { onItemClick(item) },
                             onLongClick = { onItemLongClick(item) },
-                            onMore = { onShowSheet(item) },
-                            onRemove = { onRemove(item) }
+                            onShowSheet = { onShowSheet(item) },
+                            modifier = Modifier.animateItem()
                         )
-                    }
-                }
-                if (tiles.isNotEmpty()) {
-                    item(key = "summary", span = { GridItemSpan(maxLineSpan) }) {
-                        LibrarySummaryRow(tiles.size, totalBytes, (LibraryHeaderInset - sidePadding).coerceAtLeast(0.dp))
-                    }
-                }
-                stats.forEachIndexed { section, sectionStats ->
-                    val groupItems = grouped[section].second
-                    if (sectionStats.bucket != null) {
-                        item(key = "h_${sectionStats.bucket.name}", span = { GridItemSpan(maxLineSpan) }) {
-                            LibrarySectionHeaderRow(sectionStats.bucket, sectionStats.count, sectionStats.bytes, LibraryHeaderInset - sidePadding)
-                        }
-                    }
-                    items(groupItems, key = { it.id }) { item ->
-                        val isSelected = item.id in state.selectedIds
-                        if (geometry.isGrid) {
-                            LibraryTileView(
-                                item = item,
-                                selected = isSelected,
-                                from = staticFrame,
-                                to = null,
-                                fraction = StaticFraction,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .aspectRatio(1f)
-                                    .clip(RoundedCornerShape(style.artCorner))
-                                    .combinedClickable(onClick = { onItemClick(item) }, onLongClick = { onItemLongClick(item) })
-                            )
-                        } else {
-                            SwipeActionsBox(
-                                enabled = !state.isInSelectionMode,
-                                shape = RectangleShape,
-                                startAction = SwipeAction(stringResource(R.string.download_menu_share), Icons.Filled.Share, colors.primary, colors.onPrimary) { onShare(item) },
-                                endAction = SwipeAction(stringResource(R.string.action_delete), Icons.Filled.Delete, colors.colorErrorContainer, colors.colorOnErrorContainer) { onRemove(item) },
-                                modifier = Modifier.exactSize(geometry.rowWidth, geometry.rowHeight)
-                            ) {
-                                Box(Modifier.fillMaxSize()) {
-                                    LibraryTileView(
-                                        item = item,
-                                        selected = isSelected,
-                                        from = staticFrame,
-                                        to = null,
-                                        fraction = StaticFraction,
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .combinedClickable(onClick = { onItemClick(item) }, onLongClick = { onItemLongClick(item) })
-                                    )
-                                    if (!state.isInSelectionMode) {
-                                        val moreSize = with(density) { minOf(style.trailingReserve, geometry.rowHeight.toDp()) }
-                                        IconButton(
-                                            onClick = { onShowSheet(item) },
-                                            modifier = Modifier.align(Alignment.CenterEnd).size(moreSize)
-                                        ) {
-                                            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.download_more_desc), tint = colors.iconTint)
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    } else {
+                        LibraryListRow(
+                            item = item,
+                            bucket = section.bucket,
+                            compact = isCompact,
+                            shape = libraryGroupShape(isFirst = index == 0, isLast = index == lastIndex, compact = isCompact),
+                            selected = isSelected,
+                            selectionMode = state.isInSelectionMode,
+                            onClick = { onItemClick(item) },
+                            onLongClick = { onItemLongClick(item) },
+                            onShowSheet = { onShowSheet(item) },
+                            onShare = { onShare(item) },
+                            onRemove = { onRemove(item) },
+                            modifier = Modifier.animateItem()
+                        )
                     }
                 }
             }
         }
+    }
+}
 
-        morph.session?.let { session ->
-            ViewModeMorphOverlay(
-                morph = morph,
-                session = session,
-                geometries = geometries,
-                selectedIds = state.selectedIds,
-                sectionCount = if (hasHeaders) stats.size else 0,
-                summary = { LibrarySummaryRow(tiles.size, totalBytes, LibraryHeaderInset) },
-                sectionHeader = { section ->
-                    val sectionStats = stats[section]
-                    LibrarySectionHeaderRow(sectionStats.bucket!!, sectionStats.count, sectionStats.bytes, LibraryHeaderInset)
+private val PinchOrder = listOf(LibraryViewMode.GRID, LibraryViewMode.LIST, LibraryViewMode.COMPACT)
+
+private fun Modifier.viewModeStepPinch(
+    enabled: Boolean,
+    currentMode: LibraryViewMode,
+    onStep: (LibraryViewMode) -> Unit
+): Modifier = if (!enabled) this else pointerInput(currentMode) {
+    val latestMode = currentMode
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false)
+        var pinching = false
+        var accumulatedZoom = 1f
+        var activeIndex = PinchOrder.indexOf(latestMode).coerceAtLeast(0)
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val pressed = event.changes.count { it.pressed }
+            if (!pinching && pressed >= 2) {
+                pinching = true
+                accumulatedZoom = 1f
+            }
+            if (pinching) {
+                if (pressed >= 2) {
+                    val zoom = event.calculateZoom()
+                    if (zoom > 0f) {
+                        accumulatedZoom *= zoom
+                        if (accumulatedZoom <= 0.78f && activeIndex < PinchOrder.lastIndex) {
+                            activeIndex++
+                            accumulatedZoom = 1f
+                            onStep(PinchOrder[activeIndex])
+                        } else if (accumulatedZoom >= 1.28f && activeIndex > 0) {
+                            activeIndex--
+                            accumulatedZoom = 1f
+                            onStep(PinchOrder[activeIndex])
+                        }
+                    }
                 }
-            )
-        }
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
     }
 }
 
-private fun Modifier.exactSize(width: Int, height: Int): Modifier = layout { measurable, _ ->
-    val placeable = measurable.measure(Constraints.fixed(width, height))
-    layout(width, height) { placeable.place(0, 0) }
-}
-
 @Composable
-private fun LibrarySummaryRow(count: Int, bytes: Long, inset: Dp) {
+private fun LibrarySummaryRow(count: Int, bytes: Long) {
     val colors = LocalModaFoxColors.current
-    Box(
-        Modifier.fillMaxWidth().height(LibrarySummaryHeight).padding(horizontal = inset),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Text(
-            pluralStringResource(R.plurals.downloads_library_summary, count, count, formatFileSize(bytes)),
-            color = colors.secondaryText, fontSize = 12.sp
-        )
-    }
+    Text(
+        text = pluralStringResource(R.plurals.downloads_library_summary, count, count, formatFileSize(bytes)),
+        color = colors.secondaryText,
+        fontSize = 12.sp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+    )
 }
 
 @Composable
-private fun LibrarySectionHeaderRow(bucket: LibraryBucket, count: Int, bytes: Long, inset: Dp) {
+private fun LibrarySectionHeaderRow(bucket: LibraryBucket, count: Int, bytes: Long) {
     val colors = LocalModaFoxColors.current
     Row(
-        Modifier.fillMaxWidth().height(LibrarySectionHeaderHeight).padding(start = inset, end = inset, bottom = 4.dp),
-        verticalAlignment = Alignment.Bottom
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(bucketLabel(bucket), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
         Text(
-            pluralStringResource(R.plurals.downloads_library_summary, count, count, formatFileSize(bytes)),
-            color = colors.secondaryText, fontSize = 12.sp
+            text = bucketLabel(bucket),
+            color = colors.primary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.2.sp,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = pluralStringResource(R.plurals.downloads_library_summary, count, count, formatFileSize(bytes)),
+            color = colors.secondaryText,
+            fontSize = 12.sp
         )
     }
 }
@@ -436,84 +431,91 @@ private fun LibraryFilterRow(
     total: Int,
     selected: DownloadFileKind?,
     viewMode: LibraryViewMode,
-    onSelect: (DownloadFileKind?) -> Unit,
-    onOpenViewModes: () -> Unit
+    menuOpen: Boolean,
+    onSelectKind: (DownloadFileKind?) -> Unit,
+    onOpenViewMenu: () -> Unit,
+    onDismissViewMenu: () -> Unit,
+    onSelectViewMode: (LibraryViewMode) -> Unit
 ) {
     val colors = LocalModaFoxColors.current
-    val kinds = DownloadFileKind.values().filter { (kindCounts[it] ?: 0) > 0 || it == selected }
+    val kinds = DownloadFileKind.entries.filter { (kindCounts[it] ?: 0) > 0 || it == selected }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item(key = "all") {
-                FilterChipPill(stringResource(R.string.downloads_filter_all), total, null, selected == null) { onSelect(null) }
+                FilterChipPill(stringResource(R.string.downloads_filter_all), total, null, selected == null) {
+                    onSelectKind(null)
+                }
             }
             kinds.forEach { kind ->
                 item(key = kind.name) {
-                    FilterChipPill(kindLabel(kind), kindCounts[kind] ?: 0, downloadKindIcon(kind), selected == kind) {
-                        onSelect(if (selected == kind) null else kind)
+                    FilterChipPill(
+                        label = kindLabel(kind),
+                        count = kindCounts[kind] ?: 0,
+                        icon = downloadKindIcon(kind),
+                        selected = selected == kind
+                    ) {
+                        onSelectKind(if (selected == kind) null else kind)
                     }
                 }
             }
         }
-        IconButton(onClick = onOpenViewModes, modifier = Modifier.padding(end = 6.dp)) {
-            Icon(
-                if (viewMode.isGrid) Icons.Filled.GridView else Icons.AutoMirrored.Filled.ViewList,
-                contentDescription = stringResource(R.string.downloads_view_mode),
-                tint = colors.iconTint
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .height(20.dp)
+                .background(colors.divider)
+        )
+        Box(modifier = Modifier.padding(start = 2.dp, end = 6.dp)) {
+            IconButton(onClick = onOpenViewMenu) {
+                Icon(
+                    imageVector = viewModeIcon(viewMode),
+                    contentDescription = stringResource(R.string.downloads_view_mode),
+                    tint = colors.iconTint
+                )
+            }
+            LibraryViewModeMenu(
+                expanded = menuOpen,
+                current = viewMode,
+                onDismiss = onDismissViewMenu,
+                onSelect = onSelectViewMode
             )
         }
     }
 }
 
 @Composable
-internal fun FilterChipPill(label: String, count: Int?, icon: ImageVector?, selected: Boolean, onClick: () -> Unit) {
+internal fun FilterChipPill(
+    label: String,
+    count: Int?,
+    icon: ImageVector?,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
     val colors = LocalModaFoxColors.current
     val shape = RoundedCornerShape(50)
     val content = if (selected) colors.onPrimary else colors.onSurface
     Row(
         Modifier
-            .height(36.dp)
+            .height(34.dp)
             .clip(shape)
             .background(if (selected) colors.primary else colors.cardBackground)
             .then(if (selected) Modifier else Modifier.border(1.dp, colors.divider, shape))
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(6.dp))
         }
         Text(label, color = content, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         if (count != null) {
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(5.dp))
             Text(count.toString(), color = content.copy(alpha = 0.65f), fontSize = 12.sp, maxLines = 1)
         }
     }
-}
-
-@Composable
-internal fun libraryMetaParts(item: DownloadItem, thumbnail: DownloadThumbnail?, includeSize: Boolean = true): List<String> {
-    val kind = downloadFileKind(item.filename)
-    val details = mutableListOf<String>()
-    if (includeSize) details += formatFileSize(item.bytesDownloaded)
-    if (thumbnail != null) {
-        when (kind) {
-            DownloadFileKind.VIDEO -> {
-                if (thumbnail.width > 0 && thumbnail.height > 0) details += "${thumbnail.width} × ${thumbnail.height}"
-                if (thumbnail.durationMs > 0L) details += formatMediaDuration(thumbnail.durationMs)
-            }
-            DownloadFileKind.AUDIO -> {
-                thumbnail.artist?.let { details += it }
-                if (thumbnail.durationMs > 0L) details += formatMediaDuration(thumbnail.durationMs)
-            }
-            DownloadFileKind.IMAGE -> if (thumbnail.width > 0 && thumbnail.height > 0) details += "${thumbnail.width} × ${thumbnail.height}"
-            DownloadFileKind.APP -> thumbnail.appVersion?.let { details += stringResource(R.string.downloads_meta_version, it) }
-            else -> if (thumbnail.pageCount > 0) details += pluralStringResource(R.plurals.downloads_meta_pages, thumbnail.pageCount, thumbnail.pageCount)
-        }
-    }
-    return details
 }

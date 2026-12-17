@@ -775,7 +775,6 @@
     <string name="downloads_view_mode_grid">Cuadrícula</string>
     <string name="downloads_view_mode_list">Lista</string>
     <string name="downloads_view_mode_list_compact">Lista compacta</string>
-    <string name="downloads_view_mode_list_no_image">Lista sin imágenes</string>
     <plurals name="downloads_library_summary">
         <item quantity="one">%1$d archivo · %2$s</item>
         <item quantity="many">%1$d archivos · %2$s</item>

@@ -11,7 +11,7 @@ class DownloadsUiState {
     var libraryKind by mutableStateOf<DownloadFileKind?>(null)
     var libraryViewMode by mutableStateOf(LibraryViewMode.Default)
     var appearance by mutableStateOf(DownloadAppearance())
-    var libraryViewModeDialogOpen by mutableStateOf(false)
+    var libraryViewModeMenuOpen by mutableStateOf(false)
     var sheetItemId by mutableStateOf<Int?>(null)
     var selectionSheetOpen by mutableStateOf(false)
 

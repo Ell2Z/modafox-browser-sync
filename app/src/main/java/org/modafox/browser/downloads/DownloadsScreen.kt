@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -99,7 +98,9 @@ fun DownloadsScreen(
     val displayed = remember(filteredUnfinished, filteredFinished) { filteredUnfinished + filteredFinished }
     val selectedItems = remember(allItems, state.selectedIds) { allItems.filter { it.id in state.selectedIds } }
     val gridState = rememberLazyGridState()
-    val fabExpanded by remember(gridState) { derivedStateOf { gridState.firstVisibleItemIndex == 0 } }
+    val fabExpanded by remember(gridState) {
+        derivedStateOf { gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset < 40 }
+    }
 
     val resumeAll = { allItems.filter { it.status == DownloadStatus.PAUSED }.forEach { onResume(it.id) } }
     val pauseAll = {
@@ -161,8 +162,6 @@ fun DownloadsScreen(
                     items = filteredFinished,
                     gridState = gridState,
                     maxContentWidth = maxContentWidth,
-                    hideStatusBar = hideStatusBar,
-                    hideSystemNavigation = hideSystemNavigation,
                     onPause = onPause,
                     onResume = onResume,
                     onRetry = onRetry,
@@ -334,7 +333,7 @@ private fun DownloadsToolbar(
         } else {
             Text(
                 text = if (state.isInSelectionMode) stringResource(R.string.downloads_selected_count, state.selectedCount) else stringResource(R.string.downloads_title),
-                color = colors.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Normal,
+                color = colors.onSurface, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(start = 4.dp)
             )
@@ -359,9 +358,6 @@ private fun DownloadsToolbar(
                     onSortAscending = { applySort(state.sortKey, ListSortOrder.ASCENDING) },
                     onSortDescending = { applySort(state.sortKey, ListSortOrder.DESCENDING) }
                 )
-            }
-            IconButton(onClick = onDownloadSettingsClick) {
-                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.download_settings_title), tint = colors.iconTint)
             }
             Box {
                 IconButton(onClick = { state.overflowMenuOpen = true }) {

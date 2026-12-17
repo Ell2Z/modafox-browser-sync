@@ -1,47 +1,46 @@
 package org.modafox.browser.downloads
 
 import android.content.SharedPreferences
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.ModaFoxDialog
-import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.listscreen.ListMenuItem
+import org.modafox.browser.ui.listscreen.PopupShape
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
-enum class LibraryViewMode(val key: String, val label: Int) {
-    GRID("grid", R.string.downloads_view_mode_grid),
+enum class LibraryViewMode(val key: String, @StringRes val label: Int) {
     LIST("list", R.string.downloads_view_mode_list),
-    LIST_COMPACT("list_compact", R.string.downloads_view_mode_list_compact),
-    LIST_NO_IMAGE("list_no_image", R.string.downloads_view_mode_list_no_image);
+    COMPACT("list_compact", R.string.downloads_view_mode_list_compact),
+    GRID("grid", R.string.downloads_view_mode_grid);
 
     val isGrid: Boolean get() = this == GRID
 
     companion object {
-        val Default = LIST_COMPACT
+        val Default = LIST
 
         fun fromKey(key: String?): LibraryViewMode = when (key) {
             "grid", "grid_small", "grid_extra_small" -> GRID
+            "list_compact", "list_no_image" -> COMPACT
             "list_big", "list_large", "list", "list_small", "list_extra_small" -> LIST
-            "list_compact" -> LIST_COMPACT
-            "list_no_image" -> LIST_NO_IMAGE
             else -> Default
         }
     }
+}
+
+internal fun viewModeIcon(mode: LibraryViewMode): ImageVector = when (mode) {
+    LibraryViewMode.LIST -> Icons.AutoMirrored.Filled.ViewList
+    LibraryViewMode.COMPACT -> Icons.AutoMirrored.Filled.FormatListBulleted
+    LibraryViewMode.GRID -> Icons.Filled.GridView
 }
 
 internal object LibraryViewModeStore {
@@ -59,39 +58,28 @@ internal object LibraryViewModeStore {
 }
 
 @Composable
-internal fun LibraryViewModeDialog(
+internal fun LibraryViewModeMenu(
+    expanded: Boolean,
     current: LibraryViewMode,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onSelect: (LibraryViewMode) -> Unit
 ) {
     val colors = LocalModaFoxColors.current
-    ModaFoxDialog(
-        title = stringResource(R.string.downloads_view_mode),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
-        onDismiss = onDismiss
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        shape = PopupShape,
+        containerColor = colors.popupBackground,
+        border = BorderStroke(1.dp, colors.popupStroke)
     ) {
         LibraryViewMode.entries.forEach { mode ->
-            val selected = mode == current
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (selected) colors.primary.copy(alpha = 0.10f) else Color.Transparent)
-                    .clickable { onSelect(mode) }
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+            ListMenuItem(
+                icon = viewModeIcon(mode),
+                label = stringResource(mode.label),
+                checked = mode == current
             ) {
-                ModaFoxRadioButton(selected = selected)
-                Text(
-                    stringResource(mode.label),
-                    color = colors.onSurface,
-                    fontSize = 15.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.padding(start = 12.dp)
-                )
+                onDismiss()
+                onSelect(mode)
             }
         }
     }

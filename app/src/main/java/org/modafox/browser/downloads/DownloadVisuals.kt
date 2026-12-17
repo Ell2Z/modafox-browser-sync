@@ -113,6 +113,24 @@ internal fun ProgressRing(progress: DownloadRowProgress, color: Color, modifier:
     }
 }
 
+internal data class FileTypeVisual(val accent: Color, val container: Color)
+
+internal fun fileTypeVisual(filename: String, isLight: Boolean, fallback: Color): FileTypeVisual {
+    val accent = when (downloadFileKind(filename)) {
+        DownloadFileKind.APP -> if (isLight) Color(0xFF059669) else Color(0xFF34D399)
+        DownloadFileKind.ARCHIVE -> if (isLight) Color(0xFFD97706) else Color(0xFFFBBF24)
+        DownloadFileKind.DOCUMENT -> if (isLight) Color(0xFF2563EB) else Color(0xFF60A5FA)
+        DownloadFileKind.AUDIO -> if (isLight) Color(0xFF7C3AED) else Color(0xFFA78BFA)
+        DownloadFileKind.VIDEO -> if (isLight) Color(0xFFE11D48) else Color(0xFFFB7185)
+        DownloadFileKind.IMAGE -> if (isLight) Color(0xFF0891B2) else Color(0xFF22D3EE)
+        DownloadFileKind.OTHER -> fallback
+    }
+    return FileTypeVisual(
+        accent = accent,
+        container = accent.copy(alpha = if (isLight) 0.12f else 0.16f)
+    )
+}
+
 @Composable
 internal fun DownloadThumb(
     item: DownloadItem,
@@ -126,17 +144,27 @@ internal fun DownloadThumb(
 ) {
     val colors = LocalModaFoxColors.current
     val bitmap = thumbnail?.bitmap
+    val isFailed = item.status == DownloadStatus.FAILED
+    val visual = fileTypeVisual(item.filename, colors.isLight, colors.primary)
+    val containerBg = if (isFailed) colors.colorErrorContainer else visual.container
+    val iconTint = if (isFailed) colors.colorError else visual.accent
+    val isApp = downloadFileKind(item.filename) == DownloadFileKind.APP
     Box(
-        modifier.clip(RoundedCornerShape(corner)).background(colors.primary.copy(alpha = 0.10f)),
+        modifier.clip(RoundedCornerShape(corner)).background(containerBg),
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) {
-            Image(bitmap = bitmap, contentDescription = stringResource(R.string.download_icon_desc), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Image(
+                bitmap = bitmap,
+                contentDescription = stringResource(R.string.download_icon_desc),
+                contentScale = if (isApp) ContentScale.Fit else ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
         } else {
             Icon(
                 fileTypePainter(item.filename),
                 contentDescription = stringResource(R.string.download_icon_desc),
-                tint = if (item.status == DownloadStatus.FAILED) colors.colorError else colors.primary,
+                tint = iconTint,
                 modifier = Modifier.size(iconSize)
             )
         }

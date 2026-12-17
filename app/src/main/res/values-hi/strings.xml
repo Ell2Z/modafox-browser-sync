@@ -771,7 +771,6 @@
     <string name="downloads_view_mode_grid">ग्रिड</string>
     <string name="downloads_view_mode_list">सूची</string>
     <string name="downloads_view_mode_list_compact">कॉम्पैक्ट सूची</string>
-    <string name="downloads_view_mode_list_no_image">बिना इमेज वाली सूची</string>
     <plurals name="downloads_library_summary">
         <item quantity="one">%1$d फ़ाइल · %2$s</item>
         <item quantity="other">%1$d फ़ाइलें · %2$s</item>

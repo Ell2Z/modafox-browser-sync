@@ -774,7 +774,6 @@
     <string name="downloads_view_mode_grid">شبكة</string>
     <string name="downloads_view_mode_list">قائمة</string>
     <string name="downloads_view_mode_list_compact">قائمة مدمجة</string>
-    <string name="downloads_view_mode_list_no_image">قائمة بلا صور</string>
     <plurals name="downloads_library_summary">
         <item quantity="zero">%1$d ملف · %2$s</item>
         <item quantity="one">ملف واحد · %2$s</item>

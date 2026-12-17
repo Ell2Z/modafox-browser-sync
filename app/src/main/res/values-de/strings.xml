@@ -758,7 +758,6 @@
     <string name="downloads_view_mode_grid">Raster</string>
     <string name="downloads_view_mode_list">Liste</string>
     <string name="downloads_view_mode_list_compact">Kompakte Liste</string>
-    <string name="downloads_view_mode_list_no_image">Liste ohne Bilder</string>
     <plurals name="downloads_library_summary">
         <item quantity="one">%1$d Datei · %2$s</item>
         <item quantity="other">%1$d Dateien · %2$s</item>

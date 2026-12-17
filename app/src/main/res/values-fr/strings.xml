@@ -758,7 +758,6 @@
     <string name="downloads_view_mode_grid">Grille</string>
     <string name="downloads_view_mode_list">Liste</string>
     <string name="downloads_view_mode_list_compact">Liste compacte</string>
-    <string name="downloads_view_mode_list_no_image">Liste sans images</string>
     <plurals name="downloads_library_summary">
         <item quantity="one">%1$d fichier · %2$s</item>
         <item quantity="other">%1$d fichiers · %2$s</item>

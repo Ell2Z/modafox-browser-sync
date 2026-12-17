@@ -771,7 +771,6 @@
     <string name="downloads_view_mode_grid">Grade</string>
     <string name="downloads_view_mode_list">Lista</string>
     <string name="downloads_view_mode_list_compact">Lista compacta</string>
-    <string name="downloads_view_mode_list_no_image">Lista sem imagens</string>
     <plurals name="downloads_library_summary">
         <item quantity="one">%1$d arquivo · %2$s</item>
         <item quantity="other">%1$d arquivos · %2$s</item>

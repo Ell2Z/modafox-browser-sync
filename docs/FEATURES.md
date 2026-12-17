@@ -36,7 +36,7 @@ Implemented capabilities in ModaFox and upstream features intentionally removed.
 - Auto-Detect → Target flow, `Translate Into` picker, auto-translate toggle, `preferredLanguages` filtering, mobile-data download prompt, model storage management, and suspended-tab recovery.
 
 ### Download Manager (`downloads/`)
-- Unified Queue + Library list (`DownloadsScreen`) with category filters, Compact default view, Material 3 add-download and manual-download sheets, auto-detected external downloader handoff, and direct APK installer launch.
+- Unified Queue + Library list (`DownloadsScreen`) with category filters, List/Compact/Grid view modes (dropdown switcher + pinch-to-step), grouped Material 3 cards, Material 3 add-download and manual-download sheets, auto-detected external downloader handoff, and direct APK installer launch.
 - Multi-part `ParallelDownloader` with automatic splitting/threading (`DownloadAutoTuner`), background disk writes (`DownloadFileWriter`), range probing, and non-resumable stall recovery.
 - Pause/resume/cancel notifications, speed and per-host limiters, scheduler, custom SAF folders, Android 14+ transfer progress, and MEGA link support.
 

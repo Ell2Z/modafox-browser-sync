@@ -754,7 +754,6 @@
     <string name="downloads_view_mode_grid">网格</string>
     <string name="downloads_view_mode_list">列表</string>
     <string name="downloads_view_mode_list_compact">紧凑列表</string>
-    <string name="downloads_view_mode_list_no_image">无图列表</string>
     <plurals name="downloads_library_summary">
         <item quantity="other">%1$d files · %2$s</item>
     </plurals>
