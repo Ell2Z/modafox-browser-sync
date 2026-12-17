@@ -12,9 +12,9 @@ import java.security.SecureRandom
  * - Only our single static Copy-button script carries the nonce; user Markdown can NEVER execute JS.
  * - Strict allowlist HTML tokenizer (GitHub-style): permits only safe structural tags (`div`, `p`,
  *   `h1`..`h6`, `a`, `img`, `details`, `summary`, `table`, `kbd`, `sub`, `sup`, `mark`, etc.) and
- *   validated attributes (`align`, `href`, `src`, `alt`, `width`, `height`, `colspan`, `rowspan`,
- *   `open`, `start`); strips all `on*` handlers, `style`, and escapes dangerous tags (`script`,
- *   `style`, `iframe`, `svg`, `object`, `embed`, `form`, `input`, `link`, `meta`, etc.).
+ *   validated attributes (`align`, `href`, `src`, `alt`, `title`, `width`, `height`, `colspan`,
+ *   `rowspan`, `open`, `start`); strips all `on*` handlers, `style`, and escapes dangerous tags
+ *   (`script`, `style`, `iframe`, `svg`, `object`, `embed`, `form`, `input`, `link`, `meta`, etc.).
  * - Linear-time parsing and syntax highlighting with strict depth/size caps to prevent ReDoS & OOM.
  */
 internal object MarkdownRenderer {
@@ -26,6 +26,8 @@ internal object MarkdownRenderer {
     private const val MAX_FOOTNOTES = 256
     private const val MAX_HEADINGS = 200
     private const val MAX_FRONTMATTER_LINES = 40
+    private const val MAX_HTML_TAG_LINES = 12
+    private const val MAX_TITLE_CHARS = 200
 
     private val secureRandom = SecureRandom()
 
@@ -319,7 +321,7 @@ internal object MarkdownRenderer {
     private fun parseTableAlignments(line: String): List<String>? {
         val trimmed = line.trim()
         if (trimmed.isEmpty() || !trimmed.contains('|')) return null
-        val cells = trimmed.removePrefix("|").removeSuffix("|").split('|')
+        val cells = splitTableRow(trimmed)
         if (cells.isEmpty()) return null
         val aligns = ArrayList<String>(cells.size)
         for (cell in cells) {
@@ -344,7 +346,31 @@ internal object MarkdownRenderer {
         return aligns
     }
 
-    private fun renderBlocks(lines: List<String>, ctx: RenderContext, depth: Int): String {
+    private fun consumeHtmlBlock(lines: List<String>, startIdx: Int): Pair<String, Int> {
+        val first = lines[startIdx].trim()
+        if (first.startsWith("<!--") || first.startsWith("</")) return first to (startIdx + 1)
+        // If opening HTML tag ends cleanly on this line, no lookahead needed.
+        if (first.lastIndexOf('>') > first.lastIndexOf('<')) return first to (startIdx + 1)
+
+        val buf = StringBuilder(first)
+        var j = startIdx + 1
+        var appended = 1
+        while (j < lines.size && appended < MAX_HTML_TAG_LINES) {
+            val next = lines[j].trim()
+            if (next.isEmpty()) break
+            if (buf.length + next.length + 1 > MAX_INLINE_LINE_CHARS) break
+            buf.append(' ').append(next)
+            j++
+            appended++
+            val candidate = buf.toString()
+            if (parseHtmlTagAt(candidate, 0) != null) {
+                return candidate to j
+            }
+        }
+        return first to (startIdx + 1)
+    }
+
+    private fun renderBlocks(lines: List<String>, ctx: RenderContext, depth: Int, listDepth: Int = 0): String {
         val out = StringBuilder(lines.size * 48)
         var i = 0
         val openHtmlStack = ArrayList<String>()
@@ -404,8 +430,9 @@ internal object MarkdownRenderer {
 
             // Safe allowlisted GitHub HTML block lines (<div align="center">, <p>, <h1>, <details>, <table>, etc.)
             if (isHtmlBlockLine(trimmed)) {
-                out.append(sanitizeHtmlFragment(trimmed, ctx, openHtmlStack)).append('\n')
-                i++
+                val (fragment, nextIdx) = consumeHtmlBlock(lines, i)
+                out.append(sanitizeHtmlFragment(fragment, ctx, openHtmlStack)).append('\n')
+                i = nextIdx
                 continue
             }
 
@@ -509,7 +536,7 @@ internal object MarkdownRenderer {
 
             // Lists (nested bullet, numbered, and GFM task lists)
             if (ulRegex.matches(line) || olRegex.matches(line)) {
-                val (listHtml, nextIdx) = renderList(lines, i, ctx, listDepth = 0)
+                val (listHtml, nextIdx) = renderList(lines, i, ctx, blockDepth = depth, listDepth = listDepth)
                 out.append(listHtml)
                 i = nextIdx
                 continue
@@ -572,6 +599,18 @@ internal object MarkdownRenderer {
                 out.append(renderInlinePlainSegment(textRun, ctx))
                 continue
             }
+            val angleLink = parseAngleAutolinkAt(input, i)
+            if (angleLink != null) {
+                val (nextIdx, rawUrl) = angleLink
+                val safe = safeLinkUrl(escapeHtml(rawUrl))
+                if (safe != null) {
+                    out.append("<a href=\"").append(safe).append("\">").append(safe).append("</a>")
+                } else {
+                    out.append(escapeHtml(input.substring(i, nextIdx)))
+                }
+                i = nextIdx
+                continue
+            }
             val parsed = parseHtmlTagAt(input, i)
             if (parsed == null) {
                 out.append("&lt;")
@@ -619,6 +658,7 @@ internal object MarkdownRenderer {
                     if (safeSrc != null) {
                         out.append("<img src=\"").append(safeSrc).append("\" alt=\"").append(escapeHtml(alt))
                             .append("\" referrerpolicy=\"no-referrer\" loading=\"lazy\"")
+                        appendSafeTitleAttr(out, attrs["title"])
                         attrs["width"]?.let(::safeDimension)?.let { out.append(" width=\"").append(it).append('"') }
                         attrs["height"]?.let(::safeDimension)?.let { out.append(" height=\"").append(it).append('"') }
                         out.append('>')
@@ -630,7 +670,9 @@ internal object MarkdownRenderer {
                 "a" -> {
                     val safeHref = attrs["href"]?.let { safeLinkUrl(escapeHtml(it)) }
                     if (safeHref != null) {
-                        out.append("<a href=\"").append(safeHref).append("\">")
+                        out.append("<a href=\"").append(safeHref).append('"')
+                        appendSafeTitleAttr(out, attrs["title"])
+                        out.append('>')
                         if (!selfClosing) openStack?.add("a")
                     } else {
                         out.append("<span class=\"rel-link\">")
@@ -671,6 +713,8 @@ internal object MarkdownRenderer {
                         attrs["rowspan"]?.toIntOrNull()?.takeIf { it in 1..50 }?.let { out.append(" rowspan=\"$it\"") }
                     } else if (tag == "ol") {
                         attrs["start"]?.toIntOrNull()?.takeIf { it in 1..99999 }?.let { out.append(" start=\"$it\"") }
+                    } else if (tag == "abbr") {
+                        appendSafeTitleAttr(out, attrs["title"])
                     }
                     out.append('>')
                     if (!selfClosing && tag !in VOID_HTML_TAGS) openStack?.add(tag)
@@ -689,8 +733,37 @@ internal object MarkdownRenderer {
         }
     }
 
+    private fun appendSafeTitleAttr(sb: StringBuilder, rawTitle: String?) {
+        val cleaned = rawTitle?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TITLE_CHARS) ?: return
+        sb.append(" title=\"").append(escapeHtml(cleaned)).append('"')
+    }
+
+    private fun parseAngleAutolinkAt(s: String, start: Int): Pair<Int, String>? {
+        val n = s.length
+        if (start + 9 >= n || s[start] != '<') return null
+        val rest = s.regionMatches(start + 1, "https://", 0, 8, ignoreCase = true) ||
+            s.regionMatches(start + 1, "http://", 0, 7, ignoreCase = true)
+        if (!rest) return null
+        var i = start + 1
+        while (i < n && i - start - 1 <= 2048) {
+            val ch = s[i]
+            if (ch == '>') {
+                val url = s.substring(start + 1, i)
+                return (i + 1) to url
+            }
+            if (ch.isWhitespace() || ch == '<' || ch == '\u0000' || ch == '\u0002') return null
+            i++
+        }
+        return null
+    }
+
     private fun safeDimension(raw: String): String? {
-        val cleaned = raw.trim().removeSuffix("px")
+        val trimmed = raw.trim()
+        if (trimmed.endsWith("%")) {
+            val pct = trimmed.dropLast(1).trim().toIntOrNull() ?: return null
+            return if (pct in 1..100) "$pct%" else null
+        }
+        val cleaned = trimmed.removeSuffix("px").trim()
         val value = cleaned.toIntOrNull() ?: return null
         return if (value in 1..2000) value.toString() else null
     }
@@ -777,7 +850,61 @@ internal object MarkdownRenderer {
         return w
     }
 
-    private fun renderList(lines: List<String>, startIdx: Int, ctx: RenderContext, listDepth: Int): Pair<String, Int> {
+    private fun lineIndent(line: String): Int {
+        var w = 0
+        for (ch in line) {
+            when (ch) {
+                ' ' -> w++
+                '\t' -> w += 4
+                else -> return w
+            }
+        }
+        return w
+    }
+
+    private fun dedentLines(lines: List<String>): List<String> {
+        var minIndent = Int.MAX_VALUE
+        for (l in lines) {
+            if (l.trim().isNotEmpty()) {
+                minIndent = minOf(minIndent, lineIndent(l))
+            }
+        }
+        if (minIndent == Int.MAX_VALUE || minIndent <= 0) return lines
+        return lines.map { l ->
+            var col = 0
+            var idx = 0
+            while (idx < l.length && col < minIndent) {
+                when (l[idx]) {
+                    ' ' -> {
+                        col++
+                        idx++
+                    }
+                    '\t' -> {
+                        col += 4
+                        idx++
+                    }
+                    else -> break
+                }
+            }
+            l.substring(idx)
+        }
+    }
+
+    private fun isListBlockInterrupt(trimmed: String): Boolean =
+        trimmed.isEmpty() ||
+            headingRegex.matches(trimmed) ||
+            isHorizontalRule(trimmed) ||
+            trimmed.startsWith(">") ||
+            parseFence(trimmed) != null ||
+            isHtmlBlockLine(trimmed)
+
+    private fun renderList(
+        lines: List<String>,
+        startIdx: Int,
+        ctx: RenderContext,
+        blockDepth: Int,
+        listDepth: Int
+    ): Pair<String, Int> {
         val firstLine = lines[startIdx]
         val firstUl = ulRegex.matchEntire(firstLine)
         val firstOl = olRegex.matchEntire(firstLine)
@@ -796,14 +923,16 @@ internal object MarkdownRenderer {
         while (i < lines.size) {
             val line = lines[i]
             if (line.trim().isEmpty()) {
-                if (i + 1 < lines.size) {
-                    val next = lines[i + 1]
+                var peek = i + 1
+                while (peek < lines.size && lines[peek].trim().isEmpty()) peek++
+                if (peek < lines.size) {
+                    val next = lines[peek]
                     val nextUl = ulRegex.matchEntire(next)
                     val nextOl = olRegex.matchEntire(next)
                     val nextMatchOrdered = nextUl == null && nextOl != null
                     val nextIndent = indentWidth(nextUl?.groupValues?.get(1) ?: nextOl?.groupValues?.get(1).orEmpty())
                     if ((nextUl != null || nextOl != null) && nextIndent == baseIndent && nextMatchOrdered == ordered) {
-                        i++
+                        i = peek
                         continue
                     }
                 }
@@ -818,7 +947,7 @@ internal object MarkdownRenderer {
 
             if (indent > baseIndent) {
                 if (listDepth < MAX_LIST_DEPTH) {
-                    val (nested, next) = renderList(lines, i, ctx, listDepth + 1)
+                    val (nested, next) = renderList(lines, i, ctx, blockDepth, listDepth + 1)
                     sb.append(nested)
                     i = next
                     continue
@@ -830,28 +959,108 @@ internal object MarkdownRenderer {
                 }
             }
 
-            val content = ul?.groupValues?.get(2) ?: ol?.groupValues?.get(3).orEmpty()
-            val task = if (!ordered) taskRegex.matchEntire(content) else null
+            val firstContent = ul?.groupValues?.get(2) ?: ol?.groupValues?.get(3).orEmpty()
+            val task = if (!ordered) taskRegex.matchEntire(firstContent) else null
+            val inlineHead = task?.groupValues?.get(2) ?: firstContent
+            val inlineSegments = ArrayList<String>().apply { add(inlineHead) }
+            val subBlockLines = ArrayList<String>()
+            i++
+
+            // Collect continuation lines and indented sub-blocks (fenced code, blockquotes, paragraphs, sublists).
+            var inSubBlocks = false
+            var itemFenceChar = '\u0000'
+            var itemFenceLen = 0
+            while (i < lines.size) {
+                val cur = lines[i]
+                val curTrimmed = cur.trim()
+                if (itemFenceChar != '\u0000') {
+                    subBlockLines.add(cur)
+                    val endFence = parseFence(cur)
+                    if (endFence != null && endFence.first == itemFenceChar && endFence.second >= itemFenceLen && endFence.third.isEmpty()) {
+                        itemFenceChar = '\u0000'
+                        itemFenceLen = 0
+                    }
+                    i++
+                    continue
+                }
+                if (curTrimmed.isEmpty()) {
+                    var peek = i + 1
+                    while (peek < lines.size && lines[peek].trim().isEmpty()) peek++
+                    if (peek >= lines.size) break
+                    val nextLine = lines[peek]
+                    val nextIndent = lineIndent(nextLine)
+                    val nextIsNestedList = (ulRegex.matches(nextLine) || olRegex.matches(nextLine)) && nextIndent > baseIndent
+                    if (!nextIsNestedList && nextIndent < baseIndent + 2) break
+                    while (i < peek) {
+                        subBlockLines.add(lines[i])
+                        i++
+                    }
+                    inSubBlocks = true
+                    continue
+                }
+
+                val curUl = ulRegex.matchEntire(cur)
+                val curOl = olRegex.matchEntire(cur)
+                val curIndent = lineIndent(cur)
+                if (curUl != null || curOl != null) {
+                    if (curIndent <= baseIndent) break
+                    inSubBlocks = true
+                    subBlockLines.add(cur)
+                    i++
+                    continue
+                }
+
+                if (!inSubBlocks && !isListBlockInterrupt(curTrimmed)) {
+                    if (curIndent >= baseIndent + 2 || subBlockLines.isEmpty()) {
+                        inlineSegments.add(curTrimmed)
+                        i++
+                        continue
+                    }
+                }
+
+                if (curIndent >= baseIndent + 2) {
+                    inSubBlocks = true
+                    val subFence = parseFence(cur)
+                    if (subFence != null) {
+                        itemFenceChar = subFence.first
+                        itemFenceLen = subFence.second
+                    }
+                    subBlockLines.add(cur)
+                    i++
+                    continue
+                }
+                break
+            }
+
+            val joinedHead = buildString {
+                for (sIdx in inlineSegments.indices) {
+                    val seg = inlineSegments[sIdx]
+                    val hardBreak = sIdx < inlineSegments.lastIndex && (seg.endsWith("  ") || seg.endsWith("\\"))
+                    val cleanedSeg = if (hardBreak && seg.endsWith("\\")) seg.dropLast(1).trimEnd() else seg.trimEnd()
+                    append(renderInline(cleanedSeg, ctx))
+                    if (sIdx < inlineSegments.lastIndex) {
+                        append(if (hardBreak) "<br>" else " ")
+                    }
+                }
+            }
+
             if (task != null) {
                 val checked = task.groupValues[1].equals("x", ignoreCase = true)
                 sb.append("<li class=\"task\"><div class=\"task-row\">")
                     .append(if (checked) "<span class=\"cb cb-on\" aria-label=\"Checked\">&#10003;</span>" else "<span class=\"cb\" aria-label=\"Unchecked\"></span>")
-                    .append("<span>").append(renderInline(task.groupValues[2], ctx)).append("</span></div>")
+                    .append("<span>").append(joinedHead).append("</span></div>")
             } else {
-                sb.append("<li>").append(renderInline(content, ctx))
+                sb.append("<li>").append(joinedHead)
             }
-            i++
 
-            if (i < lines.size) {
-                val next = lines[i]
-                val nUl = ulRegex.matchEntire(next)
-                val nOl = olRegex.matchEntire(next)
-                if ((nUl != null || nOl != null) && listDepth < MAX_LIST_DEPTH) {
-                    val nIndent = indentWidth(nUl?.groupValues?.get(1) ?: nOl?.groupValues?.get(1).orEmpty())
-                    if (nIndent > baseIndent) {
-                        val (nested, nextIdx) = renderList(lines, i, ctx, listDepth + 1)
-                        sb.append('\n').append(nested)
-                        i = nextIdx
+            if (subBlockLines.isNotEmpty()) {
+                val dedented = dedentLines(subBlockLines)
+                if (listDepth < MAX_LIST_DEPTH) {
+                    sb.append('\n').append(renderBlocks(dedented, ctx, blockDepth, listDepth + 1))
+                } else {
+                    for (sub in dedented) {
+                        val t = sub.trim()
+                        if (t.isNotEmpty()) sb.append(' ').append(renderInline(t, ctx))
                     }
                 }
             }
@@ -863,7 +1072,10 @@ internal object MarkdownRenderer {
     }
 
     private fun splitTableRow(line: String): List<String> {
-        val trimmed = line.trim().removePrefix("|").removeSuffix("|")
+        var trimmed = line.trim().removePrefix("|")
+        if (trimmed.endsWith("|") && !trimmed.endsWith("\\|")) {
+            trimmed = trimmed.dropLast(1)
+        }
         val cells = ArrayList<String>()
         val cur = StringBuilder()
         var i = 0
@@ -916,8 +1128,17 @@ internal object MarkdownRenderer {
         if (lang == "xml" || lang == "html" || lang == "xhtml" || lang == "svg") {
             return highlightMarkup(code)
         }
+        if (lang == "markdown" || lang == "md") {
+            return highlightMarkdown(code)
+        }
+        if (lang == "ini" || lang == "properties" || lang == "conf" || lang == "env" || lang == "dotenv") {
+            return highlightIni(code)
+        }
         val keywords = keywordsFor(lang) ?: return escapeHtml(code)
-        val hashComment = lang in setOf("python", "py", "bash", "sh", "shell", "zsh", "yaml", "yml", "toml", "ruby", "rb", "perl", "r")
+        val hashComment = lang in setOf(
+            "python", "py", "bash", "sh", "shell", "zsh", "yaml", "yml", "toml",
+            "ruby", "rb", "perl", "r", "dockerfile", "docker"
+        )
         val dashComment = lang == "sql"
         val slashComment = !hashComment && !dashComment && lang != "json"
 
@@ -1062,6 +1283,58 @@ internal object MarkdownRenderer {
         return out.toString()
     }
 
+    private fun highlightMarkdown(code: String): String {
+        val lines = code.split('\n')
+        val out = StringBuilder(code.length * 2)
+        var inFence = false
+        for (idx in lines.indices) {
+            if (idx > 0) out.append('\n')
+            val line = lines[idx]
+            val trimmed = line.trimStart()
+            if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
+                inFence = !inFence
+                out.append("<span class=\"tok-cm\">").append(escapeHtml(line)).append("</span>")
+            } else if (inFence) {
+                out.append("<span class=\"tok-str\">").append(escapeHtml(line)).append("</span>")
+            } else if (trimmed.startsWith("#")) {
+                out.append("<span class=\"tok-kw\">").append(escapeHtml(line)).append("</span>")
+            } else if (trimmed.startsWith(">")) {
+                out.append("<span class=\"tok-cm\">").append(escapeHtml(line)).append("</span>")
+            } else {
+                out.append(escapeHtml(line))
+            }
+        }
+        return out.toString()
+    }
+
+    private fun highlightIni(code: String): String {
+        val lines = code.split('\n')
+        val out = StringBuilder(code.length * 2)
+        for (idx in lines.indices) {
+            if (idx > 0) out.append('\n')
+            val line = lines[idx]
+            val trimmed = line.trimStart()
+            when {
+                trimmed.startsWith("#") || trimmed.startsWith(";") -> {
+                    out.append("<span class=\"tok-cm\">").append(escapeHtml(line)).append("</span>")
+                }
+                trimmed.startsWith("[") && trimmed.endsWith("]") -> {
+                    out.append("<span class=\"tok-kw\">").append(escapeHtml(line)).append("</span>")
+                }
+                else -> {
+                    val eq = line.indexOf('=')
+                    if (eq > 0) {
+                        out.append("<span class=\"tok-ty\">").append(escapeHtml(line.substring(0, eq))).append("</span>=")
+                            .append("<span class=\"tok-str\">").append(escapeHtml(line.substring(eq + 1))).append("</span>")
+                    } else {
+                        out.append(escapeHtml(line))
+                    }
+                }
+            }
+        }
+        return out.toString()
+    }
+
     private fun keywordsFor(lang: String): Set<String>? = when (lang) {
         "kotlin", "kt", "kts" -> setOf(
             "package", "import", "class", "interface", "object", "fun", "val", "var", "data", "sealed",
@@ -1077,6 +1350,12 @@ internal object MarkdownRenderer {
             "switch", "case", "default", "for", "while", "do", "try", "catch", "finally", "throw", "throws",
             "return", "break", "continue", "true", "false", "null", "this", "super", "instanceof"
         )
+        "groovy", "gradle" -> setOf(
+            "package", "import", "class", "interface", "enum", "def", "val", "var", "in", "as", "if", "else",
+            "for", "while", "switch", "case", "default", "try", "catch", "finally", "return", "throw",
+            "true", "false", "null", "plugins", "android", "dependencies", "implementation", "testImplementation",
+            "debugImplementation", "api", "kapt", "ksp", "repositories", "buildTypes", "productFlavors", "tasks"
+        )
         "js", "javascript", "ts", "typescript", "jsx", "tsx" -> setOf(
             "import", "export", "from", "default", "function", "const", "let", "var", "class", "extends",
             "implements", "interface", "type", "enum", "async", "await", "return", "if", "else", "switch",
@@ -1087,6 +1366,31 @@ internal object MarkdownRenderer {
             "import", "from", "as", "def", "class", "return", "yield", "async", "await", "if", "elif",
             "else", "for", "while", "break", "continue", "pass", "try", "except", "finally", "raise",
             "with", "lambda", "and", "or", "not", "in", "is", "True", "False", "None", "self", "global", "nonlocal"
+        )
+        "ruby", "rb" -> setOf(
+            "require", "require_relative", "include", "extend", "module", "class", "def", "end", "do",
+            "if", "elsif", "else", "unless", "case", "when", "while", "until", "for", "in", "break", "next",
+            "return", "yield", "begin", "rescue", "ensure", "raise", "true", "false", "nil", "self", "super",
+            "attr_reader", "attr_writer", "attr_accessor", "private", "protected", "public"
+        )
+        "swift" -> setOf(
+            "import", "class", "struct", "enum", "protocol", "extension", "func", "let", "var", "init",
+            "deinit", "guard", "if", "else", "switch", "case", "default", "for", "in", "while", "repeat",
+            "do", "try", "catch", "throw", "throws", "async", "await", "return", "break", "continue",
+            "public", "private", "internal", "fileprivate", "open", "static", "override", "mutating",
+            "true", "false", "nil", "self", "Self", "super", "as", "is"
+        )
+        "dart" -> setOf(
+            "import", "export", "part", "library", "class", "mixin", "enum", "extension", "abstract",
+            "implements", "extends", "with", "void", "var", "final", "const", "late", "required",
+            "async", "await", "sync", "yield", "if", "else", "switch", "case", "default", "for", "in",
+            "while", "do", "try", "on", "catch", "finally", "throw", "rethrow", "return", "break",
+            "continue", "true", "false", "null", "this", "super", "is", "as", "override"
+        )
+        "dockerfile", "docker" -> setOf(
+            "FROM", "AS", "RUN", "CMD", "LABEL", "MAINTAINER", "EXPOSE", "ENV", "ADD", "COPY",
+            "ENTRYPOINT", "VOLUME", "USER", "WORKDIR", "ARG", "ONBUILD", "STOPSIGNAL", "HEALTHCHECK", "SHELL",
+            "from", "as", "run", "cmd", "env", "add", "copy", "entrypoint", "workdir", "arg", "expose", "user"
         )
         "bash", "sh", "shell", "zsh" -> setOf(
             "if", "then", "else", "elif", "fi", "for", "in", "do", "done", "while", "case", "esac",
@@ -1119,16 +1423,37 @@ internal object MarkdownRenderer {
     private val doubleCodeRegex = Regex("``([^`]+(?:`[^`]+)*)``")
     private val inlineCodeRegex = Regex("`([^`]+)`")
     private val escapedCharRegex = Regex("""\\([\\`*_{}\[\]()#+\-.!~|])""")
-    private val imageRegex = Regex("""!\[([^]]*)]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)""")
-    private val linkRegex = Regex("""\[([^]]+)]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)""")
     private val refLinkRegex = Regex("""\[([^]]+)]\[([^]]*)]""")
     private val footnoteRefRegex = Regex("""\[\^([a-zA-Z0-9_-]{1,64})]""")
     private val autoLinkRegex = Regex("""(?<![\w/])(https?://[^\s<>"'\u0000]+)""")
+    private val angleLinkInMdRegex = Regex("""]\(<(https?://[^\s<>]+)>\)""")
+    private val emojiShortcodeRegex = Regex(""":([a-z0-9_+-]{2,32}):""")
     private val boldItalicRegex = Regex("""\*\*\*([^*]+)\*\*\*|___([^_]+)___""")
     private val boldRegex = Regex("""\*\*([^*]+)\*\*|(?<!\w)__([^_]+)__(?!\w)""")
     private val strikeRegex = Regex("""~~([^~]+)~~""")
     private val italicRegex = Regex("""(?<!\*)\*([^*\s][^*]*?)\*(?!\*)|(?<!\w)_([^_\s][^_]*?)_(?!\w)""")
     private val placeholderRegex = Regex("\u0000(\\d+)\u0000")
+
+    private val EMOJI_SHORTCODES = mapOf(
+        "+1" to "\uD83D\uDC4D", "-1" to "\uD83D\uDC4E", "thumbsup" to "\uD83D\uDC4D", "thumbsdown" to "\uD83D\uDC4E",
+        "100" to "\uD83D\uDCAF", "rocket" to "\uD83D\uDE80", "sparkles" to "\u2728", "fire" to "\uD83D\uDD25",
+        "bug" to "\uD83D\uDC1B", "warning" to "\u26A0\uFE0F", "white_check_mark" to "\u2705", "check" to "\u2714\uFE0F",
+        "heavy_check_mark" to "\u2714\uFE0F", "x" to "\u274C", "cross_mark" to "\u274C", "memo" to "\uD83D\uDCDD",
+        "bulb" to "\uD83D\uDCA1", "lock" to "\uD83D\uDD12", "unlock" to "\uD83D\uDD13", "key" to "\uD83D\uDD11",
+        "shield" to "\uD83D\uDEE1\uFE0F", "zap" to "\u26A1", "gear" to "\u2699\uFE0F", "wrench" to "\uD83D\uDD27",
+        "hammer" to "\uD83D\uDD28", "package" to "\uD83D\uDCE6", "book" to "\uD83D\uDCD6", "link" to "\uD83D\uDD17",
+        "pushpin" to "\uD83D\uDCCC", "star" to "\u2B50", "heart" to "\u2764\uFE0F", "tada" to "\uD83C\uDF89",
+        "construction" to "\uD83D\uDEA7", "rotating_light" to "\uD83D\uDEA8", "art" to "\uD83C\uDFA8",
+        "recycle" to "\u267B\uFE0F", "truck" to "\uD83D\uDE9A", "lipstick" to "\uD83D\uDC84",
+        "pencil2" to "\u270F\uFE0F", "speech_balloon" to "\uD83D\uDCAC", "iphone" to "\uD83D\uDCF1",
+        "globe_with_meridians" to "\uD83C\uDF10", "arrow_right" to "\u27A1\uFE0F", "arrow_left" to "\u2B05\uFE0F",
+        "arrow_up" to "\u2B06\uFE0F", "arrow_down" to "\u2B07\uFE0F", "information_source" to "\u2139\uFE0F",
+        "eyes" to "\uD83D\uDC40", "wave" to "\uD83D\uDC4B", "clap" to "\uD83D\uDC4F", "smile" to "\uD83D\uDE04",
+        "thinking" to "\uD83E\uDD14", "sweat_smile" to "\uD83D\uDE05", "partying_face" to "\uD83E\uDD73",
+        "new" to "\uD83C\uDD95", "up" to "\uD83C\uDD99", "cool" to "\uD83C\uDD92", "ok" to "\uD83C\uDD97",
+        "mag" to "\uD83D\uDD0D", "bell" to "\uD83D\uDD14", "bookmark" to "\uD83D\uDD16", "clock1" to "\uD83D\uDD50",
+        "hourglass" to "\u231B", "trophy" to "\uD83C\uDFC6", "computer" to "\uD83D\uDCBB"
+    )
 
     private fun renderInline(raw: String, ctx: RenderContext): String {
         val clean = raw.replace("\u0000", "")
@@ -1144,6 +1469,8 @@ internal object MarkdownRenderer {
         var pre = clean.replace("\u0002", "")
         pre = doubleCodeRegex.replace(pre) { m -> stashCode("<code>${escapeHtml(m.groupValues[1].trim())}</code>") }
         pre = inlineCodeRegex.replace(pre) { m -> stashCode("<code>${escapeHtml(m.groupValues[1])}</code>") }
+        // Unwrap Markdown angle-bracket link destinations `[text](<https://...>)` before HTML splitting.
+        pre = angleLinkInMdRegex.replace(pre) { m -> "](${m.groupValues[1]})" }
 
         val sanitized = sanitizeHtmlFragment(pre, ctx, openStack = null)
         if (codeStash.isEmpty()) return sanitized
@@ -1151,6 +1478,120 @@ internal object MarkdownRenderer {
             val idx = m.groupValues[1].toIntOrNull()
             if (idx != null && idx in codeStash.indices) codeStash[idx] else ""
         }
+    }
+
+    /**
+     * Linear-time scanner for `[label](url "title")` and `![alt](url "title")` supporting
+     * balanced parentheses in URLs (e.g. Wikipedia links) and optional escaped quotes for titles.
+     */
+    private fun replaceMarkdownLinks(
+        text: String,
+        isImage: Boolean,
+        transform: (label: String, escapedUrl: String, escapedTitle: String?) -> String
+    ): String {
+        val n = text.length
+        val out = StringBuilder(n)
+        var i = 0
+        while (i < n) {
+            val bracketStart = when {
+                isImage && text[i] == '!' && i + 1 < n && text[i + 1] == '[' -> i + 1
+                !isImage && text[i] == '[' && (i == 0 || text[i - 1] != '!') -> i
+                else -> -1
+            }
+            if (bracketStart < 0) {
+                out.append(text[i])
+                i++
+                continue
+            }
+
+            var j = bracketStart + 1
+            var bracketDepth = 1
+            var labelEnd = -1
+            while (j < n) {
+                val ch = text[j]
+                if (ch == '\n') break
+                if (ch == '[') {
+                    bracketDepth++
+                    if (bracketDepth > 16) break
+                } else if (ch == ']') {
+                    bracketDepth--
+                    if (bracketDepth == 0) {
+                        labelEnd = j
+                        break
+                    }
+                }
+                j++
+            }
+            if (labelEnd < 0 || labelEnd + 1 >= n || text[labelEnd + 1] != '(') {
+                out.append(text[i])
+                i++
+                continue
+            }
+
+            val label = text.substring(bracketStart + 1, labelEnd)
+            if (!isImage && label.isEmpty()) {
+                out.append(text[i])
+                i++
+                continue
+            }
+
+            var p = labelEnd + 2
+            while (p < n && (text[p] == ' ' || text[p] == '\t')) p++
+
+            val urlStart = p
+            var parenDepth = 0
+            var invalid = false
+            while (p < n) {
+                val ch = text[p]
+                if (ch == '\n' || ch.isWhitespace() || text.startsWith("&quot;", p) || text.startsWith("&#39;", p)) {
+                    break
+                }
+                if (ch == '(') {
+                    parenDepth++
+                    if (parenDepth > 4) {
+                        invalid = true
+                        break
+                    }
+                } else if (ch == ')') {
+                    if (parenDepth == 0) break
+                    parenDepth--
+                }
+                p++
+            }
+            val rawUrl = text.substring(urlStart, p)
+            if (invalid || parenDepth != 0 || rawUrl.isEmpty()) {
+                out.append(text[i])
+                i++
+                continue
+            }
+
+            while (p < n && (text[p] == ' ' || text[p] == '\t')) p++
+            var rawTitle: String? = null
+            if (p < n && (text.startsWith("&quot;", p) || text.startsWith("&#39;", p))) {
+                val delim = if (text.startsWith("&quot;", p)) "&quot;" else "&#39;"
+                p += delim.length
+                val tStart = p
+                val tEnd = text.indexOf(delim, tStart)
+                if (tEnd < 0) {
+                    out.append(text[i])
+                    i++
+                    continue
+                }
+                rawTitle = text.substring(tStart, tEnd).trim().takeIf { it.isNotEmpty() }?.take(MAX_TITLE_CHARS)
+                p = tEnd + delim.length
+                while (p < n && (text[p] == ' ' || text[p] == '\t')) p++
+            }
+
+            if (p >= n || text[p] != ')') {
+                out.append(text[i])
+                i++
+                continue
+            }
+
+            out.append(transform(label, rawUrl, rawTitle))
+            i = p + 1
+        }
+        return out.toString()
     }
 
     private fun renderInlinePlainSegment(raw: String, ctx: RenderContext): String {
@@ -1171,20 +1612,25 @@ internal object MarkdownRenderer {
         text = inlineCodeRegex.replace(text) { m -> stash("<code>${m.groupValues[1]}</code>") }
         text = escapedCharRegex.replace(text) { m -> stash(m.groupValues[1]) }
 
-        text = imageRegex.replace(text) { m ->
-            val alt = m.groupValues[1].ifBlank { "image" }
-            val url = safeImageUrl(decodeBasicEntities(m.groupValues[2]))
+        text = replaceMarkdownLinks(text, isImage = true) { rawAlt, escapedUrl, escapedTitle ->
+            val alt = rawAlt.ifBlank { "image" }
+            val url = safeImageUrl(decodeBasicEntities(escapedUrl))
             if (url != null) {
-                stash("""<img src="$url" alt="$alt" referrerpolicy="no-referrer" loading="lazy">""")
+                val titleAttr = if (escapedTitle != null) " title=\"$escapedTitle\"" else ""
+                stash("""<img src="$url" alt="$alt"$titleAttr referrerpolicy="no-referrer" loading="lazy">""")
             } else {
                 stash("""<span class="ext-img-badge">$alt</span>""")
             }
         }
 
-        text = linkRegex.replace(text) { m ->
-            val label = m.groupValues[1]
-            val url = safeLinkUrl(m.groupValues[2])
-            if (url != null) stash("""<a href="$url">$label</a>""") else stash("""<span class="rel-link">$label</span>""")
+        text = replaceMarkdownLinks(text, isImage = false) { label, escapedUrl, escapedTitle ->
+            val url = safeLinkUrl(escapedUrl)
+            if (url != null) {
+                val titleAttr = if (escapedTitle != null) " title=\"$escapedTitle\"" else ""
+                stash("""<a href="$url"$titleAttr>$label</a>""")
+            } else {
+                stash("""<span class="rel-link">$label</span>""")
+            }
         }
 
         text = footnoteRefRegex.replace(text) { m ->
@@ -1229,6 +1675,10 @@ internal object MarkdownRenderer {
             if (safe != null) stash("""<a href="$safe">$safe</a>""") + trailing else m.value
         }
 
+        text = emojiShortcodeRegex.replace(text) { m ->
+            EMOJI_SHORTCODES[m.groupValues[1]] ?: m.value
+        }
+
         text = boldItalicRegex.replace(text) { m ->
             val inner = m.groupValues[1].ifEmpty { m.groupValues[2] }
             "<strong><em>$inner</em></strong>"
@@ -1243,15 +1693,20 @@ internal object MarkdownRenderer {
             "<em>$inner</em>"
         }
 
-        return placeholderRegex.replace(text) { m ->
-            val idx = m.groupValues[1].toIntOrNull()
-            if (idx != null && idx in placeholders.indices) placeholders[idx] else ""
+        var out = text
+        for (pass in 0 until 6) {
+            if (!out.contains('\u0000')) break
+            out = placeholderRegex.replace(out) { m ->
+                val idx = m.groupValues[1].toIntOrNull()
+                if (idx != null && idx in placeholders.indices) placeholders[idx] else ""
+            }
         }
+        return out
     }
 
     private fun stripMarkdownFormatting(raw: String): String =
         raw.replace(Regex("""`([^`]+)`"""), "$1")
-            .replace(Regex("""\[([^]]+)]\([^)]+\)"""), "$1")
+            .replace(Regex("""\[([^]]+)]\((?:[^()]+|\([^()]*\))+\)"""), "$1")
             .replace(Regex("""[*_~]"""), "")
             .trim()
 
@@ -1565,7 +2020,10 @@ internal object MarkdownRenderer {
   .md-details[open] > summary { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid $border; }
   ul, ol { padding-left: 1.65em; margin: 0 0 1em; }
   li { margin: 0.28em 0; }
+  li > p:last-child { margin-bottom: 0; }
+  li > .code-block, li > blockquote, li > .md-alert { margin: 0.55em 0; }
   li > ul, li > ol { margin-top: 0.25em; margin-bottom: 0.25em; }
+  abbr[title] { text-decoration: underline dotted; cursor: help; }
   li.task { list-style: none; margin-left: -1.55em; }
   .task-row { display: flex; align-items: flex-start; gap: 8px; }
   li.task > ul, li.task > ol { padding-left: 1.75em; }
