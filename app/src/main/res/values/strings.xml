@@ -836,6 +836,7 @@
     <string name="setup_addon_bitwarden">Open-source password manager that fills in your logins</string>
     <string name="setup_addon_sponsorblock">Skips sponsor segments and intros in YouTube videos</string>
     <string name="setup_addon_cookies">Gets rid of cookie consent pop-ups on most websites</string>
+    <string name="setup_addon_twp">Translates full web pages in real time with Google or Yandex</string>
     <string name="setup_addon_violentmonkey">Runs user scripts that customize and add features to any website</string>
     <string name="setup_addon_ublock_name" translatable="false">uBlock Origin</string>
     <string name="setup_addon_google_search_fixer_name" translatable="false">Google Search Fixer</string>
@@ -843,6 +844,7 @@
     <string name="setup_addon_bitwarden_name" translatable="false">Bitwarden</string>
     <string name="setup_addon_sponsorblock_name" translatable="false">SponsorBlock</string>
     <string name="setup_addon_cookies_name" translatable="false">I still don\'t care about cookies</string>
+    <string name="setup_addon_twp_name" translatable="false">TWP - Translate Web Pages</string>
     <string name="setup_addon_violentmonkey_name" translatable="false">Violentmonkey</string>
 
     <string name="bookmarks_title">Bookmarks</string>

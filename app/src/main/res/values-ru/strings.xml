@@ -693,6 +693,7 @@
     <string name="setup_addon_bitwarden">Менеджер паролей с открытым кодом, который сам заполняет логины</string>
     <string name="setup_addon_sponsorblock">Пропускает спонсорские вставки и заставки в роликах YouTube</string>
     <string name="setup_addon_cookies">Убирает баннеры согласия на cookie на большинстве сайтов</string>
+    <string name="setup_addon_twp">Переводит веб-страницы целиком в реальном времени через Google или Yandex</string>
     <string name="setup_addon_violentmonkey">Запускает пользовательские скрипты, которые меняют любой сайт и добавляют в него новые функции</string>
 
     <string name="bookmarks_title">Закладки</string>

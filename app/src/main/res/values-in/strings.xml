@@ -681,6 +681,7 @@
     <string name="setup_addon_bitwarden">Pengelola kata sandi sumber terbuka yang mengisi info login Anda</string>
     <string name="setup_addon_sponsorblock">Melewati segmen sponsor dan intro di video YouTube</string>
     <string name="setup_addon_cookies">Menyingkirkan pop-up persetujuan cookie di sebagian besar situs web</string>
+    <string name="setup_addon_twp">Menerjemahkan seluruh halaman web secara real time dengan Google atau Yandex</string>
     <string name="setup_addon_violentmonkey">Menjalankan skrip pengguna untuk menyesuaikan dan menambah fitur di situs web mana pun</string>
 
     <string name="bookmarks_title">Bookmark</string>

@@ -674,6 +674,7 @@
     <string name="setup_addon_bitwarden">Gestionnaire de mots de passe open source qui remplit vos identifiants</string>
     <string name="setup_addon_sponsorblock">Passe les segments sponsorisés et les intros des vidéos YouTube</string>
     <string name="setup_addon_cookies">Supprime les bandeaux de consentement aux cookies sur la plupart des sites</string>
+    <string name="setup_addon_twp">Traduit les pages web complètes en temps réel avec Google ou Yandex</string>
     <string name="setup_addon_violentmonkey">Exécute des scripts utilisateur qui personnalisent n\'importe quel site et lui ajoutent des fonctions</string>
     <string name="bookmarks_title">Favoris</string>
     <string name="content_desc_bookmark">Favori</string>

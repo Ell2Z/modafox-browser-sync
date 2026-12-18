@@ -685,6 +685,7 @@
     <string name="setup_addon_bitwarden">Gerenciador de senhas de código aberto que preenche seus logins</string>
     <string name="setup_addon_sponsorblock">Pula os trechos patrocinados e as introduções dos vídeos do YouTube</string>
     <string name="setup_addon_cookies">Acaba com os avisos de cookies na maioria dos sites</string>
+    <string name="setup_addon_twp">Traduz páginas web inteiras em tempo real com Google ou Yandex</string>
     <string name="setup_addon_violentmonkey">Executa scripts de usuário que personalizam e adicionam recursos a qualquer site</string>
 
     <string name="bookmarks_title">Favoritos</string>

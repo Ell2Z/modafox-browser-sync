@@ -670,6 +670,7 @@
     <string name="setup_addon_bitwarden">Trình quản lý mật khẩu mã nguồn mở, tự điền thông tin đăng nhập</string>
     <string name="setup_addon_sponsorblock">Bỏ qua đoạn quảng cáo tài trợ và phần mở đầu trong video YouTube</string>
     <string name="setup_addon_cookies">Loại bỏ cửa sổ xin chấp nhận cookie trên hầu hết các trang web</string>
+    <string name="setup_addon_twp">Dịch toàn bộ trang web theo thời gian thực bằng Google hoặc Yandex</string>
     <string name="setup_addon_violentmonkey">Chạy tập lệnh người dùng để tùy biến và thêm tính năng cho mọi trang web</string>
     <string name="bookmarks_title">Dấu trang</string>
     <string name="content_desc_bookmark">Dấu trang</string>

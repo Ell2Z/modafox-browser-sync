@@ -690,6 +690,7 @@
     <string name="setup_addon_bitwarden">مدير كلمات مرور مفتوح المصدر يملأ بيانات تسجيل الدخول عنك</string>
     <string name="setup_addon_sponsorblock">يتخطى المقاطع الدعائية والمقدمات في فيديوهات YouTube</string>
     <string name="setup_addon_cookies">يتخلص من نوافذ الموافقة على ملفات تعريف الارتباط في معظم المواقع</string>
+    <string name="setup_addon_twp">يترجم صفحات الويب بالكامل فورًا عبر Google أو Yandex</string>
     <string name="setup_addon_violentmonkey">يشغّل نصوص المستخدم البرمجية لتخصيص أي موقع وإضافة ميزات جديدة إليه</string>
     <string name="bookmarks_title">الإشارات المرجعية</string>
     <string name="content_desc_bookmark">إشارة مرجعية</string>

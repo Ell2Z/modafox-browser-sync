@@ -685,6 +685,7 @@
     <string name="setup_addon_bitwarden">Open-source na password manager na nagfi-fill ng mga login mo</string>
     <string name="setup_addon_sponsorblock">Nilalaktawan ang mga sponsor segment at intro sa mga YouTube video</string>
     <string name="setup_addon_cookies">Tinatanggal ang mga cookie consent pop-up sa karamihan ng website</string>
+    <string name="setup_addon_twp">Isinasalin ang buong web page nang real time gamit ang Google o Yandex</string>
     <string name="setup_addon_violentmonkey">Nagpapatakbo ng mga user script na nagko-customize at nagdadagdag ng feature sa kahit anong website</string>
 
     <string name="bookmarks_title">Mga Bookmark</string>

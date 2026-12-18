@@ -685,6 +685,7 @@
     <string name="setup_addon_bitwarden">ओपन-सोर्स पासवर्ड मैनेजर, जो आपकी लॉगिन जानकारी भर देता है</string>
     <string name="setup_addon_sponsorblock">YouTube वीडियो में स्पॉन्सर वाले हिस्से और इंट्रो छोड़ देता है</string>
     <string name="setup_addon_cookies">ज़्यादातर वेबसाइटों पर कुकी सहमति वाले पॉप-अप हटा देता है</string>
+    <string name="setup_addon_twp">Google या Yandex की मदद से पूरे वेब पेज का रीयल-टाइम में अनुवाद करता है</string>
     <string name="setup_addon_violentmonkey">ऐसे यूज़र स्क्रिप्ट चलाता है जो किसी भी वेबसाइट को आपके हिसाब से बदलते हैं और नई सुविधाएं जोड़ते हैं</string>
 
     <string name="bookmarks_title">बुकमार्क</string>

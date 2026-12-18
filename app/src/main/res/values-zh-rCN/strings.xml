@@ -670,6 +670,7 @@
     <string name="setup_addon_bitwarden">开源密码管理器，自动填写您的登录信息</string>
     <string name="setup_addon_sponsorblock">自动跳过 YouTube 视频中的赞助片段和片头</string>
     <string name="setup_addon_cookies">去除大多数网站上的 Cookie 同意弹窗</string>
+    <string name="setup_addon_twp">使用 Google 或 Yandex 实时翻译整个网页</string>
     <string name="setup_addon_violentmonkey">运行用户脚本，自定义任意网站并为其添加新功能</string>
     <string name="bookmarks_title">书签</string>
     <string name="content_desc_bookmark">书签</string>

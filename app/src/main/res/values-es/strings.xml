@@ -689,6 +689,7 @@
     <string name="setup_addon_bitwarden">Gestor de contraseñas de código abierto que rellena tus inicios de sesión</string>
     <string name="setup_addon_sponsorblock">Se salta los patrocinios y las intros de los vídeos de YouTube</string>
     <string name="setup_addon_cookies">Elimina los avisos de cookies en la mayoría de los sitios</string>
+    <string name="setup_addon_twp">Traduce páginas web completas en tiempo real con Google o Yandex</string>
     <string name="setup_addon_violentmonkey">Ejecuta scripts de usuario que personalizan cualquier sitio web y le añaden funciones</string>
 
     <string name="bookmarks_title">Marcadores</string>

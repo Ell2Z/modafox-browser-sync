@@ -674,6 +674,7 @@
     <string name="setup_addon_bitwarden">Open-Source-Passwortmanager, der deine Anmeldedaten ausfüllt</string>
     <string name="setup_addon_sponsorblock">Überspringt Sponsorenabschnitte und Intros in YouTube-Videos</string>
     <string name="setup_addon_cookies">Entfernt Cookie-Banner auf den meisten Websites</string>
+    <string name="setup_addon_twp">Übersetzt ganze Webseiten in Echtzeit mit Google oder Yandex</string>
     <string name="setup_addon_violentmonkey">Führt Userscripts aus, die Websites anpassen und um neue Funktionen erweitern</string>
     <string name="bookmarks_title">Lesezeichen</string>
     <string name="content_desc_bookmark">Lesezeichen</string>
