@@ -419,10 +419,10 @@ object DevToolsController {
         highlightDomNode(nodeId)
     }
 
-    fun highlightDomNode(nodeId: Int) {
+    fun highlightDomNode(nodeId: Int, layer: String = "all") {
         val session = currentSession() ?: return
         val wv = session.webViewRef.get() ?: return
-        wv.sendDevToolsCmd("highlightNode", JSONObject().put("nid", nodeId))
+        wv.sendDevToolsCmd("highlightNode", JSONObject().put("nid", nodeId).put("layer", layer))
     }
 
     fun setElementsSubTab(subTab: ElementsSubTab) {
@@ -1585,7 +1585,12 @@ object DevToolsController {
             paddingTop = boxObj.optString("pt", "0"),
             paddingRight = boxObj.optString("pr", "0"),
             paddingBottom = boxObj.optString("pb", "0"),
-            paddingLeft = boxObj.optString("pl", "0")
+            paddingLeft = boxObj.optString("pl", "0"),
+            position = boxObj.optString("pos", "static"),
+            posTop = boxObj.optString("posT", "auto"),
+            posRight = boxObj.optString("posR", "auto"),
+            posBottom = boxObj.optString("posB", "auto"),
+            posLeft = boxObj.optString("posL", "auto")
         )
         val rulesArr = obj.optJSONArray("rules")
         val rules = ArrayList<CssRuleBlock>(rulesArr?.length() ?: 0)

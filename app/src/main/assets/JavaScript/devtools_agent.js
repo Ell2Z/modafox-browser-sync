@@ -984,6 +984,8 @@
       h: Math.round(rect.height * 10) / 10,
       x: Math.round(rect.left * 10) / 10,
       y: Math.round(rect.top * 10) / 10,
+      pos: cs.position || "static",
+      posT: cs.top || "auto", posR: cs.right || "auto", posB: cs.bottom || "auto", posL: cs.left || "auto",
       mt: cs.marginTop, mr: cs.marginRight, mb: cs.marginBottom, ml: cs.marginLeft,
       bt: cs.borderTopWidth, br: cs.borderRightWidth, bb: cs.borderBottomWidth, bl: cs.borderLeftWidth,
       pt: cs.paddingTop, pr: cs.paddingRight, pb: cs.paddingBottom, pl: cs.paddingLeft
@@ -1137,7 +1139,7 @@
     window.addEventListener("scroll", onReflow, true);
     window.addEventListener("resize", onReflow, true);
 
-    hlState = { root: root, marginBox: marginBox, paddingBox: paddingBox, contentBox: contentBox, tooltip: tooltip, target: null, onReflow: onReflow };
+    hlState = { root: root, marginBox: marginBox, paddingBox: paddingBox, contentBox: contentBox, tooltip: tooltip, target: null, layer: "all", onReflow: onReflow };
     return hlState;
   }
 
@@ -1151,6 +1153,7 @@
       }
       return;
     }
+    var layer = state.layer || "all";
     var r = el.getBoundingClientRect();
     var cs = W.getComputedStyle(el);
     var mt = pxNum(cs.marginTop), mr = pxNum(cs.marginRight), mb = pxNum(cs.marginBottom), ml = pxNum(cs.marginLeft);
@@ -1161,21 +1164,23 @@
     mEl.style.top = (r.top - mt) + "px";
     mEl.style.width = Math.max(0, r.width + ml + mr) + "px";
     mEl.style.height = Math.max(0, r.height + mt + mb) + "px";
-    mEl.style.display = "block";
+    mEl.style.display = (layer === "all" || layer === "margin") ? "block" : "none";
 
     var pEl = state.paddingBox;
     pEl.style.left = r.left + "px";
     pEl.style.top = r.top + "px";
     pEl.style.width = Math.max(0, r.width) + "px";
     pEl.style.height = Math.max(0, r.height) + "px";
-    pEl.style.display = "block";
+    pEl.style.display = (layer === "all" || layer === "padding" || layer === "border") ? "block" : "none";
+    pEl.style.background = layer === "border" ? "rgba(255,229,153,0.42)" : "rgba(147,196,125,0.28)";
+    pEl.style.border = layer === "border" ? "2px solid rgba(241,194,50,0.95)" : "1px solid rgba(106,168,79,0.80)";
 
     var cEl = state.contentBox;
     cEl.style.left = (r.left + pl) + "px";
     cEl.style.top = (r.top + pt) + "px";
     cEl.style.width = Math.max(0, r.width - pl - pr) + "px";
     cEl.style.height = Math.max(0, r.height - pt - pb) + "px";
-    cEl.style.display = "block";
+    cEl.style.display = (layer === "all" || layer === "content") ? "block" : "none";
 
     var tip = state.tooltip;
     tip.textContent = tagSummary(el) + "  " + Math.round(r.width) + " × " + Math.round(r.height);
@@ -1187,13 +1192,14 @@
     tip.style.display = "block";
   }
 
-  function showHighlight(el) {
+  function showHighlight(el, layer) {
     if (!el || el.nodeType !== 1 || !el.isConnected) {
       hideHighlight();
       return;
     }
     var st = ensureHighlightOverlay();
     st.target = el;
+    st.layer = layer || "all";
     positionBoxOverlay(st, el);
   }
 
@@ -2052,7 +2058,7 @@
         if (m.on) startPicker(); else stopPicker();
         res = true;
       } else if (cmd === "highlightNode") {
-        if (m.nid > 0) showHighlight(getNode(m.nid));
+        if (m.nid > 0) showHighlight(getNode(m.nid), m.layer || "all");
         else hideHighlight();
         res = true;
       } else if (cmd === "storageList") {

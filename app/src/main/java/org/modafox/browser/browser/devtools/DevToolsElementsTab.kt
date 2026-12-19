@@ -938,6 +938,79 @@ private fun BoxModelSubPanel(
         return
     }
     val box = styles.box
+    var activeLayer by remember(styles.nodeId) { mutableStateOf("all") }
+    fun toggleLayer(layer: String) {
+        val next = if (activeLayer == layer) "all" else layer
+        activeLayer = next
+        DevToolsController.highlightDomNode(styles.nodeId, next)
+    }
+
+    val coreBox: @Composable () -> Unit = {
+        BoxModelLayer(
+            label = "margin",
+            bg = Color(0xFFF6B26B).copy(alpha = if (activeLayer == "margin") 0.40f else 0.24f),
+            border = Color(0xFFE69138),
+            top = box.marginTop,
+            right = box.marginRight,
+            bottom = box.marginBottom,
+            left = box.marginLeft,
+            propPrefix = "margin",
+            propSuffix = "",
+            theme = theme,
+            onLabelClick = { toggleLayer("margin") },
+            onEdit = onEditBoxProp
+        ) {
+            BoxModelLayer(
+                label = "border",
+                bg = Color(0xFFFFE599).copy(alpha = if (activeLayer == "border") 0.40f else 0.24f),
+                border = Color(0xFFF1C232),
+                top = box.borderTop,
+                right = box.borderRight,
+                bottom = box.borderBottom,
+                left = box.borderLeft,
+                propPrefix = "border",
+                propSuffix = "-width",
+                theme = theme,
+                onLabelClick = { toggleLayer("border") },
+                onEdit = onEditBoxProp
+            ) {
+                BoxModelLayer(
+                    label = "padding",
+                    bg = Color(0xFF93C47D).copy(alpha = if (activeLayer == "padding") 0.42f else 0.26f),
+                    border = Color(0xFF6AA84F),
+                    top = box.paddingTop,
+                    right = box.paddingRight,
+                    bottom = box.paddingBottom,
+                    left = box.paddingLeft,
+                    propPrefix = "padding",
+                    propSuffix = "",
+                    theme = theme,
+                    onLabelClick = { toggleLayer("padding") },
+                    onEdit = onEditBoxProp
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF6FA8DC).copy(alpha = if (activeLayer == "content") 0.50f else 0.34f))
+                            .border(1.dp, Color(0xFF3D85C6), RoundedCornerShape(6.dp))
+                            .clickable { toggleLayer("content") }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "${box.width} × ${box.height}",
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            color = theme.colors.onSurface
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -973,64 +1046,27 @@ private fun BoxModelSubPanel(
             )
         }
 
-        BoxModelLayer(
-            label = "margin",
-            bg = Color(0xFFF6B26B).copy(alpha = 0.24f),
-            border = Color(0xFFE69138),
-            top = box.marginTop,
-            right = box.marginRight,
-            bottom = box.marginBottom,
-            left = box.marginLeft,
-            propPrefix = "margin",
-            propSuffix = "",
-            theme = theme,
-            onEdit = onEditBoxProp
-        ) {
+        if (box.position != "static" && box.position.isNotBlank()) {
             BoxModelLayer(
-                label = "border",
-                bg = Color(0xFFFFE599).copy(alpha = 0.24f),
-                border = Color(0xFFF1C232),
-                top = box.borderTop,
-                right = box.borderRight,
-                bottom = box.borderBottom,
-                left = box.borderLeft,
-                propPrefix = "border",
-                propSuffix = "-width",
+                label = "pos: ${box.position}",
+                bg = theme.cardSurface.copy(alpha = 0.55f),
+                border = theme.colors.secondaryText.copy(alpha = 0.45f),
+                top = box.posTop,
+                right = box.posRight,
+                bottom = box.posBottom,
+                left = box.posLeft,
+                propPrefix = "",
+                propSuffix = "",
                 theme = theme,
-                onEdit = onEditBoxProp
-            ) {
-                BoxModelLayer(
-                    label = "padding",
-                    bg = Color(0xFF93C47D).copy(alpha = 0.26f),
-                    border = Color(0xFF6AA84F),
-                    top = box.paddingTop,
-                    right = box.paddingRight,
-                    bottom = box.paddingBottom,
-                    left = box.paddingLeft,
-                    propPrefix = "padding",
-                    propSuffix = "",
-                    theme = theme,
-                    onEdit = onEditBoxProp
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF6FA8DC).copy(alpha = 0.34f))
-                            .border(1.dp, Color(0xFF3D85C6), RoundedCornerShape(6.dp))
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "${box.width} × ${box.height}",
-                            fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            color = theme.colors.onSurface
-                        )
-                    }
+                onLabelClick = { toggleLayer("all") },
+                onEdit = { prop, currentVal ->
+                    onEditBoxProp(prop.removePrefix("-"), currentVal)
                 }
+            ) {
+                coreBox()
             }
+        } else {
+            coreBox()
         }
     }
 }
@@ -1047,10 +1083,12 @@ private fun BoxModelLayer(
     propPrefix: String,
     propSuffix: String,
     theme: DevToolsTheme,
+    onLabelClick: () -> Unit,
     onEdit: (String, String) -> Unit,
     content: @Composable () -> Unit
 ) {
-    fun clean(s: String) = s.removeSuffix("px").let { if (it == "0") "–" else it }
+    fun clean(s: String) = s.removeSuffix("px").let { if (it == "0" || it == "auto") "–" else it }
+    fun propName(edge: String) = if (propPrefix.isEmpty()) edge else "$propPrefix-$edge$propSuffix"
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1061,7 +1099,17 @@ private fun BoxModelLayer(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            Text(label, fontSize = 9.sp, fontFamily = FontFamily.Monospace, color = theme.colors.secondaryText, modifier = Modifier.align(Alignment.CenterStart))
+            Text(
+                label,
+                fontSize = 9.sp,
+                fontFamily = FontFamily.Monospace,
+                color = theme.colors.secondaryText,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable(onClick = onLabelClick)
+                    .padding(horizontal = 3.dp, vertical = 1.dp)
+            )
             Text(
                 clean(top),
                 fontSize = 10.sp,
@@ -1070,7 +1118,7 @@ private fun BoxModelLayer(
                 modifier = Modifier
                     .align(Alignment.Center)
                     .clip(RoundedCornerShape(4.dp))
-                    .clickable { onEdit("$propPrefix-top$propSuffix", top) }
+                    .clickable { onEdit(propName("top"), top) }
                     .padding(horizontal = 4.dp, vertical = 1.dp)
             )
         }
@@ -1085,7 +1133,7 @@ private fun BoxModelLayer(
                 color = theme.colors.onSurface,
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .clickable { onEdit("$propPrefix-left$propSuffix", left) }
+                    .clickable { onEdit(propName("left"), left) }
                     .padding(horizontal = 5.dp, vertical = 2.dp)
             )
             Box(modifier = Modifier.weight(1f)) { content() }
@@ -1096,7 +1144,7 @@ private fun BoxModelLayer(
                 color = theme.colors.onSurface,
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .clickable { onEdit("$propPrefix-right$propSuffix", right) }
+                    .clickable { onEdit(propName("right"), right) }
                     .padding(horizontal = 5.dp, vertical = 2.dp)
             )
         }
@@ -1107,7 +1155,7 @@ private fun BoxModelLayer(
             color = theme.colors.onSurface,
             modifier = Modifier
                 .clip(RoundedCornerShape(4.dp))
-                .clickable { onEdit("$propPrefix-bottom$propSuffix", bottom) }
+                .clickable { onEdit(propName("bottom"), bottom) }
                 .padding(horizontal = 4.dp, vertical = 1.dp)
         )
     }

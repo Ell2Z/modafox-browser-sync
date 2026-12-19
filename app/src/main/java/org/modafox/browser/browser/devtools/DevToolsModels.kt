@@ -136,7 +136,12 @@ data class BoxModelMetrics(
     val paddingTop: String,
     val paddingRight: String,
     val paddingBottom: String,
-    val paddingLeft: String
+    val paddingLeft: String,
+    val position: String = "static",
+    val posTop: String = "auto",
+    val posRight: String = "auto",
+    val posBottom: String = "auto",
+    val posLeft: String = "auto"
 )
 
 data class ElementStylesSnapshot(
