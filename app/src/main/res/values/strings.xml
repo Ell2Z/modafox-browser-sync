@@ -2208,4 +2208,8 @@
     <string name="devtools_edit_cookie">Cookie</string>
     <string name="devtools_storage_key">Key / Name</string>
     <string name="devtools_storage_value">Value</string>
+    <string name="devtools_redact_secrets">Redact secrets</string>
+    <string name="devtools_copy_raw_secrets_title">Copy raw credentials?</string>
+    <string name="devtools_copy_raw_secrets_body">This request contains sensitive headers, tokens, or parameters. Copying with redaction off will place raw secrets on your clipboard.</string>
+    <string name="devtools_cookie_protected_warning">Editing a protected cookie (HttpOnly/Secure) may break your sign-in session.</string>
 </resources>

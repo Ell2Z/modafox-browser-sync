@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
 
 private val NetworkTypeChips = listOf(
     NetworkFilterType.ALL to "All",
@@ -61,6 +64,8 @@ private val NetworkTypeChips = listOf(
 internal fun DevToolsNetworkTab(
     state: DevToolsUiState,
     theme: DevToolsTheme,
+    hideStatusBar: Boolean,
+    hideSystemNavigation: Boolean,
     onReloadPage: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -71,7 +76,10 @@ internal fun DevToolsNetworkTab(
     if (selected != null) {
         NetworkDetailPanel(
             entry = selected,
+            redactSecrets = state.redactSecrets,
             theme = theme,
+            hideStatusBar = hideStatusBar,
+            hideSystemNavigation = hideSystemNavigation,
             onBack = { DevToolsController.selectNetworkRequest(null) },
             modifier = modifier
         )
@@ -320,12 +328,16 @@ private fun NetworkEntryRow(
 @Composable
 private fun NetworkDetailPanel(
     entry: NetworkEntry,
+    redactSecrets: Boolean,
     theme: DevToolsTheme,
+    hideStatusBar: Boolean,
+    hideSystemNavigation: Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var subTab by remember { mutableIntStateOf(0) } // 0=Headers, 1=Payload, 2=Response, 3=Timing
+    var confirmRawCopy by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -336,7 +348,7 @@ private fun NetworkDetailPanel(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(30.dp)) {
+            IconButton(onClick = onBack, modifier = Modifier.size(34.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = theme.colors.iconTint, modifier = Modifier.size(18.dp))
             }
             Text(
@@ -352,14 +364,47 @@ private fun NetworkDetailPanel(
                 label = stringResource(R.string.devtools_copy_curl),
                 selected = false,
                 theme = theme,
-                onClick = { copyDevToolsText(context, entry.toCurl()) }
+                onClick = {
+                    if (!redactSecrets && entry.hasSecrets()) {
+                        confirmRawCopy = true
+                    } else {
+                        copyDevToolsText(context, entry.toCurl(redactSecrets = redactSecrets))
+                    }
+                }
             )
+        }
+
+        if (confirmRawCopy) {
+            ModaFoxDialog(
+                title = stringResource(R.string.devtools_copy_raw_secrets_title),
+                hideStatusBar = hideStatusBar,
+                hideSystemNavigation = hideSystemNavigation,
+                onDismiss = { confirmRawCopy = false },
+                footer = {
+                    ModaFoxDialogActionFooter(
+                        onCancel = { confirmRawCopy = false },
+                        positiveLabel = stringResource(R.string.action_copy),
+                        onPositive = {
+                            confirmRawCopy = false
+                            copyDevToolsText(context, entry.toCurl(redactSecrets = false))
+                        }
+                    )
+                }
+            ) {
+                Text(
+                    text = stringResource(R.string.devtools_copy_raw_secrets_body),
+                    fontSize = 13.sp,
+                    color = theme.colors.onSurface,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
         }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(theme.cardSurface.copy(alpha = 0.55f))
+                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 10.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -371,6 +416,12 @@ private fun NetworkDetailPanel(
             ).forEach { (idx, label) ->
                 DevToolsFilterChip(label = label, selected = subTab == idx, theme = theme, onClick = { subTab = idx })
             }
+            DevToolsFilterChip(
+                label = stringResource(R.string.devtools_redact_secrets),
+                selected = redactSecrets,
+                theme = theme,
+                onClick = { DevToolsController.setRedactSecrets(!redactSecrets) }
+            )
         }
 
         HorizontalDivider(thickness = 0.6.dp, color = theme.colors.divider)

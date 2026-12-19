@@ -2168,6 +2168,10 @@
     <string name="devtools_edit_cookie">Cookie</string>
     <string name="devtools_storage_key">Chave / Nome</string>
     <string name="devtools_storage_value">Valor</string>
+    <string name="devtools_redact_secrets">Ocultar segredos</string>
+    <string name="devtools_copy_raw_secrets_title">Copiar credenciais reais?</string>
+    <string name="devtools_copy_raw_secrets_body">Esta requisição contém cabeçalhos, tokens ou parâmetros sensíveis. Copiar sem ocultação colocará segredos reais na área de transferência.</string>
+    <string name="devtools_cookie_protected_warning">Editar um cookie protegido (HttpOnly/Secure) pode invalidar sua sessão.</string>
     <string name="qr_scanner_pick_image">Escanear da galeria</string>
     <string name="qr_scanner_no_code_found">Nenhum código QR encontrado na imagem</string>
     <string name="about_star_github_title">Favoritar no GitHub</string>

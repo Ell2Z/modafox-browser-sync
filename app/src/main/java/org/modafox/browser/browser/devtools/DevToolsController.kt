@@ -93,10 +93,13 @@ object DevToolsController {
         emitIfActive(session)
 
         if (inspectable) {
-            when {
-                startPicker -> togglePicker(true)
-                session.ui.activeTab == DevToolsTab.ELEMENTS -> refreshDom()
-                session.ui.activeTab == DevToolsTab.STORAGE -> refreshActiveStorage()
+            ModaFoxGecko.main.post {
+                if (activeTabId != tabId || !session.ui.isOpen) return@post
+                when {
+                    startPicker -> togglePicker(true)
+                    session.ui.activeTab == DevToolsTab.ELEMENTS -> refreshDom()
+                    session.ui.activeTab == DevToolsTab.STORAGE -> refreshActiveStorage()
+                }
             }
         }
     }
@@ -545,6 +548,12 @@ object DevToolsController {
         emitIfActive(session)
     }
 
+    fun setRedactSecrets(redact: Boolean) {
+        val session = currentSession() ?: return
+        session.ui = session.ui.copy(redactSecrets = redact)
+        emitIfActive(session)
+    }
+
     fun selectNetworkRequest(requestId: String?) {
         val session = currentSession() ?: return
         session.ui = session.ui.copy(selectedNetworkId = requestId)
@@ -619,7 +628,11 @@ object DevToolsController {
                         path = o.optString("path", "/"),
                         secure = o.optBoolean("secure"),
                         httpOnly = o.optBoolean("httpOnly"),
-                        expirationDate = o.optDouble("exp", 0.0)
+                        expirationDate = o.optDouble("exp", 0.0),
+                        sameSite = o.optString("sameSite"),
+                        storeId = o.optString("storeId"),
+                        firstPartyDomain = o.optString("firstPartyDomain"),
+                        partitionKeyJson = o.optString("partitionKey")
                     )
                 )
             }
@@ -630,7 +643,14 @@ object DevToolsController {
         }
     }
 
-    fun saveCookie(name: String, value: String, path: String, secure: Boolean, httpOnly: Boolean) {
+    fun saveCookie(
+        name: String,
+        value: String,
+        path: String,
+        secure: Boolean,
+        httpOnly: Boolean,
+        initial: CookieItem? = null
+    ) {
         val session = currentSession() ?: return
         val wv = session.webViewRef.get() ?: return
         val url = session.ui.pageUrl.ifBlank { wv.url.orEmpty() }
@@ -642,6 +662,27 @@ object DevToolsController {
             .put("path", path.ifBlank { "/" })
             .put("secure", secure)
             .put("httpOnly", httpOnly)
+        if (initial != null) {
+            cookieObj.put("hostOnly", initial.hostOnly)
+            if (initial.domain.isNotBlank() && !initial.hostOnly) {
+                cookieObj.put("domain", initial.domain)
+            }
+            if (initial.expirationDate > 0.0) {
+                cookieObj.put("exp", initial.expirationDate)
+            }
+            if (initial.sameSite.isNotBlank()) {
+                cookieObj.put("sameSite", initial.sameSite)
+            }
+            if (initial.storeId.isNotBlank()) {
+                cookieObj.put("storeId", initial.storeId)
+            }
+            if (initial.firstPartyDomain.isNotBlank()) {
+                cookieObj.put("firstPartyDomain", initial.firstPartyDomain)
+            }
+            if (initial.partitionKeyJson.isNotBlank()) {
+                cookieObj.put("partitionKey", initial.partitionKeyJson)
+            }
+        }
         val payload = JSONObject().put("cookies", JSONArray().put(cookieObj))
         ModaFoxGecko.cookieOpAsync("set", url, wv.cookieStoreId, payload) {
             refreshCookies()
@@ -772,11 +813,29 @@ object DevToolsController {
             "dtNetBody" -> {
                 val u = msg.optString("u")
                 val mt = msg.optString("mt", "GET")
+                val sc = msg.optInt("sc", 0)
+                val ts = msg.optLong("ts", 0L)
                 val reqB = msg.optString("reqB")
                 val resB = msg.optString("resB")
                 val list = session.ui.networkEntries.toMutableList()
-                val matchIdx = list.indexOfLast {
+                val candidates = list.indices.filter { i ->
+                    val it = list[i]
                     it.url == u && it.method.equals(mt, ignoreCase = true) && it.responseBody.isEmpty()
+                }
+                val statusFiltered = if (sc > 0) {
+                    candidates.filter { list[it].statusCode == sc }.ifEmpty {
+                        candidates.filter { list[it].statusCode == 0 }
+                    }
+                } else {
+                    candidates
+                }
+                val matchIdx = if (statusFiltered.isEmpty()) {
+                    -1
+                } else if (ts > 0L) {
+                    statusFiltered.minByOrNull { kotlin.math.abs(list[it].startTimeMs - ts) }
+                        ?.takeIf { kotlin.math.abs(list[it].startTimeMs - ts) <= 60_000L } ?: -1
+                } else {
+                    statusFiltered.last()
                 }
                 if (matchIdx >= 0) {
                     val existing = list[matchIdx]

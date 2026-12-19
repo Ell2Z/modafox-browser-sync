@@ -239,6 +239,7 @@ class ModaFoxWebView(
             if (top) {
                 topPort = port
                 if (devToolsActive) {
+                    if (extTabId >= 0) ModaFoxGecko.injectDevToolsAgent(extTabId)
                     runQuietly {
                         port.postMessage(JSONObject().put("k", "dtInit").put("preserve", devToolsPreserveLog))
                     }
@@ -296,6 +297,7 @@ class ModaFoxWebView(
         extTabId = tabId
         if (devToolsActive) {
             ModaFoxGecko.setDevToolsWatch(tabId, true, devToolsDisableCache)
+            ModaFoxGecko.injectDevToolsAgent(tabId)
         }
     }
 
@@ -303,6 +305,7 @@ class ModaFoxWebView(
         val id = extTabId
         if (devToolsActive && id >= 0) {
             ModaFoxGecko.setDevToolsWatch(id, true, devToolsDisableCache)
+            ModaFoxGecko.injectDevToolsAgent(id)
         }
     }
 
@@ -312,6 +315,7 @@ class ModaFoxWebView(
         devToolsPreserveLog = preserveLog
         if (extTabId >= 0) {
             ModaFoxGecko.setDevToolsWatch(extTabId, enabled, disableCache)
+            if (enabled) ModaFoxGecko.injectDevToolsAgent(extTabId)
         }
         val msg = if (enabled) {
             JSONObject().put("k", "dtInit").put("preserve", preserveLog)

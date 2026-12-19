@@ -2106,6 +2106,10 @@
     <string name="devtools_edit_cookie">Cookie</string>
     <string name="devtools_storage_key">键 / 名称</string>
     <string name="devtools_storage_value">值</string>
+    <string name="devtools_redact_secrets">脱敏敏感信息</string>
+    <string name="devtools_copy_raw_secrets_title">复制原始凭据？</string>
+    <string name="devtools_copy_raw_secrets_body">此请求包含敏感请求头、令牌或参数。关闭脱敏后复制会将原始密钥放入剪贴板。</string>
+    <string name="devtools_cookie_protected_warning">编辑受保护的 Cookie（HttpOnly/Secure）可能会导致登录会话失效。</string>
     <string name="qr_scanner_pick_image">从相册扫描</string>
     <string name="qr_scanner_no_code_found">图片中未找到二维码</string>
     <string name="about_star_github_title">在 GitHub 上点星标</string>

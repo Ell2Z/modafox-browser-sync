@@ -497,18 +497,29 @@ function onNative(m) {
   }
   if (m.k === "dtInit") {
     if (window.__modafoxDt) window.__modafoxDt.init(port, !!m.preserve);
+    else window.__modafoxDtPendingInit = { port: port, preserve: !!m.preserve };
     return;
   }
   if (m.k === "dtDispose") {
+    delete window.__modafoxDtPendingInit;
+    delete window.__modafoxDtPendingMsgs;
     if (window.__modafoxDt) window.__modafoxDt.dispose();
     return;
   }
   if (m.k === "dtEval") {
     if (window.__modafoxDt) window.__modafoxDt.eval(m.id || "", m.code || "");
+    else {
+      var pq = window.__modafoxDtPendingMsgs || (window.__modafoxDtPendingMsgs = []);
+      if (pq.length < 32) pq.push(m);
+    }
     return;
   }
   if (m.k === "dtCmd") {
     if (window.__modafoxDt) window.__modafoxDt.cmd(m);
+    else {
+      var cq = window.__modafoxDtPendingMsgs || (window.__modafoxDtPendingMsgs = []);
+      if (cq.length < 32) cq.push(m);
+    }
     return;
   }
   if (m.k === "eval") {

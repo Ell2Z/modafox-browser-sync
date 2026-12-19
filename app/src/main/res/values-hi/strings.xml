@@ -2165,6 +2165,10 @@
     <string name="devtools_edit_cookie">कुकी</string>
     <string name="devtools_storage_key">कुंजी / नाम</string>
     <string name="devtools_storage_value">मान</string>
+    <string name="devtools_redact_secrets">सीक्रेट छिपाएं</string>
+    <string name="devtools_copy_raw_secrets_title">असली क्रेडेंशियल कॉपी करें?</string>
+    <string name="devtools_copy_raw_secrets_body">इस अनुरोध में संवेदनशील हेडर, टोकन या पैरामीटर हैं। छिपाए बिना कॉपी करने से असली सीक्रेट आपके क्लिपबोर्ड पर चले जाएंगे।</string>
+    <string name="devtools_cookie_protected_warning">सुरक्षित कुकी (HttpOnly/Secure) बदलने से आपका साइन-इन सत्र टूट सकता है।</string>
     <string name="qr_scanner_pick_image">गैलरी से स्कैन करें</string>
     <string name="qr_scanner_no_code_found">छवि में कोई QR कोड नहीं मिला</string>
     <string name="about_star_github_title">GitHub पर स्टार दें</string>

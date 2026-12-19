@@ -133,7 +133,12 @@ data class NetworkEntry(
         val parsed = runCatching { URI(url) }.getOrNull() ?: return url
         val path = parsed.rawPath.orEmpty().ifEmpty { "/" }
         val seg = path.trimEnd('/').substringAfterLast('/', "")
-        val query = parsed.rawQuery?.let { "?$it" }.orEmpty()
+        val rawQ = parsed.rawQuery
+        val query = when {
+            rawQ.isNullOrEmpty() -> ""
+            rawQ.length > 24 -> "?" + rawQ.take(24) + "…"
+            else -> "?$rawQ"
+        }
         return if (seg.isNotEmpty()) seg + query else (parsed.host ?: url) + path + query
     }
 
@@ -166,21 +171,75 @@ data class NetworkEntry(
         }
     }
 
-    fun toCurl(): String {
+    fun hasSecrets(): Boolean {
+        if (requestHeaders.any { isSensitiveHeader(it.name) && it.value.isNotBlank() }) return true
+        if (url.contains('?') && SENSITIVE_QUERY_REGEX.containsMatchIn(url)) return true
+        if (requestBody.isNotEmpty() && SENSITIVE_BODY_REGEX.containsMatchIn(requestBody)) return true
+        return false
+    }
+
+    fun toCurl(redactSecrets: Boolean = true): String {
         fun sq(v: String) = "'" + v.replace("'", "'\\''") + "'"
-        val sb = StringBuilder("curl ").append(sq(url))
+        val targetUrl = if (redactSecrets) redactUrlSecrets(url) else url
+        val sb = StringBuilder("curl ").append(sq(targetUrl))
         if (!method.equals("GET", ignoreCase = true)) {
             sb.append(" -X ").append(method.uppercase())
         }
         requestHeaders.forEach { h ->
             if (!h.name.equals("content-length", ignoreCase = true)) {
-                sb.append(" -H ").append(sq("${h.name}: ${h.value}"))
+                val value = if (redactSecrets && isSensitiveHeader(h.name)) "<REDACTED>" else h.value
+                sb.append(" -H ").append(sq("${h.name}: $value"))
             }
         }
         if (requestBody.isNotEmpty()) {
-            sb.append(" --data-raw ").append(sq(requestBody))
+            val body = if (redactSecrets) redactBodySecrets(requestBody) else requestBody
+            sb.append(" --data-raw ").append(sq(body))
         }
         return sb.toString()
+    }
+
+    companion object {
+        private val SENSITIVE_HEADERS = setOf(
+            "authorization",
+            "proxy-authorization",
+            "cookie",
+            "set-cookie",
+            "x-api-key",
+            "api-key",
+            "apikey",
+            "x-auth-token",
+            "x-access-token",
+            "x-session-token",
+            "x-csrf-token",
+            "x-xsrf-token"
+        )
+        private const val SECRET_KEY_PATTERN =
+            "(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|session[_-]?id|csrf)"
+        private val SENSITIVE_QUERY_REGEX =
+            Regex("([?&]$SECRET_KEY_PATTERN=)([^&#]*)", RegexOption.IGNORE_CASE)
+        private val SENSITIVE_JSON_REGEX =
+            Regex("(\"$SECRET_KEY_PATTERN\"\\s*:\\s*\")([^\"]*)(\")", RegexOption.IGNORE_CASE)
+        private val SENSITIVE_FORM_REGEX =
+            Regex("((?:^|&)$SECRET_KEY_PATTERN=)([^&]*)", RegexOption.IGNORE_CASE)
+        private val SENSITIVE_BODY_REGEX =
+            Regex("(?:\"$SECRET_KEY_PATTERN\"\\s*:|(?:^|&)$SECRET_KEY_PATTERN=)", RegexOption.IGNORE_CASE)
+
+        fun isSensitiveHeader(name: String): Boolean {
+            val lower = name.lowercase()
+            return lower in SENSITIVE_HEADERS ||
+                lower.contains("token") ||
+                lower.contains("secret") ||
+                lower.contains("api-key")
+        }
+
+        fun redactUrlSecrets(rawUrl: String): String =
+            SENSITIVE_QUERY_REGEX.replace(rawUrl) { "${it.groupValues[1]}<REDACTED>" }
+
+        fun redactBodySecrets(rawBody: String): String {
+            var out = SENSITIVE_JSON_REGEX.replace(rawBody) { "${it.groupValues[1]}<REDACTED>${it.groupValues[3]}" }
+            out = SENSITIVE_FORM_REGEX.replace(out) { "${it.groupValues[1]}<REDACTED>" }
+            return out
+        }
     }
 }
 
@@ -197,7 +256,11 @@ data class CookieItem(
     val path: String,
     val secure: Boolean,
     val httpOnly: Boolean,
-    val expirationDate: Double
+    val expirationDate: Double,
+    val sameSite: String = "",
+    val storeId: String = "",
+    val firstPartyDomain: String = "",
+    val partitionKeyJson: String = ""
 )
 
 data class NavTimingInfo(
@@ -233,6 +296,7 @@ data class DevToolsUiState(
     val pickerActive: Boolean = false,
     val preserveLog: Boolean = false,
     val disableCache: Boolean = false,
+    val redactSecrets: Boolean = true,
     val consoleEntries: List<ConsoleEntry> = emptyList(),
     val consoleFilterText: String = "",
     val consoleLevelFilter: ConsoleLevel? = null,

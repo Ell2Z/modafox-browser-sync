@@ -40,14 +40,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -56,6 +62,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
+import kotlin.math.roundToInt
 
 private val SheetTopShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
 
@@ -75,6 +82,7 @@ internal fun DevToolsPanel(
     val windowHeightPx = LocalWindowInfo.current.containerSize.height.toFloat().coerceAtLeast(1f)
     val screenHeightDp = with(density) { windowHeightPx.toDp() }
     var dockedFraction by remember { mutableFloatStateOf(0.46f) }
+    var isDragging by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.dockMode) {
         if (state.dockMode == DevToolsDockMode.MINIMIZED) {
@@ -172,16 +180,20 @@ internal fun DevToolsPanel(
                                     .padding(horizontal = 7.dp, vertical = 2.dp)
                             )
                         }
-                        Icon(
-                            imageVector = Icons.Filled.Close,
-                            contentDescription = stringResource(R.string.action_close),
-                            tint = theme.colors.secondaryText,
+                        Box(
                             modifier = Modifier
-                                .size(20.dp)
+                                .size(32.dp)
                                 .clip(CircleShape)
-                                .clickable { DevToolsController.close() }
-                                .padding(2.dp)
-                        )
+                                .clickable { DevToolsController.close() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = stringResource(R.string.action_close),
+                                tint = theme.colors.secondaryText,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -197,9 +209,17 @@ internal fun DevToolsPanel(
     }
     val panelHeightDp by animateDpAsState(
         targetValue = targetHeightDp,
-        animationSpec = tween(durationMillis = 120),
+        animationSpec = tween(durationMillis = if (isDragging) 0 else 120),
         label = "dtPanelHeight"
     )
+    LaunchedEffect(state.dockMode, targetHeightDp, bottomInsetDp, isDragging) {
+        if (state.dockMode == DevToolsDockMode.DOCKED && !isDragging) {
+            val px = with(density) { (targetHeightDp + bottomInsetDp).toPx().roundToInt() }
+            onPanelHeightPx(px)
+        } else if (state.dockMode != DevToolsDockMode.DOCKED) {
+            onPanelHeightPx(0)
+        }
+    }
 
     Surface(
         color = theme.panelSurface,
@@ -211,9 +231,6 @@ internal fun DevToolsPanel(
             .fillMaxWidth()
             .padding(bottom = bottomInsetDp)
             .height(panelHeightDp)
-            .onGloballyPositioned { coords ->
-                onPanelHeightPx(if (state.dockMode == DevToolsDockMode.DOCKED) coords.size.height else 0)
-            }
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Expressive drag handle + Header bar
@@ -227,12 +244,17 @@ internal fun DevToolsPanel(
                         .fillMaxWidth()
                         .height(20.dp)
                         .pointerInput(state.dockMode, windowHeightPx) {
-                            detectVerticalDragGestures { _, dragAmount ->
-                                if (state.dockMode == DevToolsDockMode.EXPANDED) {
-                                    DevToolsController.setDockMode(DevToolsDockMode.DOCKED)
+                            detectVerticalDragGestures(
+                                onDragStart = { isDragging = true },
+                                onDragEnd = { isDragging = false },
+                                onDragCancel = { isDragging = false },
+                                onVerticalDrag = { _, dragAmount ->
+                                    if (state.dockMode == DevToolsDockMode.EXPANDED) {
+                                        DevToolsController.setDockMode(DevToolsDockMode.DOCKED)
+                                    }
+                                    dockedFraction = (dockedFraction - (dragAmount / windowHeightPx)).coerceIn(0.25f, 0.85f)
                                 }
-                                dockedFraction = (dockedFraction - (dragAmount / windowHeightPx)).coerceIn(0.25f, 0.85f)
-                            }
+                            )
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -252,12 +274,12 @@ internal fun DevToolsPanel(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 6.dp, end = 4.dp, bottom = 6.dp),
+                        .padding(start = 4.dp, end = 2.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(36.dp)
                             .clip(RoundedCornerShape(9.dp))
                             .background(if (state.pickerActive) theme.accent.copy(alpha = 0.16f) else theme.panelSurface.copy(alpha = 0.5f))
                             .clickable(enabled = state.isInspectablePage) { DevToolsController.togglePicker() },
@@ -275,18 +297,34 @@ internal fun DevToolsPanel(
                         )
                     }
 
+                    val tabScrollState = rememberScrollState()
+                    val showRightFade = tabScrollState.canScrollForward
                     Row(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 6.dp)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            .padding(horizontal = 4.dp)
+                            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                            .drawWithContent {
+                                drawContent()
+                                if (showRightFade) {
+                                    drawRect(
+                                        brush = Brush.horizontalGradient(
+                                            colors = listOf(Color.Black, Color.Transparent),
+                                            startX = size.width - 28.dp.toPx(),
+                                            endX = size.width
+                                        ),
+                                        blendMode = BlendMode.DstIn
+                                    )
+                                }
+                            }
+                            .horizontalScroll(tabScrollState),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         DevToolsHeaderTab(
                             icon = Icons.Filled.Terminal,
-                            label = if (errorCount > 0) "${stringResource(R.string.devtools_tab_console)} ($errorCount)"
-                            else stringResource(R.string.devtools_tab_console),
+                            label = stringResource(R.string.devtools_tab_console),
+                            badgeCount = errorCount,
                             selected = state.activeTab == DevToolsTab.CONSOLE,
                             hasAlert = errorCount > 0,
                             theme = theme,
@@ -301,8 +339,8 @@ internal fun DevToolsPanel(
                         )
                         DevToolsHeaderTab(
                             icon = Icons.Filled.SwapVert,
-                            label = if (state.networkEntries.isNotEmpty()) "${stringResource(R.string.devtools_tab_network)} (${state.networkEntries.size})"
-                            else stringResource(R.string.devtools_tab_network),
+                            label = stringResource(R.string.devtools_tab_network),
+                            badgeCount = state.networkEntries.size,
                             selected = state.activeTab == DevToolsTab.NETWORK,
                             theme = theme,
                             onClick = { DevToolsController.selectTab(DevToolsTab.NETWORK) }
@@ -318,7 +356,7 @@ internal fun DevToolsPanel(
 
                     IconButton(
                         onClick = { DevToolsController.setDockMode(DevToolsDockMode.MINIMIZED) },
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.KeyboardArrowDown,
@@ -333,7 +371,7 @@ internal fun DevToolsPanel(
                                 if (state.dockMode == DevToolsDockMode.EXPANDED) DevToolsDockMode.DOCKED else DevToolsDockMode.EXPANDED
                             )
                         },
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             imageVector = if (state.dockMode == DevToolsDockMode.EXPANDED) Icons.Filled.CloseFullscreen else Icons.Filled.OpenInFull,
@@ -344,7 +382,7 @@ internal fun DevToolsPanel(
                     }
                     IconButton(
                         onClick = { DevToolsController.close() },
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Close,
@@ -380,7 +418,13 @@ internal fun DevToolsPanel(
                             hideStatusBar = hideStatusBar,
                             hideSystemNavigation = hideSystemNavigation
                         )
-                        DevToolsTab.NETWORK -> DevToolsNetworkTab(state = state, theme = theme, onReloadPage = onReloadPage)
+                        DevToolsTab.NETWORK -> DevToolsNetworkTab(
+                            state = state,
+                            theme = theme,
+                            hideStatusBar = hideStatusBar,
+                            hideSystemNavigation = hideSystemNavigation,
+                            onReloadPage = onReloadPage
+                        )
                         DevToolsTab.STORAGE -> DevToolsStorageTab(
                             state = state,
                             theme = theme,
@@ -400,6 +444,7 @@ private fun DevToolsHeaderTab(
     label: String,
     selected: Boolean,
     theme: DevToolsTheme,
+    badgeCount: Int = 0,
     hasAlert: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -419,17 +464,32 @@ private fun DevToolsHeaderTab(
             .clip(RoundedCornerShape(10.dp))
             .background(bg)
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 6.dp),
+            .padding(horizontal = 7.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Icon(imageVector = icon, contentDescription = null, tint = fg, modifier = Modifier.size(13.dp))
         Text(
             text = label,
-            fontSize = 11.5.sp,
+            fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             color = fg,
             maxLines = 1
         )
+        if (badgeCount > 0) {
+            val badgeBg = if (hasAlert) theme.colors.colorError.copy(alpha = 0.16f) else theme.accent.copy(alpha = 0.16f)
+            val badgeFg = if (hasAlert) theme.colors.colorError else theme.accent
+            Text(
+                text = if (badgeCount > 99) "99+" else badgeCount.toString(),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                color = badgeFg,
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(badgeBg)
+                    .padding(horizontal = 4.dp, vertical = 1.dp)
+            )
+        }
     }
 }

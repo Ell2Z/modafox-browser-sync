@@ -2133,6 +2133,10 @@
     <string name="devtools_edit_cookie">Cookie</string>
     <string name="devtools_storage_key">Schlüssel / Name</string>
     <string name="devtools_storage_value">Wert</string>
+    <string name="devtools_redact_secrets">Geheimnisse schwärzen</string>
+    <string name="devtools_copy_raw_secrets_title">Klartext-Zugangsdaten kopieren?</string>
+    <string name="devtools_copy_raw_secrets_body">Diese Anfrage enthält sensible Header, Tokens oder Parameter. Ohne Schwärzung werden geheime Werte im Klartext in die Zwischenablage kopiert.</string>
+    <string name="devtools_cookie_protected_warning">Das Bearbeiten eines geschützten Cookies (HttpOnly/Secure) kann deine Anmeldesitzung unterbrechen.</string>
     <string name="qr_scanner_pick_image">Aus Galerie scannen</string>
     <string name="qr_scanner_no_code_found">Kein QR-Code im Bild gefunden</string>
     <string name="about_star_github_title">Auf GitHub mit Stern markieren</string>

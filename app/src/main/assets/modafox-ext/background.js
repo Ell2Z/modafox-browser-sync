@@ -143,7 +143,11 @@
         path: c.path,
         secure: !!c.secure,
         httpOnly: !!c.httpOnly,
-        exp: c.expirationDate || 0
+        exp: c.expirationDate || 0,
+        sameSite: c.sameSite || "",
+        storeId: c.storeId || "",
+        firstPartyDomain: c.firstPartyDomain || "",
+        partitionKey: c.partitionKey ? JSON.stringify(c.partitionKey) : ""
       };
     });
   }
@@ -179,9 +183,15 @@
           secure: !!c.secure,
           httpOnly: !!c.httpOnly
         };
-        if (c.domain) d.domain = c.domain;
+        if (c.domain && !c.hostOnly) d.domain = c.domain;
         if (c.exp > 0) d.expirationDate = c.exp;
-        if (m.storeId) d.storeId = m.storeId;
+        if (c.sameSite) d.sameSite = c.sameSite;
+        if (c.firstPartyDomain) d.firstPartyDomain = c.firstPartyDomain;
+        if (c.partitionKey) {
+          try { d.partitionKey = typeof c.partitionKey === "string" ? JSON.parse(c.partitionKey) : c.partitionKey; } catch (pkErr) {}
+        }
+        var sid = c.storeId || m.storeId;
+        if (sid) d.storeId = sid;
         var r = await browser.cookies.set(d);
         if (r) ok++; else failed++;
       } catch (e) { failed++; }
@@ -254,6 +264,11 @@
       syncDevToolsListeners();
     } else if (m.k === "dtCache") {
       if (dtTabs.has(m.tabId)) dtTabs.get(m.tabId).disableCache = !!m.noCache;
+      syncDevToolsListeners();
+    } else if (m.k === "dtAgent") {
+      if (typeof m.code === "string") dtAgentCode = m.code;
+    } else if (m.k === "dtInject") {
+      dtInjectTab(m.tabId, m.code);
     } else if (m.k === "dtReset") {
       dtTabs.clear();
       dtPending.clear();
@@ -378,6 +393,29 @@
   var dtTabs = new Map();
   var dtPending = new Map();
   var dtActive = false;
+  var dtBlockingActive = false;
+  var dtAgentCode = "";
+
+  function dtInjectTab(tabId, code) {
+    if (typeof code === "string" && code.length) dtAgentCode = code;
+    if (typeof tabId !== "number" || tabId < 0 || !dtAgentCode) {
+      dtPost({ k: "dtInjected", tab: tabId, ok: false });
+      return;
+    }
+    try {
+      browser.tabs.executeScript(tabId, {
+        code: dtAgentCode,
+        allFrames: false,
+        runAt: "document_start"
+      }).then(function () {
+        dtPost({ k: "dtInjected", tab: tabId, ok: true });
+      }).catch(function () {
+        dtPost({ k: "dtInjected", tab: tabId, ok: false });
+      });
+    } catch (e) {
+      dtPost({ k: "dtInjected", tab: tabId, ok: false });
+    }
+  }
 
   function dtPost(msg) {
     if (port) {
@@ -538,20 +576,44 @@
 
   function syncDevToolsListeners() {
     var want = dtTabs.size > 0;
-    if (want === dtActive) return;
-    dtActive = want;
+    var wantBlocking = false;
     if (want) {
-      browser.webRequest.onBeforeRequest.addListener(dtOnBeforeRequest, DT_FILTER, ["requestBody"]);
-      browser.webRequest.onBeforeSendHeaders.addListener(dtOnBeforeSendHeaders, DT_FILTER, ["blocking", "requestHeaders"]);
-      browser.webRequest.onHeadersReceived.addListener(dtOnHeadersReceived, DT_FILTER, ["responseHeaders"]);
-      browser.webRequest.onCompleted.addListener(dtOnCompleted, DT_FILTER, ["responseHeaders"]);
-      browser.webRequest.onErrorOccurred.addListener(dtOnErrorOccurred, DT_FILTER);
-    } else {
-      browser.webRequest.onBeforeRequest.removeListener(dtOnBeforeRequest);
-      browser.webRequest.onBeforeSendHeaders.removeListener(dtOnBeforeSendHeaders);
-      browser.webRequest.onHeadersReceived.removeListener(dtOnHeadersReceived);
-      browser.webRequest.onCompleted.removeListener(dtOnCompleted);
-      browser.webRequest.onErrorOccurred.removeListener(dtOnErrorOccurred);
+      dtTabs.forEach(function (v) {
+        if (v && v.disableCache) wantBlocking = true;
+      });
+    }
+    if (want !== dtActive) {
+      dtActive = want;
+      if (want) {
+        browser.webRequest.onBeforeRequest.addListener(dtOnBeforeRequest, DT_FILTER, ["requestBody"]);
+        browser.webRequest.onHeadersReceived.addListener(dtOnHeadersReceived, DT_FILTER, ["responseHeaders"]);
+        browser.webRequest.onCompleted.addListener(dtOnCompleted, DT_FILTER, ["responseHeaders"]);
+        browser.webRequest.onErrorOccurred.addListener(dtOnErrorOccurred, DT_FILTER);
+      } else {
+        browser.webRequest.onBeforeRequest.removeListener(dtOnBeforeRequest);
+        browser.webRequest.onHeadersReceived.removeListener(dtOnHeadersReceived);
+        browser.webRequest.onCompleted.removeListener(dtOnCompleted);
+        browser.webRequest.onErrorOccurred.removeListener(dtOnErrorOccurred);
+      }
+    }
+    if (!want) {
+      if (dtBlockingActive) {
+        browser.webRequest.onBeforeSendHeaders.removeListener(dtOnBeforeSendHeaders);
+        dtBlockingActive = false;
+      } else {
+        try { browser.webRequest.onSendHeaders.removeListener(dtOnBeforeSendHeaders); } catch (e) {}
+      }
+      return;
+    }
+    if (wantBlocking !== dtBlockingActive || (!wantBlocking && !browser.webRequest.onSendHeaders.hasListener(dtOnBeforeSendHeaders))) {
+      try { browser.webRequest.onBeforeSendHeaders.removeListener(dtOnBeforeSendHeaders); } catch (e) {}
+      try { browser.webRequest.onSendHeaders.removeListener(dtOnBeforeSendHeaders); } catch (e) {}
+      dtBlockingActive = wantBlocking;
+      if (wantBlocking) {
+        browser.webRequest.onBeforeSendHeaders.addListener(dtOnBeforeSendHeaders, DT_FILTER, ["blocking", "requestHeaders"]);
+      } else {
+        browser.webRequest.onSendHeaders.addListener(dtOnBeforeSendHeaders, DT_FILTER, ["requestHeaders"]);
+      }
     }
   }
 

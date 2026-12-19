@@ -28,7 +28,7 @@
   function emit(msg) {
     try {
       if (dtPort) dtPort.postMessage(msg);
-      else post(msg);
+      else if (typeof post === "function") post(msg);
     } catch (e) {}
   }
 
@@ -373,6 +373,7 @@
             urlStr = new URL(urlStr, W.location.href).href;
           } catch (e) {}
 
+          var reqTs = Date.now();
           var p = origFetch(input, init);
           if (!active) return p;
 
@@ -380,17 +381,87 @@
             p.then(
               exportFunction(function (res) {
                 try {
-                  var ct = (res.headers && res.headers.get("content-type")) || "";
-                  if (!/text|json|xml|javascript|ecmascript|urlencoded/i.test(ct) && ct !== "") {
-                    emit({ k: "dtNetBody", u: urlStr, mt: method.toUpperCase(), sc: res.status, reqB: reqBody, resB: "[Binary: " + ct + "]" });
+                  var ct = ((res.headers && res.headers.get("content-type")) || "").toLowerCase();
+                  if (ct.indexOf("text/event-stream") !== -1) {
+                    emit({ k: "dtNetBody", u: urlStr, mt: method.toUpperCase(), sc: res.status, ts: reqTs, reqB: reqBody, resB: "[Streaming: text/event-stream skipped]" });
                     return;
                   }
-                  res.clone().text().then(
-                    exportFunction(function (txt) {
-                      emit({ k: "dtNetBody", u: urlStr, mt: method.toUpperCase(), sc: res.status, reqB: reqBody, resB: trunc(txt, MAX_NET_BODY) });
-                    }, W),
-                    exportFunction(function () {}, W)
-                  );
+                  if (!/text|json|xml|javascript|ecmascript|urlencoded/i.test(ct) && ct !== "") {
+                    emit({ k: "dtNetBody", u: urlStr, mt: method.toUpperCase(), sc: res.status, ts: reqTs, reqB: reqBody, resB: "[Binary: " + ct + "]" });
+                    return;
+                  }
+                  var clHeader = res.headers && res.headers.get("content-length");
+                  var cl = clHeader ? parseInt(clHeader, 10) : -1;
+                  if (cl > MAX_NET_BODY) {
+                    emit({ k: "dtNetBody", u: urlStr, mt: method.toUpperCase(), sc: res.status, ts: reqTs, reqB: reqBody, resB: "[Body too large: " + cl + " bytes (limit " + MAX_NET_BODY + ")]" });
+                    return;
+                  }
+                  var cloned = res.clone();
+                  if (cloned.body && typeof cloned.body.getReader === "function") {
+                    var reader = cloned.body.getReader();
+                    var decoder = typeof TextDecoder !== "undefined" ? new TextDecoder("utf-8", { fatal: false }) : null;
+                    var total = 0;
+                    var out = "";
+                    var truncated = false;
+                    var readNext = function () {
+                      reader.read().then(
+                        exportFunction(function (chunk) {
+                          try {
+                            if (!chunk || chunk.done) {
+                              if (decoder) out += decoder.decode();
+                              emit({
+                                k: "dtNetBody",
+                                u: urlStr,
+                                mt: method.toUpperCase(),
+                                sc: res.status,
+                                ts: reqTs,
+                                reqB: reqBody,
+                                resB: truncated ? (out.slice(0, MAX_NET_BODY) + "… [truncated]") : trunc(out, MAX_NET_BODY)
+                              });
+                              return;
+                            }
+                            var bytes = chunk.value;
+                            var len = bytes && bytes.byteLength ? bytes.byteLength : 0;
+                            total += len;
+                            if (decoder && bytes) {
+                              out += decoder.decode(bytes, { stream: true });
+                            }
+                            if (total >= MAX_NET_BODY || out.length >= MAX_NET_BODY) {
+                              truncated = true;
+                              try { reader.cancel().catch(function () {}); } catch (ce) {}
+                              if (decoder) out += decoder.decode();
+                              emit({
+                                k: "dtNetBody",
+                                u: urlStr,
+                                mt: method.toUpperCase(),
+                                sc: res.status,
+                                ts: reqTs,
+                                reqB: reqBody,
+                                resB: out.slice(0, MAX_NET_BODY) + "… [truncated]"
+                              });
+                              return;
+                            }
+                            readNext();
+                          } catch (re) {
+                            try { reader.cancel().catch(function () {}); } catch (ce2) {}
+                          }
+                        }, W),
+                        exportFunction(function () {
+                          try { reader.cancel().catch(function () {}); } catch (ce3) {}
+                        }, W)
+                      );
+                    };
+                    readNext();
+                  } else if (cl >= 0 && cl <= MAX_NET_BODY) {
+                    cloned.text().then(
+                      exportFunction(function (txt) {
+                        emit({ k: "dtNetBody", u: urlStr, mt: method.toUpperCase(), sc: res.status, ts: reqTs, reqB: reqBody, resB: trunc(txt, MAX_NET_BODY) });
+                      }, W),
+                      exportFunction(function () {}, W)
+                    );
+                  } else {
+                    emit({ k: "dtNetBody", u: urlStr, mt: method.toUpperCase(), sc: res.status, ts: reqTs, reqB: reqBody, resB: "[Response skipped: unknown size without stream reader]" });
+                  }
                 } catch (e2) {}
               }, W),
               exportFunction(function () {}, W)
@@ -417,22 +488,44 @@
         exportFunction(function (body) {
           var self = this;
           try {
+            if (active) self.__mfReqTs = Date.now();
             if (active && typeof body === "string") self.__mfReqBody = trunc(body, 16384);
             if (active && !self.__mfHooked) {
               self.__mfHooked = true;
               self.addEventListener("loadend", exportFunction(function () {
                 if (!active) return;
                 try {
+                  var ct = "";
+                  var cl = -1;
+                  try {
+                    ct = (self.getResponseHeader && self.getResponseHeader("content-type")) || "";
+                    var clH = self.getResponseHeader && self.getResponseHeader("content-length");
+                    if (clH) cl = parseInt(clH, 10);
+                  } catch (he) {}
                   var rt = self.responseType;
                   var resBody = "";
-                  if (!rt || rt === "text") resBody = trunc(self.responseText || "", MAX_NET_BODY);
-                  else if (rt === "json") resBody = trunc(JSON.stringify(self.response), MAX_NET_BODY);
-                  else resBody = "[" + rt + "]";
+                  if (ct.toLowerCase().indexOf("text/event-stream") !== -1) {
+                    resBody = "[Streaming: text/event-stream skipped]";
+                  } else if (cl > MAX_NET_BODY) {
+                    resBody = "[Body too large: " + cl + " bytes (limit " + MAX_NET_BODY + ")]";
+                  } else if (!rt || rt === "text") {
+                    resBody = trunc(self.responseText || "", MAX_NET_BODY);
+                  } else if (rt === "json") {
+                    try {
+                      var s = JSON.stringify(self.response);
+                      resBody = s !== undefined ? trunc(s, MAX_NET_BODY) : "";
+                    } catch (je) {
+                      resBody = "[JSON serialization skipped]";
+                    }
+                  } else {
+                    resBody = "[" + rt + "]";
+                  }
                   emit({
                     k: "dtNetBody",
                     u: self.__mfUrl || self.responseURL || "",
                     mt: self.__mfMethod || "GET",
                     sc: self.status || 0,
+                    ts: self.__mfReqTs || Date.now(),
                     reqB: self.__mfReqBody || "",
                     resB: resBody
                   });
@@ -1076,4 +1169,19 @@
       handleCmd(m);
     }
   };
+
+  if (window.__modafoxDtPendingInit) {
+    var pi = window.__modafoxDtPendingInit;
+    delete window.__modafoxDtPendingInit;
+    window.__modafoxDt.init(pi.port, !!pi.preserve);
+  }
+  if (window.__modafoxDtPendingMsgs && window.__modafoxDtPendingMsgs.length) {
+    var q = window.__modafoxDtPendingMsgs;
+    delete window.__modafoxDtPendingMsgs;
+    for (var qi = 0; qi < q.length; qi++) {
+      var qm = q[qi];
+      if (qm.k === "dtEval") window.__modafoxDt.eval(qm.id || "", qm.code || "");
+      else if (qm.k === "dtCmd") window.__modafoxDt.cmd(qm);
+    }
+  }
 })();

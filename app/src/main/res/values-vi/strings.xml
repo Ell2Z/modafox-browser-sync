@@ -2106,6 +2106,10 @@
     <string name="devtools_edit_cookie">Cookie</string>
     <string name="devtools_storage_key">Khóa / Tên</string>
     <string name="devtools_storage_value">Giá trị</string>
+    <string name="devtools_redact_secrets">Ẩn bí mật</string>
+    <string name="devtools_copy_raw_secrets_title">Sao chép thông tin xác thực gốc?</string>
+    <string name="devtools_copy_raw_secrets_body">Yêu cầu này chứa tiêu đề, token hoặc tham số nhạy cảm. Sao chép khi tắt ẩn sẽ đưa bí mật gốc vào bộ nhớ tạm của bạn.</string>
+    <string name="devtools_cookie_protected_warning">Chỉnh sửa cookie được bảo vệ (HttpOnly/Secure) có thể làm hỏng phiên đăng nhập của bạn.</string>
     <string name="qr_scanner_pick_image">Quét từ thư viện ảnh</string>
     <string name="qr_scanner_no_code_found">Không tìm thấy mã QR trong ảnh</string>
     <string name="about_star_github_title">Gắn sao trên GitHub</string>

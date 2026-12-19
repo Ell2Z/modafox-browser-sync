@@ -2138,6 +2138,10 @@
     <string name="devtools_edit_cookie">Cookie</string>
     <string name="devtools_storage_key">Kunci / Nama</string>
     <string name="devtools_storage_value">Nilai</string>
+    <string name="devtools_redact_secrets">Samarkan rahasia</string>
+    <string name="devtools_copy_raw_secrets_title">Salin kredensial mentah?</string>
+    <string name="devtools_copy_raw_secrets_body">Permintaan ini berisi header, token, atau parameter sensitif. Menyalin tanpa penyamaran akan menempatkan rahasia asli ke papan klip Anda.</string>
+    <string name="devtools_cookie_protected_warning">Mengedit cookie terlindungi (HttpOnly/Secure) dapat merusak sesi login Anda.</string>
     <string name="qr_scanner_pick_image">Pindai dari galeri</string>
     <string name="qr_scanner_no_code_found">Kode QR tidak ditemukan di gambar</string>
     <string name="about_star_github_title">Beri bintang di GitHub</string>

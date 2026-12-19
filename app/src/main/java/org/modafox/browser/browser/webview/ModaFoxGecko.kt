@@ -79,6 +79,8 @@ object ModaFoxGecko {
     @Volatile var extension: WebExtension? = null
         private set
     private var bgPort: WebExtension.Port? = null
+    @Volatile private var devToolsAgentJs: String? = null
+    @Volatile private var devToolsAgentPushed = false
 
     private val views = Collections.synchronizedMap(WeakHashMap<GeckoSession, WeakReference<ModaFoxWebView>>())
     private val pendingNonces = ConcurrentHashMap<String, WeakReference<ModaFoxWebView>>()
@@ -307,6 +309,7 @@ object ModaFoxGecko {
                     if (bgPort !== port) return
                     bgPort = null
                     bundleInFlight = false
+                    devToolsAgentPushed = false
                     flushSyncWaiters()
                 }
             })
@@ -331,6 +334,7 @@ object ModaFoxGecko {
     private fun onBackgroundPortMessage(msg: JSONObject) {
         when (msg.optString("k")) {
             "ready" -> {
+                devToolsAgentPushed = false
                 pushConfig()
                 pushBundle()
                 flushUnsignedQueue()
@@ -660,9 +664,27 @@ object ModaFoxGecko {
         runtimeJs ?: (
             appContext.assets.open("JavaScript/modafox_runtime.js").bufferedReader().use { it.readText() } + "\n" +
                 appContext.assets.open("JavaScript/readability.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/devtools_agent.js").bufferedReader().use { it.readText() }
+                appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() }
             ).also { runtimeJs = it }
+
+    private fun loadDevToolsAgent(): String =
+        devToolsAgentJs ?: appContext.assets.open("JavaScript/devtools_agent.js")
+            .bufferedReader()
+            .use { it.readText() }
+            .also { devToolsAgentJs = it }
+
+    fun injectDevToolsAgent(extTabId: Int) {
+        if (extTabId < 0 || bgPort == null) return
+        if (devToolsAgentPushed) {
+            postToBackground(JSONObject().put("k", "dtInject").put("tabId", extTabId))
+            return
+        }
+        io.execute {
+            val code = runCatching { loadDevToolsAgent() }.getOrNull() ?: return@execute
+            devToolsAgentPushed = true
+            postToBackground(JSONObject().put("k", "dtInject").put("tabId", extTabId).put("code", code))
+        }
+    }
 
     fun setDevToolsWatch(extTabId: Int, enabled: Boolean, disableCache: Boolean) {
         if (extTabId < 0) return

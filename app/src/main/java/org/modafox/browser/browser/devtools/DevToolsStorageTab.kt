@@ -44,6 +44,20 @@ import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxDialogActionFooter
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private fun formatCookieExpiry(expirationSec: Double): String {
+    if (expirationSec <= 0.0) return "Session"
+    val ms = (expirationSec * 1000.0).toLong()
+    return runCatching {
+        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(ms))
+    }.getOrDefault("Session")
+}
+
+private fun formatDpr(dpr: Float): String =
+    String.format(Locale.US, "%.2f", dpr).trimEnd('0').trimEnd('.')
 
 @Composable
 internal fun DevToolsStorageTab(
@@ -180,6 +194,9 @@ internal fun DevToolsStorageTab(
                                     Text(ck.name, fontSize = 12.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, color = theme.accent)
                                     if (ck.httpOnly) BadgeChip("HttpOnly", theme)
                                     if (ck.secure) BadgeChip("Secure", theme)
+                                    if (ck.sameSite.isNotBlank() && ck.sameSite != "unspecified") {
+                                        BadgeChip("SameSite=${ck.sameSite}", theme)
+                                    }
                                 }
                                 Text(
                                     text = ck.value,
@@ -190,7 +207,7 @@ internal fun DevToolsStorageTab(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = "${ck.domain}${ck.path}",
+                                    text = "${ck.domain}${ck.path} · ${formatCookieExpiry(ck.expirationDate)}",
                                     fontSize = 10.sp,
                                     color = theme.colors.secondaryText
                                 )
@@ -279,7 +296,7 @@ internal fun DevToolsStorageTab(
                                     "Title" to info.title,
                                     "Charset" to info.charset,
                                     "Mode" to info.compatMode,
-                                    "Viewport" to "${info.viewportWidth} × ${info.viewportHeight} (${info.dpr}x DPR)",
+                                    "Viewport" to "${info.viewportWidth} × ${info.viewportHeight} (${formatDpr(info.dpr)}x DPR)",
                                     "Service Workers" to info.swCount.toString()
                                 ),
                                 theme = theme,
@@ -357,7 +374,7 @@ internal fun DevToolsStorageTab(
             onDismiss = { editCookieTarget = null },
             onSave = { name, value, path, secure, httpOnly ->
                 editCookieTarget = null
-                DevToolsController.saveCookie(name, value, path, secure, httpOnly)
+                DevToolsController.saveCookie(name, value, path, secure, httpOnly, initial = ckTarget)
             }
         )
     }
@@ -523,6 +540,24 @@ private fun CookieEditDialog(
                 Text("Secure", fontSize = 13.sp)
                 ModaFoxCheckbox(checked = httpOnly, onCheckedChange = { httpOnly = it })
                 Text("HttpOnly", fontSize = 13.sp)
+            }
+            if (initial != null) {
+                val metaParts = buildList {
+                    if (initial.domain.isNotBlank()) add(if (initial.hostOnly) "${initial.domain} (host-only)" else initial.domain)
+                    if (initial.sameSite.isNotBlank() && initial.sameSite != "unspecified") add("SameSite=${initial.sameSite}")
+                    add(formatCookieExpiry(initial.expirationDate))
+                }
+                Text(
+                    text = metaParts.joinToString(" · "),
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                if (initial.httpOnly || initial.secure) {
+                    Text(
+                        text = stringResource(R.string.devtools_cookie_protected_warning),
+                        fontSize = 11.sp
+                    )
+                }
             }
         }
     }

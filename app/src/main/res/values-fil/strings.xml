@@ -2185,6 +2185,10 @@
     <string name="devtools_edit_cookie">Cookie</string>
     <string name="devtools_storage_key">Key / Pangalan</string>
     <string name="devtools_storage_value">Halaga</string>
+    <string name="devtools_redact_secrets">Itago ang mga secret</string>
+    <string name="devtools_copy_raw_secrets_title">Kopyahin ang raw credentials?</string>
+    <string name="devtools_copy_raw_secrets_body">Naglalaman ang request na ito ng sensitibong headers, token, o parameter. Ilalagay ng pagkopya nang walang redaction ang mga raw secret sa clipboard mo.</string>
+    <string name="devtools_cookie_protected_warning">Maaaring masira ang sign-in session mo kapag in-edit ang protektadong cookie (HttpOnly/Secure).</string>
     <string name="qr_scanner_pick_image">I-scan mula sa gallery</string>
     <string name="qr_scanner_no_code_found">Walang nakitang QR code sa larawan</string>
     <string name="about_star_github_title">I-star sa GitHub</string>
