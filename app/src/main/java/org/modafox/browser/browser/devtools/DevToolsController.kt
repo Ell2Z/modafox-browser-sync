@@ -192,11 +192,23 @@ object DevToolsController {
         emitIfActive(session)
         if (!session.ui.isInspectablePage) return
         when (tab) {
-            DevToolsTab.ELEMENTS -> if (session.ui.domRoot == null) refreshDom()
-            DevToolsTab.SOURCES -> if (session.ui.sources.isEmpty()) refreshSources()
-            DevToolsTab.STORAGE -> refreshActiveStorage()
-            DevToolsTab.AUDIT -> refreshAudit()
-            else -> {}
+            DevToolsTab.ELEMENTS -> {
+                if (session.ui.domRoot == null) refreshDom()
+                if (session.ui.selectedNodeId > 0) highlightDomNode(session.ui.selectedNodeId)
+            }
+            DevToolsTab.SOURCES -> {
+                highlightDomNode(0)
+                if (session.ui.sources.isEmpty()) refreshSources()
+            }
+            DevToolsTab.STORAGE -> {
+                highlightDomNode(0)
+                refreshActiveStorage()
+            }
+            DevToolsTab.AUDIT -> {
+                highlightDomNode(0)
+                refreshAudit()
+            }
+            else -> highlightDomNode(0)
         }
     }
 
@@ -404,6 +416,13 @@ object DevToolsController {
         )
         emitIfActive(session)
         loadStyles(nodeId, session.ui.showingAllComputed)
+        highlightDomNode(nodeId)
+    }
+
+    fun highlightDomNode(nodeId: Int) {
+        val session = currentSession() ?: return
+        val wv = session.webViewRef.get() ?: return
+        wv.sendDevToolsCmd("highlightNode", JSONObject().put("nid", nodeId))
     }
 
     fun setElementsSubTab(subTab: ElementsSubTab) {
@@ -598,21 +617,34 @@ object DevToolsController {
         session.ui = session.ui.copy(expandedDomIds = expanded, selectedNodeId = nodeId)
         emitIfActive(session)
         loadStyles(nodeId, session.ui.showingAllComputed)
-        // Ensure intermediate nodes have their children loaded lazily
-        path.dropLast(1).forEach { pid ->
-            if (findDomNode(session.ui.domRoot, pid)?.children == null) {
-                wv.sendDevToolsCmd("domChildren", JSONObject().put("nid", pid)) { res ->
-                    val arr = res?.optJSONArray("res") ?: return@sendDevToolsCmd
-                    val children = ArrayList<DomNodeItem>(arr.length())
+        highlightDomNode(nodeId)
+
+        // Load missing ancestors strictly top-down so child replacements never miss an unloaded parent.
+        val ancestors = path.dropLast(1)
+        fun loadStep(index: Int) {
+            if (index >= ancestors.size) return
+            val pid = ancestors[index]
+            if (findDomNode(session.ui.domRoot, pid)?.children != null) {
+                loadStep(index + 1)
+                return
+            }
+            wv.sendDevToolsCmd("domChildren", JSONObject().put("nid", pid)) { res ->
+                val arr = res?.optJSONArray("res")
+                val children = ArrayList<DomNodeItem>(arr?.length() ?: 0)
+                if (arr != null) {
                     for (i in 0 until arr.length()) parseDomNode(arr.optJSONObject(i))?.let { children.add(it) }
-                    ModaFoxGecko.main.post {
-                        val nextRoot = session.ui.domRoot?.let { replaceDomChildren(it, pid, children) }
+                }
+                ModaFoxGecko.main.post {
+                    val nextRoot = session.ui.domRoot?.let { replaceDomChildren(it, pid, children) }
+                    if (nextRoot != null) {
                         session.ui = session.ui.copy(domRoot = nextRoot)
                         emitIfActive(session)
                     }
+                    loadStep(index + 1)
                 }
             }
         }
+        loadStep(0)
     }
 
     fun togglePicker(force: Boolean? = null) {

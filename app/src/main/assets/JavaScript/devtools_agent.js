@@ -1063,6 +1063,112 @@
     }
   }
 
+  // ---- Persistent Passive Element Highlight Overlay ----
+  var hlState = null;
+  var hlRaf = 0;
+
+  function ensureHighlightOverlay() {
+    if (hlState && hlState.root && hlState.root.isConnected) return hlState;
+    var root = document.createElement("div");
+    root.id = "__modafox_dt_highlight";
+    root.style.cssText = "position:fixed;inset:0;z-index:2147483646;pointer-events:none;background:transparent;";
+
+    function mkBox(bg, border) {
+      var d = document.createElement("div");
+      d.style.cssText = "position:fixed;display:none;pointer-events:none;box-sizing:border-box;background:" + bg + ";" + (border ? "border:" + border + ";" : "");
+      root.appendChild(d);
+      return d;
+    }
+
+    var marginBox = mkBox("rgba(246,178,107,0.28)", "1px dashed rgba(230,145,56,0.85)");
+    var paddingBox = mkBox("rgba(147,196,125,0.28)", "1px solid rgba(106,168,79,0.80)");
+    var contentBox = mkBox("rgba(111,168,220,0.36)", "2px solid rgba(61,133,198,0.95)");
+
+    var tooltip = document.createElement("div");
+    tooltip.style.cssText = "position:fixed;display:none;pointer-events:none;padding:3px 8px;border-radius:6px;background:#18181b;color:#f4f4f5;font:600 10.5px/1.35 monospace;box-shadow:0 2px 10px rgba(0,0,0,0.42);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(111,168,220,0.55);";
+    root.appendChild(tooltip);
+
+    (document.documentElement || document.body).appendChild(root);
+
+    var onReflow = function () {
+      if (!hlState || !hlState.target || hlRaf) return;
+      hlRaf = requestAnimationFrame(function () {
+        hlRaf = 0;
+        if (hlState && hlState.target) positionBoxOverlay(hlState, hlState.target);
+      });
+    };
+    window.addEventListener("scroll", onReflow, true);
+    window.addEventListener("resize", onReflow, true);
+
+    hlState = { root: root, marginBox: marginBox, paddingBox: paddingBox, contentBox: contentBox, tooltip: tooltip, target: null, onReflow: onReflow };
+    return hlState;
+  }
+
+  function positionBoxOverlay(state, el) {
+    if (!state || !el || el.nodeType !== 1 || !el.isConnected) {
+      if (state) {
+        state.marginBox.style.display = "none";
+        state.paddingBox.style.display = "none";
+        state.contentBox.style.display = "none";
+        state.tooltip.style.display = "none";
+      }
+      return;
+    }
+    var r = el.getBoundingClientRect();
+    var cs = W.getComputedStyle(el);
+    var mt = pxNum(cs.marginTop), mr = pxNum(cs.marginRight), mb = pxNum(cs.marginBottom), ml = pxNum(cs.marginLeft);
+    var pt = pxNum(cs.paddingTop), pr = pxNum(cs.paddingRight), pb = pxNum(cs.paddingBottom), pl = pxNum(cs.paddingLeft);
+
+    var mEl = state.marginBox;
+    mEl.style.left = (r.left - ml) + "px";
+    mEl.style.top = (r.top - mt) + "px";
+    mEl.style.width = Math.max(0, r.width + ml + mr) + "px";
+    mEl.style.height = Math.max(0, r.height + mt + mb) + "px";
+    mEl.style.display = "block";
+
+    var pEl = state.paddingBox;
+    pEl.style.left = r.left + "px";
+    pEl.style.top = r.top + "px";
+    pEl.style.width = Math.max(0, r.width) + "px";
+    pEl.style.height = Math.max(0, r.height) + "px";
+    pEl.style.display = "block";
+
+    var cEl = state.contentBox;
+    cEl.style.left = (r.left + pl) + "px";
+    cEl.style.top = (r.top + pt) + "px";
+    cEl.style.width = Math.max(0, r.width - pl - pr) + "px";
+    cEl.style.height = Math.max(0, r.height - pt - pb) + "px";
+    cEl.style.display = "block";
+
+    var tip = state.tooltip;
+    tip.textContent = tagSummary(el) + "  " + Math.round(r.width) + " × " + Math.round(r.height);
+    var tipTop = r.top > 36 ? (r.top - 26) : (r.bottom + 6);
+    if (tipTop + 26 > window.innerHeight) tipTop = 8;
+    var tipLeft = Math.max(8, Math.min(r.left, window.innerWidth - 260));
+    tip.style.left = tipLeft + "px";
+    tip.style.top = tipTop + "px";
+    tip.style.display = "block";
+  }
+
+  function showHighlight(el) {
+    if (!el || el.nodeType !== 1 || !el.isConnected) {
+      hideHighlight();
+      return;
+    }
+    var st = ensureHighlightOverlay();
+    st.target = el;
+    positionBoxOverlay(st, el);
+  }
+
+  function hideHighlight() {
+    if (!hlState) return;
+    if (hlRaf) { try { cancelAnimationFrame(hlRaf); } catch (e) {} hlRaf = 0; }
+    try { window.removeEventListener("scroll", hlState.onReflow, true); } catch (e) {}
+    try { window.removeEventListener("resize", hlState.onReflow, true); } catch (e) {}
+    try { hlState.root.remove(); } catch (e) {}
+    hlState = null;
+  }
+
   // ---- Tap-to-Inspect Box-Model Picker ----
   var pickerState = null;
 
@@ -1084,40 +1190,7 @@
   function updatePickerBox(el) {
     if (!pickerState || !el || el.nodeType !== 1) return;
     pickerState.target = el;
-    var r = el.getBoundingClientRect();
-    var cs = W.getComputedStyle(el);
-    var mt = pxNum(cs.marginTop), mr = pxNum(cs.marginRight), mb = pxNum(cs.marginBottom), ml = pxNum(cs.marginLeft);
-    var pt = pxNum(cs.paddingTop), pr = pxNum(cs.paddingRight), pb = pxNum(cs.paddingBottom), pl = pxNum(cs.paddingLeft);
-
-    var mEl = pickerState.marginBox;
-    mEl.style.left = (r.left - ml) + "px";
-    mEl.style.top = (r.top - mt) + "px";
-    mEl.style.width = Math.max(0, r.width + ml + mr) + "px";
-    mEl.style.height = Math.max(0, r.height + mt + mb) + "px";
-    mEl.style.display = "block";
-
-    var pEl = pickerState.paddingBox;
-    pEl.style.left = r.left + "px";
-    pEl.style.top = r.top + "px";
-    pEl.style.width = Math.max(0, r.width) + "px";
-    pEl.style.height = Math.max(0, r.height) + "px";
-    pEl.style.display = "block";
-
-    var cEl = pickerState.contentBox;
-    cEl.style.left = (r.left + pl) + "px";
-    cEl.style.top = (r.top + pt) + "px";
-    cEl.style.width = Math.max(0, r.width - pl - pr) + "px";
-    cEl.style.height = Math.max(0, r.height - pt - pb) + "px";
-    cEl.style.display = "block";
-
-    var tip = pickerState.tooltip;
-    tip.textContent = tagSummary(el) + "  " + Math.round(r.width) + " × " + Math.round(r.height);
-    var tipTop = r.top > 36 ? (r.top - 28) : (r.bottom + 6);
-    if (tipTop + 26 > window.innerHeight) tipTop = 8;
-    var tipLeft = Math.max(8, Math.min(r.left, window.innerWidth - 240));
-    tip.style.left = tipLeft + "px";
-    tip.style.top = tipTop + "px";
-    tip.style.display = "block";
+    positionBoxOverlay(pickerState, el);
   }
 
   function stopPicker() {
@@ -1171,6 +1244,7 @@
       stopPicker();
       if (picked) {
         selectedNode = picked;
+        showHighlight(picked);
         var nid = ensureNodeId(picked);
         emit({
           k: "dtPicked",
@@ -1891,6 +1965,10 @@
       } else if (cmd === "picker") {
         if (m.on) startPicker(); else stopPicker();
         res = true;
+      } else if (cmd === "highlightNode") {
+        if (m.nid > 0) showHighlight(getNode(m.nid));
+        else hideHighlight();
+        res = true;
       } else if (cmd === "storageList") {
         res = listStorage(m.kind);
       } else if (cmd === "storageOp") {
@@ -1938,6 +2016,7 @@
     dispose: function () {
       active = false;
       stopPicker();
+      hideHighlight();
       clearPseudoStyles();
       clearEmulation();
     },

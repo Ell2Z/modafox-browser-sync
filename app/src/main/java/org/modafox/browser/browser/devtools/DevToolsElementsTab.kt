@@ -11,13 +11,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -37,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,11 +52,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -64,7 +71,7 @@ import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxDialogActionFooter
-import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.rememberSyncedTextFieldState
 
 private data class FlatDomRow(
     val node: DomNodeItem,
@@ -214,7 +221,21 @@ internal fun DevToolsElementsTab(
         when (state.elementsSubTab) {
             ElementsSubTab.TREE -> {
                 val treeHScroll = rememberScrollState()
+                val domListState = rememberLazyListState()
+                val selectedIdx = remember(flatTree, state.selectedNodeId) {
+                    if (state.selectedNodeId <= 0) -1
+                    else flatTree.indexOfFirst { !it.isClosingTag && it.node.nodeId == state.selectedNodeId }
+                }
+                LaunchedEffect(state.selectedNodeId, selectedIdx) {
+                    if (selectedIdx >= 0) {
+                        val visible = domListState.layoutInfo.visibleItemsInfo.any { it.index == selectedIdx }
+                        if (!visible) {
+                            domListState.animateScrollToItem((selectedIdx - 2).coerceAtLeast(0))
+                        }
+                    }
+                }
                 LazyColumn(
+                    state = domListState,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -356,6 +377,8 @@ internal fun DevToolsElementsTab(
         }
     }
 
+    val targetSelector = state.selectedStyles?.selector.orEmpty()
+
     if (attrDialogOpen && state.selectedNodeId > 0) {
         val selectedAttrs = remember(state.domRoot, state.selectedNodeId) {
             fun findAttrs(n: DomNodeItem?): List<DomAttr>? {
@@ -367,6 +390,7 @@ internal fun DevToolsElementsTab(
             findAttrs(state.domRoot).orEmpty()
         }
         EditAttrDialog(
+            selector = targetSelector,
             existingAttrs = selectedAttrs,
             theme = theme,
             hideStatusBar = hideStatusBar,
@@ -382,9 +406,11 @@ internal fun DevToolsElementsTab(
     val editingStyle = styleDialogTarget
     if (editingStyle != null && state.selectedNodeId > 0) {
         EditStyleDialog(
+            selector = targetSelector,
             initialProp = editingStyle.name,
             initialVal = editingStyle.value,
             allowDelete = true,
+            theme = theme,
             hideStatusBar = hideStatusBar,
             hideSystemNavigation = hideSystemNavigation,
             onDismiss = { styleDialogTarget = null },
@@ -398,7 +424,9 @@ internal fun DevToolsElementsTab(
     val htmlDraft = editHtmlText
     if (htmlDraft != null && state.selectedNodeId > 0) {
         EditHtmlDialog(
+            selector = targetSelector,
             initialHtml = htmlDraft,
+            theme = theme,
             hideStatusBar = hideStatusBar,
             hideSystemNavigation = hideSystemNavigation,
             onDismiss = { editHtmlText = null },
@@ -411,9 +439,11 @@ internal fun DevToolsElementsTab(
 
     if (addStyleDialogOpen && state.selectedNodeId > 0) {
         EditStyleDialog(
+            selector = targetSelector,
             initialProp = "",
             initialVal = "",
             allowDelete = false,
+            theme = theme,
             hideStatusBar = hideStatusBar,
             hideSystemNavigation = hideSystemNavigation,
             onDismiss = { addStyleDialogOpen = false },
@@ -1048,15 +1078,116 @@ private fun parseCssColor(value: String): Color? {
     return null
 }
 
+private val QuickCssProps = listOf(
+    "color", "background-color", "display", "padding", "margin", "font-size", "border", "opacity", "width", "gap"
+)
+
+private fun formatHtmlSnippet(raw: String): String {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty() || trimmed.length > 50_000) return raw
+    val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr")
+    val tokens = Regex("(<[^>]+>|[^<]+)").findAll(trimmed).map { it.value }.toList()
+    var indent = 0
+    return buildString {
+        tokens.forEach { tok ->
+            val t = tok.trim()
+            if (t.isEmpty()) return@forEach
+            if (t.startsWith("</")) {
+                indent = (indent - 1).coerceAtLeast(0)
+                if (isNotEmpty() && last() != '\n') append('\n')
+                append("  ".repeat(indent)).append(t).append('\n')
+            } else if (t.startsWith("<") && !t.startsWith("<!")) {
+                val tagName = Regex("^<([a-zA-Z0-9-]+)").find(t)?.groupValues?.getOrNull(1)?.lowercase().orEmpty()
+                val selfClose = t.endsWith("/>") || tagName in voidTags
+                if (isNotEmpty() && last() != '\n') append('\n')
+                append("  ".repeat(indent)).append(t).append('\n')
+                if (!selfClose) indent = (indent + 1).coerceAtMost(10)
+            } else {
+                append("  ".repeat(indent)).append(t).append('\n')
+            }
+        }
+    }.trimEnd()
+}
+
+@Composable
+private fun DialogSelectorHeader(selector: String, theme: DevToolsTheme) {
+    if (selector.isBlank()) return
+    Text(
+        text = selector,
+        fontSize = 11.sp,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Medium,
+        color = theme.accent,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(theme.accent.copy(alpha = 0.10f))
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+    )
+}
+
+@Composable
+private fun MonospaceCodeField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    theme: DevToolsTheme,
+    singleLine: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = theme.colors.secondaryText
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(theme.inputSurface)
+                .border(0.8.dp, theme.colors.divider.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
+                .padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val fieldState = rememberSyncedTextFieldState(value, onValueChange)
+            BasicTextField(
+                state = fieldState,
+                lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
+                textStyle = TextStyle(
+                    color = theme.colors.onSurface,
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace,
+                    lineHeight = 17.sp
+                ),
+                cursorBrush = SolidColor(theme.accent),
+                modifier = Modifier.weight(1f)
+            )
+            trailing?.invoke()
+        }
+    }
+}
+
 @Composable
 private fun EditHtmlDialog(
+    selector: String,
     initialHtml: String,
+    theme: DevToolsTheme,
     hideStatusBar: Boolean,
     hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
+    val context = LocalContext.current
     var html by remember { mutableStateOf(initialHtml) }
+    val vScroll = rememberScrollState()
+    val hScroll = rememberScrollState()
+
     ModaFoxDialog(
         title = stringResource(R.string.devtools_edit_html),
         hideStatusBar = hideStatusBar,
@@ -1071,20 +1202,68 @@ private fun EditHtmlDialog(
             )
         }
     ) {
-        ModaFoxOutlinedTextField(
-            value = html,
-            onValueChange = { html = it },
-            label = { Text("HTML") },
-            maxLines = 10,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-        )
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            DialogSelectorHeader(selector, theme)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                DevToolsFilterChip(
+                    label = stringResource(R.string.devtools_pretty_print),
+                    selected = false,
+                    theme = theme,
+                    onClick = { html = formatHtmlSnippet(html) }
+                )
+                DevToolsFilterChip(
+                    label = stringResource(R.string.action_copy),
+                    selected = false,
+                    theme = theme,
+                    onClick = { copyDevToolsText(context, html) }
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "${html.length} ch",
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = theme.colors.secondaryText
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 160.dp, max = 300.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(theme.inputSurface)
+                    .border(0.8.dp, theme.colors.divider.copy(alpha = 0.85f), RoundedCornerShape(10.dp))
+                    .verticalScroll(vScroll)
+                    .horizontalScroll(hScroll)
+                    .padding(10.dp)
+            ) {
+                val htmlState = rememberSyncedTextFieldState(html) { html = it }
+                BasicTextField(
+                    state = htmlState,
+                    lineLimits = TextFieldLineLimits.MultiLine(),
+                    textStyle = TextStyle(
+                        color = theme.colors.onSurface,
+                        fontSize = 11.5.sp,
+                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 16.5.sp
+                    ),
+                    cursorBrush = SolidColor(theme.accent),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun EditAttrDialog(
+    selector: String,
     existingAttrs: List<DomAttr>,
     theme: DevToolsTheme,
     hideStatusBar: Boolean,
@@ -1094,6 +1273,8 @@ private fun EditAttrDialog(
 ) {
     var name by remember { mutableStateOf(existingAttrs.firstOrNull()?.name.orEmpty()) }
     var value by remember { mutableStateOf(existingAttrs.firstOrNull()?.value.orEmpty()) }
+    val isExisting = existingAttrs.any { it.name == name.trim() }
+
     ModaFoxDialog(
         title = stringResource(R.string.devtools_node_edit_attr),
         hideStatusBar = hideStatusBar,
@@ -1107,7 +1288,7 @@ private fun EditAttrDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (name.isNotBlank()) {
+                if (isExisting) {
                     TextButton(onClick = { onSave(name.trim(), "", true) }) {
                         Text(stringResource(R.string.action_delete))
                     }
@@ -1127,45 +1308,59 @@ private fun EditAttrDialog(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (existingAttrs.isNotEmpty()) {
-                Row(
+            DialogSelectorHeader(selector, theme)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "+ New",
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (!isExisting) theme.onAccent else theme.accent,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    existingAttrs.forEach { attr ->
-                        val selected = attr.name == name
-                        Text(
-                            text = attr.name,
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
-                            color = if (selected) theme.onAccent else theme.colors.onSurface,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (selected) theme.accent else theme.inputSurface)
-                                .clickable {
-                                    name = attr.name
-                                    value = attr.value
-                                }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (!isExisting) theme.accent else theme.accent.copy(alpha = 0.12f))
+                        .clickable {
+                            name = ""
+                            value = ""
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+                existingAttrs.forEach { attr ->
+                    val selected = attr.name == name
+                    Text(
+                        text = attr.name,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = if (selected) theme.onAccent else theme.colors.onSurface,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (selected) theme.accent else theme.inputSurface)
+                            .clickable {
+                                name = attr.name
+                                value = attr.value
+                            }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
                 }
             }
-            ModaFoxOutlinedTextField(
+            MonospaceCodeField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text(stringResource(R.string.devtools_attr_name)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                label = stringResource(R.string.devtools_attr_name),
+                theme = theme,
+                singleLine = true
             )
-            ModaFoxOutlinedTextField(
+            MonospaceCodeField(
                 value = value,
                 onValueChange = { value = it },
-                label = { Text(stringResource(R.string.devtools_attr_value)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                label = stringResource(R.string.devtools_attr_value),
+                theme = theme,
+                singleLine = false
             )
         }
     }
@@ -1173,9 +1368,11 @@ private fun EditAttrDialog(
 
 @Composable
 private fun EditStyleDialog(
+    selector: String,
     initialProp: String,
     initialVal: String,
     allowDelete: Boolean,
+    theme: DevToolsTheme,
     hideStatusBar: Boolean,
     hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
@@ -1183,6 +1380,8 @@ private fun EditStyleDialog(
 ) {
     var prop by remember { mutableStateOf(initialProp) }
     var value by remember { mutableStateOf(initialVal) }
+    val previewColor = remember(value) { parseCssColor(value) }
+
     ModaFoxDialog(
         title = stringResource(R.string.devtools_add_style),
         hideStatusBar = hideStatusBar,
@@ -1216,19 +1415,54 @@ private fun EditStyleDialog(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            ModaFoxOutlinedTextField(
+            DialogSelectorHeader(selector, theme)
+            if (initialProp.isEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    QuickCssProps.forEach { suggestion ->
+                        val selected = prop == suggestion
+                        Text(
+                            text = suggestion,
+                            fontSize = 10.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = if (selected) theme.onAccent else theme.accent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (selected) theme.accent else theme.accent.copy(alpha = 0.12f))
+                                .clickable { prop = suggestion }
+                                .padding(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+            MonospaceCodeField(
                 value = prop,
                 onValueChange = { prop = it },
-                label = { Text(stringResource(R.string.devtools_css_property)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                label = stringResource(R.string.devtools_css_property),
+                theme = theme,
+                singleLine = true
             )
-            ModaFoxOutlinedTextField(
+            MonospaceCodeField(
                 value = value,
                 onValueChange = { value = it },
-                label = { Text(stringResource(R.string.devtools_css_value)) },
+                label = stringResource(R.string.devtools_css_value),
+                theme = theme,
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                trailing = if (previewColor != null) {
+                    {
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(previewColor)
+                                .border(0.8.dp, theme.colors.onSurface.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
+                        )
+                    }
+                } else null
             )
         }
     }
