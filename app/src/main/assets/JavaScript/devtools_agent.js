@@ -1160,6 +1160,52 @@
     positionBoxOverlay(st, el);
   }
 
+  function scrollElementIntoView(el) {
+    if (!el || el.nodeType !== 1 || !el.isConnected) return;
+    var hasScrollParent = false;
+    var p = el.parentElement;
+    while (p && p !== document.body && p !== document.documentElement) {
+      try {
+        var pcs = W.getComputedStyle(p);
+        var ov = (pcs.overflowY || "") + " " + (pcs.overflow || "");
+        if (/(auto|scroll)/.test(ov) && p.scrollHeight > p.clientHeight + 4) {
+          hasScrollParent = true;
+          break;
+        }
+      } catch (e) {}
+      p = p.parentElement;
+    }
+    if (hasScrollParent) {
+      el.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+    } else {
+      var r = el.getBoundingClientRect();
+      var visibleH = Math.max(120, Math.round(window.innerHeight * 0.52));
+      var targetY = r.height >= visibleH
+        ? (window.scrollY + r.top - 16)
+        : (window.scrollY + r.top - (visibleH - r.height) / 2);
+      try {
+        window.scrollTo({ top: Math.max(0, targetY), behavior: "smooth" });
+      } catch (e) {
+        el.scrollIntoView({ behavior: "smooth", block: "start", inline: "nearest" });
+      }
+    }
+    showHighlight(el);
+    var st = hlState;
+    if (st && st.contentBox) {
+      st.contentBox.style.transition = "box-shadow 220ms ease, background-color 220ms ease";
+      st.contentBox.style.boxShadow = "0 0 0 4px rgba(61,133,198,0.65)";
+      st.contentBox.style.background = "rgba(111,168,220,0.58)";
+      setTimeout(function () {
+        if (hlState && hlState.contentBox) {
+          hlState.contentBox.style.boxShadow = "";
+          hlState.contentBox.style.background = "rgba(111,168,220,0.36)";
+        }
+      }, 650);
+    }
+    setTimeout(function () { if (hlState && hlState.target === el) positionBoxOverlay(hlState, el); }, 320);
+    setTimeout(function () { if (hlState && hlState.target === el) positionBoxOverlay(hlState, el); }, 680);
+  }
+
   function hideHighlight() {
     if (!hlState) return;
     if (hlRaf) { try { cancelAnimationFrame(hlRaf); } catch (e) {} hlRaf = 0; }
@@ -1951,7 +1997,10 @@
       } else if (cmd === "nodeOp") {
         var opEl = getNode(m.nid);
         if (opEl && opEl.nodeType === 1) {
-          if (m.op === "scroll") opEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (m.op === "scroll") {
+            scrollElementIntoView(opEl);
+            res = true;
+          }
           else if (m.op === "outerHtml") res = opEl.outerHTML;
           else if (m.op === "selector") res = cssSelectorFor(opEl);
           else if (m.op === "xpath") res = xpathFor(opEl);

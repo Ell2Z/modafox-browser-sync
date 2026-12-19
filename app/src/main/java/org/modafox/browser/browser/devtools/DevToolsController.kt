@@ -566,6 +566,10 @@ object DevToolsController {
     fun performNodeOp(nodeId: Int, op: String, onTextResult: ((String) -> Unit)? = null) {
         val session = currentSession() ?: return
         val wv = session.webViewRef.get() ?: return
+        if (op == "scroll" && session.ui.dockMode == DevToolsDockMode.EXPANDED) {
+            session.ui = session.ui.copy(dockMode = DevToolsDockMode.DOCKED)
+            emitIfActive(session)
+        }
         wv.sendDevToolsCmd("nodeOp", JSONObject().put("nid", nodeId).put("op", op)) { res ->
             if (op == "remove") {
                 val canUndo = res?.optJSONObject("res")?.optBoolean("canUndo") ?: true
