@@ -1019,6 +1019,15 @@
       }
     } catch (e) {}
 
+    rules.sort(function (a, b) {
+      if (b._spec !== a._spec) return b._spec - a._spec;
+      return b._ord - a._ord;
+    });
+    for (var ri = 0; ri < rules.length; ri++) {
+      delete rules[ri]._spec;
+      delete rules[ri]._ord;
+    }
+
     var computed = [];
     if (allComputed) {
       for (var k = 0; k < Math.min(cs.length, 300); k++) {
@@ -1043,6 +1052,26 @@
     };
   }
 
+  function selectorSpecificity(sel) {
+    try {
+      var best = 0;
+      var parts = String(sel || "").split(",");
+      for (var i = 0; i < parts.length; i++) {
+        var s = parts[i].trim();
+        var ids = (s.match(/#[A-Za-z_-][\w-]*/g) || []).length;
+        var cls = (s.match(/\.[A-Za-z_-][\w-]*/g) || []).length;
+        var attrs = (s.match(/\[[^\]]+\]/g) || []).length;
+        var pseudos = (s.match(/:[A-Za-z-]+/g) || []).length;
+        var tags = (s.replace(/#[A-Za-z_-][\w-]*|\.[A-Za-z_-][\w-]*|\[[^\]]+\]|::?[A-Za-z-]+(\([^)]*\))?/g, " ").match(/\b[A-Za-z][A-Za-z0-9-]*\b/g) || []).length;
+        var score = ids * 10000 + (cls + attrs + pseudos) * 100 + tags;
+        if (score > best) best = score;
+      }
+      return best;
+    } catch (e) {
+      return 0;
+    }
+  }
+
   function collectMatchingRules(el, cssRules, sourceLabel, out) {
     for (var i = 0; i < cssRules.length && out.length < 40; i++) {
       var r = cssRules[i];
@@ -1054,7 +1083,15 @@
               var pn = r.style[j];
               decls.push({ n: pn, v: r.style.getPropertyValue(pn), imp: r.style.getPropertyPriority(pn) === "important" });
             }
-            out.push({ sel: r.selectorText, src: sourceLabel, decls: decls });
+            if (decls.length) {
+              out.push({
+                sel: r.selectorText,
+                src: sourceLabel,
+                decls: decls,
+                _spec: selectorSpecificity(r.selectorText),
+                _ord: out.length
+              });
+            }
           }
         } catch (e) {}
       } else if (r.cssRules) {

@@ -50,9 +50,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -132,33 +137,35 @@ internal fun DevToolsElementsTab(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
-        // Toolbar: Search + Sub-tabs + Refresh
+        // Toolbar: Search (Tree only) + Sub-tabs + Refresh
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(theme.cardSurface.copy(alpha = 0.65f))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                DevToolsSearchField(
-                    value = state.domSearchQuery,
-                    onValueChange = { DevToolsController.searchDom(it) },
-                    placeholder = stringResource(R.string.devtools_dom_search_hint),
-                    theme = theme,
-                    imeAction = ImeAction.Search,
-                    onSubmit = { DevToolsController.searchDom(state.domSearchQuery) },
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(
-                    onClick = { DevToolsController.refreshDom() },
-                    modifier = Modifier.size(30.dp)
+            if (state.elementsSubTab == ElementsSubTab.TREE) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh), tint = theme.colors.iconTint, modifier = Modifier.size(17.dp))
+                    DevToolsSearchField(
+                        value = state.domSearchQuery,
+                        onValueChange = { DevToolsController.searchDom(it) },
+                        placeholder = stringResource(R.string.devtools_dom_search_hint),
+                        theme = theme,
+                        imeAction = ImeAction.Search,
+                        onSubmit = { DevToolsController.searchDom(state.domSearchQuery) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(
+                        onClick = { DevToolsController.refreshDom() },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh), tint = theme.colors.iconTint, modifier = Modifier.size(17.dp))
+                    }
                 }
             }
 
@@ -185,10 +192,19 @@ internal fun DevToolsElementsTab(
                     theme = theme,
                     onClick = { DevToolsController.setElementsSubTab(ElementsSubTab.BOX_MODEL) }
                 )
+                if (state.elementsSubTab != ElementsSubTab.TREE) {
+                    Spacer(Modifier.weight(1f))
+                    IconButton(
+                        onClick = { DevToolsController.refreshDom() },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh), tint = theme.colors.iconTint, modifier = Modifier.size(17.dp))
+                    }
+                }
             }
         }
 
-        if (state.domSearchHits.isNotEmpty()) {
+        if (state.elementsSubTab == ElementsSubTab.TREE && state.domSearchHits.isNotEmpty()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -209,7 +225,7 @@ internal fun DevToolsElementsTab(
                         modifier = Modifier
                             .clip(RoundedCornerShape(7.dp))
                             .background(if (hitSelected) theme.accent else theme.accent.copy(alpha = 0.12f))
-                            .clickable { DevToolsController.focusDomPath(hit.nodeId, hit.path) }
+                            .clickable { DevToolsController.focusDomPath(hit.nodeId, hit.path, scrollIntoView = true) }
                             .padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
@@ -307,13 +323,29 @@ internal fun DevToolsElementsTab(
 
                 if (state.selectedNodeId > 0) {
                     HorizontalDivider(thickness = 0.6.dp, color = theme.colors.divider)
+                    val actionScroll = rememberScrollState()
+                    val showActionFade = actionScroll.canScrollForward
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(theme.cardSurface)
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                            .drawWithContent {
+                                drawContent()
+                                if (showActionFade) {
+                                    drawRect(
+                                        brush = Brush.horizontalGradient(
+                                            colors = listOf(Color.Black, Color.Transparent),
+                                            startX = size.width - 28.dp.toPx(),
+                                            endX = size.width
+                                        ),
+                                        blendMode = BlendMode.DstIn
+                                    )
+                                }
+                            }
+                            .horizontalScroll(actionScroll)
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (state.canUndoDom) {
@@ -593,9 +625,9 @@ private fun NodeActionChip(
             .background(theme.inputSurface)
             .border(0.7.dp, theme.colors.divider.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 5.dp),
+            .padding(horizontal = 7.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(13.dp))
         Text(label, fontSize = 11.sp, color = fg, fontWeight = FontWeight.Medium)
@@ -629,71 +661,98 @@ private fun StylesSubPanel(
         else styles.computed.filter { it.name.contains(q, ignoreCase = true) || it.value.contains(q, ignoreCase = true) }
     }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item(key = "sel_hdr", contentType = "selector") {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val context = LocalContext.current
+    val activeStates = state.forcedPseudoStates[styles.nodeId].orEmpty()
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        // Pinned selector + pseudo-state + Add Style bar
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(theme.cardSurface.copy(alpha = 0.55f))
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(theme.accent.copy(alpha = 0.1f))
+                    .clickable { DevToolsController.performNodeOp(styles.nodeId, "scroll") }
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 Text(
                     text = styles.selector,
-                    fontSize = 11.5.sp,
+                    fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
                     color = theme.accent,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(theme.accent.copy(alpha = 0.1f))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-                val activeStates = state.forcedPseudoStates[styles.nodeId].orEmpty()
+                Icon(
+                    imageVector = Icons.Filled.CenterFocusStrong,
+                    contentDescription = stringResource(R.string.devtools_node_scroll),
+                    tint = theme.accent,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf("hover", "focus", "active").forEach { pseudo ->
+                    DevToolsFilterChip(
+                        label = ":$pseudo",
+                        selected = pseudo in activeStates,
+                        theme = theme,
+                        onClick = { DevToolsController.togglePseudoState(styles.nodeId, pseudo) }
+                    )
+                }
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(theme.accent.copy(alpha = 0.14f))
+                        .clickable(onClick = onAddInline)
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    listOf("hover", "focus", "active").forEach { pseudo ->
-                        DevToolsFilterChip(
-                            label = ":$pseudo",
-                            selected = pseudo in activeStates,
-                            theme = theme,
-                            onClick = { DevToolsController.togglePseudoState(styles.nodeId, pseudo) }
-                        )
-                    }
+                    Icon(Icons.Filled.Add, contentDescription = null, tint = theme.accent, modifier = Modifier.size(13.dp))
+                    Text(stringResource(R.string.devtools_add_style), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = theme.accent)
                 }
             }
         }
 
-        // element.style editable card
-        item(key = "inline_block", contentType = "inline") {
-            val disabledList = state.disabledInlineStyles[styles.nodeId].orEmpty()
-            DevToolsCard(theme = theme) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "element.style {",
-                        fontSize = 11.5.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.SemiBold,
-                        color = theme.colors.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(theme.accent.copy(alpha = 0.12f))
-                            .clickable(onClick = onAddInline)
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Icon(Icons.Filled.Add, contentDescription = null, tint = theme.accent, modifier = Modifier.size(13.dp))
-                        Text(stringResource(R.string.devtools_add_style), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = theme.accent)
+        HorizontalDivider(thickness = 0.5.dp, color = theme.colors.divider)
+
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // element.style editable card
+            item(key = "inline_block", contentType = "inline") {
+                val disabledList = state.disabledInlineStyles[styles.nodeId].orEmpty()
+                DevToolsCard(theme = theme) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "element.style {",
+                            fontSize = 11.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold,
+                            color = theme.colors.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                }
                 styles.inline.forEach { decl ->
                     val swatch = remember(decl.value) { parseCssColor(decl.value) }
                     Row(
@@ -781,6 +840,11 @@ private fun StylesSubPanel(
                 rule.declarations.forEach { decl ->
                     val swatch = remember(decl.value) { parseCssColor(decl.value) }
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(4.dp))
+                            .clickable { copyDevToolsText(context, "${decl.name}: ${decl.value}${if (decl.important) " !important" else ""};") }
+                            .padding(vertical = 1.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
@@ -788,14 +852,14 @@ private fun StylesSubPanel(
                             text = "  ${decl.name}: ",
                             fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace,
-                            color = theme.colors.secondaryText
+                            color = theme.accent
                         )
                         if (swatch != null) ColorSwatchDot(swatch, theme)
                         Text(
                             text = "${decl.value}${if (decl.important) " !important" else ""};",
                             fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace,
-                            color = theme.colors.secondaryText
+                            color = theme.colors.onSurface
                         )
                     }
                 }
@@ -853,6 +917,7 @@ private fun StylesSubPanel(
             }
             HorizontalDivider(thickness = 0.4.dp, color = theme.colors.divider.copy(alpha = 0.4f))
         }
+        }
     }
 }
 
@@ -877,16 +942,36 @@ private fun BoxModelSubPanel(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(14.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = "${styles.selector}  (${box.width} × ${box.height})  @ (${box.x}, ${box.y})",
-            fontSize = 11.sp,
-            fontFamily = FontFamily.Monospace,
-            color = theme.colors.secondaryText
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .background(theme.accent.copy(alpha = 0.1f))
+                .clickable { DevToolsController.performNodeOp(styles.nodeId, "scroll") }
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "${styles.selector}  (${box.width} × ${box.height})  @ (${box.x}, ${box.y})",
+                fontSize = 10.5.sp,
+                fontFamily = FontFamily.Monospace,
+                color = theme.accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Filled.CenterFocusStrong,
+                contentDescription = stringResource(R.string.devtools_node_scroll),
+                tint = theme.accent,
+                modifier = Modifier.size(14.dp)
+            )
+        }
 
         BoxModelLayer(
             label = "margin",
@@ -933,7 +1018,7 @@ private fun BoxModelSubPanel(
                             .clip(RoundedCornerShape(6.dp))
                             .background(Color(0xFF6FA8DC).copy(alpha = 0.34f))
                             .border(1.dp, Color(0xFF3D85C6), RoundedCornerShape(6.dp))
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -972,7 +1057,7 @@ private fun BoxModelLayer(
             .clip(RoundedCornerShape(8.dp))
             .background(bg)
             .border(1.dp, border, RoundedCornerShape(8.dp))
-            .padding(5.dp),
+            .padding(3.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {

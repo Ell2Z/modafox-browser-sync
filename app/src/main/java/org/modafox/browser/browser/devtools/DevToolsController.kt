@@ -614,14 +614,18 @@ object DevToolsController {
         }
     }
 
-    fun focusDomPath(nodeId: Int, path: List<Int>) {
+    fun focusDomPath(nodeId: Int, path: List<Int>, scrollIntoView: Boolean = false) {
         val session = currentSession() ?: return
         val wv = session.webViewRef.get() ?: return
         val expanded = session.ui.expandedDomIds + path.dropLast(1)
         session.ui = session.ui.copy(expandedDomIds = expanded, selectedNodeId = nodeId)
         emitIfActive(session)
         loadStyles(nodeId, session.ui.showingAllComputed)
-        highlightDomNode(nodeId)
+        if (scrollIntoView) {
+            performNodeOp(nodeId, "scroll")
+        } else {
+            highlightDomNode(nodeId)
+        }
 
         // Load missing ancestors strictly top-down so child replacements never miss an unloaded parent.
         val ancestors = path.dropLast(1)
