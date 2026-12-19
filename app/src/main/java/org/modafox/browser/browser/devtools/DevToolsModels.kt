@@ -371,7 +371,7 @@ data class NetworkEntry(
                         JSONArray().put(
                             JSONObject()
                                 .put("id", "page_1")
-                                .put("title", pageUrl)
+                                .put("title", if (redactSecrets) redactUrlSecrets(pageUrl) else pageUrl)
                                 .put("startedDateTime", java.time.Instant.now().toString())
                         )
                     )
@@ -391,6 +391,13 @@ data class NetworkEntry(
                     append("[$ts] [${e.level.name}] $indent$msg")
                     if (e.source.isNotEmpty()) append(" (${e.source})")
                     append('\n')
+                    e.tableData?.let { tbl ->
+                        append(indent).append(tbl.columns.joinToString("\t")).append('\n')
+                        tbl.rows.forEach { row ->
+                            val line = row.joinToString("\t")
+                            append(indent).append(if (redactSecrets) redactBodySecrets(redactUrlSecrets(line)) else line).append('\n')
+                        }
+                    }
                     if (e.stack.isNotEmpty()) {
                         append(if (redactSecrets) redactUrlSecrets(e.stack) else e.stack)
                         append('\n')

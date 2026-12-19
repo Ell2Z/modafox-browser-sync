@@ -22,6 +22,23 @@
   var timers = {};
   var counters = {};
   var groupDepth = 0;
+  var nativeFetch = null;
+  try {
+    if (typeof W.fetch === "function") nativeFetch = W.fetch.bind(W);
+  } catch (e) {}
+
+  function decodeChunk(decoder, bytes, stream) {
+    if (!decoder || !bytes) return "";
+    try {
+      return decoder.decode(bytes, stream ? { stream: true } : undefined);
+    } catch (e) {
+      try {
+        return decoder.decode(new Uint8Array(bytes), stream ? { stream: true } : undefined);
+      } catch (e2) {
+        return "";
+      }
+    }
+  }
 
   var MAX_LOG_STR = 4000;
   var MAX_NET_BODY = 262144;
@@ -293,8 +310,12 @@
         for (var cIdx = 0; cIdx < colSet.length; cIdx++) {
           var colName = colSet[cIdx];
           if (colName === "(index)") row.push(trunc(idxLabel, 40));
-          else if (entry && typeof entry === "object" && colName in entry) row.push(trunc(String(entry[colName]), 80));
-          else if (colName === "Value") row.push(trunc(String(entry), 80));
+          else if (entry && typeof entry === "object" && colName in entry) {
+            try { row.push(trunc(String(entry[colName]), 80)); } catch (ce) { row.push("[error]"); }
+          }
+          else if (colName === "Value") {
+            try { row.push(trunc(String(entry), 80)); } catch (ve) { row.push("[error]"); }
+          }
           else row.push("");
         }
         outRows.push(row);
@@ -354,6 +375,7 @@
           var origClear = typeof c.clear === "function" ? c.clear.bind(c) : null;
           exportFunction(function () {
             if (origClear) { try { origClear(); } catch (e) {} }
+            groupDepth = 0;
             if (active) emit({ k: "dtConsoleClear" });
           }, c, { defineAs: "clear" });
         } catch (e) {}
@@ -509,7 +531,7 @@
                             var len = bytes && bytes.byteLength ? bytes.byteLength : 0;
                             total += len;
                             if (decoder && bytes) {
-                              out += decoder.decode(bytes, { stream: true });
+                              out += decodeChunk(decoder, bytes, true);
                             }
                             if (total >= MAX_NET_BODY || out.length >= MAX_NET_BODY) {
                               truncated = true;
@@ -1168,7 +1190,8 @@
 
   async function fetchSource(url) {
     if (!url) return { ok: false, text: "", ct: "", trunc: false };
-    var res = await W.fetch(url, { credentials: "same-origin" });
+    var doFetch = nativeFetch || W.fetch.bind(W);
+    var res = await doFetch(url, { credentials: "same-origin" });
     var ct = ((res.headers && res.headers.get("content-type")) || "").toLowerCase();
     if (ct.indexOf("text/event-stream") !== -1) {
       return { ok: false, text: "[Streaming content skipped]", ct: ct, trunc: false };
@@ -1192,7 +1215,7 @@
         if (!chunk || chunk.done) break;
         var bytes = chunk.value;
         total += bytes && bytes.byteLength ? bytes.byteLength : 0;
-        if (decoder && bytes) out += decoder.decode(bytes, { stream: true });
+        if (decoder && bytes) out += decodeChunk(decoder, bytes, true);
         if (total >= MAX_NET_BODY || out.length >= MAX_NET_BODY) {
           truncated = true;
           try { await reader.cancel(); } catch (ce) {}
@@ -1204,6 +1227,54 @@
     }
     var txt = await res.text();
     return { ok: true, text: txt.slice(0, MAX_NET_BODY), ct: ct, trunc: txt.length > MAX_NET_BODY };
+  }
+
+  async function fetchImage(url) {
+    if (!url) return { ok: false, b64: "" };
+    var MAX_IMG = 512 * 1024;
+    var doFetch = nativeFetch || W.fetch.bind(W);
+    var res = await doFetch(url, { credentials: "same-origin" });
+    if (!res || !res.ok) return { ok: false, b64: "" };
+    var ct = ((res.headers && res.headers.get("content-type")) || "").toLowerCase();
+    if (ct.indexOf("svg") !== -1 || ct.indexOf("image/") !== 0) return { ok: false, b64: "" };
+    var clH = res.headers && res.headers.get("content-length");
+    var cl = clH ? parseInt(clH, 10) : -1;
+    if (cl > MAX_IMG) return { ok: false, b64: "" };
+    var buf;
+    if (res.body && typeof res.body.getReader === "function") {
+      var reader = res.body.getReader();
+      var chunks = [];
+      var total = 0;
+      while (true) {
+        var chunk = await reader.read();
+        if (!chunk || chunk.done) break;
+        var bytes = chunk.value;
+        if (!bytes || !bytes.byteLength) continue;
+        total += bytes.byteLength;
+        if (total > MAX_IMG) {
+          try { await reader.cancel(); } catch (ce) {}
+          return { ok: false, b64: "" };
+        }
+        chunks.push(new Uint8Array(bytes));
+      }
+      var merged = new Uint8Array(total);
+      var off = 0;
+      for (var ci = 0; ci < chunks.length; ci++) {
+        merged.set(chunks[ci], off);
+        off += chunks[ci].byteLength;
+      }
+      buf = merged;
+    } else {
+      buf = new Uint8Array(await res.arrayBuffer());
+      if (buf.byteLength > MAX_IMG) return { ok: false, b64: "" };
+    }
+    var bin = "";
+    var step = 8192;
+    for (var bi = 0; bi < buf.byteLength; bi += step) {
+      var slice = buf.subarray(bi, Math.min(bi + step, buf.byteLength));
+      bin += String.fromCharCode.apply(null, slice);
+    }
+    return { ok: true, b64: btoa(bin) };
   }
 
   async function replayRequest(url, method, headersArr, body) {
@@ -1313,6 +1384,8 @@
         res = listSources();
       } else if (cmd === "fetchSource") {
         res = await fetchSource(m.url);
+      } else if (cmd === "fetchImage") {
+        res = await fetchImage(m.url);
       } else if (cmd === "replayReq") {
         res = await replayRequest(m.url, m.method, m.headers, m.body);
       }

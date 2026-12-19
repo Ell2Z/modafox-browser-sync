@@ -162,7 +162,7 @@ internal fun DevToolsConsoleTab(
                     onClick = {
                         if (filtered.isEmpty()) return@IconButton
                         val logText = NetworkEntry.formatConsoleLogExport(filtered, state.redactSecrets)
-                        if (logText.length > 200_000) {
+                        if (logText.length > 120_000) {
                             copyDevToolsText(context, logText)
                         } else {
                             val intent = Intent(Intent.ACTION_SEND).apply {

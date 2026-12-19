@@ -380,14 +380,14 @@ private fun SourceViewerPanel(
                             .horizontalScroll(hScroll)
                             .padding(vertical = 4.dp)
                     ) {
-                        itemsIndexed(lines, key = { idx, _ -> idx }) { idx, line ->
-                            val isMatch = q.isNotEmpty() && line.contains(q, ignoreCase = true)
+                        itemsIndexed(lines, key = { idx, _ -> idx }) { idx, rawLine ->
+                            val line = if (rawLine.length > 1500) rawLine.take(1500) + "…" else rawLine
+                            val isMatch = q.isNotEmpty() && rawLine.contains(q, ignoreCase = true)
                             val highlighted = remember(line, isMarkup, q, theme) {
                                 highlightLine(line, isMarkup, q, theme)
                             }
                             Row(
                                 modifier = Modifier
-                                    .fillMaxWidth()
                                     .background(if (isMatch) theme.accent.copy(alpha = 0.14f) else Color.Transparent)
                                     .padding(horizontal = 8.dp, vertical = 1.dp),
                                 verticalAlignment = Alignment.Top
@@ -457,7 +457,7 @@ private fun highlightLine(
 
 private fun prettyPrintSource(raw: String, contentType: String, url: String): String {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return raw
+    if (trimmed.isEmpty() || trimmed.length > 120_000) return raw
     if (contentType.contains("json") || trimmed.startsWith("{") || trimmed.startsWith("[")) {
         runCatching {
             if (trimmed.startsWith("{")) JSONObject(trimmed).toString(2)
@@ -469,19 +469,66 @@ private fun prettyPrintSource(raw: String, contentType: String, url: String): St
     if (!looksCode) return raw
     return buildString {
         var indent = 0
+        var parenDepth = 0
         var inStr: Char? = null
+        var inLineComment = false
+        var inBlockComment = false
         var escaped = false
-        for (ch in trimmed) {
+        var i = 0
+        while (i < trimmed.length) {
+            val ch = trimmed[i]
+            val next = if (i + 1 < trimmed.length) trimmed[i + 1] else '\u0000'
+            if (inLineComment) {
+                append(ch)
+                if (ch == '\n') {
+                    inLineComment = false
+                    append("  ".repeat(indent))
+                }
+                i++
+                continue
+            }
+            if (inBlockComment) {
+                append(ch)
+                if (ch == '*' && next == '/') {
+                    append('/')
+                    inBlockComment = false
+                    i += 2
+                    continue
+                }
+                i++
+                continue
+            }
             if (inStr != null) {
                 append(ch)
                 if (escaped) escaped = false
                 else if (ch == '\\') escaped = true
                 else if (ch == inStr) inStr = null
+                i++
+                continue
+            }
+            if (ch == '/' && next == '/') {
+                inLineComment = true
+                append("//")
+                i += 2
+                continue
+            }
+            if (ch == '/' && next == '*') {
+                inBlockComment = true
+                append("/*")
+                i += 2
                 continue
             }
             when (ch) {
                 '"', '\'' -> {
                     inStr = ch
+                    append(ch)
+                }
+                '(' -> {
+                    parenDepth++
+                    append(ch)
+                }
+                ')' -> {
+                    parenDepth = (parenDepth - 1).coerceAtLeast(0)
                     append(ch)
                 }
                 '{' -> {
@@ -496,11 +543,17 @@ private fun prettyPrintSource(raw: String, contentType: String, url: String): St
                     append('}')
                 }
                 ';' -> {
-                    append(";\n")
-                    append("  ".repeat(indent))
+                    append(';')
+                    if (parenDepth == 0) {
+                        append('\n')
+                        append("  ".repeat(indent))
+                    } else {
+                        append(' ')
+                    }
                 }
                 else -> append(ch)
             }
+            i++
         }
     }
 }

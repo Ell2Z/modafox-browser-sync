@@ -159,9 +159,14 @@ object DevToolsController {
             domRoot = if (sameUrl) session.ui.domRoot else null,
             selectedStyles = if (sameUrl) session.ui.selectedStyles else null,
             selectedNodeId = if (sameUrl) session.ui.selectedNodeId else 0,
+            selectedNetworkId = if (!sameUrl && !session.ui.preserveLog) null else session.ui.selectedNetworkId,
             sources = if (sameUrl) session.ui.sources else emptyList(),
             selectedSourceUrl = if (sameUrl) session.ui.selectedSourceUrl else null,
             sourceContent = if (sameUrl) session.ui.sourceContent else "",
+            sourceContentType = if (sameUrl) session.ui.sourceContentType else "",
+            sourceLoading = if (sameUrl) session.ui.sourceLoading else false,
+            sourceTruncated = if (sameUrl) session.ui.sourceTruncated else false,
+            sourceSearchQuery = if (sameUrl) session.ui.sourceSearchQuery else "",
             pickerActive = false
         )
         emitIfActive(session)
@@ -583,7 +588,43 @@ object DevToolsController {
             .put("method", entry.method)
             .put("headers", headersArr)
             .put("body", entry.requestBody)
-        wv.sendDevToolsCmd("replayReq", payload)
+        wv.sendDevToolsCmd("replayReq", payload) { res ->
+            val ok = res?.optBoolean("ok", false) ?: false
+            val msgText = if (ok) {
+                val status = res.optJSONObject("res")?.optInt("status", 0) ?: 0
+                "Replayed ${entry.method.uppercase()} ${entry.displayName()} → HTTP $status"
+            } else {
+                val err = res?.optString("res").orEmpty().ifEmpty { "Failed" }
+                "Replay failed for ${entry.method.uppercase()} ${entry.displayName()}: $err"
+            }
+            ModaFoxGecko.main.post {
+                val logEntry = ConsoleEntry(
+                    id = entrySeq.incrementAndGet(),
+                    level = if (ok) ConsoleLevel.INFO else ConsoleLevel.ERROR,
+                    timestampMs = System.currentTimeMillis(),
+                    source = "replay",
+                    stack = "",
+                    args = listOf(InspectableValue(if (ok) "str" else "err", msgText))
+                )
+                session.ui = session.ui.copy(
+                    consoleEntries = appendBounded(session.ui.consoleEntries, logEntry, MAX_CONSOLE_ENTRIES)
+                )
+                emitIfActive(session)
+            }
+        }
+    }
+
+    fun fetchNetworkImageBytes(url: String, callback: (ByteArray?) -> Unit) {
+        val session = currentSession() ?: run { callback(null); return }
+        val wv = session.webViewRef.get() ?: run { callback(null); return }
+        wv.sendDevToolsCmd("fetchImage", JSONObject().put("url", url)) { res ->
+            val obj = res?.optJSONObject("res")
+            val b64 = if (obj?.optBoolean("ok") == true) obj.optString("b64") else ""
+            val bytes = if (b64.isNotEmpty()) {
+                runCatching { android.util.Base64.decode(b64, android.util.Base64.DEFAULT) }.getOrNull()
+            } else null
+            callback(bytes)
+        }
     }
 
     // ---- Sources ----
@@ -601,31 +642,35 @@ object DevToolsController {
         val wv = session.webViewRef.get() ?: return
         wv.sendDevToolsCmd("listSources") { res ->
             val arr = res?.optJSONArray("res")
-            val merged = LinkedHashMap<String, SourceFileItem>()
+            val parsed = ArrayList<SourceFileItem>(arr?.length() ?: 0)
             if (arr != null) {
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
                     val u = o.optString("u")
                     if (u.isEmpty()) continue
-                    merged[u] = SourceFileItem(
-                        url = u,
-                        resourceType = o.optString("t", "other"),
-                        sizeBytes = o.optLong("sz", 0L),
-                        durationMs = o.optLong("dur", 0L)
-                    )
-                }
-            }
-            session.ui.networkEntries.forEach { net ->
-                if (net.resourceType in setOf("document", "script", "stylesheet", "xhr") && net.url !in merged) {
-                    merged[net.url] = SourceFileItem(
-                        url = net.url,
-                        resourceType = net.resourceType,
-                        sizeBytes = net.contentLengthBytes(),
-                        durationMs = net.durationMs
+                    parsed.add(
+                        SourceFileItem(
+                            url = u,
+                            resourceType = o.optString("t", "other"),
+                            sizeBytes = o.optLong("sz", 0L),
+                            durationMs = o.optLong("dur", 0L)
+                        )
                     )
                 }
             }
             ModaFoxGecko.main.post {
+                val merged = LinkedHashMap<String, SourceFileItem>()
+                parsed.forEach { merged[it.url] = it }
+                session.ui.networkEntries.forEach { net ->
+                    if (net.resourceType in setOf("document", "script", "stylesheet", "xhr") && net.url !in merged) {
+                        merged[net.url] = SourceFileItem(
+                            url = net.url,
+                            resourceType = net.resourceType,
+                            sizeBytes = net.contentLengthBytes(),
+                            durationMs = net.durationMs
+                        )
+                    }
+                }
                 session.ui = session.ui.copy(sources = merged.values.toList())
                 emitIfActive(session)
             }

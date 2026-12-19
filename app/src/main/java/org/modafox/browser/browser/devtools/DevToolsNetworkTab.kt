@@ -57,9 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.Request
 import org.modafox.browser.R
-import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxDialogActionFooter
 
@@ -721,7 +719,12 @@ private fun SafeImagePreviewCard(url: String, theme: DevToolsTheme) {
     var failed by remember(url) { mutableStateOf(false) }
 
     LaunchedEffect(url) {
-        val decoded = withContext(Dispatchers.IO) { decodeBoundedImage(url) }
+        val raw = kotlinx.coroutines.suspendCancellableCoroutine<ByteArray?> { cont ->
+            DevToolsController.fetchNetworkImageBytes(url) { bytes ->
+                if (cont.isActive) cont.resumeWith(Result.success(bytes))
+            }
+        }
+        val decoded = if (raw != null) withContext(Dispatchers.IO) { decodeBoundedBitmap(raw) } else null
         if (decoded != null) bitmap = decoded else failed = true
     }
 
@@ -754,38 +757,18 @@ private fun SafeImagePreviewCard(url: String, theme: DevToolsTheme) {
     }
 }
 
-private fun decodeBoundedImage(url: String): Bitmap? = runCatching {
-    val req = Request.Builder().url(url).build()
-    ModaFoxDownloadManager.httpClient.newCall(req).execute().use { res ->
-        if (!res.isSuccessful) return@use null
-        val ct = res.header("content-type").orEmpty().lowercase()
-        if (ct.contains("svg") || !ct.startsWith("image/")) return@use null
-        val maxBytes = 2 * 1024 * 1024
-        val bytes = res.body.byteStream().use { input ->
-            val out = java.io.ByteArrayOutputStream()
-            val buf = ByteArray(8192)
-            var total = 0
-            while (true) {
-                val n = input.read(buf)
-                if (n <= 0) break
-                total += n
-                if (total > maxBytes) return@use null
-                out.write(buf, 0, n)
-            }
-            out.toByteArray()
-        } ?: return@use null
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@use null
-        var sample = 1
-        while (bounds.outWidth / sample > 1024 || bounds.outHeight / sample > 1024) sample *= 2
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
-    }
+private fun decodeBoundedBitmap(bytes: ByteArray): Bitmap? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+    var sample = 1
+    while (bounds.outWidth / sample > 1024 || bounds.outHeight / sample > 1024) sample *= 2
+    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
 }.getOrNull()
 
 private fun shareHarText(context: android.content.Context, harJson: String) {
-    if (harJson.length > 200_000) {
+    if (harJson.length > 120_000) {
         copyDevToolsText(context, harJson)
         return
     }
