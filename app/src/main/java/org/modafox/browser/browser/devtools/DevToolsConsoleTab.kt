@@ -1,5 +1,6 @@
 package org.modafox.browser.browser.devtools
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.HorizontalDivider
@@ -68,6 +70,21 @@ import java.util.Date
 import java.util.Locale
 
 private val ReplSnippets = listOf("\$0", "\$_", "document.title", "document.querySelector('')", "JSON.stringify(\$0)")
+private val ReplCompletions = listOf(
+    "document.title",
+    "document.body",
+    "document.head",
+    "document.cookie",
+    "document.querySelector('')",
+    "document.querySelectorAll('')",
+    "window.location.href",
+    "localStorage",
+    "sessionStorage",
+    "navigator.userAgent",
+    "performance.now()",
+    "console.clear()",
+    "JSON.stringify(\$0)"
+)
 
 @Composable
 internal fun DevToolsConsoleTab(
@@ -94,7 +111,8 @@ internal fun DevToolsConsoleTab(
                 null -> true
                 ConsoleLevel.ERROR -> entry.level == ConsoleLevel.ERROR || entry.level == ConsoleLevel.EVAL_ERR
                 ConsoleLevel.WARN -> entry.level == ConsoleLevel.WARN
-                ConsoleLevel.LOG -> entry.level == ConsoleLevel.LOG || entry.level == ConsoleLevel.INFO ||
+                ConsoleLevel.INFO -> entry.level == ConsoleLevel.INFO
+                ConsoleLevel.LOG -> entry.level == ConsoleLevel.LOG ||
                     entry.level == ConsoleLevel.EVAL_IN || entry.level == ConsoleLevel.EVAL_OUT
                 else -> entry.level == state.consoleLevelFilter
             }
@@ -140,6 +158,33 @@ internal fun DevToolsConsoleTab(
                     theme = theme,
                     modifier = Modifier.weight(1f)
                 )
+                IconButton(
+                    onClick = {
+                        if (filtered.isEmpty()) return@IconButton
+                        val logText = NetworkEntry.formatConsoleLogExport(filtered, state.redactSecrets)
+                        if (logText.length > 200_000) {
+                            copyDevToolsText(context, logText)
+                        } else {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, logText)
+                            }
+                            runCatching {
+                                context.startActivity(Intent.createChooser(intent, "Console").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }.onFailure {
+                                copyDevToolsText(context, logText)
+                            }
+                        }
+                    },
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Share,
+                        contentDescription = stringResource(R.string.devtools_export_log),
+                        tint = theme.colors.iconTint,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
                 IconButton(
                     onClick = { DevToolsController.clearConsole() },
                     modifier = Modifier.size(30.dp)
@@ -191,6 +236,32 @@ internal fun DevToolsConsoleTab(
                     }
                 )
                 DevToolsFilterChip(
+                    label = stringResource(R.string.devtools_filter_info),
+                    selected = state.consoleLevelFilter == ConsoleLevel.INFO,
+                    theme = theme,
+                    onClick = {
+                        DevToolsController.setConsoleLevelFilter(
+                            if (state.consoleLevelFilter == ConsoleLevel.INFO) null else ConsoleLevel.INFO
+                        )
+                    }
+                )
+                DevToolsFilterChip(
+                    label = stringResource(R.string.devtools_filter_logs),
+                    selected = state.consoleLevelFilter == ConsoleLevel.LOG,
+                    theme = theme,
+                    onClick = {
+                        DevToolsController.setConsoleLevelFilter(
+                            if (state.consoleLevelFilter == ConsoleLevel.LOG) null else ConsoleLevel.LOG
+                        )
+                    }
+                )
+                DevToolsFilterChip(
+                    label = stringResource(R.string.devtools_timestamps),
+                    selected = state.consoleShowTimestamps,
+                    theme = theme,
+                    onClick = { DevToolsController.toggleConsoleTimestamps() }
+                )
+                DevToolsFilterChip(
                     label = stringResource(R.string.devtools_preserve_log),
                     selected = state.preserveLog,
                     theme = theme,
@@ -220,6 +291,7 @@ internal fun DevToolsConsoleTab(
                 items(filtered, key = { it.id }, contentType = { "console_row" }) { entry ->
                     ConsoleEntryRow(
                         entry = entry,
+                        showTimestamp = state.consoleShowTimestamps,
                         theme = theme,
                         onCopy = { text -> copyDevToolsText(context, text) }
                     )
@@ -231,28 +303,40 @@ internal fun DevToolsConsoleTab(
         HorizontalDivider(thickness = 0.7.dp, color = theme.colors.divider)
 
         // Quick-insert chips + Interactive REPL bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(theme.cardSurface.copy(alpha = 0.55f))
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            ReplSnippets.forEach { snippet ->
-                Text(
-                    text = snippet,
-                    fontSize = 10.5.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = theme.accent,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(theme.accent.copy(alpha = 0.11f))
-                        .clickable {
-                            replInput = if (replInput.isEmpty()) snippet else "$replInput $snippet"
-                        }
-                        .padding(horizontal = 7.dp, vertical = 3.dp)
-                )
+        val suggestions = remember(replInput, state.replHistory) {
+            val q = replInput.trim()
+            if (q.isEmpty()) ReplSnippets
+            else (ReplCompletions + state.replHistory)
+                .distinct()
+                .filter { it.contains(q, ignoreCase = true) && it != q }
+                .take(8)
+        }
+        if (suggestions.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(theme.cardSurface.copy(alpha = 0.55f))
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                suggestions.forEach { snippet ->
+                    Text(
+                        text = snippet,
+                        fontSize = 10.5.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = theme.accent,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(theme.accent.copy(alpha = 0.11f))
+                            .clickable {
+                                replInput = if (replInput.trim().isEmpty()) snippet
+                                else if (snippet.startsWith(replInput.trim(), ignoreCase = true)) snippet
+                                else "$replInput $snippet"
+                            }
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
+                }
             }
         }
 
@@ -355,6 +439,7 @@ internal fun DevToolsConsoleTab(
 @Composable
 private fun ConsoleEntryRow(
     entry: ConsoleEntry,
+    showTimestamp: Boolean,
     theme: DevToolsTheme,
     onCopy: (String) -> Unit
 ) {
@@ -373,14 +458,15 @@ private fun ConsoleEntryRow(
     }
 
     val timeLabel = remember(entry.id) {
-        SimpleDateFormat("HH:mm:ss", Locale.US).format(Date(entry.timestampMs))
+        SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date(entry.timestampMs))
     }
+    val groupIndent = (entry.groupDepth.coerceIn(0, 6) * 14).dp
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(rowBg)
-            .padding(start = 4.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
+            .padding(start = 4.dp + groupIndent, end = 10.dp, top = 7.dp, bottom = 7.dp),
         verticalAlignment = Alignment.Top
     ) {
         // Subtle severity indicator bar
@@ -413,17 +499,38 @@ private fun ConsoleEntryRow(
                 }
 
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    entry.args.forEachIndexed { idx, arg ->
-                        InspectableValueNode(
-                            entryId = entry.id,
-                            argIndex = idx,
-                            path = emptyList(),
-                            label = null,
-                            value = arg,
-                            depth = 0,
-                            theme = theme,
-                            defaultTextColor = if (entry.level == ConsoleLevel.ERROR || entry.level == ConsoleLevel.EVAL_ERR) theme.colors.colorError else theme.colors.onSurface
+                    if (showTimestamp) {
+                        Text(
+                            text = timeLabel,
+                            fontSize = 9.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = theme.colors.secondaryText.copy(alpha = 0.75f)
                         )
+                    }
+                    if (entry.isGroupHeader) {
+                        val label = entry.args.joinToString(" ") { it.preview }.ifEmpty { "Group" }
+                        Text(
+                            text = "▾ $label",
+                            fontSize = 11.5.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold,
+                            color = theme.accent
+                        )
+                    } else if (entry.tableData != null) {
+                        ConsoleTableCard(entry.tableData, theme)
+                    } else {
+                        entry.args.forEachIndexed { idx, arg ->
+                            InspectableValueNode(
+                                entryId = entry.id,
+                                argIndex = idx,
+                                path = emptyList(),
+                                label = null,
+                                value = arg,
+                                depth = 0,
+                                theme = theme,
+                                defaultTextColor = if (entry.level == ConsoleLevel.ERROR || entry.level == ConsoleLevel.EVAL_ERR) theme.colors.colorError else theme.colors.onSurface
+                            )
+                        }
                     }
                 }
 
@@ -558,6 +665,59 @@ private fun InspectableValueNode(
                     theme = theme,
                     defaultTextColor = defaultTextColor
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConsoleTableCard(table: ConsoleTableData, theme: DevToolsTheme) {
+    val hScroll = rememberScrollState()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(theme.cardSurface.copy(alpha = 0.85f))
+            .border(0.6.dp, theme.colors.divider.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+            .horizontalScroll(hScroll)
+    ) {
+        Row(
+            modifier = Modifier
+                .background(theme.accent.copy(alpha = 0.12f))
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            table.columns.forEach { col ->
+                Text(
+                    text = col,
+                    fontSize = 10.5.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    color = theme.accent,
+                    modifier = Modifier.width(96.dp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        table.rows.forEachIndexed { rIdx, row ->
+            Row(
+                modifier = Modifier
+                    .background(if (rIdx % 2 == 1) theme.inputSurface.copy(alpha = 0.35f) else Color.Transparent)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                row.forEach { cell ->
+                    Text(
+                        text = cell,
+                        fontSize = 10.5.sp,
+                        fontFamily = FontFamily.Monospace,
+                        color = theme.colors.onSurface,
+                        modifier = Modifier.width(96.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

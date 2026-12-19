@@ -1,5 +1,9 @@
 package org.modafox.browser.browser.devtools
 
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -11,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,12 +30,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -46,7 +55,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.Request
 import org.modafox.browser.R
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxDialogActionFooter
 
@@ -86,11 +99,21 @@ internal fun DevToolsNetworkTab(
         return
     }
 
-    val filtered = remember(state.networkEntries, state.networkFilterType, state.networkFilterText) {
+    val context = LocalContext.current
+    var confirmRawHar by remember { mutableStateOf(false) }
+
+    val filtered = remember(state.networkEntries, state.networkFilterType, state.networkFilterText, state.networkSortMode) {
         val q = state.networkFilterText.trim()
-        state.networkEntries.filter { entry ->
+        val base = state.networkEntries.filter { entry ->
             entry.matchesType(state.networkFilterType) &&
                 (q.isEmpty() || entry.url.contains(q, ignoreCase = true) || entry.method.contains(q, ignoreCase = true))
+        }
+        when (state.networkSortMode) {
+            NetworkSortMode.ORDER -> base
+            NetworkSortMode.TIME -> base.sortedByDescending { it.durationMs }
+            NetworkSortMode.SIZE -> base.sortedByDescending { it.contentLengthBytes() }
+            NetworkSortMode.STATUS -> base.sortedByDescending { it.statusCode }
+            NetworkSortMode.NAME -> base.sortedBy { it.displayName().lowercase() }
         }
     }
 
@@ -134,11 +157,50 @@ internal fun DevToolsNetworkTab(
                     theme = theme,
                     onClick = { DevToolsController.setPreserveLog(!state.preserveLog) }
                 )
+                IconButton(
+                    onClick = {
+                        if (filtered.isEmpty()) return@IconButton
+                        if (!state.redactSecrets && filtered.any { it.hasSecrets() }) {
+                            confirmRawHar = true
+                        } else {
+                            shareHarText(context, NetworkEntry.buildHarExport(filtered, state.pageUrl, state.redactSecrets))
+                        }
+                    },
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.devtools_export_har), tint = theme.colors.iconTint, modifier = Modifier.size(16.dp))
+                }
                 IconButton(onClick = onReloadPage, modifier = Modifier.size(28.dp)) {
                     Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.refresh), tint = theme.colors.iconTint, modifier = Modifier.size(16.dp))
                 }
                 IconButton(onClick = { DevToolsController.clearNetwork() }, modifier = Modifier.size(28.dp)) {
                     Icon(Icons.Filled.DeleteSweep, contentDescription = stringResource(R.string.devtools_clear), tint = theme.colors.iconTint, modifier = Modifier.size(16.dp))
+                }
+            }
+
+            if (confirmRawHar) {
+                ModaFoxDialog(
+                    title = stringResource(R.string.devtools_copy_raw_secrets_title),
+                    hideStatusBar = hideStatusBar,
+                    hideSystemNavigation = hideSystemNavigation,
+                    onDismiss = { confirmRawHar = false },
+                    footer = {
+                        ModaFoxDialogActionFooter(
+                            onCancel = { confirmRawHar = false },
+                            positiveLabel = stringResource(R.string.devtools_export_har),
+                            onPositive = {
+                                confirmRawHar = false
+                                shareHarText(context, NetworkEntry.buildHarExport(filtered, state.pageUrl, redactSecrets = false))
+                            }
+                        )
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.devtools_copy_raw_secrets_body),
+                        fontSize = 13.sp,
+                        color = theme.colors.onSurface,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
                 }
             }
 
@@ -197,6 +259,7 @@ internal fun DevToolsNetworkTab(
                 .fillMaxWidth()
                 .background(theme.cardSurface)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
@@ -205,11 +268,26 @@ internal fun DevToolsNetworkTab(
                 fontFamily = FontFamily.Monospace,
                 color = theme.colors.secondaryText
             )
+            val sortLabel = when (state.networkSortMode) {
+                NetworkSortMode.ORDER -> stringResource(R.string.devtools_sort_order)
+                NetworkSortMode.TIME -> stringResource(R.string.devtools_sort_time)
+                NetworkSortMode.SIZE -> stringResource(R.string.devtools_sort_size)
+                NetworkSortMode.STATUS -> stringResource(R.string.devtools_sort_status)
+                NetworkSortMode.NAME -> stringResource(R.string.devtools_sort_name)
+            }
             Text(
-                text = "${spanMs} ms",
+                text = "$sortLabel · ${spanMs} ms",
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
-                color = theme.colors.secondaryText
+                color = theme.accent,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable {
+                        val modes = NetworkSortMode.entries
+                        val next = modes[(modes.indexOf(state.networkSortMode) + 1) % modes.size]
+                        DevToolsController.setNetworkSort(next)
+                    }
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
     }
@@ -337,7 +415,8 @@ private fun NetworkDetailPanel(
 ) {
     val context = LocalContext.current
     var subTab by remember { mutableIntStateOf(0) } // 0=Headers, 1=Payload, 2=Response, 3=Timing
-    var confirmRawCopy by remember { mutableStateOf(false) }
+    var pendingRawAction by remember { mutableStateOf<String?>(null) } // "curl" | "fetch"
+    var confirmReplay by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -366,7 +445,7 @@ private fun NetworkDetailPanel(
                 theme = theme,
                 onClick = {
                     if (!redactSecrets && entry.hasSecrets()) {
-                        confirmRawCopy = true
+                        pendingRawAction = "curl"
                     } else {
                         copyDevToolsText(context, entry.toCurl(redactSecrets = redactSecrets))
                     }
@@ -374,25 +453,53 @@ private fun NetworkDetailPanel(
             )
         }
 
-        if (confirmRawCopy) {
+        if (pendingRawAction != null) {
+            val action = pendingRawAction
             ModaFoxDialog(
                 title = stringResource(R.string.devtools_copy_raw_secrets_title),
                 hideStatusBar = hideStatusBar,
                 hideSystemNavigation = hideSystemNavigation,
-                onDismiss = { confirmRawCopy = false },
+                onDismiss = { pendingRawAction = null },
                 footer = {
                     ModaFoxDialogActionFooter(
-                        onCancel = { confirmRawCopy = false },
+                        onCancel = { pendingRawAction = null },
                         positiveLabel = stringResource(R.string.action_copy),
                         onPositive = {
-                            confirmRawCopy = false
-                            copyDevToolsText(context, entry.toCurl(redactSecrets = false))
+                            pendingRawAction = null
+                            val text = if (action == "fetch") entry.toFetch(redactSecrets = false) else entry.toCurl(redactSecrets = false)
+                            copyDevToolsText(context, text)
                         }
                     )
                 }
             ) {
                 Text(
                     text = stringResource(R.string.devtools_copy_raw_secrets_body),
+                    fontSize = 13.sp,
+                    color = theme.colors.onSurface,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+        }
+
+        if (confirmReplay) {
+            ModaFoxDialog(
+                title = stringResource(R.string.devtools_replay_confirm_title, entry.method.uppercase()),
+                hideStatusBar = hideStatusBar,
+                hideSystemNavigation = hideSystemNavigation,
+                onDismiss = { confirmReplay = false },
+                footer = {
+                    ModaFoxDialogActionFooter(
+                        onCancel = { confirmReplay = false },
+                        positiveLabel = stringResource(R.string.devtools_replay),
+                        onPositive = {
+                            confirmReplay = false
+                            DevToolsController.replayNetworkRequest(entry)
+                        }
+                    )
+                }
+            ) {
+                Text(
+                    text = stringResource(R.string.devtools_replay_confirm_body, entry.url),
                     fontSize = 13.sp,
                     color = theme.colors.onSurface,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -416,6 +523,27 @@ private fun NetworkDetailPanel(
             ).forEach { (idx, label) ->
                 DevToolsFilterChip(label = label, selected = subTab == idx, theme = theme, onClick = { subTab = idx })
             }
+            DevToolsFilterChip(
+                label = stringResource(R.string.devtools_copy_fetch),
+                selected = false,
+                theme = theme,
+                onClick = {
+                    if (!redactSecrets && entry.hasSecrets()) {
+                        pendingRawAction = "fetch"
+                    } else {
+                        copyDevToolsText(context, entry.toFetch(redactSecrets = redactSecrets))
+                    }
+                }
+            )
+            DevToolsFilterChip(
+                label = stringResource(R.string.devtools_replay),
+                selected = false,
+                theme = theme,
+                onClick = {
+                    if (entry.isMutatingMethod()) confirmReplay = true
+                    else DevToolsController.replayNetworkRequest(entry)
+                }
+            )
             DevToolsFilterChip(
                 label = stringResource(R.string.devtools_redact_secrets),
                 selected = redactSecrets,
@@ -468,23 +596,32 @@ private fun NetworkDetailPanel(
                     }
                 }
                 2 -> {
+                    if (entry.isRasterImage()) {
+                        SafeImagePreviewCard(entry.url, theme)
+                    }
                     val pretty = entry.prettyResponseBody()
                     if (pretty.isEmpty()) {
-                        Text(stringResource(R.string.devtools_net_no_response), fontSize = 12.sp, color = theme.colors.secondaryText)
+                        if (!entry.isRasterImage()) {
+                            Text(stringResource(R.string.devtools_net_no_response), fontSize = 12.sp, color = theme.colors.secondaryText)
+                        }
                     } else {
                         CopyableCodeCard(pretty, theme) { copyDevToolsText(context, pretty) }
                     }
                 }
                 3 -> {
-                    HeaderSection(
-                        title = stringResource(R.string.devtools_net_timing),
-                        rows = listOf(
-                            HttpHeader("Waiting (TTFB)", "${entry.ttfbMs} ms"),
-                            HttpHeader("Total Duration", "${entry.durationMs} ms"),
-                            HttpHeader("Content Size", formatBytesShort(entry.contentLengthBytes()))
-                        ),
-                        theme = theme
-                    )
+                    val total = entry.durationMs.coerceAtLeast(1L)
+                    val ttfb = entry.ttfbMs.coerceIn(0L, total)
+                    val download = (entry.durationMs - ttfb).coerceAtLeast(0L)
+                    DevToolsCard(theme = theme) {
+                        Text(stringResource(R.string.devtools_net_timing), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
+                        TimingBarRow("Waiting (TTFB)", ttfb, total, theme.warning, theme)
+                        TimingBarRow("Content Download", download, total, theme.success, theme)
+                        TimingBarRow("Total Duration", entry.durationMs, total, theme.accent, theme)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Content Size:", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.accent)
+                            Text(formatBytesShort(entry.contentLengthBytes()), fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.colors.onSurface)
+                        }
+                    }
                 }
             }
         }
@@ -550,4 +687,115 @@ private fun formatBytesShort(bytes: Long): String = when {
     bytes < 1024L -> "$bytes B"
     bytes < 1024L * 1024L -> "%.1f KB".format(bytes / 1024.0)
     else -> "%.2f MB".format(bytes / (1024.0 * 1024.0))
+}
+
+@Composable
+private fun TimingBarRow(label: String, ms: Long, totalMs: Long, barColor: androidx.compose.ui.graphics.Color, theme: DevToolsTheme) {
+    val frac = (ms.toFloat() / totalMs.coerceAtLeast(1L).toFloat()).coerceIn(0.02f, 1f)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(label, fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = theme.colors.secondaryText)
+            Text("${ms} ms", fontSize = 10.5.sp, fontFamily = FontFamily.Monospace, color = theme.colors.onSurface)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(theme.colors.divider.copy(alpha = 0.3f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(frac)
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(barColor)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SafeImagePreviewCard(url: String, theme: DevToolsTheme) {
+    var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
+    var failed by remember(url) { mutableStateOf(false) }
+
+    LaunchedEffect(url) {
+        val decoded = withContext(Dispatchers.IO) { decodeBoundedImage(url) }
+        if (decoded != null) bitmap = decoded else failed = true
+    }
+
+    DevToolsCard(theme = theme) {
+        when {
+            bitmap != null -> {
+                val bmp = bitmap!!
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                )
+                Text(
+                    text = "${bmp.width} × ${bmp.height}",
+                    fontSize = 10.5.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = theme.colors.secondaryText
+                )
+            }
+            failed -> Text(
+                text = stringResource(R.string.devtools_net_no_response),
+                fontSize = 11.5.sp,
+                color = theme.colors.secondaryText
+            )
+        }
+    }
+}
+
+private fun decodeBoundedImage(url: String): Bitmap? = runCatching {
+    val req = Request.Builder().url(url).build()
+    ModaFoxDownloadManager.httpClient.newCall(req).execute().use { res ->
+        if (!res.isSuccessful) return@use null
+        val ct = res.header("content-type").orEmpty().lowercase()
+        if (ct.contains("svg") || !ct.startsWith("image/")) return@use null
+        val maxBytes = 2 * 1024 * 1024
+        val bytes = res.body.byteStream().use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val n = input.read(buf)
+                if (n <= 0) break
+                total += n
+                if (total > maxBytes) return@use null
+                out.write(buf, 0, n)
+            }
+            out.toByteArray()
+        } ?: return@use null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@use null
+        var sample = 1
+        while (bounds.outWidth / sample > 1024 || bounds.outHeight / sample > 1024) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+    }
+}.getOrNull()
+
+private fun shareHarText(context: android.content.Context, harJson: String) {
+    if (harJson.length > 200_000) {
+        copyDevToolsText(context, harJson)
+        return
+    }
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, harJson)
+    }
+    runCatching {
+        context.startActivity(Intent.createChooser(intent, "HAR").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure {
+        copyDevToolsText(context, harJson)
+    }
 }

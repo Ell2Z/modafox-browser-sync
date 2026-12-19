@@ -21,6 +21,7 @@
   var lastEvalResult = undefined;
   var timers = {};
   var counters = {};
+  var groupDepth = 0;
 
   var MAX_LOG_STR = 4000;
   var MAX_NET_BODY = 262144;
@@ -237,20 +238,71 @@
     return "";
   }
 
-  function pushLog(level, argsList, src, stack) {
+  function pushLog(level, argsList, src, stack, extra) {
     if (!active) return;
     var items = [];
     for (var i = 0; i < argsList.length; i++) {
       items.push(serVal(argsList[i], 0));
     }
-    emit({
+    var payload = {
       k: "dtLog",
       lvl: level,
       ts: Date.now(),
       src: src || "",
       st: stack || "",
-      args: items
-    });
+      args: items,
+      gd: groupDepth
+    };
+    if (extra) {
+      for (var ek in extra) {
+        if (Object.prototype.hasOwnProperty.call(extra, ek)) payload[ek] = extra[ek];
+      }
+    }
+    emit(payload);
+  }
+
+  function buildTableData(data, columns) {
+    try {
+      if (!data || typeof data !== "object") return null;
+      var keys = Array.isArray(data) ? null : safeKeys(data).slice(0, 50);
+      var rowsInput = Array.isArray(data) ? data.slice(0, 50) : keys.map(function (k) { return data[k]; });
+      var colSet = [];
+      var addCol = function (name) {
+        if (colSet.length < 12 && colSet.indexOf(name) === -1) colSet.push(name);
+      };
+      addCol("(index)");
+      if (Array.isArray(columns)) {
+        for (var ci = 0; ci < columns.length; ci++) addCol(String(columns[ci]));
+      } else {
+        var hasObj = false;
+        for (var ri = 0; ri < rowsInput.length; ri++) {
+          var item = rowsInput[ri];
+          if (item && typeof item === "object") {
+            hasObj = true;
+            var rkeys = safeKeys(item);
+            for (var rk = 0; rk < rkeys.length; rk++) addCol(rkeys[rk]);
+          }
+        }
+        if (!hasObj) addCol("Value");
+      }
+      var outRows = [];
+      for (var i = 0; i < rowsInput.length; i++) {
+        var idxLabel = keys ? String(keys[i]) : String(i);
+        var entry = rowsInput[i];
+        var row = [];
+        for (var cIdx = 0; cIdx < colSet.length; cIdx++) {
+          var colName = colSet[cIdx];
+          if (colName === "(index)") row.push(trunc(idxLabel, 40));
+          else if (entry && typeof entry === "object" && colName in entry) row.push(trunc(String(entry[colName]), 80));
+          else if (colName === "Value") row.push(trunc(String(entry), 80));
+          else row.push("");
+        }
+        outRows.push(row);
+      }
+      return { cols: colSet, rows: outRows };
+    } catch (e) {
+      return null;
+    }
   }
 
   function installHooks() {
@@ -271,9 +323,14 @@
                 try { orig[lvl].apply(c, args); } catch (e) {}
               }
               if (active) {
-                var mapped = lvl === "dir" || lvl === "table" ? "log" : (lvl === "trace" ? "info" : lvl);
-                var stack = lvl === "trace" ? trunc(new Error().stack || "", MAX_LOG_STR) : "";
-                pushLog(mapped, args, parseCallSite(2), stack);
+                if (lvl === "table") {
+                  var tbl = buildTableData(args[0], args[1]);
+                  pushLog("log", args.slice(0, 1), parseCallSite(2), "", tbl ? { tbl: tbl } : null);
+                } else {
+                  var mapped = lvl === "dir" ? "log" : (lvl === "trace" ? "info" : lvl);
+                  var stack = lvl === "trace" ? trunc(new Error().stack || "", MAX_LOG_STR) : "";
+                  pushLog(mapped, args, parseCallSite(2), stack);
+                }
               }
             }, c, { defineAs: lvl });
           } catch (e) {}
@@ -327,7 +384,35 @@
             delete counters[key];
           }, c, { defineAs: "countReset" });
         } catch (e) {}
+
+        try {
+          ["group", "groupCollapsed"].forEach(function (gn) {
+            var origG = typeof c[gn] === "function" ? c[gn].bind(c) : null;
+            exportFunction(function () {
+              var args = Array.prototype.slice.call(arguments);
+              if (origG) { try { origG.apply(c, args); } catch (e) {} }
+              if (active) {
+                pushLog("info", args.length ? args : ["Group"], parseCallSite(2), "", { gh: true });
+                groupDepth = Math.min(groupDepth + 1, 6);
+              }
+            }, c, { defineAs: gn });
+          });
+          var origGE = typeof c.groupEnd === "function" ? c.groupEnd.bind(c) : null;
+          exportFunction(function () {
+            if (origGE) { try { origGE(); } catch (e) {} }
+            if (active) groupDepth = Math.max(0, groupDepth - 1);
+          }, c, { defineAs: "groupEnd" });
+        } catch (e) {}
       }
+    } catch (e) {}
+
+    try {
+      W.addEventListener("securitypolicyviolation", exportFunction(function (ev) {
+        if (!active) return;
+        var blocked = ev.blockedURI || "inline";
+        var dir = ev.effectiveDirective || ev.violatedDirective || "policy";
+        pushLog("error", ["CSP violation: blocked '" + blocked + "' (" + dir + ")"], "CSP", "");
+      }, W));
     } catch (e) {}
 
     try {
@@ -1050,6 +1135,95 @@
     };
   }
 
+  function listSources() {
+    var out = [{ u: location.href, t: "document", sz: 0, dur: 0 }];
+    var seen = {};
+    seen[location.href] = true;
+    try {
+      var entries = performance.getEntriesByType("resource") || [];
+      for (var i = 0; i < entries.length && out.length < 150; i++) {
+        var e = entries[i];
+        var url = e.name || "";
+        if (!url || seen[url]) continue;
+        var init = (e.initiatorType || "").toLowerCase();
+        var type = "other";
+        if (init === "script") type = "script";
+        else if (init === "link" || init === "css") type = /\.css(\?|#|$)/i.test(url) ? "stylesheet" : "other";
+        else if (init === "xmlhttprequest" || init === "fetch") type = "xhr";
+        else if (init === "iframe" || init === "frame") type = "document";
+        else if (/\.(js|mjs)(\?|#|$)/i.test(url)) type = "script";
+        else if (/\.css(\?|#|$)/i.test(url)) type = "stylesheet";
+        else continue;
+        seen[url] = true;
+        out.push({
+          u: url,
+          t: type,
+          sz: Math.max(0, Math.round(e.transferSize || e.encodedBodySize || 0)),
+          dur: Math.max(0, Math.round(e.duration || 0))
+        });
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  async function fetchSource(url) {
+    if (!url) return { ok: false, text: "", ct: "", trunc: false };
+    var res = await W.fetch(url, { credentials: "same-origin" });
+    var ct = ((res.headers && res.headers.get("content-type")) || "").toLowerCase();
+    if (ct.indexOf("text/event-stream") !== -1) {
+      return { ok: false, text: "[Streaming content skipped]", ct: ct, trunc: false };
+    }
+    if (ct && !/text|json|xml|javascript|ecmascript|css|html|svg/i.test(ct)) {
+      return { ok: false, text: "[Binary content: " + ct + "]", ct: ct, trunc: false };
+    }
+    var clH = res.headers && res.headers.get("content-length");
+    var cl = clH ? parseInt(clH, 10) : -1;
+    if (cl > MAX_NET_BODY * 2) {
+      return { ok: true, text: "[File too large: " + cl + " bytes]", ct: ct, trunc: true };
+    }
+    if (res.body && typeof res.body.getReader === "function") {
+      var reader = res.body.getReader();
+      var decoder = typeof TextDecoder !== "undefined" ? new TextDecoder("utf-8", { fatal: false }) : null;
+      var total = 0;
+      var out = "";
+      var truncated = false;
+      while (true) {
+        var chunk = await reader.read();
+        if (!chunk || chunk.done) break;
+        var bytes = chunk.value;
+        total += bytes && bytes.byteLength ? bytes.byteLength : 0;
+        if (decoder && bytes) out += decoder.decode(bytes, { stream: true });
+        if (total >= MAX_NET_BODY || out.length >= MAX_NET_BODY) {
+          truncated = true;
+          try { await reader.cancel(); } catch (ce) {}
+          break;
+        }
+      }
+      if (decoder) out += decoder.decode();
+      return { ok: true, text: out.slice(0, MAX_NET_BODY), ct: ct, trunc: truncated };
+    }
+    var txt = await res.text();
+    return { ok: true, text: txt.slice(0, MAX_NET_BODY), ct: ct, trunc: txt.length > MAX_NET_BODY };
+  }
+
+  async function replayRequest(url, method, headersArr, body) {
+    var forbidden = { host: 1, "content-length": 1, origin: 1, referer: 1, cookie: 1, connection: 1, "accept-encoding": 1 };
+    var hdrs = {};
+    if (Array.isArray(headersArr)) {
+      for (var i = 0; i < headersArr.length; i++) {
+        var n = String(headersArr[i].n || "");
+        var ln = n.toLowerCase();
+        if (!n || forbidden[ln] || ln.indexOf("sec-") === 0 || ln.indexOf("proxy-") === 0) continue;
+        hdrs[n] = String(headersArr[i].v || "");
+      }
+    }
+    var m = String(method || "GET").toUpperCase();
+    var init = { method: m, headers: hdrs, credentials: "include" };
+    if (body && m !== "GET" && m !== "HEAD") init.body = String(body);
+    var res = await W.fetch(url, init);
+    return { status: res.status || 0, ok: !!res.ok };
+  }
+
   async function handleCmd(m) {
     var id = m.id || "";
     var cmd = m.cmd;
@@ -1135,6 +1309,12 @@
         res = listStorage(m.kind);
       } else if (cmd === "pageInfo") {
         res = await readPageInfo();
+      } else if (cmd === "listSources") {
+        res = listSources();
+      } else if (cmd === "fetchSource") {
+        res = await fetchSource(m.url);
+      } else if (cmd === "replayReq") {
+        res = await replayRequest(m.url, m.method, m.headers, m.body);
       }
     } catch (e) {
       ok = false;

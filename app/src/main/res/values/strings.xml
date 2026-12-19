@@ -2212,4 +2212,23 @@
     <string name="devtools_copy_raw_secrets_title">Copy raw credentials?</string>
     <string name="devtools_copy_raw_secrets_body">This request contains sensitive headers, tokens, or parameters. Copying with redaction off will place raw secrets on your clipboard.</string>
     <string name="devtools_cookie_protected_warning">Editing a protected cookie (HttpOnly/Secure) may break your sign-in session.</string>
+    <string name="devtools_tab_sources">Sources</string>
+    <string name="devtools_sources_empty">No sources loaded yet. Refresh or reload the page.</string>
+    <string name="devtools_pretty_print">Pretty</string>
+    <string name="devtools_source_search_hint">Search in file…</string>
+    <string name="devtools_source_truncated">Preview truncated at 256 KB.</string>
+    <string name="devtools_export_har">Export HAR</string>
+    <string name="devtools_sort_order">Order</string>
+    <string name="devtools_sort_time">Time</string>
+    <string name="devtools_sort_size">Size</string>
+    <string name="devtools_sort_status">Status</string>
+    <string name="devtools_sort_name">Name</string>
+    <string name="devtools_copy_fetch">Copy fetch</string>
+    <string name="devtools_replay">Replay</string>
+    <string name="devtools_replay_confirm_title">Replay %s request?</string>
+    <string name="devtools_replay_confirm_body">Sending this request again to %s may modify remote data.</string>
+    <string name="devtools_export_log">Export log</string>
+    <string name="devtools_filter_info">Info</string>
+    <string name="devtools_filter_logs">Logs</string>
+    <string name="devtools_timestamps">Timestamps</string>
 </resources>

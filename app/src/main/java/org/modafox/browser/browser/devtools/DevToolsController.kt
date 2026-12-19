@@ -98,6 +98,7 @@ object DevToolsController {
                 when {
                     startPicker -> togglePicker(true)
                     session.ui.activeTab == DevToolsTab.ELEMENTS -> refreshDom()
+                    session.ui.activeTab == DevToolsTab.SOURCES -> refreshSources()
                     session.ui.activeTab == DevToolsTab.STORAGE -> refreshActiveStorage()
                 }
             }
@@ -158,6 +159,9 @@ object DevToolsController {
             domRoot = if (sameUrl) session.ui.domRoot else null,
             selectedStyles = if (sameUrl) session.ui.selectedStyles else null,
             selectedNodeId = if (sameUrl) session.ui.selectedNodeId else 0,
+            sources = if (sameUrl) session.ui.sources else emptyList(),
+            selectedSourceUrl = if (sameUrl) session.ui.selectedSourceUrl else null,
+            sourceContent = if (sameUrl) session.ui.sourceContent else "",
             pickerActive = false
         )
         emitIfActive(session)
@@ -177,6 +181,7 @@ object DevToolsController {
         if (!session.ui.isInspectablePage) return
         when (tab) {
             DevToolsTab.ELEMENTS -> if (session.ui.domRoot == null) refreshDom()
+            DevToolsTab.SOURCES -> if (session.ui.sources.isEmpty()) refreshSources()
             DevToolsTab.STORAGE -> refreshActiveStorage()
             else -> {}
         }
@@ -205,6 +210,12 @@ object DevToolsController {
     fun setConsoleLevelFilter(level: ConsoleLevel?) {
         val session = currentSession() ?: return
         session.ui = session.ui.copy(consoleLevelFilter = level)
+        emitIfActive(session)
+    }
+
+    fun toggleConsoleTimestamps() {
+        val session = currentSession() ?: return
+        session.ui = session.ui.copy(consoleShowTimestamps = !session.ui.consoleShowTimestamps)
         emitIfActive(session)
     }
 
@@ -554,6 +565,145 @@ object DevToolsController {
         emitIfActive(session)
     }
 
+    fun setNetworkSort(mode: NetworkSortMode) {
+        val session = currentSession() ?: return
+        session.ui = session.ui.copy(networkSortMode = mode)
+        emitIfActive(session)
+    }
+
+    fun replayNetworkRequest(entry: NetworkEntry) {
+        val session = currentSession() ?: return
+        val wv = session.webViewRef.get() ?: return
+        val headersArr = JSONArray()
+        entry.requestHeaders.forEach { h ->
+            headersArr.put(JSONObject().put("n", h.name).put("v", h.value))
+        }
+        val payload = JSONObject()
+            .put("url", entry.url)
+            .put("method", entry.method)
+            .put("headers", headersArr)
+            .put("body", entry.requestBody)
+        wv.sendDevToolsCmd("replayReq", payload)
+    }
+
+    // ---- Sources ----
+    fun setSourcesFilter(type: SourceFilterType? = null, text: String? = null) {
+        val session = currentSession() ?: return
+        session.ui = session.ui.copy(
+            sourcesFilterType = type ?: session.ui.sourcesFilterType,
+            sourcesFilterText = text ?: session.ui.sourcesFilterText
+        )
+        emitIfActive(session)
+    }
+
+    fun refreshSources() {
+        val session = currentSession() ?: return
+        val wv = session.webViewRef.get() ?: return
+        wv.sendDevToolsCmd("listSources") { res ->
+            val arr = res?.optJSONArray("res")
+            val merged = LinkedHashMap<String, SourceFileItem>()
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val u = o.optString("u")
+                    if (u.isEmpty()) continue
+                    merged[u] = SourceFileItem(
+                        url = u,
+                        resourceType = o.optString("t", "other"),
+                        sizeBytes = o.optLong("sz", 0L),
+                        durationMs = o.optLong("dur", 0L)
+                    )
+                }
+            }
+            session.ui.networkEntries.forEach { net ->
+                if (net.resourceType in setOf("document", "script", "stylesheet", "xhr") && net.url !in merged) {
+                    merged[net.url] = SourceFileItem(
+                        url = net.url,
+                        resourceType = net.resourceType,
+                        sizeBytes = net.contentLengthBytes(),
+                        durationMs = net.durationMs
+                    )
+                }
+            }
+            ModaFoxGecko.main.post {
+                session.ui = session.ui.copy(sources = merged.values.toList())
+                emitIfActive(session)
+            }
+        }
+    }
+
+    fun openSource(url: String) {
+        val session = currentSession() ?: return
+        val cached = session.ui.networkEntries.lastOrNull { it.url == url && it.responseBody.isNotEmpty() }
+        if (cached != null) {
+            val ct = cached.responseHeaders.firstOrNull { it.name.equals("content-type", ignoreCase = true) }?.value.orEmpty()
+            session.ui = session.ui.copy(
+                selectedSourceUrl = url,
+                sourceContent = cached.responseBody,
+                sourceContentType = ct,
+                sourceLoading = false,
+                sourceTruncated = false,
+                sourcePretty = false,
+                sourceSearchQuery = ""
+            )
+            emitIfActive(session)
+            return
+        }
+        val wv = session.webViewRef.get() ?: return
+        session.ui = session.ui.copy(
+            selectedSourceUrl = url,
+            sourceContent = "",
+            sourceContentType = "",
+            sourceLoading = true,
+            sourceTruncated = false,
+            sourcePretty = false,
+            sourceSearchQuery = ""
+        )
+        emitIfActive(session)
+        wv.sendDevToolsCmd("fetchSource", JSONObject().put("url", url)) { res ->
+            val obj = res?.optJSONObject("res")
+            val text = obj?.optString("text") ?: (res?.optString("res").orEmpty().ifEmpty { "Unable to load resource." })
+            val ct = obj?.optString("ct").orEmpty()
+            val truncated = obj?.optBoolean("trunc") ?: false
+            ModaFoxGecko.main.post {
+                if (session.ui.selectedSourceUrl == url) {
+                    session.ui = session.ui.copy(
+                        sourceContent = text,
+                        sourceContentType = ct,
+                        sourceLoading = false,
+                        sourceTruncated = truncated
+                    )
+                    emitIfActive(session)
+                }
+            }
+        }
+    }
+
+    fun closeSource() {
+        val session = currentSession() ?: return
+        session.ui = session.ui.copy(
+            selectedSourceUrl = null,
+            sourceContent = "",
+            sourceContentType = "",
+            sourceLoading = false,
+            sourceTruncated = false,
+            sourceSearchQuery = ""
+        )
+        emitIfActive(session)
+    }
+
+    fun toggleSourcePretty() {
+        val session = currentSession() ?: return
+        session.ui = session.ui.copy(sourcePretty = !session.ui.sourcePretty)
+        emitIfActive(session)
+    }
+
+    fun setSourceSearch(query: String) {
+        val session = currentSession() ?: return
+        session.ui = session.ui.copy(sourceSearchQuery = query)
+        emitIfActive(session)
+    }
+
     fun selectNetworkRequest(requestId: String?) {
         val session = currentSession() ?: return
         session.ui = session.ui.copy(selectedNetworkId = requestId)
@@ -750,13 +900,35 @@ object DevToolsController {
                 if (argsArr != null) {
                     for (i in 0 until argsArr.length()) args.add(parseInspectableValue(argsArr.optJSONObject(i)))
                 }
+                val tblObj = msg.optJSONObject("tbl")
+                val tableData = tblObj?.let { t ->
+                    val colsArr = t.optJSONArray("cols")
+                    val rowsArr = t.optJSONArray("rows")
+                    val cols = ArrayList<String>(colsArr?.length() ?: 0)
+                    if (colsArr != null) {
+                        for (i in 0 until colsArr.length()) cols.add(colsArr.optString(i))
+                    }
+                    val rows = ArrayList<List<String>>(rowsArr?.length() ?: 0)
+                    if (rowsArr != null) {
+                        for (i in 0 until rowsArr.length()) {
+                            val rArr = rowsArr.optJSONArray(i) ?: continue
+                            val row = ArrayList<String>(rArr.length())
+                            for (j in 0 until rArr.length()) row.add(rArr.optString(j))
+                            rows.add(row)
+                        }
+                    }
+                    if (cols.isNotEmpty()) ConsoleTableData(cols, rows) else null
+                }
                 val entry = ConsoleEntry(
                     id = entrySeq.incrementAndGet(),
                     level = lvl,
                     timestampMs = msg.optLong("ts", System.currentTimeMillis()),
                     source = msg.optString("src"),
                     stack = msg.optString("st"),
-                    args = args
+                    args = args,
+                    groupDepth = msg.optInt("gd", 0),
+                    isGroupHeader = msg.optBoolean("gh", false),
+                    tableData = tableData
                 )
                 session.ui = session.ui.copy(
                     consoleEntries = appendBounded(session.ui.consoleEntries, entry, MAX_CONSOLE_ENTRIES)
@@ -881,6 +1053,7 @@ object DevToolsController {
             }
             "dtReady" -> {
                 if (session.ui.activeTab == DevToolsTab.ELEMENTS) refreshDom()
+                else if (session.ui.activeTab == DevToolsTab.SOURCES) refreshSources()
                 else if (session.ui.activeTab == DevToolsTab.STORAGE) refreshActiveStorage()
             }
         }
@@ -958,8 +1131,23 @@ object DevToolsController {
                 }
             }
             "err" -> {
+                val errText = msg.optString("err", "Failed")
                 if (idx >= 0) {
-                    list[idx] = list[idx].copy(errorText = msg.optString("err", "Failed"), completed = true)
+                    list[idx] = list[idx].copy(errorText = errText, completed = true)
+                }
+                val failedUrl = msg.optString("u").ifEmpty { if (idx >= 0) list[idx].url else "" }
+                if (failedUrl.isNotEmpty()) {
+                    val errEntry = ConsoleEntry(
+                        id = entrySeq.incrementAndGet(),
+                        level = ConsoleLevel.ERROR,
+                        timestampMs = msg.optLong("ts", System.currentTimeMillis()),
+                        source = "network",
+                        stack = "",
+                        args = listOf(InspectableValue("err", "Network error: $errText ($failedUrl)"))
+                    )
+                    session.ui = session.ui.copy(
+                        consoleEntries = appendBounded(session.ui.consoleEntries, errEntry, MAX_CONSOLE_ENTRIES)
+                    )
                 }
             }
         }

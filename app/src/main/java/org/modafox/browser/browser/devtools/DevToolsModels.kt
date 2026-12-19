@@ -4,13 +4,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
 
-enum class DevToolsTab { CONSOLE, ELEMENTS, NETWORK, STORAGE }
+enum class DevToolsTab { CONSOLE, ELEMENTS, NETWORK, SOURCES, STORAGE }
 
 enum class DevToolsDockMode { DOCKED, EXPANDED, MINIMIZED }
 
 enum class ConsoleLevel { LOG, INFO, WARN, ERROR, EVAL_IN, EVAL_OUT, EVAL_ERR }
 
 enum class NetworkFilterType { ALL, XHR, JS, CSS, IMG, DOC, OTHER }
+
+enum class NetworkSortMode { ORDER, TIME, SIZE, STATUS, NAME }
+
+enum class SourceFilterType { ALL, DOC, JS, CSS, OTHER }
 
 enum class StorageSubTab { COOKIES, LOCAL_STORAGE, SESSION_STORAGE, PAGE_INFO }
 
@@ -31,6 +35,11 @@ data class InspectableValue(
     val isExpanded: Boolean = false
 )
 
+data class ConsoleTableData(
+    val columns: List<String>,
+    val rows: List<List<String>>
+)
+
 data class ConsoleEntry(
     val id: Long,
     val level: ConsoleLevel,
@@ -38,8 +47,41 @@ data class ConsoleEntry(
     val source: String,
     val stack: String,
     val args: List<InspectableValue>,
-    val cmdId: String = ""
+    val cmdId: String = "",
+    val groupDepth: Int = 0,
+    val isGroupHeader: Boolean = false,
+    val tableData: ConsoleTableData? = null
 )
+
+data class SourceFileItem(
+    val url: String,
+    val resourceType: String,
+    val sizeBytes: Long = 0L,
+    val durationMs: Long = 0L
+) {
+    fun displayName(): String {
+        val parsed = runCatching { URI(url) }.getOrNull() ?: return url
+        val path = parsed.rawPath.orEmpty().ifEmpty { "/" }
+        val seg = path.trimEnd('/').substringAfterLast('/', "")
+        val rawQ = parsed.rawQuery
+        val query = when {
+            rawQ.isNullOrEmpty() -> ""
+            rawQ.length > 20 -> "?" + rawQ.take(20) + "…"
+            else -> "?$rawQ"
+        }
+        return if (seg.isNotEmpty()) seg + query else (parsed.host ?: url) + path + query
+    }
+
+    fun displayHost(): String = runCatching { URI(url).host }.getOrNull().orEmpty()
+
+    fun matchesType(filter: SourceFilterType): Boolean = when (filter) {
+        SourceFilterType.ALL -> true
+        SourceFilterType.DOC -> resourceType == "document" || resourceType == "sub_frame"
+        SourceFilterType.JS -> resourceType == "script"
+        SourceFilterType.CSS -> resourceType == "stylesheet"
+        SourceFilterType.OTHER -> resourceType !in setOf("document", "sub_frame", "script", "stylesheet")
+    }
+}
 
 data class DomAttr(
     val name: String,
@@ -171,6 +213,35 @@ data class NetworkEntry(
         }
     }
 
+    fun isMutatingMethod(): Boolean =
+        method.uppercase() in setOf("POST", "PUT", "PATCH", "DELETE")
+
+    fun isRasterImage(): Boolean {
+        val ct = responseHeaders.firstOrNull { it.name.equals("content-type", ignoreCase = true) }
+            ?.value?.lowercase().orEmpty()
+        if (ct.contains("svg")) return false
+        if (ct.startsWith("image/")) return true
+        return resourceType == "image" && !url.lowercase().substringBefore('?').endsWith(".svg")
+    }
+
+    fun toFetch(redactSecrets: Boolean = true): String {
+        val targetUrl = if (redactSecrets) redactUrlSecrets(url) else url
+        val headersObj = JSONObject()
+        val forbidden = setOf("host", "content-length", "connection", "accept-encoding", "cookie", "origin", "referer")
+        requestHeaders.forEach { h ->
+            val ln = h.name.lowercase()
+            if (ln in forbidden || ln.startsWith("sec-") || ln.startsWith("proxy-")) return@forEach
+            val value = if (redactSecrets && isSensitiveHeader(h.name)) "<REDACTED>" else h.value
+            headersObj.put(h.name, value)
+        }
+        val opts = JSONObject().put("method", method.uppercase())
+        if (headersObj.length() > 0) opts.put("headers", headersObj)
+        if (requestBody.isNotEmpty() && !method.equals("GET", ignoreCase = true) && !method.equals("HEAD", ignoreCase = true)) {
+            opts.put("body", if (redactSecrets) redactBodySecrets(requestBody) else requestBody)
+        }
+        return "fetch(${JSONObject.quote(targetUrl)}, ${opts.toString(2)});"
+    }
+
     fun hasSecrets(): Boolean {
         if (requestHeaders.any { isSensitiveHeader(it.name) && it.value.isNotBlank() }) return true
         if (url.contains('?') && SENSITIVE_QUERY_REGEX.containsMatchIn(url)) return true
@@ -240,6 +311,93 @@ data class NetworkEntry(
             out = SENSITIVE_FORM_REGEX.replace(out) { "${it.groupValues[1]}<REDACTED>" }
             return out
         }
+
+        fun buildHarExport(entries: List<NetworkEntry>, pageUrl: String, redactSecrets: Boolean): String {
+            val harEntries = JSONArray()
+            entries.forEach { e ->
+                val reqUrl = if (redactSecrets) redactUrlSecrets(e.url) else e.url
+                val reqHeaders = JSONArray()
+                e.requestHeaders.forEach { h ->
+                    val v = if (redactSecrets && isSensitiveHeader(h.name)) "<REDACTED>" else h.value
+                    reqHeaders.put(JSONObject().put("name", h.name).put("value", v))
+                }
+                val resHeaders = JSONArray()
+                e.responseHeaders.forEach { h ->
+                    val v = if (redactSecrets && isSensitiveHeader(h.name)) "<REDACTED>" else h.value
+                    resHeaders.put(JSONObject().put("name", h.name).put("value", v))
+                }
+                val reqObj = JSONObject()
+                    .put("method", e.method.uppercase())
+                    .put("url", reqUrl)
+                    .put("httpVersion", "HTTP/1.1")
+                    .put("headers", reqHeaders)
+                    .put("queryString", JSONArray())
+                    .put("headersSize", -1)
+                    .put("bodySize", e.requestBody.length)
+                if (e.requestBody.isNotEmpty()) {
+                    val body = if (redactSecrets) redactBodySecrets(e.requestBody) else e.requestBody
+                    reqObj.put("postData", JSONObject().put("mimeType", "text/plain").put("text", body))
+                }
+                val ct = e.responseHeaders.firstOrNull { it.name.equals("content-type", ignoreCase = true) }?.value.orEmpty()
+                val resBody = if (redactSecrets) redactBodySecrets(e.responseBody) else e.responseBody
+                val resObj = JSONObject()
+                    .put("status", e.statusCode)
+                    .put("statusText", e.statusLine)
+                    .put("httpVersion", "HTTP/1.1")
+                    .put("headers", resHeaders)
+                    .put("content", JSONObject().put("size", e.contentLengthBytes()).put("mimeType", ct).put("text", resBody))
+                    .put("redirectURL", "")
+                    .put("headersSize", -1)
+                    .put("bodySize", e.contentLengthBytes())
+                val wait = e.ttfbMs.coerceAtLeast(0L)
+                val receive = (e.durationMs - wait).coerceAtLeast(0L)
+                harEntries.put(
+                    JSONObject()
+                        .put("startedDateTime", java.time.Instant.ofEpochMilli(e.startTimeMs).toString())
+                        .put("time", e.durationMs)
+                        .put("request", reqObj)
+                        .put("response", resObj)
+                        .put("cache", JSONObject())
+                        .put("timings", JSONObject().put("send", 0).put("wait", wait).put("receive", receive))
+                )
+            }
+            val root = JSONObject().put(
+                "log",
+                JSONObject()
+                    .put("version", "1.2")
+                    .put("creator", JSONObject().put("name", "ModaFox Web Inspector").put("version", "1.0"))
+                    .put(
+                        "pages",
+                        JSONArray().put(
+                            JSONObject()
+                                .put("id", "page_1")
+                                .put("title", pageUrl)
+                                .put("startedDateTime", java.time.Instant.now().toString())
+                        )
+                    )
+                    .put("entries", harEntries)
+            )
+            return root.toString(2)
+        }
+
+        fun formatConsoleLogExport(entries: List<ConsoleEntry>, redactSecrets: Boolean): String {
+            val fmt = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US)
+            return buildString {
+                entries.forEach { e ->
+                    val ts = fmt.format(java.util.Date(e.timestampMs))
+                    val indent = "  ".repeat(e.groupDepth.coerceIn(0, 6))
+                    var msg = e.args.joinToString(" ") { it.preview }
+                    if (redactSecrets) msg = redactBodySecrets(redactUrlSecrets(msg))
+                    append("[$ts] [${e.level.name}] $indent$msg")
+                    if (e.source.isNotEmpty()) append(" (${e.source})")
+                    append('\n')
+                    if (e.stack.isNotEmpty()) {
+                        append(if (redactSecrets) redactUrlSecrets(e.stack) else e.stack)
+                        append('\n')
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -300,6 +458,7 @@ data class DevToolsUiState(
     val consoleEntries: List<ConsoleEntry> = emptyList(),
     val consoleFilterText: String = "",
     val consoleLevelFilter: ConsoleLevel? = null,
+    val consoleShowTimestamps: Boolean = false,
     val replHistory: List<String> = emptyList(),
     val domRoot: DomNodeItem? = null,
     val expandedDomIds: Set<Int> = emptySet(),
@@ -312,7 +471,18 @@ data class DevToolsUiState(
     val networkEntries: List<NetworkEntry> = emptyList(),
     val networkFilterType: NetworkFilterType = NetworkFilterType.ALL,
     val networkFilterText: String = "",
+    val networkSortMode: NetworkSortMode = NetworkSortMode.ORDER,
     val selectedNetworkId: String? = null,
+    val sources: List<SourceFileItem> = emptyList(),
+    val sourcesFilterType: SourceFilterType = SourceFilterType.ALL,
+    val sourcesFilterText: String = "",
+    val selectedSourceUrl: String? = null,
+    val sourceContent: String = "",
+    val sourceContentType: String = "",
+    val sourceLoading: Boolean = false,
+    val sourceTruncated: Boolean = false,
+    val sourcePretty: Boolean = false,
+    val sourceSearchQuery: String = "",
     val storageSubTab: StorageSubTab = StorageSubTab.COOKIES,
     val cookies: List<CookieItem> = emptyList(),
     val localStorage: List<StorageItem> = emptyList(),

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.OpenInFull
@@ -346,6 +347,13 @@ internal fun DevToolsPanel(
                             onClick = { DevToolsController.selectTab(DevToolsTab.NETWORK) }
                         )
                         DevToolsHeaderTab(
+                            icon = Icons.Filled.Description,
+                            label = stringResource(R.string.devtools_tab_sources),
+                            selected = state.activeTab == DevToolsTab.SOURCES,
+                            theme = theme,
+                            onClick = { DevToolsController.selectTab(DevToolsTab.SOURCES) }
+                        )
+                        DevToolsHeaderTab(
                             icon = Icons.Filled.Storage,
                             label = stringResource(R.string.devtools_tab_storage),
                             selected = state.activeTab == DevToolsTab.STORAGE,
@@ -424,6 +432,10 @@ internal fun DevToolsPanel(
                             hideStatusBar = hideStatusBar,
                             hideSystemNavigation = hideSystemNavigation,
                             onReloadPage = onReloadPage
+                        )
+                        DevToolsTab.SOURCES -> DevToolsSourcesTab(
+                            state = state,
+                            theme = theme
                         )
                         DevToolsTab.STORAGE -> DevToolsStorageTab(
                             state = state,
