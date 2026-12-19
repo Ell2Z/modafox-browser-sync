@@ -3,7 +3,15 @@ package org.modafox.browser.browser.devtools
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.view.View
 import android.widget.Toast
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.SoftwareKeyboardController
+import org.modafox.browser.ui.findActivity
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -99,6 +107,26 @@ internal fun rememberDevToolsTheme(isIncognito: Boolean): DevToolsTheme {
     }
 }
 
+internal fun releaseWebViewFocusAndShowIme(
+    view: View,
+    keyboardController: SoftwareKeyboardController?,
+    focusRequester: FocusRequester? = null
+) {
+    val activity = view.context.findActivity()
+    val current = activity?.currentFocus
+    if (current != null && current !== view) {
+        try { current.clearFocus() } catch (_: Throwable) {}
+    }
+    if (!view.hasFocus()) {
+        try { view.requestFocus() } catch (_: Throwable) {}
+    }
+    focusRequester?.let { try { it.requestFocus() } catch (_: Throwable) {} }
+    keyboardController?.show()
+    activity?.window?.let { win ->
+        try { WindowCompat.getInsetsController(win, view).show(WindowInsetsCompat.Type.ime()) } catch (_: Throwable) {}
+    }
+}
+
 @Composable
 internal fun DevToolsSearchField(
     value: String,
@@ -110,6 +138,8 @@ internal fun DevToolsSearchField(
     onSubmit: (() -> Unit)? = null
 ) {
     var focused by remember { mutableStateOf(false) }
+    val view = LocalView.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     val borderColor by animateColorAsState(
         targetValue = if (focused) theme.accent else theme.colors.divider.copy(alpha = 0.65f),
         animationSpec = tween(150),
@@ -120,7 +150,11 @@ internal fun DevToolsSearchField(
 
     BasicTextField(
         state = state,
-        modifier = modifier.onFocusChanged { focused = it.isFocused },
+        modifier = modifier.onFocusChanged {
+            val gained = it.isFocused && !focused
+            focused = it.isFocused
+            if (gained) releaseWebViewFocusAndShowIme(view, keyboardController)
+        },
         lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(imeAction = imeAction),
         onKeyboardAction = onSubmit?.let { handler ->

@@ -2222,4 +2222,5 @@
     <string name="devtools_apply">Aplicar</string>
     <string name="devtools_revert">Reverter</string>
     <string name="devtools_attributes_empty">Nenhum atributo neste elemento.</string>
+    <string name="devtools_html_readonly_badge">Somente leitura</string>
 </resources>

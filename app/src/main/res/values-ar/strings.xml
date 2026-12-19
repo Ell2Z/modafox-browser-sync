@@ -2295,4 +2295,5 @@
     <string name="devtools_apply">تطبيق</string>
     <string name="devtools_revert">تراجع</string>
     <string name="devtools_attributes_empty">لا توجد سمات على هذا العنصر.</string>
+    <string name="devtools_html_readonly_badge">للقراءة فقط</string>
 </resources>

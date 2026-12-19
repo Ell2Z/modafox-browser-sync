@@ -2187,4 +2187,5 @@
     <string name="devtools_apply">Appliquer</string>
     <string name="devtools_revert">Rétablir</string>
     <string name="devtools_attributes_empty">Aucun attribut sur cet élément.</string>
+    <string name="devtools_html_readonly_badge">Lecture seule</string>
 </resources>

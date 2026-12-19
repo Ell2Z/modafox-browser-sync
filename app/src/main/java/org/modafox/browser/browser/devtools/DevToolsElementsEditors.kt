@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -51,20 +54,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import org.modafox.browser.R
 import java.util.Locale
 
@@ -345,7 +355,29 @@ internal fun HtmlEditorPane(
                 dirty = dirty,
                 onBack = ::requestClose,
                 trailing = {
-                    if (!isReadOnly) {
+                    if (isReadOnly) {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(theme.inputSurface)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Lock,
+                                contentDescription = null,
+                                tint = theme.colors.secondaryText,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.devtools_html_readonly_badge),
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = theme.colors.secondaryText
+                            )
+                        }
+                    } else {
                         PillActionButton(
                             label = stringResource(R.string.action_save),
                             enabled = !saving && dirty && currentText.isNotBlank(),
@@ -473,6 +505,11 @@ internal fun HtmlEditorPane(
             HorizontalDivider(thickness = 0.5.dp, color = theme.colors.divider)
 
             // Full-width editor surface with exact synced line-number gutter (only in Scroll mode so wrapping never drifts line numbers)
+            val editorView = LocalView.current
+            val editorKeyboard = LocalSoftwareKeyboardController.current
+            val editorFocusRequester = remember { FocusRequester() }
+            var editorFocused by remember { mutableStateOf(false) }
+            val editorTapSource = remember { MutableInteractionSource() }
             val codeStyle = TextStyle(
                 color = theme.colors.onSurface,
                 fontSize = if (isWide) 12.sp else 11.5.sp,
@@ -485,6 +522,16 @@ internal fun HtmlEditorPane(
                     .fillMaxWidth()
                     .background(theme.inputSurface)
                     .verticalScroll(vScroll)
+                    .then(
+                        if (!isReadOnly) {
+                            Modifier.clickable(
+                                interactionSource = editorTapSource,
+                                indication = null
+                            ) {
+                                releaseWebViewFocusAndShowIme(editorView, editorKeyboard, editorFocusRequester)
+                            }
+                        } else Modifier
+                    )
             ) {
                 if (!wrapLines) {
                     val gutterText = remember(lineCount) {
@@ -520,6 +567,7 @@ internal fun HtmlEditorPane(
                 Box(
                     modifier = Modifier
                         .weight(1f)
+                        .heightIn(min = 240.dp)
                         .then(if (!wrapLines) Modifier.horizontalScroll(hScroll) else Modifier)
                         .padding(horizontal = 10.dp, vertical = 10.dp)
                 ) {
@@ -531,9 +579,18 @@ internal fun HtmlEditorPane(
                         cursorBrush = SolidColor(theme.accent),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,
-                            autoCorrectEnabled = false
+                            autoCorrectEnabled = false,
+                            keyboardType = KeyboardType.Ascii
                         ),
-                        modifier = if (wrapLines) Modifier.fillMaxWidth() else Modifier
+                        modifier = (if (wrapLines) Modifier.fillMaxWidth() else Modifier)
+                            .focusRequester(editorFocusRequester)
+                            .onFocusChanged {
+                                val gained = it.isFocused && !editorFocused
+                                editorFocused = it.isFocused
+                                if (gained && !isReadOnly) {
+                                    releaseWebViewFocusAndShowIme(editorView, editorKeyboard)
+                                }
+                            }
                     )
                 }
             }
@@ -728,6 +785,7 @@ private fun AttrRowEditor(
                 theme = theme,
                 singleLine = true,
                 textColor = theme.accent,
+                autoFocus = originalName == null,
                 modifier = mod
             )
         }
@@ -933,6 +991,7 @@ internal fun InlineStyleEditorRow(
                 theme = theme,
                 singleLine = true,
                 textColor = theme.accent,
+                autoFocus = showSuggestions,
                 modifier = Modifier.weight(0.42f)
             )
             Text(":", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.colors.secondaryText)
@@ -942,6 +1001,7 @@ internal fun InlineStyleEditorRow(
                 theme = theme,
                 singleLine = true,
                 textColor = theme.colors.onSurface,
+                autoFocus = !showSuggestions,
                 trailing = if (previewColor != null) {
                     {
                         Box(
@@ -1009,15 +1069,37 @@ private fun CompactMonoInput(
     theme: DevToolsTheme,
     singleLine: Boolean,
     textColor: Color,
+    autoFocus: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val view = LocalView.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusRequester = remember { FocusRequester() }
+    val interactionSource = remember { MutableInteractionSource() }
+    var focused by remember { mutableStateOf(false) }
+
+    LaunchedEffect(autoFocus) {
+        if (autoFocus) {
+            delay(100)
+            releaseWebViewFocusAndShowIme(view, keyboardController, focusRequester)
+        }
+    }
+
     Row(
         modifier = modifier
+            .heightIn(min = 34.dp)
             .clip(RoundedCornerShape(7.dp))
             .background(theme.inputSurface)
-            .border(0.6.dp, theme.colors.divider.copy(alpha = 0.8f), RoundedCornerShape(7.dp))
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .border(
+                width = if (focused) 1.dp else 0.6.dp,
+                color = if (focused) theme.accent else theme.colors.divider.copy(alpha = 0.8f),
+                shape = RoundedCornerShape(7.dp)
+            )
+            .clickable(interactionSource = interactionSource, indication = null) {
+                releaseWebViewFocusAndShowIme(view, keyboardController, focusRequester)
+            }
+            .padding(horizontal = 9.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
@@ -1045,9 +1127,17 @@ private fun CompactMonoInput(
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.None,
                     autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Ascii,
                     imeAction = if (singleLine) ImeAction.Done else ImeAction.Default
                 ),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester)
+                    .onFocusChanged {
+                        val gained = it.isFocused && !focused
+                        focused = it.isFocused
+                        if (gained) releaseWebViewFocusAndShowIme(view, keyboardController)
+                    }
             )
         }
         trailing?.invoke()

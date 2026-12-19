@@ -2298,4 +2298,5 @@
     <string name="devtools_apply">Применить</string>
     <string name="devtools_revert">Сбросить</string>
     <string name="devtools_attributes_empty">У этого элемента нет атрибутов.</string>
+    <string name="devtools_html_readonly_badge">Только чтение</string>
 </resources>

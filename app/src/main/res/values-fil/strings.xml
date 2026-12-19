@@ -2239,4 +2239,5 @@
     <string name="devtools_apply">Ilapat</string>
     <string name="devtools_revert">Ibalik</string>
     <string name="devtools_attributes_empty">Walang attribute ang element na ito.</string>
+    <string name="devtools_html_readonly_badge">Pabasa lang</string>
 </resources>

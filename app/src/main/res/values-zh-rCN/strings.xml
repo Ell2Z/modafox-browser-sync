@@ -2160,4 +2160,5 @@
     <string name="devtools_apply">应用</string>
     <string name="devtools_revert">还原</string>
     <string name="devtools_attributes_empty">此元素没有属性。</string>
+    <string name="devtools_html_readonly_badge">只读</string>
 </resources>

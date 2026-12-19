@@ -2187,4 +2187,5 @@
     <string name="devtools_apply">Anwenden</string>
     <string name="devtools_revert">Zurücksetzen</string>
     <string name="devtools_attributes_empty">Keine Attribute für dieses Element.</string>
+    <string name="devtools_html_readonly_badge">Schreibgeschützt</string>
 </resources>

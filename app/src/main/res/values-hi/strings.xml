@@ -2219,4 +2219,5 @@
     <string name="devtools_apply">लागू करें</string>
     <string name="devtools_revert">पूर्ववत</string>
     <string name="devtools_attributes_empty">इस एलिमेंट पर कोई एट्रिब्यूट नहीं है।</string>
+    <string name="devtools_html_readonly_badge">केवल पढ़ने योग्य</string>
 </resources>

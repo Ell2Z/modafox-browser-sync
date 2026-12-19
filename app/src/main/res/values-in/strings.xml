@@ -2192,4 +2192,5 @@
     <string name="devtools_apply">Terapkan</string>
     <string name="devtools_revert">Kembalikan</string>
     <string name="devtools_attributes_empty">Tidak ada atribut pada elemen ini.</string>
+    <string name="devtools_html_readonly_badge">Hanya baca</string>
 </resources>

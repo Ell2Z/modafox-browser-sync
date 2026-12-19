@@ -2258,4 +2258,5 @@
     <string name="devtools_apply">Apply</string>
     <string name="devtools_revert">Revert</string>
     <string name="devtools_attributes_empty">No attributes on this element.</string>
+    <string name="devtools_html_readonly_badge">Read-only</string>
 </resources>

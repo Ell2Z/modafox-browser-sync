@@ -2160,4 +2160,5 @@
     <string name="devtools_apply">Áp dụng</string>
     <string name="devtools_revert">Hoàn nguyên</string>
     <string name="devtools_attributes_empty">Phần tử này không có thuộc tính.</string>
+    <string name="devtools_html_readonly_badge">Chỉ đọc</string>
 </resources>
