@@ -1963,47 +1963,89 @@
           else stEl.style.setProperty(m.prop, m.val || "");
           res = inspectStyles(m.nid, !!m.all);
         }
+      } else if (cmd === "getAttrs") {
+        var gaEl = getNode(m.nid);
+        var gaOut = [];
+        if (gaEl && gaEl.nodeType === 1 && gaEl.attributes) {
+          for (var gi = 0; gi < Math.min(gaEl.attributes.length, 64); gi++) {
+            var ga = gaEl.attributes[gi];
+            gaOut.push({ n: ga.name, v: ga.value });
+          }
+        }
+        res = gaOut;
       } else if (cmd === "setAttr") {
         var atEl = getNode(m.nid);
+        var attrName = String(m.name || "").trim();
+        var oldAttrName = m.oldName ? String(m.oldName).trim() : "";
         if (atEl && atEl.nodeType === 1) {
-          pushDomUndo({
-            t: "attr",
-            el: atEl,
-            name: m.name,
-            had: atEl.hasAttribute(m.name),
-            val: atEl.getAttribute(m.name)
-          });
-          if (m.rm) atEl.removeAttribute(m.name);
-          else atEl.setAttribute(m.name, m.val || "");
-          res = { node: describeNode(atEl, 0), canUndo: domUndoStack.length > 0 };
+          try {
+            if (!m.rm && !/^[A-Za-z_:][A-Za-z0-9_.:-]*$/.test(attrName)) {
+              res = { ok: false, err: "Invalid attribute name: " + attrName };
+            } else {
+              var isRename = !m.rm && oldAttrName && oldAttrName !== attrName;
+              pushDomUndo({
+                t: "attr",
+                el: atEl,
+                name: attrName,
+                had: atEl.hasAttribute(attrName),
+                val: atEl.getAttribute(attrName),
+                oldName: isRename ? oldAttrName : "",
+                oldHad: isRename ? atEl.hasAttribute(oldAttrName) : false,
+                oldVal: isRename ? atEl.getAttribute(oldAttrName) : null
+              });
+              if (m.rm) {
+                atEl.removeAttribute(attrName);
+              } else {
+                if (isRename) atEl.removeAttribute(oldAttrName);
+                atEl.setAttribute(attrName, m.val || "");
+              }
+              res = { ok: true, node: describeNode(atEl, 0), canUndo: domUndoStack.length > 0 };
+            }
+          } catch (ae) {
+            res = { ok: false, err: String(ae && ae.message ? ae.message : ae) };
+          }
+        } else {
+          res = { ok: false, err: "Element no longer exists." };
         }
       } else if (cmd === "setOuterHtml") {
         var htmlEl = getNode(m.nid);
         var tagLow = htmlEl && htmlEl.tagName ? htmlEl.tagName.toLowerCase() : "";
-        if (htmlEl && htmlEl.nodeType === 1 && htmlEl.parentNode && tagLow !== "html" && tagLow !== "head" && tagLow !== "body") {
-          var parentEl = htmlEl.parentNode;
-          var nextSib = htmlEl.nextSibling;
-          var prevHtml = htmlEl.outerHTML;
-          var tmp = document.createElement("div");
-          tmp.innerHTML = String(m.html || "");
-          if (tmp.childNodes.length) {
-            var frag = document.createDocumentFragment();
-            var firstNew = null;
-            while (tmp.firstChild) {
-              var ch = tmp.firstChild;
-              if (!firstNew && ch.nodeType === 1) firstNew = ch;
-              frag.appendChild(ch);
-            }
-            parentEl.insertBefore(frag, htmlEl);
-            htmlEl.remove();
-            pushDomUndo({ t: "replace", parent: parentEl, next: nextSib, restore: htmlEl, inserted: firstNew, prevHtml: prevHtml });
-            if (firstNew) selectedNode = firstNew;
-            res = { ok: true, canUndo: domUndoStack.length > 0, newNid: firstNew ? ensureNodeId(firstNew) : 0 };
-          } else {
-            res = { ok: false, canUndo: domUndoStack.length > 0 };
-          }
+        if (!htmlEl || htmlEl.nodeType !== 1 || !htmlEl.parentNode) {
+          res = { ok: false, err: "Element no longer exists.", canUndo: domUndoStack.length > 0 };
+        } else if (tagLow === "html" || tagLow === "head" || tagLow === "body") {
+          res = { ok: false, err: "Cannot replace <" + tagLow + "> directly.", canUndo: domUndoStack.length > 0 };
         } else {
-          res = { ok: false, canUndo: domUndoStack.length > 0 };
+          try {
+            var parentEl = htmlEl.parentNode;
+            var nextSib = htmlEl.nextSibling;
+            var range = document.createRange();
+            try { range.selectNodeContents(parentEl); } catch (re) { range.selectNode(htmlEl); }
+            var frag = range.createContextualFragment(String(m.html || ""));
+            var insertedNodes = [];
+            var firstNew = null;
+            for (var fi = 0; fi < frag.childNodes.length; fi++) {
+              var fc = frag.childNodes[fi];
+              insertedNodes.push(fc);
+              if (!firstNew && fc.nodeType === 1) firstNew = fc;
+            }
+            if (insertedNodes.length) {
+              parentEl.insertBefore(frag, htmlEl);
+              htmlEl.remove();
+              pushDomUndo({ t: "replace", parent: parentEl, next: nextSib, restore: htmlEl, insertedNodes: insertedNodes });
+              if (firstNew) {
+                selectedNode = firstNew;
+                showHighlight(firstNew);
+              } else {
+                selectedNode = parentEl.nodeType === 1 ? parentEl : null;
+                if (selectedNode) showHighlight(selectedNode); else hideHighlight();
+              }
+              res = { ok: true, canUndo: domUndoStack.length > 0, newNid: selectedNode ? ensureNodeId(selectedNode) : 0 };
+            } else {
+              res = { ok: false, err: "HTML produced no nodes.", canUndo: domUndoStack.length > 0 };
+            }
+          } catch (he) {
+            res = { ok: false, err: String(he && he.message ? he.message : he), canUndo: domUndoStack.length > 0 };
+          }
         }
       } else if (cmd === "undoDom") {
         var undo = domUndoStack.pop();
@@ -2011,18 +2053,30 @@
           if (undo.t === "remove" && undo.parent) {
             undo.parent.insertBefore(undo.el, undo.next && undo.next.parentNode === undo.parent ? undo.next : null);
             selectedNode = undo.el;
+            showHighlight(selectedNode);
           } else if (undo.t === "attr" && undo.el) {
             if (undo.had) undo.el.setAttribute(undo.name, undo.val || "");
             else undo.el.removeAttribute(undo.name);
+            if (undo.oldName) {
+              if (undo.oldHad) undo.el.setAttribute(undo.oldName, undo.oldVal || "");
+              else undo.el.removeAttribute(undo.oldName);
+            }
             selectedNode = undo.el;
+            showHighlight(selectedNode);
           } else if (undo.t === "replace" && undo.parent && undo.restore) {
-            if (undo.inserted && undo.inserted.parentNode === undo.parent) {
-              undo.parent.insertBefore(undo.restore, undo.inserted);
-              undo.inserted.remove();
-            } else {
-              undo.parent.insertBefore(undo.restore, undo.next && undo.next.parentNode === undo.parent ? undo.next : null);
+            var anchor = null;
+            var listIns = undo.insertedNodes || (undo.inserted ? [undo.inserted] : []);
+            for (var ui = 0; ui < listIns.length; ui++) {
+              if (listIns[ui] && listIns[ui].parentNode === undo.parent) {
+                if (!anchor) anchor = listIns[ui];
+              }
+            }
+            undo.parent.insertBefore(undo.restore, anchor || (undo.next && undo.next.parentNode === undo.parent ? undo.next : null));
+            for (var ri = 0; ri < listIns.length; ri++) {
+              if (listIns[ri] && listIns[ri].parentNode === undo.parent) listIns[ri].remove();
             }
             selectedNode = undo.restore;
+            showHighlight(selectedNode);
           }
           res = { ok: true, canUndo: domUndoStack.length > 0 };
         } else {

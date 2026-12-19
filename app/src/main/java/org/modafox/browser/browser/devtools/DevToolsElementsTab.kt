@@ -98,7 +98,7 @@ internal fun DevToolsElementsTab(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var attrDialogOpen by remember { mutableStateOf(false) }
+    var attrDialogAttrs by remember { mutableStateOf<List<DomAttr>?>(null) }
     var editHtmlText by remember { mutableStateOf<String?>(null) }
     var styleDialogTarget by remember { mutableStateOf<CssDecl?>(null) }
     var addStyleDialogOpen by remember { mutableStateOf(false) }
@@ -377,7 +377,9 @@ internal fun DevToolsElementsTab(
                             }
                         }
                         NodeActionChip(Icons.Filled.Edit, stringResource(R.string.devtools_node_edit_attr), theme) {
-                            attrDialogOpen = true
+                            DevToolsController.fetchNodeAttributes(state.selectedNodeId) { fullAttrs ->
+                                attrDialogAttrs = fullAttrs
+                            }
                         }
                         NodeActionChip(Icons.Filled.Delete, stringResource(R.string.action_delete), theme, isDestructive = true) {
                             DevToolsController.performNodeOp(state.selectedNodeId, "remove")
@@ -410,27 +412,29 @@ internal fun DevToolsElementsTab(
     }
 
     val targetSelector = state.selectedStyles?.selector.orEmpty()
-
-    if (attrDialogOpen && state.selectedNodeId > 0) {
-        val selectedAttrs = remember(state.domRoot, state.selectedNodeId) {
-            fun findAttrs(n: DomNodeItem?): List<DomAttr>? {
-                if (n == null) return null
-                if (n.nodeId == state.selectedNodeId) return n.attrs
-                n.children?.forEach { ch -> findAttrs(ch)?.let { return it } }
-                return null
-            }
-            findAttrs(state.domRoot).orEmpty()
+    val selectedTag = remember(state.domRoot, state.selectedNodeId) {
+        fun findTag(n: DomNodeItem?): String? {
+            if (n == null) return null
+            if (n.nodeId == state.selectedNodeId) return n.tag.lowercase()
+            n.children?.forEach { ch -> findTag(ch)?.let { return it } }
+            return null
         }
+        findTag(state.domRoot).orEmpty()
+    }
+
+    val loadedAttrs = attrDialogAttrs
+    if (loadedAttrs != null && state.selectedNodeId > 0) {
         EditAttrDialog(
             selector = targetSelector,
-            existingAttrs = selectedAttrs,
+            existingAttrs = loadedAttrs,
             theme = theme,
             hideStatusBar = hideStatusBar,
             hideSystemNavigation = hideSystemNavigation,
-            onDismiss = { attrDialogOpen = false },
-            onSave = { name, value, remove ->
-                attrDialogOpen = false
-                DevToolsController.setAttribute(state.selectedNodeId, name, value, remove)
+            onDismiss = { attrDialogAttrs = null },
+            onSave = { name, value, remove, oldName, onError ->
+                DevToolsController.setAttribute(state.selectedNodeId, name, value, remove, oldName) { err ->
+                    if (err == null) attrDialogAttrs = null else onError(err)
+                }
             }
         )
     }
@@ -455,16 +459,20 @@ internal fun DevToolsElementsTab(
 
     val htmlDraft = editHtmlText
     if (htmlDraft != null && state.selectedNodeId > 0) {
+        val isRootTag = selectedTag == "html" || selectedTag == "head" || selectedTag == "body"
         EditHtmlDialog(
-            selector = targetSelector,
+            selector = targetSelector.ifEmpty { if (selectedTag.isNotEmpty()) "<$selectedTag>" else "" },
             initialHtml = htmlDraft,
+            isReadOnly = isRootTag,
+            readOnlyReason = if (isRootTag) "Cannot replace <$selectedTag> directly." else null,
             theme = theme,
             hideStatusBar = hideStatusBar,
             hideSystemNavigation = hideSystemNavigation,
             onDismiss = { editHtmlText = null },
-            onSave = { updated ->
-                editHtmlText = null
-                DevToolsController.setOuterHtml(state.selectedNodeId, updated)
+            onSave = { updated, onError ->
+                DevToolsController.setOuterHtml(state.selectedNodeId, updated) { err ->
+                    if (err == null) editHtmlText = null else onError(err)
+                }
             }
         )
     }
@@ -1215,31 +1223,86 @@ private val QuickCssProps = listOf(
     "color", "background-color", "display", "padding", "margin", "font-size", "border", "opacity", "width", "gap"
 )
 
+private val AttrNameRegex = Regex("^[A-Za-z_:][A-Za-z0-9_.:-]*$")
+
 private fun formatHtmlSnippet(raw: String): String {
     val trimmed = raw.trim()
     if (trimmed.isEmpty() || trimmed.length > 50_000) return raw
     val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr")
-    val tokens = Regex("(<[^>]+>|[^<]+)").findAll(trimmed).map { it.value }.toList()
+    val rawTags = setOf("script", "style", "pre", "textarea")
+    val out = StringBuilder()
     var indent = 0
-    return buildString {
-        tokens.forEach { tok ->
-            val t = tok.trim()
-            if (t.isEmpty()) return@forEach
-            if (t.startsWith("</")) {
-                indent = (indent - 1).coerceAtLeast(0)
-                if (isNotEmpty() && last() != '\n') append('\n')
-                append("  ".repeat(indent)).append(t).append('\n')
-            } else if (t.startsWith("<") && !t.startsWith("<!")) {
-                val tagName = Regex("^<([a-zA-Z0-9-]+)").find(t)?.groupValues?.getOrNull(1)?.lowercase().orEmpty()
-                val selfClose = t.endsWith("/>") || tagName in voidTags
-                if (isNotEmpty() && last() != '\n') append('\n')
-                append("  ".repeat(indent)).append(t).append('\n')
-                if (!selfClose) indent = (indent + 1).coerceAtMost(10)
-            } else {
-                append("  ".repeat(indent)).append(t).append('\n')
-            }
+    var i = 0
+    fun newlineIndent() {
+        if (out.isNotEmpty() && out.last() != '\n') out.append('\n')
+        out.append("  ".repeat(indent))
+    }
+    while (i < trimmed.length) {
+        if (trimmed.startsWith("<!--", i)) {
+            val end = trimmed.indexOf("-->", i + 4)
+            val stop = if (end >= 0) end + 3 else trimmed.length
+            newlineIndent()
+            out.append(trimmed.substring(i, stop)).append('\n')
+            i = stop
+            continue
         }
-    }.trimEnd()
+        if (trimmed[i] == '<') {
+            val close = trimmed.indexOf('>', i + 1)
+            if (close < 0) {
+                out.append(trimmed.substring(i))
+                break
+            }
+            val tok = trimmed.substring(i, close + 1)
+            if (tok.startsWith("</")) {
+                indent = (indent - 1).coerceAtLeast(0)
+                newlineIndent()
+                out.append(tok).append('\n')
+                i = close + 1
+                continue
+            }
+            val tagName = Regex("^<([a-zA-Z0-9-]+)").find(tok)?.groupValues?.getOrNull(1)?.lowercase().orEmpty()
+            val selfClose = tok.endsWith("/>") || tagName in voidTags
+            if (tagName in rawTags && !selfClose) {
+                val closeTag = Regex("</$tagName\\s*>", RegexOption.IGNORE_CASE).find(trimmed, close + 1)
+                newlineIndent()
+                if (closeTag != null) {
+                    out.append(trimmed.substring(i, closeTag.range.last + 1)).append('\n')
+                    i = closeTag.range.last + 1
+                } else {
+                    out.append(trimmed.substring(i))
+                    break
+                }
+                continue
+            }
+            // Keep short single-text elements on one line (e.g. <span>Hello</span>)
+            if (!selfClose && tagName.isNotEmpty()) {
+                val nextLt = trimmed.indexOf('<', close + 1)
+                if (nextLt > close + 1) {
+                    val innerText = trimmed.substring(close + 1, nextLt)
+                    val endTag = "</$tagName>"
+                    if (innerText.length <= 60 && !innerText.contains('\n') && trimmed.startsWith(endTag, nextLt, ignoreCase = true)) {
+                        newlineIndent()
+                        out.append(tok).append(innerText).append(trimmed.substring(nextLt, nextLt + endTag.length)).append('\n')
+                        i = nextLt + endTag.length
+                        continue
+                    }
+                }
+            }
+            newlineIndent()
+            out.append(tok).append('\n')
+            if (!selfClose && !tok.startsWith("<!")) indent = (indent + 1).coerceAtMost(10)
+            i = close + 1
+            continue
+        }
+        val nextLt = trimmed.indexOf('<', i).let { if (it < 0) trimmed.length else it }
+        val textChunk = trimmed.substring(i, nextLt).trim()
+        if (textChunk.isNotEmpty()) {
+            newlineIndent()
+            out.append(textChunk).append('\n')
+        }
+        i = nextLt
+    }
+    return out.toString().trimEnd()
 }
 
 @Composable
@@ -1310,16 +1373,22 @@ private fun MonospaceCodeField(
 private fun EditHtmlDialog(
     selector: String,
     initialHtml: String,
+    isReadOnly: Boolean,
+    readOnlyReason: String?,
     theme: DevToolsTheme,
     hideStatusBar: Boolean,
     hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
-    onSave: (String) -> Unit
+    onSave: (String, (String) -> Unit) -> Unit
 ) {
     val context = LocalContext.current
     var html by remember { mutableStateOf(initialHtml) }
+    var wrapLines by remember { mutableStateOf(true) }
+    var errorMsg by remember { mutableStateOf(readOnlyReason) }
+    var saving by remember { mutableStateOf(false) }
     val vScroll = rememberScrollState()
     val hScroll = rememberScrollState()
+    val dirty = html != initialHtml
 
     ModaFoxDialog(
         title = stringResource(R.string.devtools_edit_html),
@@ -1330,8 +1399,15 @@ private fun EditHtmlDialog(
             ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = stringResource(R.string.action_save),
-                positiveEnabled = html.isNotBlank(),
-                onPositive = { onSave(html) }
+                positiveEnabled = !isReadOnly && !saving && dirty && html.isNotBlank(),
+                onPositive = {
+                    saving = true
+                    errorMsg = null
+                    onSave(html) { err ->
+                        saving = false
+                        errorMsg = err
+                    }
+                }
             )
         }
     ) {
@@ -1352,6 +1428,12 @@ private fun EditHtmlDialog(
                     onClick = { html = formatHtmlSnippet(html) }
                 )
                 DevToolsFilterChip(
+                    label = if (wrapLines) "Wrap" else "Scroll",
+                    selected = wrapLines,
+                    theme = theme,
+                    onClick = { wrapLines = !wrapLines }
+                )
+                DevToolsFilterChip(
                     label = stringResource(R.string.action_copy),
                     selected = false,
                     theme = theme,
@@ -1365,6 +1447,22 @@ private fun EditHtmlDialog(
                     color = theme.colors.secondaryText
                 )
             }
+            if (!errorMsg.isNullOrBlank()) {
+                Text(
+                    text = errorMsg!!,
+                    fontSize = 11.sp,
+                    color = theme.colors.colorError,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(theme.colors.colorErrorContainer.copy(alpha = 0.35f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
+            val htmlState = rememberSyncedTextFieldState(html) {
+                html = it
+                if (!isReadOnly) errorMsg = null
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1373,12 +1471,12 @@ private fun EditHtmlDialog(
                     .background(theme.inputSurface)
                     .border(0.8.dp, theme.colors.divider.copy(alpha = 0.85f), RoundedCornerShape(10.dp))
                     .verticalScroll(vScroll)
-                    .horizontalScroll(hScroll)
+                    .then(if (!wrapLines) Modifier.horizontalScroll(hScroll) else Modifier)
                     .padding(10.dp)
             ) {
-                val htmlState = rememberSyncedTextFieldState(html) { html = it }
                 BasicTextField(
                     state = htmlState,
+                    readOnly = isReadOnly,
                     lineLimits = TextFieldLineLimits.MultiLine(),
                     textStyle = TextStyle(
                         color = theme.colors.onSurface,
@@ -1387,7 +1485,7 @@ private fun EditHtmlDialog(
                         lineHeight = 16.5.sp
                     ),
                     cursorBrush = SolidColor(theme.accent),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = if (wrapLines) Modifier.fillMaxWidth() else Modifier
                 )
             }
         }
@@ -1402,11 +1500,20 @@ private fun EditAttrDialog(
     hideStatusBar: Boolean,
     hideSystemNavigation: Boolean,
     onDismiss: () -> Unit,
-    onSave: (String, String, Boolean) -> Unit
+    onSave: (String, String, Boolean, String?, (String) -> Unit) -> Unit
 ) {
+    val context = LocalContext.current
+    var originalName by remember { mutableStateOf(existingAttrs.firstOrNull()?.name) }
     var name by remember { mutableStateOf(existingAttrs.firstOrNull()?.name.orEmpty()) }
     var value by remember { mutableStateOf(existingAttrs.firstOrNull()?.value.orEmpty()) }
-    val isExisting = existingAttrs.any { it.name == name.trim() }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    val trimmedName = name.trim()
+    val nameValid = trimmedName.isEmpty() || AttrNameRegex.matches(trimmedName)
+    val isEditingExisting = originalName != null && existingAttrs.any { it.name == originalName }
+    val origValue = originalName?.let { on -> existingAttrs.firstOrNull { it.name == on }?.value }
+    val isDirty = trimmedName != (originalName ?: "") || value != (origValue ?: "")
 
     ModaFoxDialog(
         title = stringResource(R.string.devtools_node_edit_attr),
@@ -1421,8 +1528,18 @@ private fun EditAttrDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (isExisting) {
-                    TextButton(onClick = { onSave(name.trim(), "", true) }) {
+                if (isEditingExisting) {
+                    TextButton(
+                        enabled = !saving,
+                        onClick = {
+                            saving = true
+                            errorMsg = null
+                            onSave(originalName!!, "", true, null) { err ->
+                                saving = false
+                                errorMsg = err
+                            }
+                        }
+                    ) {
                         Text(stringResource(R.string.action_delete))
                     }
                 } else {
@@ -1431,8 +1548,15 @@ private fun EditAttrDialog(
                 ModaFoxDialogActionFooter(
                     onCancel = onDismiss,
                     positiveLabel = stringResource(R.string.action_save),
-                    positiveEnabled = name.isNotBlank(),
-                    onPositive = { onSave(name.trim(), value, false) }
+                    positiveEnabled = !saving && trimmedName.isNotEmpty() && nameValid && isDirty,
+                    onPositive = {
+                        saving = true
+                        errorMsg = null
+                        onSave(trimmedName, value, false, originalName) { err ->
+                            saving = false
+                            errorMsg = err
+                        }
+                    }
                 )
             }
         }
@@ -1448,23 +1572,26 @@ private fun EditAttrDialog(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                val newSelected = originalName == null
                 Text(
                     text = "+ New",
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (!isExisting) theme.onAccent else theme.accent,
+                    color = if (newSelected) theme.onAccent else theme.accent,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(if (!isExisting) theme.accent else theme.accent.copy(alpha = 0.12f))
+                        .background(if (newSelected) theme.accent else theme.accent.copy(alpha = 0.12f))
                         .clickable {
+                            originalName = null
                             name = ""
                             value = ""
+                            errorMsg = null
                         }
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
                 existingAttrs.forEach { attr ->
-                    val selected = attr.name == name
+                    val selected = attr.name == originalName
                     Text(
                         text = attr.name,
                         fontSize = 11.sp,
@@ -1474,26 +1601,59 @@ private fun EditAttrDialog(
                             .clip(RoundedCornerShape(6.dp))
                             .background(if (selected) theme.accent else theme.inputSurface)
                             .clickable {
+                                originalName = attr.name
                                 name = attr.name
                                 value = attr.value
+                                errorMsg = null
                             }
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
             }
+            if (!nameValid) {
+                Text(
+                    text = "Invalid attribute name (use letters, digits, -, _, :, .).",
+                    fontSize = 11.sp,
+                    color = theme.colors.colorError
+                )
+            } else if (!errorMsg.isNullOrBlank()) {
+                Text(
+                    text = errorMsg!!,
+                    fontSize = 11.sp,
+                    color = theme.colors.colorError
+                )
+            }
             MonospaceCodeField(
                 value = name,
-                onValueChange = { name = it },
+                onValueChange = {
+                    name = it
+                    errorMsg = null
+                },
                 label = stringResource(R.string.devtools_attr_name),
                 theme = theme,
                 singleLine = true
             )
             MonospaceCodeField(
                 value = value,
-                onValueChange = { value = it },
+                onValueChange = {
+                    value = it
+                    errorMsg = null
+                },
                 label = stringResource(R.string.devtools_attr_value),
                 theme = theme,
-                singleLine = false
+                singleLine = false,
+                trailing = if (value.isNotEmpty()) {
+                    {
+                        Icon(
+                            imageVector = Icons.Filled.ContentCopy,
+                            contentDescription = stringResource(R.string.action_copy),
+                            tint = theme.accent,
+                            modifier = Modifier
+                                .size(16.dp)
+                                .clickable { copyDevToolsText(context, value) }
+                        )
+                    }
+                } else null
             )
         }
     }

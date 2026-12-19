@@ -516,16 +516,39 @@ object DevToolsController {
         }
     }
 
-    fun setOuterHtml(nodeId: Int, html: String) {
+    fun fetchNodeAttributes(nodeId: Int, callback: (List<DomAttr>) -> Unit) {
+        val session = currentSession() ?: run { callback(emptyList()); return }
+        val wv = session.webViewRef.get() ?: run { callback(emptyList()); return }
+        wv.sendDevToolsCmd("getAttrs", JSONObject().put("nid", nodeId)) { res ->
+            val arr = res?.optJSONArray("res")
+            val out = ArrayList<DomAttr>(arr?.length() ?: 0)
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    out.add(DomAttr(o.optString("n"), o.optString("v")))
+                }
+            }
+            ModaFoxGecko.main.post { callback(out) }
+        }
+    }
+
+    fun setOuterHtml(nodeId: Int, html: String, onResult: ((String?) -> Unit)? = null) {
         val session = currentSession() ?: return
         val wv = session.webViewRef.get() ?: return
         wv.sendDevToolsCmd("setOuterHtml", JSONObject().put("nid", nodeId).put("html", html)) { res ->
             val obj = res?.optJSONObject("res")
+            val ok = obj?.optBoolean("ok", false) ?: false
+            val err = if (ok) null else obj?.optString("err").orEmpty().ifEmpty { "Failed to update HTML." }
             val canUndo = obj?.optBoolean("canUndo") ?: session.ui.canUndoDom
+            val newNid = obj?.optInt("newNid", 0) ?: 0
             ModaFoxGecko.main.post {
-                session.ui = session.ui.copy(canUndoDom = canUndo)
+                session.ui = session.ui.copy(
+                    canUndoDom = canUndo,
+                    selectedNodeId = if (ok && newNid > 0) newNid else session.ui.selectedNodeId
+                )
                 emitIfActive(session)
-                refreshDom()
+                if (ok) refreshDom()
+                onResult?.invoke(err)
             }
         }
     }
@@ -544,21 +567,43 @@ object DevToolsController {
         }
     }
 
-    fun setAttribute(nodeId: Int, name: String, value: String, remove: Boolean = false) {
+    fun setAttribute(
+        nodeId: Int,
+        name: String,
+        value: String,
+        remove: Boolean = false,
+        oldName: String? = null,
+        onResult: ((String?) -> Unit)? = null
+    ) {
         val session = currentSession() ?: return
         val wv = session.webViewRef.get() ?: return
-        wv.sendDevToolsCmd(
-            "setAttr",
-            JSONObject().put("nid", nodeId).put("name", name).put("val", value).put("rm", remove)
-        ) { res ->
-            val resObj = res?.optJSONObject("res") ?: return@sendDevToolsCmd
-            val updated = parseDomNode(resObj.optJSONObject("node") ?: resObj) ?: return@sendDevToolsCmd
+        val payload = JSONObject()
+            .put("nid", nodeId)
+            .put("name", name)
+            .put("val", value)
+            .put("rm", remove)
+        if (!oldName.isNullOrBlank()) payload.put("oldName", oldName)
+        wv.sendDevToolsCmd("setAttr", payload) { res ->
+            val resObj = res?.optJSONObject("res")
+            if (resObj == null) {
+                ModaFoxGecko.main.post { onResult?.invoke("Failed to update attribute.") }
+                return@sendDevToolsCmd
+            }
+            if (resObj.has("ok") && !resObj.optBoolean("ok")) {
+                val err = resObj.optString("err").ifEmpty { "Failed to update attribute." }
+                ModaFoxGecko.main.post { onResult?.invoke(err) }
+                return@sendDevToolsCmd
+            }
+            val updated = parseDomNode(resObj.optJSONObject("node") ?: resObj)
             val canUndo = resObj.optBoolean("canUndo", session.ui.canUndoDom)
             ModaFoxGecko.main.post {
-                val nextRoot = session.ui.domRoot?.let { replaceDomNodeMetadata(it, updated) }
+                val nextRoot = if (updated != null) {
+                    session.ui.domRoot?.let { replaceDomNodeMetadata(it, updated) }
+                } else session.ui.domRoot
                 session.ui = session.ui.copy(domRoot = nextRoot, canUndoDom = canUndo)
                 emitIfActive(session)
                 loadStyles(nodeId, session.ui.showingAllComputed)
+                onResult?.invoke(null)
             }
         }
     }
