@@ -2242,4 +2242,14 @@
     <string name="devtools_audit_security">Security</string>
     <string name="devtools_audit_emulate">Emulate</string>
     <string name="devtools_reset">Reset</string>
+    <string name="devtools_html_wrap">Wrap</string>
+    <string name="devtools_html_scroll">Scroll</string>
+    <string name="devtools_html_root_readonly">Cannot replace &lt;%s&gt; directly.</string>
+    <string name="devtools_html_too_large">HTML is too large to edit (%s). Showing first 16 KB.</string>
+    <string name="devtools_html_preview_truncated">Preview truncated at 16 KB. Copy copies the full HTML.</string>
+    <string name="devtools_html_update_failed">Failed to update HTML.</string>
+    <string name="devtools_attr_new">+ New</string>
+    <string name="devtools_attr_invalid_name">Invalid attribute name (use letters, digits, -, _, :, .).</string>
+    <string name="devtools_attr_overwrite_warning">Will overwrite existing "%s" attribute.</string>
+    <string name="devtools_attr_update_failed">Failed to update attribute.</string>
 </resources>

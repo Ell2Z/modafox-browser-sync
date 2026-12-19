@@ -2282,4 +2282,14 @@
     <string name="qr_scanner_no_code_found">QR-код на изображении не найден</string>
     <string name="about_star_github_title">Поставить звезду на GitHub</string>
     <string name="about_star_github_summary">Нравится ModaFox? Поставьте звезду репозиторию \u2197</string>
+    <string name="devtools_html_wrap">Перенос</string>
+    <string name="devtools_html_scroll">Прокрутка</string>
+    <string name="devtools_html_root_readonly">Нельзя заменить &lt;%s&gt; напрямую.</string>
+    <string name="devtools_html_too_large">HTML слишком большой для редактирования (%s). Показаны первые 16 КБ.</string>
+    <string name="devtools_html_preview_truncated">Предпросмотр усечён до 16 КБ. Копировать копирует весь HTML.</string>
+    <string name="devtools_html_update_failed">Не удалось обновить HTML.</string>
+    <string name="devtools_attr_new">+ Новый</string>
+    <string name="devtools_attr_invalid_name">Недопустимое имя атрибута (буквы, цифры, -, _, :, .).</string>
+    <string name="devtools_attr_overwrite_warning">Существующий атрибут «%s» будет перезаписан.</string>
+    <string name="devtools_attr_update_failed">Не удалось обновить атрибут.</string>
 </resources>

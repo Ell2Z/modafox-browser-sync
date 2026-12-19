@@ -2203,4 +2203,14 @@
     <string name="qr_scanner_no_code_found">छवि में कोई QR कोड नहीं मिला</string>
     <string name="about_star_github_title">GitHub पर स्टार दें</string>
     <string name="about_star_github_summary">ModaFox पसंद आ रहा है? रिपॉजिटरी को स्टार दें \u2197</string>
+    <string name="devtools_html_wrap">रैप</string>
+    <string name="devtools_html_scroll">स्क्रॉल</string>
+    <string name="devtools_html_root_readonly">&lt;%s&gt; को सीधे बदला नहीं जा सकता।</string>
+    <string name="devtools_html_too_large">संपादन के लिए HTML बहुत बड़ा है (%s)। पहले 16 KB दिखाए जा रहे हैं।</string>
+    <string name="devtools_html_preview_truncated">पूर्वावलोकन 16 KB पर छोटा किया गया। कॉपी पूरा HTML कॉपी करता है।</string>
+    <string name="devtools_html_update_failed">HTML अपडेट करने में विफल।</string>
+    <string name="devtools_attr_new">+ नया</string>
+    <string name="devtools_attr_invalid_name">अमान्य एट्रिब्यूट नाम (अक्षर, अंक, -, _, :, . उपयोग करें)।</string>
+    <string name="devtools_attr_overwrite_warning">मौजूदा "%s" एट्रिब्यूट ओवरराइट हो जाएगा।</string>
+    <string name="devtools_attr_update_failed">एट्रिब्यूट अपडेट करने में विफल।</string>
 </resources>

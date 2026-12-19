@@ -2144,4 +2144,14 @@
     <string name="qr_scanner_no_code_found">图片中未找到二维码</string>
     <string name="about_star_github_title">在 GitHub 上点星标</string>
     <string name="about_star_github_summary">喜欢 ModaFox？给仓库点个星标 \u2197</string>
+    <string name="devtools_html_wrap">换行</string>
+    <string name="devtools_html_scroll">滚动</string>
+    <string name="devtools_html_root_readonly">无法直接替换 &lt;%s&gt;。</string>
+    <string name="devtools_html_too_large">HTML 过大无法编辑（%s），仅显示前 16 KB。</string>
+    <string name="devtools_html_preview_truncated">预览已截断至 16 KB。复制将复制完整 HTML。</string>
+    <string name="devtools_html_update_failed">更新 HTML 失败。</string>
+    <string name="devtools_attr_new">+ 新建</string>
+    <string name="devtools_attr_invalid_name">属性名无效（请使用字母、数字、-、_、:、.）。</string>
+    <string name="devtools_attr_overwrite_warning">将覆盖现有属性“%s”。</string>
+    <string name="devtools_attr_update_failed">更新属性失败。</string>
 </resources>

@@ -2223,4 +2223,14 @@
     <string name="qr_scanner_no_code_found">Walang nakitang QR code sa larawan</string>
     <string name="about_star_github_title">I-star sa GitHub</string>
     <string name="about_star_github_summary">Gusto mo ba ang ModaFox? Bigyan ng star ang repository \u2197</string>
+    <string name="devtools_html_wrap">I-wrap</string>
+    <string name="devtools_html_scroll">I-scroll</string>
+    <string name="devtools_html_root_readonly">Hindi maaaring palitan nang direkta ang &lt;%s&gt;.</string>
+    <string name="devtools_html_too_large">Masyadong malaki ang HTML para i-edit (%s). Ipinapakita ang unang 16 KB.</string>
+    <string name="devtools_html_preview_truncated">Pinutol ang preview sa 16 KB. Kinokopya ng Kopyahin ang buong HTML.</string>
+    <string name="devtools_html_update_failed">Nabigong i-update ang HTML.</string>
+    <string name="devtools_attr_new">+ Bago</string>
+    <string name="devtools_attr_invalid_name">Hindi wastong pangalan ng attribute (gumamit ng letra, numero, -, _, :, .).</string>
+    <string name="devtools_attr_overwrite_warning">Mapapalitan nito ang umiiral na attribute na "%s".</string>
+    <string name="devtools_attr_update_failed">Nabigong i-update ang attribute.</string>
 </resources>

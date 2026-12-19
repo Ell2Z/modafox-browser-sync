@@ -1965,14 +1965,16 @@
         }
       } else if (cmd === "getAttrs") {
         var gaEl = getNode(m.nid);
-        var gaOut = [];
         if (gaEl && gaEl.nodeType === 1 && gaEl.attributes) {
+          var gaOut = [];
           for (var gi = 0; gi < Math.min(gaEl.attributes.length, 64); gi++) {
             var ga = gaEl.attributes[gi];
             gaOut.push({ n: ga.name, v: ga.value });
           }
+          res = { ok: true, attrs: gaOut };
+        } else {
+          res = { ok: false, err: "Element no longer exists." };
         }
-        res = gaOut;
       } else if (cmd === "setAttr") {
         var atEl = getNode(m.nid);
         var attrName = String(m.name || "").trim();
@@ -1983,21 +1985,26 @@
               res = { ok: false, err: "Invalid attribute name: " + attrName };
             } else {
               var isRename = !m.rm && oldAttrName && oldAttrName !== attrName;
-              pushDomUndo({
-                t: "attr",
-                el: atEl,
-                name: attrName,
-                had: atEl.hasAttribute(attrName),
-                val: atEl.getAttribute(attrName),
-                oldName: isRename ? oldAttrName : "",
-                oldHad: isRename ? atEl.hasAttribute(oldAttrName) : false,
-                oldVal: isRename ? atEl.getAttribute(oldAttrName) : null
-              });
-              if (m.rm) {
-                atEl.removeAttribute(attrName);
-              } else {
-                if (isRename) atEl.removeAttribute(oldAttrName);
-                atEl.setAttribute(attrName, m.val || "");
+              var nextVal = m.val || "";
+              var isNoOp = (m.rm && !atEl.hasAttribute(attrName)) ||
+                (!m.rm && !isRename && atEl.hasAttribute(attrName) && atEl.getAttribute(attrName) === nextVal);
+              if (!isNoOp) {
+                pushDomUndo({
+                  t: "attr",
+                  el: atEl,
+                  name: attrName,
+                  had: atEl.hasAttribute(attrName),
+                  val: atEl.getAttribute(attrName),
+                  oldName: isRename ? oldAttrName : "",
+                  oldHad: isRename ? atEl.hasAttribute(oldAttrName) : false,
+                  oldVal: isRename ? atEl.getAttribute(oldAttrName) : null
+                });
+                if (m.rm) {
+                  atEl.removeAttribute(attrName);
+                } else {
+                  if (isRename) atEl.removeAttribute(oldAttrName);
+                  atEl.setAttribute(attrName, nextVal);
+                }
               }
               res = { ok: true, node: describeNode(atEl, 0), canUndo: domUndoStack.length > 0 };
             }

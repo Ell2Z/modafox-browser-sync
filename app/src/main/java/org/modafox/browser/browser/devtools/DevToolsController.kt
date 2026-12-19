@@ -516,11 +516,16 @@ object DevToolsController {
         }
     }
 
-    fun fetchNodeAttributes(nodeId: Int, callback: (List<DomAttr>) -> Unit) {
-        val session = currentSession() ?: run { callback(emptyList()); return }
-        val wv = session.webViewRef.get() ?: run { callback(emptyList()); return }
+    fun fetchNodeAttributes(nodeId: Int, callback: (List<DomAttr>?) -> Unit) {
+        val session = currentSession() ?: run { callback(null); return }
+        val wv = session.webViewRef.get() ?: run { callback(null); return }
         wv.sendDevToolsCmd("getAttrs", JSONObject().put("nid", nodeId)) { res ->
-            val arr = res?.optJSONArray("res")
+            val obj = res?.optJSONObject("res")
+            if (obj == null || !obj.optBoolean("ok", false)) {
+                ModaFoxGecko.main.post { callback(null) }
+                return@sendDevToolsCmd
+            }
+            val arr = obj.optJSONArray("attrs")
             val out = ArrayList<DomAttr>(arr?.length() ?: 0)
             if (arr != null) {
                 for (i in 0 until arr.length()) {
@@ -538,7 +543,7 @@ object DevToolsController {
         wv.sendDevToolsCmd("setOuterHtml", JSONObject().put("nid", nodeId).put("html", html)) { res ->
             val obj = res?.optJSONObject("res")
             val ok = obj?.optBoolean("ok", false) ?: false
-            val err = if (ok) null else obj?.optString("err").orEmpty().ifEmpty { "Failed to update HTML." }
+            val err = if (ok) null else obj?.optString("err").orEmpty()
             val canUndo = obj?.optBoolean("canUndo") ?: session.ui.canUndoDom
             val newNid = obj?.optInt("newNid", 0) ?: 0
             ModaFoxGecko.main.post {
@@ -586,11 +591,11 @@ object DevToolsController {
         wv.sendDevToolsCmd("setAttr", payload) { res ->
             val resObj = res?.optJSONObject("res")
             if (resObj == null) {
-                ModaFoxGecko.main.post { onResult?.invoke("Failed to update attribute.") }
+                ModaFoxGecko.main.post { onResult?.invoke("") }
                 return@sendDevToolsCmd
             }
             if (resObj.has("ok") && !resObj.optBoolean("ok")) {
-                val err = resObj.optString("err").ifEmpty { "Failed to update attribute." }
+                val err = resObj.optString("err")
                 ModaFoxGecko.main.post { onResult?.invoke(err) }
                 return@sendDevToolsCmd
             }

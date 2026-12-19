@@ -2144,4 +2144,14 @@
     <string name="qr_scanner_no_code_found">Không tìm thấy mã QR trong ảnh</string>
     <string name="about_star_github_title">Gắn sao trên GitHub</string>
     <string name="about_star_github_summary">Thích ModaFox? Hãy gắn sao cho kho mã nguồn \u2197</string>
+    <string name="devtools_html_wrap">Ngắt dòng</string>
+    <string name="devtools_html_scroll">Cuộn</string>
+    <string name="devtools_html_root_readonly">Không thể thay thế trực tiếp &lt;%s&gt;.</string>
+    <string name="devtools_html_too_large">HTML quá lớn để chỉnh sửa (%s). Đang hiển thị 16 KB đầu.</string>
+    <string name="devtools_html_preview_truncated">Bản xem trước bị cắt ở 16 KB. Sao chép sẽ sao chép toàn bộ HTML.</string>
+    <string name="devtools_html_update_failed">Không thể cập nhật HTML.</string>
+    <string name="devtools_attr_new">+ Mới</string>
+    <string name="devtools_attr_invalid_name">Tên thuộc tính không hợp lệ (dùng chữ cái, chữ số, -, _, :, .).</string>
+    <string name="devtools_attr_overwrite_warning">Sẽ ghi đè thuộc tính "%s" hiện có.</string>
+    <string name="devtools_attr_update_failed">Không thể cập nhật thuộc tính.</string>
 </resources>

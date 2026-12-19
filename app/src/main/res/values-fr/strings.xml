@@ -2171,4 +2171,14 @@
     <string name="qr_scanner_no_code_found">Aucun code QR trouvé dans l\'image</string>
     <string name="about_star_github_title">Mettre une étoile sur GitHub</string>
     <string name="about_star_github_summary">Vous aimez ModaFox ? Donnez une étoile au dépôt \u2197</string>
+    <string name="devtools_html_wrap">Retour</string>
+    <string name="devtools_html_scroll">Défiler</string>
+    <string name="devtools_html_root_readonly">Impossible de remplacer &lt;%s&gt; directement.</string>
+    <string name="devtools_html_too_large">HTML trop volumineux pour être modifié (%s). Affichage des 16 premiers Ko.</string>
+    <string name="devtools_html_preview_truncated">Aperçu tronqué à 16 Ko. Copier copie le HTML complet.</string>
+    <string name="devtools_html_update_failed">Échec de la mise à jour du HTML.</string>
+    <string name="devtools_attr_new">+ Nouveau</string>
+    <string name="devtools_attr_invalid_name">Nom d\'attribut invalide (lettres, chiffres, -, _, :, .).</string>
+    <string name="devtools_attr_overwrite_warning">Remplacera l\'attribut existant « %s ».</string>
+    <string name="devtools_attr_update_failed">Échec de la mise à jour de l\'attribut.</string>
 </resources>

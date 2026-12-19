@@ -75,7 +75,6 @@ import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.ModaFoxDialog
-import org.modafox.browser.ui.ModaFoxDialogActionFooter
 import org.modafox.browser.ui.rememberSyncedTextFieldState
 
 private data class FlatDomRow(
@@ -358,7 +357,8 @@ internal fun DevToolsElementsTab(
                         }
                         NodeActionChip(Icons.Filled.Code, stringResource(R.string.devtools_edit_html), theme) {
                             DevToolsController.performNodeOp(state.selectedNodeId, "outerHtml") { html ->
-                                editHtmlText = html
+                                if (html.isNotEmpty()) editHtmlText = html
+                                else DevToolsController.refreshDom()
                             }
                         }
                         NodeActionChip(Icons.Filled.ContentCopy, stringResource(R.string.devtools_node_copy_selector), theme) {
@@ -378,7 +378,8 @@ internal fun DevToolsElementsTab(
                         }
                         NodeActionChip(Icons.Filled.Edit, stringResource(R.string.devtools_node_edit_attr), theme) {
                             DevToolsController.fetchNodeAttributes(state.selectedNodeId) { fullAttrs ->
-                                attrDialogAttrs = fullAttrs
+                                if (fullAttrs != null) attrDialogAttrs = fullAttrs
+                                else DevToolsController.refreshDom()
                             }
                         }
                         NodeActionChip(Icons.Filled.Delete, stringResource(R.string.action_delete), theme, isDestructive = true) {
@@ -460,11 +461,18 @@ internal fun DevToolsElementsTab(
     val htmlDraft = editHtmlText
     if (htmlDraft != null && state.selectedNodeId > 0) {
         val isRootTag = selectedTag == "html" || selectedTag == "head" || selectedTag == "body"
+        val tooLarge = htmlDraft.length > MaxEditableHtmlChars
+        val readOnly = isRootTag || tooLarge
+        val reason = when {
+            isRootTag -> stringResource(R.string.devtools_html_root_readonly, selectedTag)
+            tooLarge -> stringResource(R.string.devtools_html_too_large, formatCharSize(htmlDraft.length))
+            else -> null
+        }
         EditHtmlDialog(
             selector = targetSelector.ifEmpty { if (selectedTag.isNotEmpty()) "<$selectedTag>" else "" },
             initialHtml = htmlDraft,
-            isReadOnly = isRootTag,
-            readOnlyReason = if (isRootTag) "Cannot replace <$selectedTag> directly." else null,
+            isReadOnly = readOnly,
+            readOnlyReason = reason,
             theme = theme,
             hideStatusBar = hideStatusBar,
             hideSystemNavigation = hideSystemNavigation,
@@ -1223,11 +1231,35 @@ private val QuickCssProps = listOf(
     "color", "background-color", "display", "padding", "margin", "font-size", "border", "opacity", "width", "gap"
 )
 
+private const val MaxReadOnlyHtmlPreviewChars = 16_000
+private const val MaxEditableHtmlChars = 80_000
+private const val MaxPrettyPrintHtmlChars = 50_000
+
+private fun formatCharSize(chars: Int): String =
+    if (chars >= 1024) String.format(java.util.Locale.US, "%.1f KB", chars / 1024f) else "$chars ch"
+
+private fun findTagEnd(s: String, start: Int): Int {
+    var quote = '\u0000'
+    var i = start
+    while (i < s.length) {
+        val ch = s[i]
+        if (quote != '\u0000') {
+            if (ch == quote) quote = '\u0000'
+        } else if (ch == '"' || ch == '\'') {
+            quote = ch
+        } else if (ch == '>') {
+            return i
+        }
+        i++
+    }
+    return -1
+}
+
 private val AttrNameRegex = Regex("^[A-Za-z_:][A-Za-z0-9_.:-]*$")
 
 private fun formatHtmlSnippet(raw: String): String {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty() || trimmed.length > 50_000) return raw
+    if (trimmed.isEmpty() || trimmed.length > MaxPrettyPrintHtmlChars) return raw
     val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr")
     val rawTags = setOf("script", "style", "pre", "textarea")
     val out = StringBuilder()
@@ -1247,7 +1279,7 @@ private fun formatHtmlSnippet(raw: String): String {
             continue
         }
         if (trimmed[i] == '<') {
-            val close = trimmed.indexOf('>', i + 1)
+            val close = findTagEnd(trimmed, i + 1)
             if (close < 0) {
                 out.append(trimmed.substring(i))
                 break
@@ -1370,6 +1402,50 @@ private fun MonospaceCodeField(
 }
 
 @Composable
+private fun DevToolsDialogFooter(
+    theme: DevToolsTheme,
+    onCancel: () -> Unit,
+    positiveLabel: String,
+    positiveEnabled: Boolean,
+    onPositive: () -> Unit,
+    showDelete: Boolean = false,
+    deleteEnabled: Boolean = true,
+    onDelete: (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (showDelete && onDelete != null) {
+            TextButton(enabled = deleteEnabled, onClick = onDelete) {
+                Text(
+                    text = stringResource(R.string.action_delete),
+                    color = if (deleteEnabled) theme.colors.colorError else theme.colors.secondaryText,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        TextButton(onClick = onCancel) {
+            Text(
+                text = stringResource(R.string.action_cancel),
+                color = theme.colors.primary,
+                fontWeight = FontWeight.Medium
+            )
+        }
+        TextButton(enabled = positiveEnabled, onClick = onPositive) {
+            Text(
+                text = positiveLabel,
+                color = if (positiveEnabled) theme.colors.primary else theme.colors.secondaryText,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
 private fun EditHtmlDialog(
     selector: String,
     initialHtml: String,
@@ -1382,13 +1458,19 @@ private fun EditHtmlDialog(
     onSave: (String, (String) -> Unit) -> Unit
 ) {
     val context = LocalContext.current
-    var html by remember { mutableStateOf(initialHtml) }
+    val fallbackErr = stringResource(R.string.devtools_html_update_failed)
+    val previewTruncated = isReadOnly && initialHtml.length > MaxReadOnlyHtmlPreviewChars
+    val displayedInitial = remember(initialHtml, previewTruncated) {
+        if (previewTruncated) initialHtml.take(MaxReadOnlyHtmlPreviewChars) else initialHtml
+    }
+    var html by remember(displayedInitial) { mutableStateOf(displayedInitial) }
     var wrapLines by remember { mutableStateOf(true) }
-    var errorMsg by remember { mutableStateOf(readOnlyReason) }
+    var errorMsg by remember(readOnlyReason) { mutableStateOf(readOnlyReason) }
     var saving by remember { mutableStateOf(false) }
     val vScroll = rememberScrollState()
     val hScroll = rememberScrollState()
-    val dirty = html != initialHtml
+    val dirty = !isReadOnly && html != displayedInitial
+    val canPretty = !isReadOnly && html.length <= MaxPrettyPrintHtmlChars
 
     ModaFoxDialog(
         title = stringResource(R.string.devtools_edit_html),
@@ -1396,7 +1478,8 @@ private fun EditHtmlDialog(
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ModaFoxDialogActionFooter(
+            DevToolsDialogFooter(
+                theme = theme,
                 onCancel = onDismiss,
                 positiveLabel = stringResource(R.string.action_save),
                 positiveEnabled = !isReadOnly && !saving && dirty && html.isNotBlank(),
@@ -1405,7 +1488,7 @@ private fun EditHtmlDialog(
                     errorMsg = null
                     onSave(html) { err ->
                         saving = false
-                        errorMsg = err
+                        errorMsg = err.ifBlank { fallbackErr }
                     }
                 }
             )
@@ -1421,14 +1504,16 @@ private fun EditHtmlDialog(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                if (canPretty) {
+                    DevToolsFilterChip(
+                        label = stringResource(R.string.devtools_pretty_print),
+                        selected = false,
+                        theme = theme,
+                        onClick = { html = formatHtmlSnippet(html) }
+                    )
+                }
                 DevToolsFilterChip(
-                    label = stringResource(R.string.devtools_pretty_print),
-                    selected = false,
-                    theme = theme,
-                    onClick = { html = formatHtmlSnippet(html) }
-                )
-                DevToolsFilterChip(
-                    label = if (wrapLines) "Wrap" else "Scroll",
+                    label = stringResource(if (wrapLines) R.string.devtools_html_wrap else R.string.devtools_html_scroll),
                     selected = wrapLines,
                     theme = theme,
                     onClick = { wrapLines = !wrapLines }
@@ -1437,11 +1522,11 @@ private fun EditHtmlDialog(
                     label = stringResource(R.string.action_copy),
                     selected = false,
                     theme = theme,
-                    onClick = { copyDevToolsText(context, html) }
+                    onClick = { copyDevToolsText(context, if (dirty) html else initialHtml) }
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    text = "${html.length} ch",
+                    text = formatCharSize(if (dirty) html.length else initialHtml.length),
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
                     color = theme.colors.secondaryText
@@ -1457,6 +1542,13 @@ private fun EditHtmlDialog(
                         .clip(RoundedCornerShape(8.dp))
                         .background(theme.colors.colorErrorContainer.copy(alpha = 0.35f))
                         .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+            }
+            if (previewTruncated) {
+                Text(
+                    text = stringResource(R.string.devtools_html_preview_truncated),
+                    fontSize = 10.5.sp,
+                    color = theme.colors.secondaryText
                 )
             }
             val htmlState = rememberSyncedTextFieldState(html) {
@@ -1503,6 +1595,7 @@ private fun EditAttrDialog(
     onSave: (String, String, Boolean, String?, (String) -> Unit) -> Unit
 ) {
     val context = LocalContext.current
+    val fallbackErr = stringResource(R.string.devtools_attr_update_failed)
     var originalName by remember { mutableStateOf(existingAttrs.firstOrNull()?.name) }
     var name by remember { mutableStateOf(existingAttrs.firstOrNull()?.name.orEmpty()) }
     var value by remember { mutableStateOf(existingAttrs.firstOrNull()?.value.orEmpty()) }
@@ -1514,6 +1607,8 @@ private fun EditAttrDialog(
     val isEditingExisting = originalName != null && existingAttrs.any { it.name == originalName }
     val origValue = originalName?.let { on -> existingAttrs.firstOrNull { it.name == on }?.value }
     val isDirty = trimmedName != (originalName ?: "") || value != (origValue ?: "")
+    val willOverwrite = trimmedName.isNotEmpty() && nameValid && trimmedName != originalName &&
+        existingAttrs.any { it.name == trimmedName }
 
     ModaFoxDialog(
         title = stringResource(R.string.devtools_node_edit_attr),
@@ -1521,44 +1616,30 @@ private fun EditAttrDialog(
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (isEditingExisting) {
-                    TextButton(
-                        enabled = !saving,
-                        onClick = {
-                            saving = true
-                            errorMsg = null
-                            onSave(originalName!!, "", true, null) { err ->
-                                saving = false
-                                errorMsg = err
-                            }
-                        }
-                    ) {
-                        Text(stringResource(R.string.action_delete))
+            DevToolsDialogFooter(
+                theme = theme,
+                showDelete = isEditingExisting,
+                deleteEnabled = !saving,
+                onDelete = {
+                    saving = true
+                    errorMsg = null
+                    onSave(originalName!!, "", true, null) { err ->
+                        saving = false
+                        errorMsg = err.ifBlank { fallbackErr }
                     }
-                } else {
-                    Spacer(Modifier.width(1.dp))
+                },
+                onCancel = onDismiss,
+                positiveLabel = stringResource(R.string.action_save),
+                positiveEnabled = !saving && trimmedName.isNotEmpty() && nameValid && isDirty,
+                onPositive = {
+                    saving = true
+                    errorMsg = null
+                    onSave(trimmedName, value, false, originalName) { err ->
+                        saving = false
+                        errorMsg = err.ifBlank { fallbackErr }
+                    }
                 }
-                ModaFoxDialogActionFooter(
-                    onCancel = onDismiss,
-                    positiveLabel = stringResource(R.string.action_save),
-                    positiveEnabled = !saving && trimmedName.isNotEmpty() && nameValid && isDirty,
-                    onPositive = {
-                        saving = true
-                        errorMsg = null
-                        onSave(trimmedName, value, false, originalName) { err ->
-                            saving = false
-                            errorMsg = err
-                        }
-                    }
-                )
-            }
+            )
         }
     ) {
         Column(
@@ -1574,7 +1655,7 @@ private fun EditAttrDialog(
             ) {
                 val newSelected = originalName == null
                 Text(
-                    text = "+ New",
+                    text = stringResource(R.string.devtools_attr_new),
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
@@ -1612,13 +1693,19 @@ private fun EditAttrDialog(
             }
             if (!nameValid) {
                 Text(
-                    text = "Invalid attribute name (use letters, digits, -, _, :, .).",
+                    text = stringResource(R.string.devtools_attr_invalid_name),
                     fontSize = 11.sp,
                     color = theme.colors.colorError
                 )
             } else if (!errorMsg.isNullOrBlank()) {
                 Text(
                     text = errorMsg!!,
+                    fontSize = 11.sp,
+                    color = theme.colors.colorError
+                )
+            } else if (willOverwrite) {
+                Text(
+                    text = stringResource(R.string.devtools_attr_overwrite_warning, trimmedName),
                     fontSize = 11.sp,
                     color = theme.colors.colorError
                 )
@@ -1681,27 +1768,15 @@ private fun EditStyleDialog(
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (allowDelete && prop.isNotBlank()) {
-                    TextButton(onClick = { onSave(prop.trim(), "", true) }) {
-                        Text(stringResource(R.string.action_delete))
-                    }
-                } else {
-                    Spacer(Modifier.width(1.dp))
-                }
-                ModaFoxDialogActionFooter(
-                    onCancel = onDismiss,
-                    positiveLabel = stringResource(R.string.action_save),
-                    positiveEnabled = prop.isNotBlank(),
-                    onPositive = { onSave(prop.trim(), value.trim(), false) }
-                )
-            }
+            DevToolsDialogFooter(
+                theme = theme,
+                showDelete = allowDelete && prop.isNotBlank(),
+                onDelete = { onSave(prop.trim(), "", true) },
+                onCancel = onDismiss,
+                positiveLabel = stringResource(R.string.action_save),
+                positiveEnabled = prop.isNotBlank(),
+                onPositive = { onSave(prop.trim(), value.trim(), false) }
+            )
         }
     ) {
         Column(

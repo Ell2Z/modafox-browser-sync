@@ -2238,4 +2238,14 @@
     <string name="qr_scanner_no_code_found">No se encontró ningún código QR en la imagen</string>
     <string name="about_star_github_title">Dar estrella en GitHub</string>
     <string name="about_star_github_summary">¿Te gusta ModaFox? Dale una estrella al repositorio \u2197</string>
+    <string name="devtools_html_wrap">Ajustar</string>
+    <string name="devtools_html_scroll">Desplazar</string>
+    <string name="devtools_html_root_readonly">No se puede reemplazar &lt;%s&gt; directamente.</string>
+    <string name="devtools_html_too_large">El HTML es demasiado grande para editar (%s). Se muestran los primeros 16 KB.</string>
+    <string name="devtools_html_preview_truncated">Vista previa truncada a 16 KB. Copiar copia el HTML completo.</string>
+    <string name="devtools_html_update_failed">No se pudo actualizar el HTML.</string>
+    <string name="devtools_attr_new">+ Nuevo</string>
+    <string name="devtools_attr_invalid_name">Nombre de atributo no válido (usa letras, dígitos, -, _, :, .).</string>
+    <string name="devtools_attr_overwrite_warning">Sobrescribirá el atributo existente "%s".</string>
+    <string name="devtools_attr_update_failed">No se pudo actualizar el atributo.</string>
 </resources>

@@ -2279,4 +2279,14 @@
     <string name="qr_scanner_no_code_found">لم يتم العثور على رمز QR في الصورة</string>
     <string name="about_star_github_title">قيّم على GitHub</string>
     <string name="about_star_github_summary">هل يعجبك ModaFox؟ امنح المستودع نجمة \u2197</string>
+    <string name="devtools_html_wrap">التفاف</string>
+    <string name="devtools_html_scroll">تمرير</string>
+    <string name="devtools_html_root_readonly">لا يمكن استبدال &lt;%s&gt; مباشرةً.</string>
+    <string name="devtools_html_too_large">HTML كبير جداً للتعديل (%s). يتم عرض أول 16 كيلوبايت.</string>
+    <string name="devtools_html_preview_truncated">تم اقتطاع المعاينة عند 16 كيلوبايت. ينسخ زر النسخ كامل HTML.</string>
+    <string name="devtools_html_update_failed">فشل تحديث HTML.</string>
+    <string name="devtools_attr_new">+ جديد</string>
+    <string name="devtools_attr_invalid_name">اسم السمة غير صالح (استخدم أحرفاً وأرقاماً و- و_ و: و.).</string>
+    <string name="devtools_attr_overwrite_warning">سيؤدي هذا إلى استبدال السمة الحالية "%s".</string>
+    <string name="devtools_attr_update_failed">فشل تحديث السمة.</string>
 </resources>

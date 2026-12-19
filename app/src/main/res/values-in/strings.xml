@@ -2176,4 +2176,14 @@
     <string name="qr_scanner_no_code_found">Kode QR tidak ditemukan di gambar</string>
     <string name="about_star_github_title">Beri bintang di GitHub</string>
     <string name="about_star_github_summary">Suka ModaFox? Beri bintang pada repositori \u2197</string>
+    <string name="devtools_html_wrap">Bungkus</string>
+    <string name="devtools_html_scroll">Gulir</string>
+    <string name="devtools_html_root_readonly">Tidak dapat mengganti &lt;%s&gt; secara langsung.</string>
+    <string name="devtools_html_too_large">HTML terlalu besar untuk diedit (%s). Menampilkan 16 KB pertama.</string>
+    <string name="devtools_html_preview_truncated">Pratinjau dipotong pada 16 KB. Salin menyalin seluruh HTML.</string>
+    <string name="devtools_html_update_failed">Gagal memperbarui HTML.</string>
+    <string name="devtools_attr_new">+ Baru</string>
+    <string name="devtools_attr_invalid_name">Nama atribut tidak valid (gunakan huruf, angka, -, _, :, .).</string>
+    <string name="devtools_attr_overwrite_warning">Akan menimpa atribut "%s" yang sudah ada.</string>
+    <string name="devtools_attr_update_failed">Gagal memperbarui atribut.</string>
 </resources>
