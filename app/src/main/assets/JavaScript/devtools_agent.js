@@ -437,11 +437,26 @@
     } catch (e) {}
 
     try {
+      var cspSeen = Object.create(null);
       W.addEventListener("securitypolicyviolation", exportFunction(function (ev) {
         if (!active) return;
         var blocked = ev.blockedURI || "inline";
         var dir = ev.effectiveDirective || ev.violatedDirective || "policy";
-        pushLog("error", ["CSP violation: blocked '" + blocked + "' (" + dir + ")"], "CSP", "");
+        var src = "CSP";
+        if (ev.sourceFile) {
+          try {
+            var cu = new URL(ev.sourceFile);
+            src = "CSP · " + (cu.pathname.split("/").filter(Boolean).pop() || cu.host) + ":" + (ev.lineNumber || 0);
+          } catch (e) {
+            src = "CSP · " + ev.sourceFile + ":" + (ev.lineNumber || 0);
+          }
+        }
+        var key = blocked + "|" + dir + "|" + src;
+        if (cspSeen[key]) return;
+        cspSeen[key] = 1;
+        var detail = "CSP violation: blocked '" + blocked + "' (" + dir + ")";
+        if (ev.sample) detail += " — " + trunc(String(ev.sample), 80);
+        pushLog("error", [detail], src, "");
       }, W));
     } catch (e) {}
 

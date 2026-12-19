@@ -17,7 +17,31 @@ function ser(v) {
   } catch (e) { return "null"; }
 }
 
+var cspEvalBlocked = false;
+var cspInlineBlocked = false;
+var cspInlineAllowed = false;
+
+function canInjectInline() {
+  if (cspInlineBlocked) return false;
+  if (cspInlineAllowed) return true;
+  if (!document.documentElement) return false;
+  try {
+    var probe = document.createElement("script");
+    probe.textContent = "window.__mfInlineOk=1";
+    (document.head || document.documentElement).appendChild(probe);
+    probe.remove();
+    if (W && W.__mfInlineOk) {
+      try { delete W.__mfInlineOk; } catch (de) {}
+      cspInlineAllowed = true;
+      return true;
+    }
+  } catch (e) {}
+  cspInlineBlocked = true;
+  return false;
+}
+
 function injectElement(code) {
+  if (!canInjectInline()) return;
   var run = function () {
     var s = document.createElement("script");
     s.textContent = code;
@@ -32,11 +56,18 @@ function injectElement(code) {
 }
 
 function pageEval(code) {
+  if (cspEvalBlocked) {
+    if (!cspInlineBlocked) {
+      try { injectElement(code); } catch (e2) {}
+    }
+    return { ok: false };
+  }
   try {
     return { ok: true, v: W.eval(code) };
   } catch (e) {
     var msg = String(e && e.message ? e.message : e);
     if (/CSP|unsafe-eval|call to eval|EvalError|blocked/i.test(msg)) {
+      cspEvalBlocked = true;
       try { injectElement(code); } catch (e2) {}
     }
     return { ok: false };
