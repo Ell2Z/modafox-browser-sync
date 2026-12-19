@@ -2233,4 +2233,10 @@
     <string name="devtools_attr_invalid_name">Hindi wastong pangalan ng attribute (gumamit ng letra, numero, -, _, :, .).</string>
     <string name="devtools_attr_overwrite_warning">Mapapalitan nito ang umiiral na attribute na "%s".</string>
     <string name="devtools_attr_update_failed">Nabigong i-update ang attribute.</string>
+    <string name="devtools_discard_changes">Itapon ang hindi na-save na mga pagbabago?</string>
+    <string name="devtools_keep_editing">Panatilihin</string>
+    <string name="devtools_discard">Itapon</string>
+    <string name="devtools_apply">Ilapat</string>
+    <string name="devtools_revert">Ibalik</string>
+    <string name="devtools_attributes_empty">Walang attribute ang element na ito.</string>
 </resources>

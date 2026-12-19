@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,8 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -39,7 +36,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,14 +52,12 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -74,8 +68,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxCheckbox
-import org.modafox.browser.ui.ModaFoxDialog
-import org.modafox.browser.ui.rememberSyncedTextFieldState
 
 private data class FlatDomRow(
     val node: DomNodeItem,
@@ -97,10 +89,82 @@ internal fun DevToolsElementsTab(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var attrDialogAttrs by remember { mutableStateOf<List<DomAttr>?>(null) }
-    var editHtmlText by remember { mutableStateOf<String?>(null) }
-    var styleDialogTarget by remember { mutableStateOf<CssDecl?>(null) }
-    var addStyleDialogOpen by remember { mutableStateOf(false) }
+    var attrsEditorList by remember { mutableStateOf<List<DomAttr>?>(null) }
+    var htmlEditorText by remember { mutableStateOf<String?>(null) }
+    var previousDockMode by remember { mutableStateOf<DevToolsDockMode?>(null) }
+    var editingStyleTarget by remember { mutableStateOf<CssDecl?>(null) }
+    var addingStyleInline by remember { mutableStateOf(false) }
+
+    fun closeHtmlEditor() {
+        htmlEditorText = null
+        previousDockMode?.let { prev ->
+            if (prev != DevToolsDockMode.EXPANDED) DevToolsController.setDockMode(prev)
+        }
+        previousDockMode = null
+    }
+
+    LaunchedEffect(state.selectedNodeId) {
+        if (attrsEditorList != null) attrsEditorList = null
+        if (htmlEditorText != null) closeHtmlEditor()
+        editingStyleTarget = null
+        addingStyleInline = false
+    }
+
+    val targetSelector = state.selectedStyles?.selector.orEmpty()
+    val selectedTag = remember(state.domRoot, state.selectedNodeId) {
+        fun findTag(n: DomNodeItem?): String? {
+            if (n == null) return null
+            if (n.nodeId == state.selectedNodeId) return n.tag.lowercase()
+            n.children?.forEach { ch -> findTag(ch)?.let { return it } }
+            return null
+        }
+        findTag(state.domRoot).orEmpty()
+    }
+    val displaySelector = targetSelector.ifEmpty { if (selectedTag.isNotEmpty()) "<$selectedTag>" else "" }
+
+    val activeHtmlDraft = htmlEditorText
+    if (activeHtmlDraft != null && state.selectedNodeId > 0) {
+        val isRootTag = selectedTag == "html" || selectedTag == "head" || selectedTag == "body"
+        val tooLarge = activeHtmlDraft.length > MaxEditableHtmlChars
+        val readOnly = isRootTag || tooLarge
+        val reason = when {
+            isRootTag -> stringResource(R.string.devtools_html_root_readonly, selectedTag)
+            tooLarge -> stringResource(R.string.devtools_html_too_large, formatCharSize(activeHtmlDraft.length))
+            else -> null
+        }
+        HtmlEditorPane(
+            nodeId = state.selectedNodeId,
+            selector = displaySelector,
+            initialHtml = activeHtmlDraft,
+            isReadOnly = readOnly,
+            readOnlyReason = reason,
+            theme = theme,
+            onClose = ::closeHtmlEditor,
+            onSave = { updated, onError ->
+                DevToolsController.setOuterHtml(state.selectedNodeId, updated) { err ->
+                    if (err == null) closeHtmlEditor() else onError(err)
+                }
+            },
+            modifier = modifier.fillMaxSize()
+        )
+        return
+    }
+
+    val activeAttrs = attrsEditorList
+    if (activeAttrs != null && state.selectedNodeId > 0) {
+        AttrsEditorPane(
+            nodeId = state.selectedNodeId,
+            selector = displaySelector,
+            initialAttrs = activeAttrs,
+            theme = theme,
+            onClose = { attrsEditorList = null },
+            onApply = { name, value, remove, oldName, onResult ->
+                DevToolsController.setAttribute(state.selectedNodeId, name, value, remove, oldName, onResult)
+            },
+            modifier = modifier.fillMaxSize()
+        )
+        return
+    }
 
     val flatTree = remember(state.domRoot, state.expandedDomIds) {
         val out = ArrayList<FlatDomRow>(128)
@@ -357,8 +421,15 @@ internal fun DevToolsElementsTab(
                         }
                         NodeActionChip(Icons.Filled.Code, stringResource(R.string.devtools_edit_html), theme) {
                             DevToolsController.performNodeOp(state.selectedNodeId, "outerHtml") { html ->
-                                if (html.isNotEmpty()) editHtmlText = html
-                                else DevToolsController.refreshDom()
+                                if (html.isNotEmpty()) {
+                                    previousDockMode = state.dockMode
+                                    htmlEditorText = html
+                                    if (state.dockMode != DevToolsDockMode.EXPANDED) {
+                                        DevToolsController.setDockMode(DevToolsDockMode.EXPANDED)
+                                    }
+                                } else {
+                                    DevToolsController.refreshDom()
+                                }
                             }
                         }
                         NodeActionChip(Icons.Filled.ContentCopy, stringResource(R.string.devtools_node_copy_selector), theme) {
@@ -378,7 +449,7 @@ internal fun DevToolsElementsTab(
                         }
                         NodeActionChip(Icons.Filled.Edit, stringResource(R.string.devtools_node_edit_attr), theme) {
                             DevToolsController.fetchNodeAttributes(state.selectedNodeId) { fullAttrs ->
-                                if (fullAttrs != null) attrDialogAttrs = fullAttrs
+                                if (fullAttrs != null) attrsEditorList = fullAttrs
                                 else DevToolsController.refreshDom()
                             }
                         }
@@ -393,8 +464,32 @@ internal fun DevToolsElementsTab(
                 StylesSubPanel(
                     state = state,
                     theme = theme,
-                    onEditInline = { decl -> styleDialogTarget = decl },
-                    onAddInline = { addStyleDialogOpen = true },
+                    editingTarget = editingStyleTarget,
+                    addingNew = addingStyleInline,
+                    onEditInline = { decl ->
+                        addingStyleInline = false
+                        editingStyleTarget = decl
+                    },
+                    onAddInline = {
+                        editingStyleTarget = null
+                        addingStyleInline = true
+                    },
+                    onCancelInlineEdit = {
+                        editingStyleTarget = null
+                        addingStyleInline = false
+                    },
+                    onApplyInlineStyle = { origProp, prop, value, remove ->
+                        editingStyleTarget = null
+                        addingStyleInline = false
+                        if (remove) {
+                            DevToolsController.setInlineStyle(state.selectedNodeId, prop, "", remove = true)
+                        } else {
+                            if (origProp != null && origProp.isNotBlank() && origProp != prop) {
+                                DevToolsController.setInlineStyle(state.selectedNodeId, origProp, "", remove = true)
+                            }
+                            DevToolsController.setInlineStyle(state.selectedNodeId, prop, value, remove = false)
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -404,102 +499,14 @@ internal fun DevToolsElementsTab(
                     styles = state.selectedStyles,
                     theme = theme,
                     onEditBoxProp = { prop, currentVal ->
-                        styleDialogTarget = CssDecl(prop, currentVal)
+                        addingStyleInline = false
+                        editingStyleTarget = CssDecl(prop, currentVal)
+                        DevToolsController.setElementsSubTab(ElementsSubTab.STYLES)
                     },
                     modifier = Modifier.weight(1f)
                 )
             }
         }
-    }
-
-    val targetSelector = state.selectedStyles?.selector.orEmpty()
-    val selectedTag = remember(state.domRoot, state.selectedNodeId) {
-        fun findTag(n: DomNodeItem?): String? {
-            if (n == null) return null
-            if (n.nodeId == state.selectedNodeId) return n.tag.lowercase()
-            n.children?.forEach { ch -> findTag(ch)?.let { return it } }
-            return null
-        }
-        findTag(state.domRoot).orEmpty()
-    }
-
-    val loadedAttrs = attrDialogAttrs
-    if (loadedAttrs != null && state.selectedNodeId > 0) {
-        EditAttrDialog(
-            selector = targetSelector,
-            existingAttrs = loadedAttrs,
-            theme = theme,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
-            onDismiss = { attrDialogAttrs = null },
-            onSave = { name, value, remove, oldName, onError ->
-                DevToolsController.setAttribute(state.selectedNodeId, name, value, remove, oldName) { err ->
-                    if (err == null) attrDialogAttrs = null else onError(err)
-                }
-            }
-        )
-    }
-
-    val editingStyle = styleDialogTarget
-    if (editingStyle != null && state.selectedNodeId > 0) {
-        EditStyleDialog(
-            selector = targetSelector,
-            initialProp = editingStyle.name,
-            initialVal = editingStyle.value,
-            allowDelete = true,
-            theme = theme,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
-            onDismiss = { styleDialogTarget = null },
-            onSave = { prop, value, remove ->
-                styleDialogTarget = null
-                DevToolsController.setInlineStyle(state.selectedNodeId, prop, value, remove)
-            }
-        )
-    }
-
-    val htmlDraft = editHtmlText
-    if (htmlDraft != null && state.selectedNodeId > 0) {
-        val isRootTag = selectedTag == "html" || selectedTag == "head" || selectedTag == "body"
-        val tooLarge = htmlDraft.length > MaxEditableHtmlChars
-        val readOnly = isRootTag || tooLarge
-        val reason = when {
-            isRootTag -> stringResource(R.string.devtools_html_root_readonly, selectedTag)
-            tooLarge -> stringResource(R.string.devtools_html_too_large, formatCharSize(htmlDraft.length))
-            else -> null
-        }
-        EditHtmlDialog(
-            selector = targetSelector.ifEmpty { if (selectedTag.isNotEmpty()) "<$selectedTag>" else "" },
-            initialHtml = htmlDraft,
-            isReadOnly = readOnly,
-            readOnlyReason = reason,
-            theme = theme,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
-            onDismiss = { editHtmlText = null },
-            onSave = { updated, onError ->
-                DevToolsController.setOuterHtml(state.selectedNodeId, updated) { err ->
-                    if (err == null) editHtmlText = null else onError(err)
-                }
-            }
-        )
-    }
-
-    if (addStyleDialogOpen && state.selectedNodeId > 0) {
-        EditStyleDialog(
-            selector = targetSelector,
-            initialProp = "",
-            initialVal = "",
-            allowDelete = false,
-            theme = theme,
-            hideStatusBar = hideStatusBar,
-            hideSystemNavigation = hideSystemNavigation,
-            onDismiss = { addStyleDialogOpen = false },
-            onSave = { prop, value, _ ->
-                addStyleDialogOpen = false
-                if (prop.isNotBlank()) DevToolsController.setInlineStyle(state.selectedNodeId, prop, value, false)
-            }
-        )
     }
 }
 
@@ -654,8 +661,12 @@ private fun NodeActionChip(
 private fun StylesSubPanel(
     state: DevToolsUiState,
     theme: DevToolsTheme,
+    editingTarget: CssDecl?,
+    addingNew: Boolean,
     onEditInline: (CssDecl) -> Unit,
     onAddInline: () -> Unit,
+    onCancelInlineEdit: () -> Unit,
+    onApplyInlineStyle: (origProp: String?, prop: String, value: String, remove: Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val styles = state.selectedStyles
@@ -769,29 +780,58 @@ private fun StylesSubPanel(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                val targetIsExistingInline = editingTarget != null && styles.inline.any { it.name == editingTarget.name }
+                if (addingNew || (editingTarget != null && !targetIsExistingInline)) {
+                    val draft = editingTarget
+                    InlineStyleEditorRow(
+                        initialProp = draft?.name.orEmpty(),
+                        initialVal = draft?.value.orEmpty(),
+                        allowDelete = draft != null,
+                        showSuggestions = draft == null,
+                        theme = theme,
+                        onCancel = onCancelInlineEdit,
+                        onSave = { prop, value, remove ->
+                            onApplyInlineStyle(draft?.name, prop, value, remove)
+                        }
+                    )
+                }
                 styles.inline.forEach { decl ->
-                    val swatch = remember(decl.value) { parseCssColor(decl.value) }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { onEditInline(decl) }
-                            .padding(start = 2.dp, top = 2.dp, bottom = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        ModaFoxCheckbox(
-                            checked = true,
-                            onCheckedChange = { DevToolsController.toggleInlineStyleEnabled(styles.nodeId, decl, enable = false) }
+                    if (editingTarget?.name == decl.name) {
+                        InlineStyleEditorRow(
+                            initialProp = decl.name,
+                            initialVal = decl.value,
+                            allowDelete = true,
+                            showSuggestions = false,
+                            theme = theme,
+                            onCancel = onCancelInlineEdit,
+                            onSave = { prop, value, remove ->
+                                onApplyInlineStyle(decl.name, prop, value, remove)
+                            }
                         )
-                        Text("${decl.name}:", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.accent)
-                        if (swatch != null) ColorSwatchDot(swatch, theme)
-                        Text(
-                            text = decl.value + if (decl.important) " !important;" else ";",
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
-                            color = theme.colors.onSurface
-                        )
+                    } else {
+                        val swatch = remember(decl.value) { parseCssColor(decl.value) }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { onEditInline(decl) }
+                                .padding(start = 2.dp, top = 2.dp, bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            ModaFoxCheckbox(
+                                checked = true,
+                                onCheckedChange = { DevToolsController.toggleInlineStyleEnabled(styles.nodeId, decl, enable = false) }
+                            )
+                            Text("${decl.name}:", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.accent)
+                            if (swatch != null) ColorSwatchDot(swatch, theme)
+                            Text(
+                                text = decl.value + if (decl.important) " !important;" else ";",
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                color = theme.colors.onSurface
+                            )
+                        }
                     }
                 }
                 disabledList.forEach { decl ->
@@ -1188,7 +1228,7 @@ private fun ColorSwatchDot(color: Color, theme: DevToolsTheme) {
     )
 }
 
-private fun parseCssColor(value: String): Color? {
+internal fun parseCssColor(value: String): Color? {
     CssHexRegex.find(value)?.let { m ->
         val hex = m.groupValues[1]
         val parsed = when (hex.length) {
@@ -1227,611 +1267,3 @@ private fun parseCssColor(value: String): Color? {
     return null
 }
 
-private val QuickCssProps = listOf(
-    "color", "background-color", "display", "padding", "margin", "font-size", "border", "opacity", "width", "gap"
-)
-
-private const val MaxReadOnlyHtmlPreviewChars = 16_000
-private const val MaxEditableHtmlChars = 80_000
-private const val MaxPrettyPrintHtmlChars = 50_000
-
-private fun formatCharSize(chars: Int): String =
-    if (chars >= 1024) String.format(java.util.Locale.US, "%.1f KB", chars / 1024f) else "$chars ch"
-
-private fun findTagEnd(s: String, start: Int): Int {
-    var quote = '\u0000'
-    var i = start
-    while (i < s.length) {
-        val ch = s[i]
-        if (quote != '\u0000') {
-            if (ch == quote) quote = '\u0000'
-        } else if (ch == '"' || ch == '\'') {
-            quote = ch
-        } else if (ch == '>') {
-            return i
-        }
-        i++
-    }
-    return -1
-}
-
-private val AttrNameRegex = Regex("^[A-Za-z_:][A-Za-z0-9_.:-]*$")
-
-private fun formatHtmlSnippet(raw: String): String {
-    val trimmed = raw.trim()
-    if (trimmed.isEmpty() || trimmed.length > MaxPrettyPrintHtmlChars) return raw
-    val voidTags = setOf("area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr")
-    val rawTags = setOf("script", "style", "pre", "textarea")
-    val out = StringBuilder()
-    var indent = 0
-    var i = 0
-    fun newlineIndent() {
-        if (out.isNotEmpty() && out.last() != '\n') out.append('\n')
-        out.append("  ".repeat(indent))
-    }
-    while (i < trimmed.length) {
-        if (trimmed.startsWith("<!--", i)) {
-            val end = trimmed.indexOf("-->", i + 4)
-            val stop = if (end >= 0) end + 3 else trimmed.length
-            newlineIndent()
-            out.append(trimmed.substring(i, stop)).append('\n')
-            i = stop
-            continue
-        }
-        if (trimmed[i] == '<') {
-            val close = findTagEnd(trimmed, i + 1)
-            if (close < 0) {
-                out.append(trimmed.substring(i))
-                break
-            }
-            val tok = trimmed.substring(i, close + 1)
-            if (tok.startsWith("</")) {
-                indent = (indent - 1).coerceAtLeast(0)
-                newlineIndent()
-                out.append(tok).append('\n')
-                i = close + 1
-                continue
-            }
-            val tagName = Regex("^<([a-zA-Z0-9-]+)").find(tok)?.groupValues?.getOrNull(1)?.lowercase().orEmpty()
-            val selfClose = tok.endsWith("/>") || tagName in voidTags
-            if (tagName in rawTags && !selfClose) {
-                val closeTag = Regex("</$tagName\\s*>", RegexOption.IGNORE_CASE).find(trimmed, close + 1)
-                newlineIndent()
-                if (closeTag != null) {
-                    out.append(trimmed.substring(i, closeTag.range.last + 1)).append('\n')
-                    i = closeTag.range.last + 1
-                } else {
-                    out.append(trimmed.substring(i))
-                    break
-                }
-                continue
-            }
-            // Keep short single-text elements on one line (e.g. <span>Hello</span>)
-            if (!selfClose && tagName.isNotEmpty()) {
-                val nextLt = trimmed.indexOf('<', close + 1)
-                if (nextLt > close + 1) {
-                    val innerText = trimmed.substring(close + 1, nextLt)
-                    val endTag = "</$tagName>"
-                    if (innerText.length <= 60 && !innerText.contains('\n') && trimmed.startsWith(endTag, nextLt, ignoreCase = true)) {
-                        newlineIndent()
-                        out.append(tok).append(innerText).append(trimmed.substring(nextLt, nextLt + endTag.length)).append('\n')
-                        i = nextLt + endTag.length
-                        continue
-                    }
-                }
-            }
-            newlineIndent()
-            out.append(tok).append('\n')
-            if (!selfClose && !tok.startsWith("<!")) indent = (indent + 1).coerceAtMost(10)
-            i = close + 1
-            continue
-        }
-        val nextLt = trimmed.indexOf('<', i).let { if (it < 0) trimmed.length else it }
-        val textChunk = trimmed.substring(i, nextLt).trim()
-        if (textChunk.isNotEmpty()) {
-            newlineIndent()
-            out.append(textChunk).append('\n')
-        }
-        i = nextLt
-    }
-    return out.toString().trimEnd()
-}
-
-@Composable
-private fun DialogSelectorHeader(selector: String, theme: DevToolsTheme) {
-    if (selector.isBlank()) return
-    Text(
-        text = selector,
-        fontSize = 11.sp,
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Medium,
-        color = theme.accent,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .background(theme.accent.copy(alpha = 0.10f))
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-    )
-}
-
-@Composable
-private fun MonospaceCodeField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    theme: DevToolsTheme,
-    singleLine: Boolean = true,
-    trailing: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = label,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Medium,
-            color = theme.colors.secondaryText
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(theme.inputSurface)
-                .border(0.8.dp, theme.colors.divider.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
-                .padding(horizontal = 10.dp, vertical = 9.dp),
-            verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val fieldState = rememberSyncedTextFieldState(value, onValueChange)
-            BasicTextField(
-                state = fieldState,
-                lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
-                textStyle = TextStyle(
-                    color = theme.colors.onSurface,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    lineHeight = 17.sp
-                ),
-                cursorBrush = SolidColor(theme.accent),
-                modifier = Modifier.weight(1f)
-            )
-            trailing?.invoke()
-        }
-    }
-}
-
-@Composable
-private fun DevToolsDialogFooter(
-    theme: DevToolsTheme,
-    onCancel: () -> Unit,
-    positiveLabel: String,
-    positiveEnabled: Boolean,
-    onPositive: () -> Unit,
-    showDelete: Boolean = false,
-    deleteEnabled: Boolean = true,
-    onDelete: (() -> Unit)? = null
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (showDelete && onDelete != null) {
-            TextButton(enabled = deleteEnabled, onClick = onDelete) {
-                Text(
-                    text = stringResource(R.string.action_delete),
-                    color = if (deleteEnabled) theme.colors.colorError else theme.colors.secondaryText,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        TextButton(onClick = onCancel) {
-            Text(
-                text = stringResource(R.string.action_cancel),
-                color = theme.colors.primary,
-                fontWeight = FontWeight.Medium
-            )
-        }
-        TextButton(enabled = positiveEnabled, onClick = onPositive) {
-            Text(
-                text = positiveLabel,
-                color = if (positiveEnabled) theme.colors.primary else theme.colors.secondaryText,
-                fontWeight = FontWeight.Medium
-            )
-        }
-    }
-}
-
-@Composable
-private fun EditHtmlDialog(
-    selector: String,
-    initialHtml: String,
-    isReadOnly: Boolean,
-    readOnlyReason: String?,
-    theme: DevToolsTheme,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
-    onDismiss: () -> Unit,
-    onSave: (String, (String) -> Unit) -> Unit
-) {
-    val context = LocalContext.current
-    val fallbackErr = stringResource(R.string.devtools_html_update_failed)
-    val previewTruncated = isReadOnly && initialHtml.length > MaxReadOnlyHtmlPreviewChars
-    val displayedInitial = remember(initialHtml, previewTruncated) {
-        if (previewTruncated) initialHtml.take(MaxReadOnlyHtmlPreviewChars) else initialHtml
-    }
-    var html by remember(displayedInitial) { mutableStateOf(displayedInitial) }
-    var wrapLines by remember { mutableStateOf(true) }
-    var errorMsg by remember(readOnlyReason) { mutableStateOf(readOnlyReason) }
-    var saving by remember { mutableStateOf(false) }
-    val vScroll = rememberScrollState()
-    val hScroll = rememberScrollState()
-    val dirty = !isReadOnly && html != displayedInitial
-    val canPretty = !isReadOnly && html.length <= MaxPrettyPrintHtmlChars
-
-    ModaFoxDialog(
-        title = stringResource(R.string.devtools_edit_html),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
-        onDismiss = onDismiss,
-        footer = {
-            DevToolsDialogFooter(
-                theme = theme,
-                onCancel = onDismiss,
-                positiveLabel = stringResource(R.string.action_save),
-                positiveEnabled = !isReadOnly && !saving && dirty && html.isNotBlank(),
-                onPositive = {
-                    saving = true
-                    errorMsg = null
-                    onSave(html) { err ->
-                        saving = false
-                        errorMsg = err.ifBlank { fallbackErr }
-                    }
-                }
-            )
-        }
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            DialogSelectorHeader(selector, theme)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (canPretty) {
-                    DevToolsFilterChip(
-                        label = stringResource(R.string.devtools_pretty_print),
-                        selected = false,
-                        theme = theme,
-                        onClick = { html = formatHtmlSnippet(html) }
-                    )
-                }
-                DevToolsFilterChip(
-                    label = stringResource(if (wrapLines) R.string.devtools_html_wrap else R.string.devtools_html_scroll),
-                    selected = wrapLines,
-                    theme = theme,
-                    onClick = { wrapLines = !wrapLines }
-                )
-                DevToolsFilterChip(
-                    label = stringResource(R.string.action_copy),
-                    selected = false,
-                    theme = theme,
-                    onClick = { copyDevToolsText(context, if (dirty) html else initialHtml) }
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = formatCharSize(if (dirty) html.length else initialHtml.length),
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = theme.colors.secondaryText
-                )
-            }
-            if (!errorMsg.isNullOrBlank()) {
-                Text(
-                    text = errorMsg!!,
-                    fontSize = 11.sp,
-                    color = theme.colors.colorError,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(theme.colors.colorErrorContainer.copy(alpha = 0.35f))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                )
-            }
-            if (previewTruncated) {
-                Text(
-                    text = stringResource(R.string.devtools_html_preview_truncated),
-                    fontSize = 10.5.sp,
-                    color = theme.colors.secondaryText
-                )
-            }
-            val htmlState = rememberSyncedTextFieldState(html) {
-                html = it
-                if (!isReadOnly) errorMsg = null
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 160.dp, max = 300.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(theme.inputSurface)
-                    .border(0.8.dp, theme.colors.divider.copy(alpha = 0.85f), RoundedCornerShape(10.dp))
-                    .verticalScroll(vScroll)
-                    .then(if (!wrapLines) Modifier.horizontalScroll(hScroll) else Modifier)
-                    .padding(10.dp)
-            ) {
-                BasicTextField(
-                    state = htmlState,
-                    readOnly = isReadOnly,
-                    lineLimits = TextFieldLineLimits.MultiLine(),
-                    textStyle = TextStyle(
-                        color = theme.colors.onSurface,
-                        fontSize = 11.5.sp,
-                        fontFamily = FontFamily.Monospace,
-                        lineHeight = 16.5.sp
-                    ),
-                    cursorBrush = SolidColor(theme.accent),
-                    modifier = if (wrapLines) Modifier.fillMaxWidth() else Modifier
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun EditAttrDialog(
-    selector: String,
-    existingAttrs: List<DomAttr>,
-    theme: DevToolsTheme,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
-    onDismiss: () -> Unit,
-    onSave: (String, String, Boolean, String?, (String) -> Unit) -> Unit
-) {
-    val context = LocalContext.current
-    val fallbackErr = stringResource(R.string.devtools_attr_update_failed)
-    var originalName by remember { mutableStateOf(existingAttrs.firstOrNull()?.name) }
-    var name by remember { mutableStateOf(existingAttrs.firstOrNull()?.name.orEmpty()) }
-    var value by remember { mutableStateOf(existingAttrs.firstOrNull()?.value.orEmpty()) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-    var saving by remember { mutableStateOf(false) }
-
-    val trimmedName = name.trim()
-    val nameValid = trimmedName.isEmpty() || AttrNameRegex.matches(trimmedName)
-    val isEditingExisting = originalName != null && existingAttrs.any { it.name == originalName }
-    val origValue = originalName?.let { on -> existingAttrs.firstOrNull { it.name == on }?.value }
-    val isDirty = trimmedName != (originalName ?: "") || value != (origValue ?: "")
-    val willOverwrite = trimmedName.isNotEmpty() && nameValid && trimmedName != originalName &&
-        existingAttrs.any { it.name == trimmedName }
-
-    ModaFoxDialog(
-        title = stringResource(R.string.devtools_node_edit_attr),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
-        onDismiss = onDismiss,
-        footer = {
-            DevToolsDialogFooter(
-                theme = theme,
-                showDelete = isEditingExisting,
-                deleteEnabled = !saving,
-                onDelete = {
-                    saving = true
-                    errorMsg = null
-                    onSave(originalName!!, "", true, null) { err ->
-                        saving = false
-                        errorMsg = err.ifBlank { fallbackErr }
-                    }
-                },
-                onCancel = onDismiss,
-                positiveLabel = stringResource(R.string.action_save),
-                positiveEnabled = !saving && trimmedName.isNotEmpty() && nameValid && isDirty,
-                onPositive = {
-                    saving = true
-                    errorMsg = null
-                    onSave(trimmedName, value, false, originalName) { err ->
-                        saving = false
-                        errorMsg = err.ifBlank { fallbackErr }
-                    }
-                }
-            )
-        }
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            DialogSelectorHeader(selector, theme)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                val newSelected = originalName == null
-                Text(
-                    text = stringResource(R.string.devtools_attr_new),
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (newSelected) theme.onAccent else theme.accent,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (newSelected) theme.accent else theme.accent.copy(alpha = 0.12f))
-                        .clickable {
-                            originalName = null
-                            name = ""
-                            value = ""
-                            errorMsg = null
-                        }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-                existingAttrs.forEach { attr ->
-                    val selected = attr.name == originalName
-                    Text(
-                        text = attr.name,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = if (selected) theme.onAccent else theme.colors.onSurface,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(if (selected) theme.accent else theme.inputSurface)
-                            .clickable {
-                                originalName = attr.name
-                                name = attr.name
-                                value = attr.value
-                                errorMsg = null
-                            }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-            }
-            if (!nameValid) {
-                Text(
-                    text = stringResource(R.string.devtools_attr_invalid_name),
-                    fontSize = 11.sp,
-                    color = theme.colors.colorError
-                )
-            } else if (!errorMsg.isNullOrBlank()) {
-                Text(
-                    text = errorMsg!!,
-                    fontSize = 11.sp,
-                    color = theme.colors.colorError
-                )
-            } else if (willOverwrite) {
-                Text(
-                    text = stringResource(R.string.devtools_attr_overwrite_warning, trimmedName),
-                    fontSize = 11.sp,
-                    color = theme.colors.colorError
-                )
-            }
-            MonospaceCodeField(
-                value = name,
-                onValueChange = {
-                    name = it
-                    errorMsg = null
-                },
-                label = stringResource(R.string.devtools_attr_name),
-                theme = theme,
-                singleLine = true
-            )
-            MonospaceCodeField(
-                value = value,
-                onValueChange = {
-                    value = it
-                    errorMsg = null
-                },
-                label = stringResource(R.string.devtools_attr_value),
-                theme = theme,
-                singleLine = false,
-                trailing = if (value.isNotEmpty()) {
-                    {
-                        Icon(
-                            imageVector = Icons.Filled.ContentCopy,
-                            contentDescription = stringResource(R.string.action_copy),
-                            tint = theme.accent,
-                            modifier = Modifier
-                                .size(16.dp)
-                                .clickable { copyDevToolsText(context, value) }
-                        )
-                    }
-                } else null
-            )
-        }
-    }
-}
-
-@Composable
-private fun EditStyleDialog(
-    selector: String,
-    initialProp: String,
-    initialVal: String,
-    allowDelete: Boolean,
-    theme: DevToolsTheme,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
-    onDismiss: () -> Unit,
-    onSave: (String, String, Boolean) -> Unit
-) {
-    var prop by remember { mutableStateOf(initialProp) }
-    var value by remember { mutableStateOf(initialVal) }
-    val previewColor = remember(value) { parseCssColor(value) }
-
-    ModaFoxDialog(
-        title = stringResource(R.string.devtools_add_style),
-        hideStatusBar = hideStatusBar,
-        hideSystemNavigation = hideSystemNavigation,
-        onDismiss = onDismiss,
-        footer = {
-            DevToolsDialogFooter(
-                theme = theme,
-                showDelete = allowDelete && prop.isNotBlank(),
-                onDelete = { onSave(prop.trim(), "", true) },
-                onCancel = onDismiss,
-                positiveLabel = stringResource(R.string.action_save),
-                positiveEnabled = prop.isNotBlank(),
-                onPositive = { onSave(prop.trim(), value.trim(), false) }
-            )
-        }
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            DialogSelectorHeader(selector, theme)
-            if (initialProp.isEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    QuickCssProps.forEach { suggestion ->
-                        val selected = prop == suggestion
-                        Text(
-                            text = suggestion,
-                            fontSize = 10.5.sp,
-                            fontFamily = FontFamily.Monospace,
-                            color = if (selected) theme.onAccent else theme.accent,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (selected) theme.accent else theme.accent.copy(alpha = 0.12f))
-                                .clickable { prop = suggestion }
-                                .padding(horizontal = 7.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-            }
-            MonospaceCodeField(
-                value = prop,
-                onValueChange = { prop = it },
-                label = stringResource(R.string.devtools_css_property),
-                theme = theme,
-                singleLine = true
-            )
-            MonospaceCodeField(
-                value = value,
-                onValueChange = { value = it },
-                label = stringResource(R.string.devtools_css_value),
-                theme = theme,
-                singleLine = true,
-                trailing = if (previewColor != null) {
-                    {
-                        Box(
-                            modifier = Modifier
-                                .size(18.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(previewColor)
-                                .border(0.8.dp, theme.colors.onSurface.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
-                        )
-                    }
-                } else null
-            )
-        }
-    }
-}

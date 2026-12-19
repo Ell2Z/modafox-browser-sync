@@ -2213,4 +2213,10 @@
     <string name="devtools_attr_invalid_name">अमान्य एट्रिब्यूट नाम (अक्षर, अंक, -, _, :, . उपयोग करें)।</string>
     <string name="devtools_attr_overwrite_warning">मौजूदा "%s" एट्रिब्यूट ओवरराइट हो जाएगा।</string>
     <string name="devtools_attr_update_failed">एट्रिब्यूट अपडेट करने में विफल।</string>
+    <string name="devtools_discard_changes">सहेजे न गए परिवर्तन हटाएं?</string>
+    <string name="devtools_keep_editing">रखें</string>
+    <string name="devtools_discard">हटाएं</string>
+    <string name="devtools_apply">लागू करें</string>
+    <string name="devtools_revert">पूर्ववत</string>
+    <string name="devtools_attributes_empty">इस एलिमेंट पर कोई एट्रिब्यूट नहीं है।</string>
 </resources>

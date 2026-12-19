@@ -2154,4 +2154,10 @@
     <string name="devtools_attr_invalid_name">属性名无效（请使用字母、数字、-、_、:、.）。</string>
     <string name="devtools_attr_overwrite_warning">将覆盖现有属性“%s”。</string>
     <string name="devtools_attr_update_failed">更新属性失败。</string>
+    <string name="devtools_discard_changes">放弃未保存的更改？</string>
+    <string name="devtools_keep_editing">保留</string>
+    <string name="devtools_discard">放弃</string>
+    <string name="devtools_apply">应用</string>
+    <string name="devtools_revert">还原</string>
+    <string name="devtools_attributes_empty">此元素没有属性。</string>
 </resources>

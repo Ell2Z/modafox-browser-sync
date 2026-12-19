@@ -2248,4 +2248,10 @@
     <string name="devtools_attr_invalid_name">Nombre de atributo no válido (usa letras, dígitos, -, _, :, .).</string>
     <string name="devtools_attr_overwrite_warning">Sobrescribirá el atributo existente "%s".</string>
     <string name="devtools_attr_update_failed">No se pudo actualizar el atributo.</string>
+    <string name="devtools_discard_changes">¿Descartar los cambios sin guardar?</string>
+    <string name="devtools_keep_editing">Mantener</string>
+    <string name="devtools_discard">Descartar</string>
+    <string name="devtools_apply">Aplicar</string>
+    <string name="devtools_revert">Revertir</string>
+    <string name="devtools_attributes_empty">Este elemento no tiene atributos.</string>
 </resources>

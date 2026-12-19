@@ -2181,4 +2181,10 @@
     <string name="devtools_attr_invalid_name">Ungültiger Attributname (Buchstaben, Ziffern, -, _, :, . verwenden).</string>
     <string name="devtools_attr_overwrite_warning">Vorhandenes Attribut „%s“ wird überschrieben.</string>
     <string name="devtools_attr_update_failed">Attribut konnte nicht aktualisiert werden.</string>
+    <string name="devtools_discard_changes">Ungespeicherte Änderungen verwerfen?</string>
+    <string name="devtools_keep_editing">Behalten</string>
+    <string name="devtools_discard">Verwerfen</string>
+    <string name="devtools_apply">Anwenden</string>
+    <string name="devtools_revert">Zurücksetzen</string>
+    <string name="devtools_attributes_empty">Keine Attribute für dieses Element.</string>
 </resources>

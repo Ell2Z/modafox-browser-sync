@@ -2289,4 +2289,10 @@
     <string name="devtools_attr_invalid_name">اسم السمة غير صالح (استخدم أحرفاً وأرقاماً و- و_ و: و.).</string>
     <string name="devtools_attr_overwrite_warning">سيؤدي هذا إلى استبدال السمة الحالية "%s".</string>
     <string name="devtools_attr_update_failed">فشل تحديث السمة.</string>
+    <string name="devtools_discard_changes">تجاهل التغييرات غير المحفوظة؟</string>
+    <string name="devtools_keep_editing">إبقاء</string>
+    <string name="devtools_discard">تجاهل</string>
+    <string name="devtools_apply">تطبيق</string>
+    <string name="devtools_revert">تراجع</string>
+    <string name="devtools_attributes_empty">لا توجد سمات على هذا العنصر.</string>
 </resources>

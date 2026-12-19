@@ -2292,4 +2292,10 @@
     <string name="devtools_attr_invalid_name">Недопустимое имя атрибута (буквы, цифры, -, _, :, .).</string>
     <string name="devtools_attr_overwrite_warning">Существующий атрибут «%s» будет перезаписан.</string>
     <string name="devtools_attr_update_failed">Не удалось обновить атрибут.</string>
+    <string name="devtools_discard_changes">Отменить несохранённые изменения?</string>
+    <string name="devtools_keep_editing">Оставить</string>
+    <string name="devtools_discard">Отменить</string>
+    <string name="devtools_apply">Применить</string>
+    <string name="devtools_revert">Сбросить</string>
+    <string name="devtools_attributes_empty">У этого элемента нет атрибутов.</string>
 </resources>

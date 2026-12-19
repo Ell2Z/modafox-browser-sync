@@ -2181,4 +2181,10 @@
     <string name="devtools_attr_invalid_name">Nom d\'attribut invalide (lettres, chiffres, -, _, :, .).</string>
     <string name="devtools_attr_overwrite_warning">Remplacera l\'attribut existant « %s ».</string>
     <string name="devtools_attr_update_failed">Échec de la mise à jour de l\'attribut.</string>
+    <string name="devtools_discard_changes">Ignorer les modifications non enregistrées ?</string>
+    <string name="devtools_keep_editing">Garder</string>
+    <string name="devtools_discard">Ignorer</string>
+    <string name="devtools_apply">Appliquer</string>
+    <string name="devtools_revert">Rétablir</string>
+    <string name="devtools_attributes_empty">Aucun attribut sur cet élément.</string>
 </resources>

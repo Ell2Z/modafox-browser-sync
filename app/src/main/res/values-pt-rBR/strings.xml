@@ -2216,4 +2216,10 @@
     <string name="devtools_attr_invalid_name">Nome de atributo inválido (use letras, dígitos, -, _, :, .).</string>
     <string name="devtools_attr_overwrite_warning">Sobrescreverá o atributo existente "%s".</string>
     <string name="devtools_attr_update_failed">Falha ao atualizar o atributo.</string>
+    <string name="devtools_discard_changes">Descartar alterações não salvas?</string>
+    <string name="devtools_keep_editing">Manter</string>
+    <string name="devtools_discard">Descartar</string>
+    <string name="devtools_apply">Aplicar</string>
+    <string name="devtools_revert">Reverter</string>
+    <string name="devtools_attributes_empty">Nenhum atributo neste elemento.</string>
 </resources>

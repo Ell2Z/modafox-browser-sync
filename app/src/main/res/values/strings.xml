@@ -2252,4 +2252,10 @@
     <string name="devtools_attr_invalid_name">Invalid attribute name (use letters, digits, -, _, :, .).</string>
     <string name="devtools_attr_overwrite_warning">Will overwrite existing "%s" attribute.</string>
     <string name="devtools_attr_update_failed">Failed to update attribute.</string>
+    <string name="devtools_discard_changes">Discard unsaved changes?</string>
+    <string name="devtools_keep_editing">Keep</string>
+    <string name="devtools_discard">Discard</string>
+    <string name="devtools_apply">Apply</string>
+    <string name="devtools_revert">Revert</string>
+    <string name="devtools_attributes_empty">No attributes on this element.</string>
 </resources>

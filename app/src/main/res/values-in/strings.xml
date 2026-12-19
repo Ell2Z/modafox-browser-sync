@@ -2186,4 +2186,10 @@
     <string name="devtools_attr_invalid_name">Nama atribut tidak valid (gunakan huruf, angka, -, _, :, .).</string>
     <string name="devtools_attr_overwrite_warning">Akan menimpa atribut "%s" yang sudah ada.</string>
     <string name="devtools_attr_update_failed">Gagal memperbarui atribut.</string>
+    <string name="devtools_discard_changes">Buang perubahan yang belum disimpan?</string>
+    <string name="devtools_keep_editing">Simpan</string>
+    <string name="devtools_discard">Buang</string>
+    <string name="devtools_apply">Terapkan</string>
+    <string name="devtools_revert">Kembalikan</string>
+    <string name="devtools_attributes_empty">Tidak ada atribut pada elemen ini.</string>
 </resources>
