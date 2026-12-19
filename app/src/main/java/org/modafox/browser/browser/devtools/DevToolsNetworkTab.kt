@@ -3,6 +3,7 @@ package org.modafox.browser.browser.devtools
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -85,6 +86,7 @@ internal fun DevToolsNetworkTab(
     }
 
     if (selected != null) {
+        BackHandler(enabled = true) { DevToolsController.selectNetworkRequest(null) }
         NetworkDetailPanel(
             entry = selected,
             redactSecrets = state.redactSecrets,

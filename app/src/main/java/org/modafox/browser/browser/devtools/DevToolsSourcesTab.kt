@@ -1,5 +1,6 @@
 package org.modafox.browser.browser.devtools
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -73,6 +74,7 @@ internal fun DevToolsSourcesTab(
 ) {
     val selectedUrl = state.selectedSourceUrl
     if (selectedUrl != null) {
+        BackHandler(enabled = true) { DevToolsController.closeSource() }
         SourceViewerPanel(
             url = selectedUrl,
             content = state.sourceContent,
