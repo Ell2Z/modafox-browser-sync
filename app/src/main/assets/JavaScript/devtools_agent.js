@@ -1738,8 +1738,8 @@
         if (!url || seen[url]) continue;
         var init = (e.initiatorType || "").toLowerCase();
         var type = "other";
-        if (init === "script") type = "script";
-        else if (init === "link" || init === "css") type = /\.css(\?|#|$)/i.test(url) ? "stylesheet" : "other";
+        if (init === "script" || /[?&]only=scripts\b/i.test(url)) type = "script";
+        else if (init === "link" || init === "css") type = (/\.css(\?|#|$)/i.test(url) || /[?&]only=styles\b/i.test(url)) ? "stylesheet" : "other";
         else if (init === "xmlhttprequest" || init === "fetch") type = "xhr";
         else if (init === "iframe" || init === "frame") type = "document";
         else if (/\.(js|mjs)(\?|#|$)/i.test(url)) type = "script";

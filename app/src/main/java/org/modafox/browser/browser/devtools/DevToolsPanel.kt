@@ -66,7 +66,8 @@ import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import kotlin.math.roundToInt
 
-private val SheetTopShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+private val SheetCornerRadius = 20.dp
+private val SheetTopShape = RoundedCornerShape(topStart = SheetCornerRadius, topEnd = SheetCornerRadius)
 
 @Composable
 internal fun DevToolsPanel(
@@ -214,9 +215,9 @@ internal fun DevToolsPanel(
         animationSpec = tween(durationMillis = if (isDragging) 0 else 120),
         label = "dtPanelHeight"
     )
-    LaunchedEffect(state.dockMode, targetHeightDp, bottomInsetDp, isDragging) {
+    LaunchedEffect(state.dockMode, targetHeightDp, isDragging) {
         if (state.dockMode == DevToolsDockMode.DOCKED && !isDragging) {
-            val px = with(density) { (targetHeightDp + bottomInsetDp).toPx().roundToInt() }
+            val px = with(density) { (targetHeightDp - SheetCornerRadius).coerceAtLeast(0.dp).toPx().roundToInt() }
             onPanelHeightPx(px)
         } else if (state.dockMode != DevToolsDockMode.DOCKED) {
             onPanelHeightPx(0)
@@ -227,18 +228,20 @@ internal fun DevToolsPanel(
         color = theme.panelSurface,
         contentColor = theme.colors.onSurface,
         shape = SheetTopShape,
-        border = BorderStroke(0.8.dp, theme.colors.divider.copy(alpha = 0.65f)),
+        border = BorderStroke(0.8.dp, theme.colors.divider.copy(alpha = 0.55f)),
         shadowElevation = 12.dp,
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = bottomInsetDp)
             .height(panelHeightDp)
+            .clip(SheetTopShape)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // Expressive drag handle + Header bar
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(SheetTopShape)
                     .background(theme.cardSurface)
             ) {
                 Box(

@@ -208,7 +208,8 @@ private fun SourceRow(
                     "script" -> "JS"
                     "stylesheet" -> "CSS"
                     "document", "sub_frame" -> "DOC"
-                    else -> item.resourceType.uppercase().take(4)
+                    "xhr", "fetch" -> "XHR"
+                    else -> "OTH"
                 },
                 fontSize = 9.5.sp,
                 fontFamily = FontFamily.Monospace,
