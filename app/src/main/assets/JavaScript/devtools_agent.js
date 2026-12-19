@@ -24,6 +24,12 @@
   var groupDepth = 0;
   var domUndoStack = [];
   var forcedPseudo = {}; // nid -> { hover: bool, focus: bool, active: bool }
+  var emuState = { scheme: "", reducedMotion: false, printMedia: false, maxWidth: 0 };
+  var origMatchMedia = null;
+  var origDocMaxWidth = "";
+  var origDocMargin = "";
+  var origDocColorScheme = "";
+  var emuSavedDoc = false;
   var nativeFetch = null;
   try {
     if (typeof W.fetch === "function") nativeFetch = W.fetch.bind(W);
@@ -1253,6 +1259,353 @@
     };
   }
 
+  async function readAppSnapshot() {
+    var sws = [];
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        var regs = await navigator.serviceWorker.getRegistrations();
+        for (var i = 0; i < Math.min(regs.length, 20); i++) {
+          var r = regs[i];
+          var worker = r.active || r.waiting || r.installing;
+          sws.push({
+            scope: r.scope || "",
+            script: (worker && worker.scriptURL) || "",
+            state: (worker && worker.state) || "registered"
+          });
+        }
+      }
+    } catch (e) {}
+
+    var cacheList = [];
+    try {
+      if (typeof W.caches !== "undefined" && W.caches && W.caches.keys) {
+        var cNames = await W.caches.keys();
+        for (var ci = 0; ci < Math.min(cNames.length, 30); ci++) {
+          var count = 0;
+          try {
+            var cObj = await W.caches.open(cNames[ci]);
+            var keys = await cObj.keys();
+            count = keys ? keys.length : 0;
+          } catch (ce) {}
+          cacheList.push({ name: cNames[ci], count: count });
+        }
+      }
+    } catch (e) {}
+
+    var idbList = [];
+    try {
+      if (W.indexedDB && typeof W.indexedDB.databases === "function") {
+        var dbs = await W.indexedDB.databases();
+        for (var di = 0; di < Math.min(dbs.length, 30); di++) {
+          if (dbs[di] && dbs[di].name) {
+            idbList.push({ name: dbs[di].name, ver: dbs[di].version || 0 });
+          }
+        }
+      }
+    } catch (e) {}
+
+    var manifestUrl = "";
+    var manifestJson = "";
+    try {
+      var link = document.querySelector('link[rel="manifest"]');
+      if (link && link.href) {
+        manifestUrl = link.href;
+        var doFetch = nativeFetch || W.fetch.bind(W);
+        var mRes = await doFetch(manifestUrl, { credentials: "same-origin" });
+        if (mRes && mRes.ok) {
+          var txt = await mRes.text();
+          manifestJson = txt.slice(0, 65536);
+        }
+      }
+    } catch (e) {}
+
+    return {
+      sws: sws,
+      caches: cacheList,
+      idbs: idbList,
+      manifestUrl: manifestUrl,
+      manifestJson: manifestJson
+    };
+  }
+
+  async function runAppOp(op, target) {
+    if (op === "unregisterSw" && target) {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        var regs = await navigator.serviceWorker.getRegistrations();
+        for (var i = 0; i < regs.length; i++) {
+          if (regs[i].scope === target) await regs[i].unregister();
+        }
+      }
+    } else if (op === "deleteCache" && target) {
+      if (typeof W.caches !== "undefined" && W.caches && W.caches.delete) {
+        await W.caches.delete(target);
+      }
+    } else if (op === "deleteIdb" && target) {
+      if (W.indexedDB && W.indexedDB.deleteDatabase) {
+        await new Promise(function (resolve) {
+          try {
+            var req = W.indexedDB.deleteDatabase(target);
+            req.onsuccess = resolve;
+            req.onerror = resolve;
+            req.onblocked = resolve;
+            setTimeout(resolve, 1500);
+          } catch (e) { resolve(); }
+        });
+      }
+    } else if (op === "clearSiteData") {
+      try { if (W.localStorage) W.localStorage.clear(); } catch (e) {}
+      try { if (W.sessionStorage) W.sessionStorage.clear(); } catch (e) {}
+      try {
+        if (typeof W.caches !== "undefined" && W.caches && W.caches.keys) {
+          var cKeys = await W.caches.keys();
+          for (var c = 0; c < cKeys.length; c++) {
+            try { await W.caches.delete(cKeys[c]); } catch (ce) {}
+          }
+        }
+      } catch (e) {}
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          var swRegs = await navigator.serviceWorker.getRegistrations();
+          for (var s = 0; s < swRegs.length; s++) {
+            try { await swRegs[s].unregister(); } catch (se) {}
+          }
+        }
+      } catch (e) {}
+    }
+    return await readAppSnapshot();
+  }
+
+  function readAuditSnapshot() {
+    var fcp = -1;
+    var lcp = -1;
+    var cls = 0;
+    var longTasks = 0;
+    try {
+      var paints = performance.getEntriesByType("paint") || [];
+      for (var i = 0; i < paints.length; i++) {
+        if (paints[i].name === "first-contentful-paint") fcp = Math.round(paints[i].startTime);
+      }
+    } catch (e) {}
+    try {
+      var lcps = performance.getEntriesByType("largest-contentful-paint") || [];
+      if (lcps.length) lcp = Math.round(lcps[lcps.length - 1].startTime);
+    } catch (e) {}
+    try {
+      var shifts = performance.getEntriesByType("layout-shift") || [];
+      for (var j = 0; j < shifts.length; j++) {
+        if (!shifts[j].hadRecentInput) cls += (shifts[j].value || 0);
+      }
+    } catch (e) {}
+    try {
+      var lts = performance.getEntriesByType("longtask") || [];
+      longTasks = lts.length;
+    } catch (e) {}
+
+    var domNodes = 0;
+    var brokenImgs = 0;
+    var missingAlt = 0;
+    var unlabeledInputs = 0;
+    var h1Count = 0;
+    var mixedContent = 0;
+    try { domNodes = document.getElementsByTagName("*").length; } catch (e) {}
+    try {
+      var imgs = document.querySelectorAll("img");
+      for (var ii = 0; ii < imgs.length; ii++) {
+        var img = imgs[ii];
+        if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) brokenImgs++;
+        if (!img.hasAttribute("alt")) missingAlt++;
+        if (location.protocol === "https:" && /^http:\/\//i.test(img.getAttribute("src") || "")) mixedContent++;
+      }
+    } catch (e) {}
+    try {
+      var inputs = document.querySelectorAll("input, select, textarea");
+      for (var inp = 0; inp < inputs.length; inp++) {
+        var el = inputs[inp];
+        var t = (el.getAttribute("type") || "").toLowerCase();
+        if (t === "hidden" || t === "submit" || t === "button") continue;
+        var hasAria = !!(el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || el.getAttribute("title"));
+        var hasLbl = !!(el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]')) || !!el.closest("label");
+        if (!hasAria && !hasLbl) unlabeledInputs++;
+      }
+    } catch (e) {}
+    try { h1Count = document.querySelectorAll("h1").length; } catch (e) {}
+    try {
+      if (location.protocol === "https:") {
+        var resEntries = performance.getEntriesByType("resource") || [];
+        for (var re = 0; re < resEntries.length; re++) {
+          if (/^http:\/\//i.test(resEntries[re].name || "")) mixedContent++;
+        }
+      }
+    } catch (e) {}
+
+    var metaTags = [];
+    try {
+      var metas = document.querySelectorAll("meta[name], meta[property]");
+      for (var mi = 0; mi < metas.length && metaTags.length < 40; mi++) {
+        var k = metas[mi].getAttribute("property") || metas[mi].getAttribute("name") || "";
+        var v = metas[mi].getAttribute("content") || "";
+        if (k && v) metaTags.push({ k: k, v: trunc(v, 300) });
+      }
+      var canon = document.querySelector('link[rel="canonical"]');
+      if (canon && canon.href) metaTags.push({ k: "canonical", v: canon.href });
+    } catch (e) {}
+
+    var jsonLd = [];
+    try {
+      var ldScripts = document.querySelectorAll('script[type="application/ld+json"]');
+      for (var li = 0; li < ldScripts.length && jsonLd.length < 5; li++) {
+        jsonLd.push(trunc((ldScripts[li].textContent || "").trim(), 4000));
+      }
+    } catch (e) {}
+
+    var hasTitle = !!(document.title && document.title.trim());
+    var hasDesc = !!document.querySelector('meta[name="description"]');
+    var hasViewport = !!document.querySelector('meta[name="viewport"]');
+    var hasLang = !!(document.documentElement && document.documentElement.getAttribute("lang"));
+
+    return {
+      fcp: fcp,
+      lcp: lcp,
+      cls: Math.round(cls * 1000) / 1000,
+      longTasks: longTasks,
+      domNodes: domNodes,
+      brokenImgs: brokenImgs,
+      missingAlt: missingAlt,
+      unlabeledInputs: unlabeledInputs,
+      h1Count: h1Count,
+      mixedContent: mixedContent,
+      hasTitle: hasTitle,
+      hasDesc: hasDesc,
+      hasViewport: hasViewport,
+      hasLang: hasLang,
+      isHttps: location.protocol === "https:",
+      metas: metaTags,
+      jsonLd: jsonLd
+    };
+  }
+
+  function applyEmulation(m) {
+    emuState.scheme = String(m.scheme || "");
+    emuState.reducedMotion = !!m.reducedMotion;
+    emuState.printMedia = !!m.printMedia;
+    emuState.maxWidth = Math.max(0, Number(m.maxWidth || 0));
+
+    var docEl = document.documentElement;
+    if (docEl && !emuSavedDoc) {
+      origDocMaxWidth = docEl.style.maxWidth || "";
+      origDocMargin = docEl.style.margin || "";
+      origDocColorScheme = docEl.style.colorScheme || "";
+      emuSavedDoc = true;
+    }
+    if (docEl) {
+      if (emuState.maxWidth > 0) {
+        docEl.style.maxWidth = emuState.maxWidth + "px";
+        docEl.style.margin = "0 auto";
+      } else if (emuSavedDoc) {
+        docEl.style.maxWidth = origDocMaxWidth;
+        docEl.style.margin = origDocMargin;
+      }
+      docEl.style.colorScheme = emuState.scheme || origDocColorScheme;
+    }
+
+    var rmEl = document.getElementById("__modafox_dt_emulate_rm");
+    if (emuState.reducedMotion) {
+      if (!rmEl) {
+        rmEl = document.createElement("style");
+        rmEl.id = "__modafox_dt_emulate_rm";
+        rmEl.textContent = "*,*::before,*::after{animation-duration:0.001ms!important;animation-iteration-count:1!important;transition-duration:0.001ms!important;scroll-behavior:auto!important;}";
+        (document.head || docEl).appendChild(rmEl);
+      }
+    } else if (rmEl) {
+      rmEl.remove();
+    }
+
+    var printEl = document.getElementById("__modafox_dt_emulate_print");
+    if (emuState.printMedia) {
+      var printRules = [];
+      try {
+        var sheets = document.styleSheets;
+        for (var s = 0; s < sheets.length; s++) {
+          var sh = sheets[s];
+          if (sh.ownerNode && sh.ownerNode.id && sh.ownerNode.id.indexOf("__modafox_dt_") === 0) continue;
+          var rules;
+          try { rules = sh.cssRules; } catch (e) { continue; }
+          if (!rules) continue;
+          for (var r = 0; r < rules.length && printRules.length < 200; r++) {
+            var rl = rules[r];
+            if (rl.media && /print/i.test(rl.media.mediaText || "")) {
+              var inner = rl.cssRules || [];
+              for (var k = 0; k < inner.length && printRules.length < 200; k++) {
+                printRules.push(inner[k].cssText);
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      if (!printEl) {
+        printEl = document.createElement("style");
+        printEl.id = "__modafox_dt_emulate_print";
+        (document.head || docEl).appendChild(printEl);
+      }
+      printEl.textContent = printRules.join("\n");
+    } else if (printEl) {
+      printEl.remove();
+    }
+
+    try {
+      if (!origMatchMedia && typeof W.matchMedia === "function") {
+        origMatchMedia = W.matchMedia.bind(W);
+      }
+      if (origMatchMedia) {
+        if (emuState.scheme || emuState.reducedMotion || emuState.printMedia) {
+          exportFunction(function (q) {
+            var res = origMatchMedia(q);
+            var qs = String(q || "").toLowerCase();
+            var forced = null;
+            if (emuState.scheme === "dark" && /prefers-color-scheme\s*:\s*dark/.test(qs)) forced = true;
+            else if (emuState.scheme === "dark" && /prefers-color-scheme\s*:\s*light/.test(qs)) forced = false;
+            else if (emuState.scheme === "light" && /prefers-color-scheme\s*:\s*light/.test(qs)) forced = true;
+            else if (emuState.scheme === "light" && /prefers-color-scheme\s*:\s*dark/.test(qs)) forced = false;
+            else if (emuState.reducedMotion && /prefers-reduced-motion\s*:\s*reduce/.test(qs)) forced = true;
+            else if (emuState.printMedia && /\bprint\b/.test(qs)) forced = true;
+            if (forced === null) return res;
+            return {
+              matches: forced,
+              media: q,
+              onchange: null,
+              addListener: exportFunction(function () {}, W),
+              removeListener: exportFunction(function () {}, W),
+              addEventListener: exportFunction(function () {}, W),
+              removeEventListener: exportFunction(function () {}, W),
+              dispatchEvent: exportFunction(function () { return false; }, W)
+            };
+          }, W, { defineAs: "matchMedia" });
+        } else {
+          W.matchMedia = origMatchMedia;
+        }
+      }
+    } catch (e) {}
+    return true;
+  }
+
+  function clearEmulation() {
+    emuState = { scheme: "", reducedMotion: false, printMedia: false, maxWidth: 0 };
+    var rmEl = document.getElementById("__modafox_dt_emulate_rm");
+    if (rmEl) rmEl.remove();
+    var printEl = document.getElementById("__modafox_dt_emulate_print");
+    if (printEl) printEl.remove();
+    var docEl = document.documentElement;
+    if (docEl && emuSavedDoc) {
+      docEl.style.maxWidth = origDocMaxWidth;
+      docEl.style.margin = origDocMargin;
+      docEl.style.colorScheme = origDocColorScheme;
+      emuSavedDoc = false;
+    }
+    try {
+      if (origMatchMedia) W.matchMedia = origMatchMedia;
+    } catch (e) {}
+  }
+
   function listSources() {
     var out = [{ u: location.href, t: "document", sz: 0, dur: 0 }];
     var seen = {};
@@ -1545,6 +1898,14 @@
         res = listStorage(m.kind);
       } else if (cmd === "pageInfo") {
         res = await readPageInfo();
+      } else if (cmd === "appSnapshot") {
+        res = await readAppSnapshot();
+      } else if (cmd === "appOp") {
+        res = await runAppOp(m.op, m.target);
+      } else if (cmd === "auditSnapshot") {
+        res = readAuditSnapshot();
+      } else if (cmd === "setEmulation") {
+        res = applyEmulation(m);
       } else if (cmd === "listSources") {
         res = listSources();
       } else if (cmd === "fetchSource") {
@@ -1578,6 +1939,7 @@
       active = false;
       stopPicker();
       clearPseudoStyles();
+      clearEmulation();
     },
     eval: function (id, code) {
       if (!active) active = true;

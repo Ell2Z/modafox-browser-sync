@@ -2132,6 +2132,14 @@
     <string name="devtools_undo">Hoàn tác</string>
     <string name="devtools_edit_html">Sửa HTML</string>
     <string name="devtools_copy_xpath">Chép XPath</string>
+    <string name="devtools_tab_audit">Kiểm tra</string>
+    <string name="devtools_storage_app">Ứng dụng</string>
+    <string name="devtools_clear_site_data">Xóa dữ liệu trang</string>
+    <string name="devtools_clear_site_data_body">Thao tác này sẽ xóa cookie, localStorage, sessionStorage, Cache Storage và hủy đăng ký Service Worker của trang này.</string>
+    <string name="devtools_audit_vitals">Vitals</string>
+    <string name="devtools_audit_security">Bảo mật</string>
+    <string name="devtools_audit_emulate">Giả lập</string>
+    <string name="devtools_reset">Đặt lại</string>
     <string name="qr_scanner_pick_image">Quét từ thư viện ảnh</string>
     <string name="qr_scanner_no_code_found">Không tìm thấy mã QR trong ảnh</string>
     <string name="about_star_github_title">Gắn sao trên GitHub</string>

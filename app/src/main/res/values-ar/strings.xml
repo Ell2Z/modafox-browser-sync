@@ -2267,6 +2267,14 @@
     <string name="devtools_undo">تراجع</string>
     <string name="devtools_edit_html">تعديل HTML</string>
     <string name="devtools_copy_xpath">نسخ XPath</string>
+    <string name="devtools_tab_audit">فحص</string>
+    <string name="devtools_storage_app">التطبيق</string>
+    <string name="devtools_clear_site_data">مسح بيانات الموقع</string>
+    <string name="devtools_clear_site_data_body">سيؤدي هذا إلى مسح ملفات تعريف الارتباط وlocalStorage وsessionStorage وCache Storage وإلغاء تسجيل Service Workers لهذا الموقع.</string>
+    <string name="devtools_audit_vitals">المؤشرات</string>
+    <string name="devtools_audit_security">الأمان</string>
+    <string name="devtools_audit_emulate">محاكاة</string>
+    <string name="devtools_reset">إعادة ضبط</string>
     <string name="qr_scanner_pick_image">المسح من المعرض</string>
     <string name="qr_scanner_no_code_found">لم يتم العثور على رمز QR في الصورة</string>
     <string name="about_star_github_title">قيّم على GitHub</string>

@@ -2132,6 +2132,14 @@
     <string name="devtools_undo">撤销</string>
     <string name="devtools_edit_html">编辑 HTML</string>
     <string name="devtools_copy_xpath">复制 XPath</string>
+    <string name="devtools_tab_audit">审计</string>
+    <string name="devtools_storage_app">应用</string>
+    <string name="devtools_clear_site_data">清除站点数据</string>
+    <string name="devtools_clear_site_data_body">这将清除此站点的 Cookie、localStorage、sessionStorage、Cache Storage，并注销 Service Worker。</string>
+    <string name="devtools_audit_vitals">性能指标</string>
+    <string name="devtools_audit_security">安全</string>
+    <string name="devtools_audit_emulate">模拟</string>
+    <string name="devtools_reset">重置</string>
     <string name="qr_scanner_pick_image">从相册扫描</string>
     <string name="qr_scanner_no_code_found">图片中未找到二维码</string>
     <string name="about_star_github_title">在 GitHub 上点星标</string>

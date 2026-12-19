@@ -73,6 +73,7 @@ internal fun DevToolsStorageTab(
     var addKvOpen by remember { mutableStateOf(false) }
     var editCookieTarget by remember { mutableStateOf<CookieItem?>(null) }
     var addCookieOpen by remember { mutableStateOf(false) }
+    var confirmClearSite by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -103,6 +104,12 @@ internal fun DevToolsStorageTab(
                 onClick = { DevToolsController.setStorageSubTab(StorageSubTab.SESSION_STORAGE) }
             )
             DevToolsFilterChip(
+                label = stringResource(R.string.devtools_storage_app),
+                selected = state.storageSubTab == StorageSubTab.APP,
+                theme = theme,
+                onClick = { DevToolsController.setStorageSubTab(StorageSubTab.APP) }
+            )
+            DevToolsFilterChip(
                 label = stringResource(R.string.devtools_page_info),
                 selected = state.storageSubTab == StorageSubTab.PAGE_INFO,
                 theme = theme,
@@ -110,7 +117,7 @@ internal fun DevToolsStorageTab(
             )
         }
 
-        if (state.storageSubTab != StorageSubTab.PAGE_INFO) {
+        if (state.storageSubTab != StorageSubTab.PAGE_INFO && state.storageSubTab != StorageSubTab.APP) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -145,7 +152,7 @@ internal fun DevToolsStorageTab(
                             StorageSubTab.COOKIES -> DevToolsController.clearDomainCookies()
                             StorageSubTab.LOCAL_STORAGE -> DevToolsController.storageOp("local", "clear")
                             StorageSubTab.SESSION_STORAGE -> DevToolsController.storageOp("session", "clear")
-                            StorageSubTab.PAGE_INFO -> {}
+                            StorageSubTab.APP, StorageSubTab.PAGE_INFO -> {}
                         }
                     },
                     modifier = Modifier.size(28.dp)
@@ -264,6 +271,120 @@ internal fun DevToolsStorageTab(
                                 }
                             }
                             HorizontalDivider(thickness = 0.5.dp, color = theme.colors.divider.copy(alpha = 0.45f))
+                        }
+                    }
+                }
+            }
+
+            StorageSubTab.APP -> {
+                val app = state.appSnapshot
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item(key = "app_actions") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            DevToolsFilterChip(
+                                label = stringResource(R.string.devtools_clear_site_data),
+                                selected = false,
+                                accentOverride = theme.colors.colorError,
+                                theme = theme,
+                                onClick = { confirmClearSite = true }
+                            )
+                            DevToolsFilterChip(
+                                label = stringResource(R.string.refresh),
+                                selected = false,
+                                theme = theme,
+                                onClick = { DevToolsController.refreshAppSnapshot() }
+                            )
+                        }
+                    }
+                    if (app == null) {
+                        item(key = "app_loading") {
+                            DevToolsEmptyState(
+                                icon = Icons.Filled.Storage,
+                                message = stringResource(R.string.devtools_dom_loading),
+                                theme = theme
+                            )
+                        }
+                    } else {
+                        item(key = "app_sw") {
+                            DevToolsCard(theme = theme) {
+                                Text("Service Workers (${app.serviceWorkers.size})", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
+                                if (app.serviceWorkers.isEmpty()) {
+                                    Text(stringResource(R.string.devtools_storage_empty), fontSize = 11.sp, color = theme.colors.secondaryText)
+                                } else {
+                                    app.serviceWorkers.forEach { sw ->
+                                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(sw.scope, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text("${sw.state} · ${sw.scriptUrl}", fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = theme.colors.secondaryText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            IconButton(onClick = { DevToolsController.runAppOp("unregisterSw", sw.scope) }, modifier = Modifier.size(28.dp)) {
+                                                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete), tint = theme.colors.colorError, modifier = Modifier.size(15.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        item(key = "app_caches") {
+                            DevToolsCard(theme = theme) {
+                                Text("Cache Storage (${app.caches.size})", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
+                                if (app.caches.isEmpty()) {
+                                    Text(stringResource(R.string.devtools_storage_empty), fontSize = 11.sp, color = theme.colors.secondaryText)
+                                } else {
+                                    app.caches.forEach { c ->
+                                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text("${c.name} (${c.count})", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.colors.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            IconButton(onClick = { DevToolsController.runAppOp("deleteCache", c.name) }, modifier = Modifier.size(28.dp)) {
+                                                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete), tint = theme.colors.colorError, modifier = Modifier.size(15.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        item(key = "app_idb") {
+                            DevToolsCard(theme = theme) {
+                                Text("IndexedDB (${app.indexedDbs.size})", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
+                                if (app.indexedDbs.isEmpty()) {
+                                    Text(stringResource(R.string.devtools_storage_empty), fontSize = 11.sp, color = theme.colors.secondaryText)
+                                } else {
+                                    app.indexedDbs.forEach { db ->
+                                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text("${db.name} (v${db.version})", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.colors.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            IconButton(onClick = { DevToolsController.runAppOp("deleteIdb", db.name) }, modifier = Modifier.size(28.dp)) {
+                                                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete), tint = theme.colors.colorError, modifier = Modifier.size(15.dp))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (app.manifestUrl.isNotEmpty()) {
+                            item(key = "app_manifest") {
+                                DevToolsCard(theme = theme) {
+                                    Text("Manifest", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
+                                    Text(app.manifestUrl, fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = theme.accent, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    if (app.manifestJson.isNotEmpty()) {
+                                        Text(
+                                            text = app.manifestJson.take(2000),
+                                            fontSize = 10.5.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = theme.colors.onSurface,
+                                            modifier = Modifier.clickable { copyDevToolsText(context, app.manifestJson) }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -389,6 +510,32 @@ internal fun DevToolsStorageTab(
                 DevToolsController.saveCookie(name, value, path, secure, httpOnly)
             }
         )
+    }
+
+    if (confirmClearSite) {
+        ModaFoxDialog(
+            title = stringResource(R.string.devtools_clear_site_data),
+            hideStatusBar = hideStatusBar,
+            hideSystemNavigation = hideSystemNavigation,
+            onDismiss = { confirmClearSite = false },
+            footer = {
+                ModaFoxDialogActionFooter(
+                    onCancel = { confirmClearSite = false },
+                    positiveLabel = stringResource(R.string.action_delete),
+                    onPositive = {
+                        confirmClearSite = false
+                        DevToolsController.runAppOp("clearSiteData")
+                    }
+                )
+            }
+        ) {
+            Text(
+                text = stringResource(R.string.devtools_clear_site_data_body),
+                fontSize = 13.sp,
+                color = theme.colors.onSurface,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
     }
 }
 

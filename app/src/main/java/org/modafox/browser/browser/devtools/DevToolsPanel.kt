@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HighlightAlt
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Terminal
@@ -360,6 +361,13 @@ internal fun DevToolsPanel(
                             theme = theme,
                             onClick = { DevToolsController.selectTab(DevToolsTab.STORAGE) }
                         )
+                        DevToolsHeaderTab(
+                            icon = Icons.Filled.Speed,
+                            label = stringResource(R.string.devtools_tab_audit),
+                            selected = state.activeTab == DevToolsTab.AUDIT,
+                            theme = theme,
+                            onClick = { DevToolsController.selectTab(DevToolsTab.AUDIT) }
+                        )
                     }
 
                     IconButton(
@@ -442,6 +450,10 @@ internal fun DevToolsPanel(
                             theme = theme,
                             hideStatusBar = hideStatusBar,
                             hideSystemNavigation = hideSystemNavigation
+                        )
+                        DevToolsTab.AUDIT -> DevToolsAuditTab(
+                            state = state,
+                            theme = theme
                         )
                     }
                 }

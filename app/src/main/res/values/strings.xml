@@ -2234,4 +2234,12 @@
     <string name="devtools_undo">Undo</string>
     <string name="devtools_edit_html">Edit HTML</string>
     <string name="devtools_copy_xpath">Copy XPath</string>
+    <string name="devtools_tab_audit">Audit</string>
+    <string name="devtools_storage_app">App</string>
+    <string name="devtools_clear_site_data">Clear site data</string>
+    <string name="devtools_clear_site_data_body">This will clear cookies, localStorage, sessionStorage, Cache Storage, and unregister Service Workers for this site.</string>
+    <string name="devtools_audit_vitals">Vitals</string>
+    <string name="devtools_audit_security">Security</string>
+    <string name="devtools_audit_emulate">Emulate</string>
+    <string name="devtools_reset">Reset</string>
 </resources>

@@ -2191,6 +2191,14 @@
     <string name="devtools_undo">पूर्ववत करें</string>
     <string name="devtools_edit_html">HTML संपादित करें</string>
     <string name="devtools_copy_xpath">XPath कॉपी</string>
+    <string name="devtools_tab_audit">ऑडिट</string>
+    <string name="devtools_storage_app">ऐप</string>
+    <string name="devtools_clear_site_data">साइट डेटा साफ़ करें</string>
+    <string name="devtools_clear_site_data_body">इससे इस साइट की कुकीज़, localStorage, sessionStorage, Cache Storage साफ़ हो जाएंगे और Service Workers हट जाएंगे।</string>
+    <string name="devtools_audit_vitals">वाइटल्स</string>
+    <string name="devtools_audit_security">सुरक्षा</string>
+    <string name="devtools_audit_emulate">एमुलेट</string>
+    <string name="devtools_reset">रीसेट</string>
     <string name="qr_scanner_pick_image">गैलरी से स्कैन करें</string>
     <string name="qr_scanner_no_code_found">छवि में कोई QR कोड नहीं मिला</string>
     <string name="about_star_github_title">GitHub पर स्टार दें</string>

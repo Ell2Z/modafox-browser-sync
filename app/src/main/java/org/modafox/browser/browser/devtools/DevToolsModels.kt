@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
 
-enum class DevToolsTab { CONSOLE, ELEMENTS, NETWORK, SOURCES, STORAGE }
+enum class DevToolsTab { CONSOLE, ELEMENTS, NETWORK, SOURCES, STORAGE, AUDIT }
 
 enum class DevToolsDockMode { DOCKED, EXPANDED, MINIMIZED }
 
@@ -16,7 +16,9 @@ enum class NetworkSortMode { ORDER, TIME, SIZE, STATUS, NAME }
 
 enum class SourceFilterType { ALL, DOC, JS, CSS, OTHER }
 
-enum class StorageSubTab { COOKIES, LOCAL_STORAGE, SESSION_STORAGE, PAGE_INFO }
+enum class StorageSubTab { COOKIES, LOCAL_STORAGE, SESSION_STORAGE, APP, PAGE_INFO }
+
+enum class AuditSubTab { VITALS, SECURITY, EMULATE }
 
 enum class ElementsSubTab { TREE, STYLES, BOX_MODEL }
 
@@ -451,6 +453,62 @@ data class PageInfoSnapshot(
     val timing: NavTimingInfo?
 )
 
+data class SwItem(
+    val scope: String,
+    val scriptUrl: String,
+    val state: String
+)
+
+data class CacheItem(
+    val name: String,
+    val count: Int
+)
+
+data class IdbItem(
+    val name: String,
+    val version: Long
+)
+
+data class AppSnapshot(
+    val serviceWorkers: List<SwItem> = emptyList(),
+    val caches: List<CacheItem> = emptyList(),
+    val indexedDbs: List<IdbItem> = emptyList(),
+    val manifestUrl: String = "",
+    val manifestJson: String = ""
+)
+
+data class MetaTagItem(
+    val key: String,
+    val value: String
+)
+
+data class AuditSnapshot(
+    val fcpMs: Int = -1,
+    val lcpMs: Int = -1,
+    val cls: Float = 0f,
+    val longTasks: Int = 0,
+    val domNodes: Int = 0,
+    val brokenImgs: Int = 0,
+    val missingAlt: Int = 0,
+    val unlabeledInputs: Int = 0,
+    val h1Count: Int = 0,
+    val mixedContent: Int = 0,
+    val hasTitle: Boolean = false,
+    val hasDesc: Boolean = false,
+    val hasViewport: Boolean = false,
+    val hasLang: Boolean = false,
+    val isHttps: Boolean = false,
+    val metas: List<MetaTagItem> = emptyList(),
+    val jsonLd: List<String> = emptyList()
+)
+
+data class EmulationState(
+    val colorScheme: String = "", // "", "light", "dark"
+    val reducedMotion: Boolean = false,
+    val printMedia: Boolean = false,
+    val maxWidthPx: Int = 0
+)
+
 data class DevToolsUiState(
     val isOpen: Boolean = false,
     val tabId: String? = null,
@@ -497,5 +555,9 @@ data class DevToolsUiState(
     val cookies: List<CookieItem> = emptyList(),
     val localStorage: List<StorageItem> = emptyList(),
     val sessionStorage: List<StorageItem> = emptyList(),
-    val pageInfo: PageInfoSnapshot? = null
+    val appSnapshot: AppSnapshot? = null,
+    val pageInfo: PageInfoSnapshot? = null,
+    val auditSubTab: AuditSubTab = AuditSubTab.VITALS,
+    val auditSnapshot: AuditSnapshot? = null,
+    val emulation: EmulationState = EmulationState()
 )

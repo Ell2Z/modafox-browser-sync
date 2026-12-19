@@ -100,6 +100,7 @@ object DevToolsController {
                     session.ui.activeTab == DevToolsTab.ELEMENTS -> refreshDom()
                     session.ui.activeTab == DevToolsTab.SOURCES -> refreshSources()
                     session.ui.activeTab == DevToolsTab.STORAGE -> refreshActiveStorage()
+                    session.ui.activeTab == DevToolsTab.AUDIT -> refreshAudit()
                 }
             }
         }
@@ -170,6 +171,9 @@ object DevToolsController {
             sourceLoading = if (sameUrl) session.ui.sourceLoading else false,
             sourceTruncated = if (sameUrl) session.ui.sourceTruncated else false,
             sourceSearchQuery = if (sameUrl) session.ui.sourceSearchQuery else "",
+            appSnapshot = if (sameUrl) session.ui.appSnapshot else null,
+            auditSnapshot = if (sameUrl) session.ui.auditSnapshot else null,
+            emulation = if (sameUrl) session.ui.emulation else EmulationState(),
             pickerActive = false
         )
         emitIfActive(session)
@@ -191,6 +195,7 @@ object DevToolsController {
             DevToolsTab.ELEMENTS -> if (session.ui.domRoot == null) refreshDom()
             DevToolsTab.SOURCES -> if (session.ui.sources.isEmpty()) refreshSources()
             DevToolsTab.STORAGE -> refreshActiveStorage()
+            DevToolsTab.AUDIT -> refreshAudit()
             else -> {}
         }
     }
@@ -852,8 +857,146 @@ object DevToolsController {
             StorageSubTab.COOKIES -> refreshCookies()
             StorageSubTab.LOCAL_STORAGE -> refreshWebStorage("local")
             StorageSubTab.SESSION_STORAGE -> refreshWebStorage("session")
+            StorageSubTab.APP -> refreshAppSnapshot()
             StorageSubTab.PAGE_INFO -> refreshPageInfo()
         }
+    }
+
+    fun refreshAppSnapshot() {
+        val session = currentSession() ?: return
+        val wv = session.webViewRef.get() ?: return
+        wv.sendDevToolsCmd("appSnapshot") { res ->
+            val obj = res?.optJSONObject("res") ?: return@sendDevToolsCmd
+            val parsed = parseAppSnapshot(obj)
+            ModaFoxGecko.main.post {
+                session.ui = session.ui.copy(appSnapshot = parsed)
+                emitIfActive(session)
+            }
+        }
+    }
+
+    fun runAppOp(op: String, target: String = "") {
+        val session = currentSession() ?: return
+        val wv = session.webViewRef.get() ?: return
+        wv.sendDevToolsCmd("appOp", JSONObject().put("op", op).put("target", target)) { res ->
+            val obj = res?.optJSONObject("res")
+            val parsed = obj?.let { parseAppSnapshot(it) }
+            ModaFoxGecko.main.post {
+                if (parsed != null) session.ui = session.ui.copy(appSnapshot = parsed)
+                if (op == "clearSiteData") {
+                    session.ui = session.ui.copy(localStorage = emptyList(), sessionStorage = emptyList())
+                }
+                emitIfActive(session)
+            }
+        }
+        if (op == "clearSiteData") {
+            clearDomainCookies()
+        }
+    }
+
+    private fun parseAppSnapshot(obj: JSONObject): AppSnapshot {
+        val swArr = obj.optJSONArray("sws")
+        val sws = ArrayList<SwItem>(swArr?.length() ?: 0)
+        if (swArr != null) {
+            for (i in 0 until swArr.length()) {
+                val o = swArr.optJSONObject(i) ?: continue
+                sws.add(SwItem(o.optString("scope"), o.optString("script"), o.optString("state")))
+            }
+        }
+        val cArr = obj.optJSONArray("caches")
+        val caches = ArrayList<CacheItem>(cArr?.length() ?: 0)
+        if (cArr != null) {
+            for (i in 0 until cArr.length()) {
+                val o = cArr.optJSONObject(i) ?: continue
+                caches.add(CacheItem(o.optString("name"), o.optInt("count")))
+            }
+        }
+        val idbArr = obj.optJSONArray("idbs")
+        val idbs = ArrayList<IdbItem>(idbArr?.length() ?: 0)
+        if (idbArr != null) {
+            for (i in 0 until idbArr.length()) {
+                val o = idbArr.optJSONObject(i) ?: continue
+                idbs.add(IdbItem(o.optString("name"), o.optLong("ver")))
+            }
+        }
+        return AppSnapshot(
+            serviceWorkers = sws,
+            caches = caches,
+            indexedDbs = idbs,
+            manifestUrl = obj.optString("manifestUrl"),
+            manifestJson = obj.optString("manifestJson")
+        )
+    }
+
+    // ---- Audit & Emulation ----
+    fun setAuditSubTab(subTab: AuditSubTab) {
+        val session = currentSession() ?: return
+        session.ui = session.ui.copy(auditSubTab = subTab)
+        emitIfActive(session)
+        if (subTab != AuditSubTab.EMULATE) refreshAudit()
+    }
+
+    fun refreshAudit() {
+        val session = currentSession() ?: return
+        val wv = session.webViewRef.get() ?: return
+        wv.sendDevToolsCmd("auditSnapshot") { res ->
+            val o = res?.optJSONObject("res") ?: return@sendDevToolsCmd
+            val metasArr = o.optJSONArray("metas")
+            val metas = ArrayList<MetaTagItem>(metasArr?.length() ?: 0)
+            if (metasArr != null) {
+                for (i in 0 until metasArr.length()) {
+                    val m = metasArr.optJSONObject(i) ?: continue
+                    metas.add(MetaTagItem(m.optString("k"), m.optString("v")))
+                }
+            }
+            val ldArr = o.optJSONArray("jsonLd")
+            val jsonLd = ArrayList<String>(ldArr?.length() ?: 0)
+            if (ldArr != null) {
+                for (i in 0 until ldArr.length()) {
+                    val s = ldArr.optString(i)
+                    if (s.isNotEmpty()) jsonLd.add(s)
+                }
+            }
+            val snap = AuditSnapshot(
+                fcpMs = o.optInt("fcp", -1),
+                lcpMs = o.optInt("lcp", -1),
+                cls = o.optDouble("cls", 0.0).toFloat(),
+                longTasks = o.optInt("longTasks", 0),
+                domNodes = o.optInt("domNodes", 0),
+                brokenImgs = o.optInt("brokenImgs", 0),
+                missingAlt = o.optInt("missingAlt", 0),
+                unlabeledInputs = o.optInt("unlabeledInputs", 0),
+                h1Count = o.optInt("h1Count", 0),
+                mixedContent = o.optInt("mixedContent", 0),
+                hasTitle = o.optBoolean("hasTitle"),
+                hasDesc = o.optBoolean("hasDesc"),
+                hasViewport = o.optBoolean("hasViewport"),
+                hasLang = o.optBoolean("hasLang"),
+                isHttps = o.optBoolean("isHttps"),
+                metas = metas,
+                jsonLd = jsonLd
+            )
+            ModaFoxGecko.main.post {
+                session.ui = session.ui.copy(auditSnapshot = snap)
+                emitIfActive(session)
+            }
+        }
+    }
+
+    fun updateEmulation(transform: (EmulationState) -> EmulationState) {
+        val session = currentSession() ?: return
+        val wv = session.webViewRef.get() ?: return
+        val next = transform(session.ui.emulation)
+        session.ui = session.ui.copy(emulation = next)
+        emitIfActive(session)
+        wv.sendDevToolsCmd(
+            "setEmulation",
+            JSONObject()
+                .put("scheme", next.colorScheme)
+                .put("reducedMotion", next.reducedMotion)
+                .put("printMedia", next.printMedia)
+                .put("maxWidth", next.maxWidthPx)
+        )
     }
 
     fun refreshWebStorage(kind: String) {

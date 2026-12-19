@@ -2211,6 +2211,14 @@
     <string name="devtools_undo">I-undo</string>
     <string name="devtools_edit_html">I-edit ang HTML</string>
     <string name="devtools_copy_xpath">Kopyahin XPath</string>
+    <string name="devtools_tab_audit">Audit</string>
+    <string name="devtools_storage_app">App</string>
+    <string name="devtools_clear_site_data">Burahin data ng site</string>
+    <string name="devtools_clear_site_data_body">Buburahin nito ang cookies, localStorage, sessionStorage, Cache Storage, at ia-unregister ang Service Workers para sa site na ito.</string>
+    <string name="devtools_audit_vitals">Vitals</string>
+    <string name="devtools_audit_security">Seguridad</string>
+    <string name="devtools_audit_emulate">Emulate</string>
+    <string name="devtools_reset">I-reset</string>
     <string name="qr_scanner_pick_image">I-scan mula sa gallery</string>
     <string name="qr_scanner_no_code_found">Walang nakitang QR code sa larawan</string>
     <string name="about_star_github_title">I-star sa GitHub</string>

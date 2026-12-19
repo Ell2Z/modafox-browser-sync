@@ -2194,6 +2194,14 @@
     <string name="devtools_undo">Desfazer</string>
     <string name="devtools_edit_html">Editar HTML</string>
     <string name="devtools_copy_xpath">Copiar XPath</string>
+    <string name="devtools_tab_audit">Auditoria</string>
+    <string name="devtools_storage_app">App</string>
+    <string name="devtools_clear_site_data">Limpar dados do site</string>
+    <string name="devtools_clear_site_data_body">Isso limpará cookies, localStorage, sessionStorage, Cache Storage e cancelará os Service Workers deste site.</string>
+    <string name="devtools_audit_vitals">Vitals</string>
+    <string name="devtools_audit_security">Segurança</string>
+    <string name="devtools_audit_emulate">Emular</string>
+    <string name="devtools_reset">Redefinir</string>
     <string name="qr_scanner_pick_image">Escanear da galeria</string>
     <string name="qr_scanner_no_code_found">Nenhum código QR encontrado na imagem</string>
     <string name="about_star_github_title">Favoritar no GitHub</string>

@@ -2226,6 +2226,14 @@
     <string name="devtools_undo">Deshacer</string>
     <string name="devtools_edit_html">Editar HTML</string>
     <string name="devtools_copy_xpath">Copiar XPath</string>
+    <string name="devtools_tab_audit">Auditoría</string>
+    <string name="devtools_storage_app">App</string>
+    <string name="devtools_clear_site_data">Borrar datos del sitio</string>
+    <string name="devtools_clear_site_data_body">Esto borrará cookies, localStorage, sessionStorage, Cache Storage y cancelará los Service Workers de este sitio.</string>
+    <string name="devtools_audit_vitals">Vitals</string>
+    <string name="devtools_audit_security">Seguridad</string>
+    <string name="devtools_audit_emulate">Emular</string>
+    <string name="devtools_reset">Restablecer</string>
     <string name="qr_scanner_pick_image">Escanear desde la galería</string>
     <string name="qr_scanner_no_code_found">No se encontró ningún código QR en la imagen</string>
     <string name="about_star_github_title">Dar estrella en GitHub</string>

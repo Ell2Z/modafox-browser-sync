@@ -2270,6 +2270,14 @@
     <string name="devtools_undo">Отменить</string>
     <string name="devtools_edit_html">Изменить HTML</string>
     <string name="devtools_copy_xpath">Копировать XPath</string>
+    <string name="devtools_tab_audit">Аудит</string>
+    <string name="devtools_storage_app">App</string>
+    <string name="devtools_clear_site_data">Очистить данные сайта</string>
+    <string name="devtools_clear_site_data_body">Будут удалены cookie, localStorage, sessionStorage, Cache Storage и отключены Service Workers для этого сайта.</string>
+    <string name="devtools_audit_vitals">Метрики</string>
+    <string name="devtools_audit_security">Безопасность</string>
+    <string name="devtools_audit_emulate">Эмуляция</string>
+    <string name="devtools_reset">Сбросить</string>
     <string name="qr_scanner_pick_image">Сканировать из галереи</string>
     <string name="qr_scanner_no_code_found">QR-код на изображении не найден</string>
     <string name="about_star_github_title">Поставить звезду на GitHub</string>
