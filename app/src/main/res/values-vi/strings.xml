@@ -2129,6 +2129,9 @@
     <string name="devtools_filter_info">Thông tin</string>
     <string name="devtools_filter_logs">Nhật ký</string>
     <string name="devtools_timestamps">Mốc thời gian</string>
+    <string name="devtools_undo">Hoàn tác</string>
+    <string name="devtools_edit_html">Sửa HTML</string>
+    <string name="devtools_copy_xpath">Chép XPath</string>
     <string name="qr_scanner_pick_image">Quét từ thư viện ảnh</string>
     <string name="qr_scanner_no_code_found">Không tìm thấy mã QR trong ảnh</string>
     <string name="about_star_github_title">Gắn sao trên GitHub</string>

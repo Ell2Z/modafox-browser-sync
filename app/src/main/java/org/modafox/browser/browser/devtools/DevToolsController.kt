@@ -159,6 +159,9 @@ object DevToolsController {
             domRoot = if (sameUrl) session.ui.domRoot else null,
             selectedStyles = if (sameUrl) session.ui.selectedStyles else null,
             selectedNodeId = if (sameUrl) session.ui.selectedNodeId else 0,
+            canUndoDom = if (sameUrl) session.ui.canUndoDom else false,
+            forcedPseudoStates = if (sameUrl) session.ui.forcedPseudoStates else emptyMap(),
+            disabledInlineStyles = if (sameUrl) session.ui.disabledInlineStyles else emptyMap(),
             selectedNetworkId = if (!sameUrl && !session.ui.preserveLog) null else session.ui.selectedNetworkId,
             sources = if (sameUrl) session.ui.sources else emptyList(),
             selectedSourceUrl = if (sameUrl) session.ui.selectedSourceUrl else null,
@@ -444,6 +447,79 @@ object DevToolsController {
         }
     }
 
+    fun toggleInlineStyleEnabled(nodeId: Int, decl: CssDecl, enable: Boolean) {
+        val session = currentSession() ?: return
+        val curDisabled = session.ui.disabledInlineStyles[nodeId].orEmpty()
+        if (enable) {
+            val nextDisabled = curDisabled.filterNot { it.name == decl.name }
+            session.ui = session.ui.copy(
+                disabledInlineStyles = if (nextDisabled.isEmpty()) session.ui.disabledInlineStyles - nodeId
+                else session.ui.disabledInlineStyles + (nodeId to nextDisabled)
+            )
+            emitIfActive(session)
+            setInlineStyle(nodeId, decl.name, decl.value, remove = false)
+        } else {
+            val nextDisabled = curDisabled.filterNot { it.name == decl.name } + decl
+            session.ui = session.ui.copy(
+                disabledInlineStyles = session.ui.disabledInlineStyles + (nodeId to nextDisabled)
+            )
+            emitIfActive(session)
+            setInlineStyle(nodeId, decl.name, "", remove = true)
+        }
+    }
+
+    fun togglePseudoState(nodeId: Int, state: String) {
+        val session = currentSession() ?: return
+        val wv = session.webViewRef.get() ?: return
+        val cur = session.ui.forcedPseudoStates[nodeId].orEmpty()
+        val enable = state !in cur
+        val nextSet = if (enable) cur + state else cur - state
+        session.ui = session.ui.copy(
+            forcedPseudoStates = if (nextSet.isEmpty()) session.ui.forcedPseudoStates - nodeId
+            else session.ui.forcedPseudoStates + (nodeId to nextSet)
+        )
+        emitIfActive(session)
+        wv.sendDevToolsCmd(
+            "forcePseudo",
+            JSONObject().put("nid", nodeId).put("state", state).put("on", enable).put("all", session.ui.showingAllComputed)
+        ) { res ->
+            val obj = res?.optJSONObject("res")?.optJSONObject("styles") ?: return@sendDevToolsCmd
+            val parsed = parseStylesSnapshot(obj) ?: return@sendDevToolsCmd
+            ModaFoxGecko.main.post {
+                session.ui = session.ui.copy(selectedStyles = parsed)
+                emitIfActive(session)
+            }
+        }
+    }
+
+    fun setOuterHtml(nodeId: Int, html: String) {
+        val session = currentSession() ?: return
+        val wv = session.webViewRef.get() ?: return
+        wv.sendDevToolsCmd("setOuterHtml", JSONObject().put("nid", nodeId).put("html", html)) { res ->
+            val obj = res?.optJSONObject("res")
+            val canUndo = obj?.optBoolean("canUndo") ?: session.ui.canUndoDom
+            ModaFoxGecko.main.post {
+                session.ui = session.ui.copy(canUndoDom = canUndo)
+                emitIfActive(session)
+                refreshDom()
+            }
+        }
+    }
+
+    fun undoDomEdit() {
+        val session = currentSession() ?: return
+        val wv = session.webViewRef.get() ?: return
+        wv.sendDevToolsCmd("undoDom") { res ->
+            val obj = res?.optJSONObject("res")
+            val canUndo = obj?.optBoolean("canUndo") ?: false
+            ModaFoxGecko.main.post {
+                session.ui = session.ui.copy(canUndoDom = canUndo)
+                emitIfActive(session)
+                refreshDom()
+            }
+        }
+    }
+
     fun setAttribute(nodeId: Int, name: String, value: String, remove: Boolean = false) {
         val session = currentSession() ?: return
         val wv = session.webViewRef.get() ?: return
@@ -451,10 +527,12 @@ object DevToolsController {
             "setAttr",
             JSONObject().put("nid", nodeId).put("name", name).put("val", value).put("rm", remove)
         ) { res ->
-            val updated = parseDomNode(res?.optJSONObject("res")) ?: return@sendDevToolsCmd
+            val resObj = res?.optJSONObject("res") ?: return@sendDevToolsCmd
+            val updated = parseDomNode(resObj.optJSONObject("node") ?: resObj) ?: return@sendDevToolsCmd
+            val canUndo = resObj.optBoolean("canUndo", session.ui.canUndoDom)
             ModaFoxGecko.main.post {
                 val nextRoot = session.ui.domRoot?.let { replaceDomNodeMetadata(it, updated) }
-                session.ui = session.ui.copy(domRoot = nextRoot)
+                session.ui = session.ui.copy(domRoot = nextRoot, canUndoDom = canUndo)
                 emitIfActive(session)
                 loadStyles(nodeId, session.ui.showingAllComputed)
             }
@@ -466,7 +544,12 @@ object DevToolsController {
         val wv = session.webViewRef.get() ?: return
         wv.sendDevToolsCmd("nodeOp", JSONObject().put("nid", nodeId).put("op", op)) { res ->
             if (op == "remove") {
-                ModaFoxGecko.main.post { refreshDom() }
+                val canUndo = res?.optJSONObject("res")?.optBoolean("canUndo") ?: true
+                ModaFoxGecko.main.post {
+                    session.ui = session.ui.copy(canUndoDom = canUndo)
+                    emitIfActive(session)
+                    refreshDom()
+                }
             } else if (onTextResult != null) {
                 val txt = res?.optString("res").orEmpty()
                 ModaFoxGecko.main.post { onTextResult(txt) }

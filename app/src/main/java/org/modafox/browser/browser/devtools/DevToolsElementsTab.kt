@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Code
@@ -43,17 +44,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
+import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxDialogActionFooter
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
@@ -61,8 +69,13 @@ import org.modafox.browser.ui.ModaFoxOutlinedTextField
 private data class FlatDomRow(
     val node: DomNodeItem,
     val depth: Int,
-    val isExpanded: Boolean
+    val isExpanded: Boolean,
+    val isClosingTag: Boolean = false
 )
+
+private val CssHexRegex = Regex("#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\\b")
+private val CssRgbRegex = Regex("rgba?\\(\\s*(\\d{1,3})\\s*[,\\s]\\s*(\\d{1,3})\\s*[,\\s]\\s*(\\d{1,3})(?:\\s*[,/]\\s*([0-9.]+%?))?\\s*\\)", RegexOption.IGNORE_CASE)
+private val CssHslRegex = Regex("hsla?\\(\\s*([0-9.]+)(?:deg)?\\s*[,\\s]\\s*([0-9.]+)%\\s*[,\\s]\\s*([0-9.]+)%(?:\\s*[,/]\\s*([0-9.]+%?))?\\s*\\)", RegexOption.IGNORE_CASE)
 
 @Composable
 internal fun DevToolsElementsTab(
@@ -74,6 +87,7 @@ internal fun DevToolsElementsTab(
 ) {
     val context = LocalContext.current
     var attrDialogOpen by remember { mutableStateOf(false) }
+    var editHtmlText by remember { mutableStateOf<String?>(null) }
     var styleDialogTarget by remember { mutableStateOf<CssDecl?>(null) }
     var addStyleDialogOpen by remember { mutableStateOf(false) }
 
@@ -83,11 +97,31 @@ internal fun DevToolsElementsTab(
             val expanded = node.nodeId in state.expandedDomIds
             out.add(FlatDomRow(node, depth, expanded))
             if (expanded) {
-                node.children?.forEach { walk(it, depth + 1) }
+                val children = node.children
+                children?.forEach { walk(it, depth + 1) }
+                if (node.nodeType == 1 && !children.isNullOrEmpty()) {
+                    out.add(FlatDomRow(node, depth, isExpanded = false, isClosingTag = true))
+                }
             }
         }
         state.domRoot?.let { walk(it, 0) }
         out
+    }
+
+    val breadcrumbs = remember(state.domRoot, state.selectedNodeId) {
+        val root = state.domRoot ?: return@remember emptyList()
+        if (state.selectedNodeId <= 0) return@remember emptyList()
+        val path = ArrayList<DomNodeItem>()
+        fun find(node: DomNodeItem): Boolean {
+            path.add(node)
+            if (node.nodeId == state.selectedNodeId) return true
+            node.children?.forEach { ch ->
+                if (find(ch)) return true
+            }
+            path.removeAt(path.lastIndex)
+            return false
+        }
+        if (find(root)) path.filter { it.nodeType == 1 } else emptyList()
     }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -179,10 +213,12 @@ internal fun DevToolsElementsTab(
 
         when (state.elementsSubTab) {
             ElementsSubTab.TREE -> {
+                val treeHScroll = rememberScrollState()
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
+                        .horizontalScroll(treeHScroll)
                 ) {
                     if (flatTree.isEmpty()) {
                         item(key = "dom_empty", contentType = "empty") {
@@ -193,13 +229,56 @@ internal fun DevToolsElementsTab(
                             )
                         }
                     } else {
-                        items(flatTree, key = { it.node.nodeId }, contentType = { "dom_row" }) { row ->
+                        items(
+                            items = flatTree,
+                            key = { if (it.isClosingTag) -it.node.nodeId else it.node.nodeId },
+                            contentType = { if (it.isClosingTag) "dom_close" else "dom_row" }
+                        ) { row ->
                             DomTreeRow(
                                 row = row,
-                                selected = row.node.nodeId == state.selectedNodeId,
+                                selected = !row.isClosingTag && row.node.nodeId == state.selectedNodeId,
                                 theme = theme,
                                 onToggle = { DevToolsController.toggleDomNodeExpand(row.node.nodeId) },
                                 onSelect = { DevToolsController.selectDomNode(row.node.nodeId) }
+                            )
+                        }
+                    }
+                }
+
+                if (breadcrumbs.isNotEmpty()) {
+                    HorizontalDivider(thickness = 0.5.dp, color = theme.colors.divider.copy(alpha = 0.6f))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(theme.panelSurface)
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        breadcrumbs.forEachIndexed { idx, node ->
+                            if (idx > 0) {
+                                Text("›", fontSize = 11.sp, color = theme.colors.secondaryText.copy(alpha = 0.6f))
+                            }
+                            val crumbLabel = buildString {
+                                append(node.tag)
+                                if (node.idAttr.isNotEmpty()) append("#${node.idAttr}")
+                                else if (node.classAttr.isNotEmpty()) {
+                                    node.classAttr.trim().split(Regex("\\s+")).firstOrNull()?.let { append(".$it") }
+                                }
+                            }
+                            val isLast = idx == breadcrumbs.lastIndex
+                            Text(
+                                text = crumbLabel,
+                                fontSize = 10.5.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = if (isLast) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (isLast) theme.accent else theme.colors.secondaryText,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(if (isLast) theme.accent.copy(alpha = 0.12f) else Color.Transparent)
+                                    .clickable { DevToolsController.selectDomNode(node.nodeId) }
+                                    .padding(horizontal = 5.dp, vertical = 2.dp)
                             )
                         }
                     }
@@ -216,12 +295,27 @@ internal fun DevToolsElementsTab(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        if (state.canUndoDom) {
+                            NodeActionChip(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.devtools_undo), theme) {
+                                DevToolsController.undoDomEdit()
+                            }
+                        }
                         NodeActionChip(Icons.Filled.CenterFocusStrong, stringResource(R.string.devtools_node_scroll), theme) {
                             DevToolsController.performNodeOp(state.selectedNodeId, "scroll")
+                        }
+                        NodeActionChip(Icons.Filled.Code, stringResource(R.string.devtools_edit_html), theme) {
+                            DevToolsController.performNodeOp(state.selectedNodeId, "outerHtml") { html ->
+                                editHtmlText = html
+                            }
                         }
                         NodeActionChip(Icons.Filled.ContentCopy, stringResource(R.string.devtools_node_copy_selector), theme) {
                             DevToolsController.performNodeOp(state.selectedNodeId, "selector") { sel ->
                                 if (sel.isNotEmpty()) copyDevToolsText(context, sel)
+                            }
+                        }
+                        NodeActionChip(Icons.Filled.ContentCopy, stringResource(R.string.devtools_copy_xpath), theme) {
+                            DevToolsController.performNodeOp(state.selectedNodeId, "xpath") { xp ->
+                                if (xp.isNotEmpty()) copyDevToolsText(context, xp)
                             }
                         }
                         NodeActionChip(Icons.Filled.ContentCopy, stringResource(R.string.devtools_node_copy_html), theme) {
@@ -253,6 +347,9 @@ internal fun DevToolsElementsTab(
                 BoxModelSubPanel(
                     styles = state.selectedStyles,
                     theme = theme,
+                    onEditBoxProp = { prop, currentVal ->
+                        styleDialogTarget = CssDecl(prop, currentVal)
+                    },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -298,6 +395,20 @@ internal fun DevToolsElementsTab(
         )
     }
 
+    val htmlDraft = editHtmlText
+    if (htmlDraft != null && state.selectedNodeId > 0) {
+        EditHtmlDialog(
+            initialHtml = htmlDraft,
+            hideStatusBar = hideStatusBar,
+            hideSystemNavigation = hideSystemNavigation,
+            onDismiss = { editHtmlText = null },
+            onSave = { updated ->
+                editHtmlText = null
+                DevToolsController.setOuterHtml(state.selectedNodeId, updated)
+            }
+        )
+    }
+
     if (addStyleDialogOpen && state.selectedNodeId > 0) {
         EditStyleDialog(
             initialProp = "",
@@ -323,15 +434,32 @@ private fun DomTreeRow(
     onSelect: () -> Unit
 ) {
     val node = row.node
+    val guideColor = theme.colors.divider.copy(alpha = 0.45f)
+    val lineText = remember(node, row.isExpanded, row.isClosingTag, theme) {
+        buildDomRowAnnotatedString(node, row.isExpanded, row.isClosingTag, theme)
+    }
+
     Row(
         modifier = Modifier
-            .fillMaxWidth()
             .background(if (selected) theme.accent.copy(alpha = 0.14f) else Color.Transparent)
             .clickable(onClick = onSelect)
-            .padding(start = (6 + row.depth * 14).dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+            .drawBehind {
+                val stepPx = 14.dp.toPx()
+                val startPx = 13.dp.toPx()
+                for (i in 0 until row.depth) {
+                    val x = startPx + i * stepPx
+                    drawLine(
+                        color = guideColor,
+                        start = Offset(x, 0f),
+                        end = Offset(x, size.height),
+                        strokeWidth = 1f
+                    )
+                }
+            }
+            .padding(start = (6 + row.depth * 14).dp, end = 12.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (node.childCount > 0 && node.nodeType == 1) {
+        if (!row.isClosingTag && node.childCount > 0 && node.nodeType == 1) {
             Icon(
                 imageVector = if (row.isExpanded) Icons.Filled.KeyboardArrowDown else Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
@@ -344,68 +472,78 @@ private fun DomTreeRow(
             Spacer(modifier = Modifier.width(16.dp))
         }
 
-        if (node.nodeType != 1) {
+        Text(
+            text = lineText,
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            softWrap = false,
+            maxLines = 1
+        )
+
+        if (selected) {
             Text(
-                text = node.inlineText,
-                fontSize = 11.sp,
+                text = "\$0",
+                fontSize = 10.sp,
                 fontFamily = FontFamily.Monospace,
-                color = theme.colors.secondaryText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        } else {
-            Row(
+                color = theme.onAccent,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .weight(1f)
-                    .horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("<${node.tag}", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.syntaxTag)
-                if (node.idAttr.isNotEmpty()) {
-                    Text(" id=", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.syntaxAttrName)
-                    Text("\"${node.idAttr}\"", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.syntaxAttrValue)
-                }
-                if (node.classAttr.isNotEmpty()) {
-                    Text(" class=", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.syntaxAttrName)
-                    Text("\"${node.classAttr}\"", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.syntaxAttrValue)
-                }
-                val extraAttrs = remember(node.attrs) {
-                    node.attrs.filter { it.name != "id" && it.name != "class" }.take(2)
-                }
-                extraAttrs.forEach { attr ->
-                    Text(" ${attr.name}=", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.syntaxAttrName)
-                    Text("\"${attr.value}\"", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.syntaxAttrValue)
-                }
-                Text(">", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.syntaxTag)
-                if (node.inlineText.isNotEmpty() && !row.isExpanded) {
-                    Text(
-                        text = node.inlineText,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = theme.colors.onSurface,
-                        modifier = Modifier.padding(horizontal = 3.dp)
-                    )
-                    Text("</${node.tag}>", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.syntaxTag)
-                } else if (!row.isExpanded && node.childCount > 0) {
-                    Text("…", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.colors.secondaryText)
-                    Text("</${node.tag}>", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.syntaxTag)
-                }
-                if (selected) {
-                    Text(
-                        text = "\$0",
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = theme.onAccent,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .padding(start = 6.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(theme.accent)
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
-                    )
-                }
-            }
+                    .padding(start = 6.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(theme.accent)
+                    .padding(horizontal = 5.dp, vertical = 1.dp)
+            )
         }
+    }
+}
+
+private fun buildDomRowAnnotatedString(
+    node: DomNodeItem,
+    isExpanded: Boolean,
+    isClosingTag: Boolean,
+    theme: DevToolsTheme
+): AnnotatedString = buildAnnotatedString {
+    if (isClosingTag) {
+        pushStyle(SpanStyle(color = theme.syntaxTag))
+        append("</${node.tag}>")
+        pop()
+        return@buildAnnotatedString
+    }
+    if (node.nodeType != 1) {
+        pushStyle(SpanStyle(color = if (node.nodeType == 8) theme.success.copy(alpha = 0.78f) else theme.colors.secondaryText))
+        append(if (node.nodeType == 8) "<!-- ${node.inlineText} -->" else node.inlineText)
+        pop()
+        return@buildAnnotatedString
+    }
+    pushStyle(SpanStyle(color = theme.syntaxTag))
+    append("<${node.tag}")
+    pop()
+    node.attrs.forEach { attr ->
+        pushStyle(SpanStyle(color = theme.syntaxAttrName))
+        append(" ${attr.name}=")
+        pop()
+        pushStyle(SpanStyle(color = theme.syntaxAttrValue))
+        val valShown = if (attr.value.length > 100) attr.value.take(100) + "…" else attr.value
+        append("\"$valShown\"")
+        pop()
+    }
+    pushStyle(SpanStyle(color = theme.syntaxTag))
+    append(">")
+    pop()
+    if (node.inlineText.isNotEmpty() && !isExpanded) {
+        pushStyle(SpanStyle(color = theme.colors.onSurface))
+        append(node.inlineText)
+        pop()
+        pushStyle(SpanStyle(color = theme.syntaxTag))
+        append("</${node.tag}>")
+        pop()
+    } else if (!isExpanded && node.childCount > 0) {
+        pushStyle(SpanStyle(color = theme.colors.secondaryText))
+        append("…")
+        pop()
+        pushStyle(SpanStyle(color = theme.syntaxTag))
+        append("</${node.tag}>")
+        pop()
     }
 }
 
@@ -468,22 +606,41 @@ private fun StylesSubPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item(key = "sel_hdr", contentType = "selector") {
-            Text(
-                text = styles.selector,
-                fontSize = 11.5.sp,
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.SemiBold,
-                color = theme.accent,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(theme.accent.copy(alpha = 0.1f))
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = styles.selector,
+                    fontSize = 11.5.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.SemiBold,
+                    color = theme.accent,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(theme.accent.copy(alpha = 0.1f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+                val activeStates = state.forcedPseudoStates[styles.nodeId].orEmpty()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("hover", "focus", "active").forEach { pseudo ->
+                        DevToolsFilterChip(
+                            label = ":$pseudo",
+                            selected = pseudo in activeStates,
+                            theme = theme,
+                            onClick = { DevToolsController.togglePseudoState(styles.nodeId, pseudo) }
+                        )
+                    }
+                }
+            }
         }
 
         // element.style editable card
         item(key = "inline_block", contentType = "inline") {
+            val disabledList = state.disabledInlineStyles[styles.nodeId].orEmpty()
             DevToolsCard(theme = theme) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text(
@@ -508,20 +665,58 @@ private fun StylesSubPanel(
                     }
                 }
                 styles.inline.forEach { decl ->
+                    val swatch = remember(decl.value) { parseCssColor(decl.value) }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(6.dp))
                             .clickable { onEditInline(decl) }
-                            .padding(start = 10.dp, top = 3.dp, bottom = 3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            .padding(start = 2.dp, top = 2.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        ModaFoxCheckbox(
+                            checked = true,
+                            onCheckedChange = { DevToolsController.toggleInlineStyleEnabled(styles.nodeId, decl, enable = false) }
+                        )
                         Text("${decl.name}:", fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.accent)
+                        if (swatch != null) ColorSwatchDot(swatch, theme)
                         Text(
                             text = decl.value + if (decl.important) " !important;" else ";",
                             fontSize = 11.sp,
                             fontFamily = FontFamily.Monospace,
                             color = theme.colors.onSurface
+                        )
+                    }
+                }
+                disabledList.forEach { decl ->
+                    val swatch = remember(decl.value) { parseCssColor(decl.value) }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(6.dp))
+                            .padding(start = 2.dp, top = 2.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        ModaFoxCheckbox(
+                            checked = false,
+                            onCheckedChange = { DevToolsController.toggleInlineStyleEnabled(styles.nodeId, decl, enable = true) }
+                        )
+                        Text(
+                            text = "${decl.name}:",
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = theme.colors.secondaryText.copy(alpha = 0.6f),
+                            textDecoration = TextDecoration.LineThrough
+                        )
+                        if (swatch != null) ColorSwatchDot(swatch, theme)
+                        Text(
+                            text = decl.value + ";",
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = theme.colors.secondaryText.copy(alpha = 0.6f),
+                            textDecoration = TextDecoration.LineThrough
                         )
                     }
                 }
@@ -554,12 +749,25 @@ private fun StylesSubPanel(
                     Text(rule.source, fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = theme.colors.secondaryText)
                 }
                 rule.declarations.forEach { decl ->
-                    Text(
-                        text = "  ${decl.name}: ${decl.value}${if (decl.important) " !important" else ""};",
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = theme.colors.secondaryText
-                    )
+                    val swatch = remember(decl.value) { parseCssColor(decl.value) }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "  ${decl.name}: ",
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = theme.colors.secondaryText
+                        )
+                        if (swatch != null) ColorSwatchDot(swatch, theme)
+                        Text(
+                            text = "${decl.value}${if (decl.important) " !important" else ""};",
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = theme.colors.secondaryText
+                        )
+                    }
                 }
                 Text("}", fontSize = 11.5.sp, fontFamily = FontFamily.Monospace, color = theme.colors.onSurface)
             }
@@ -596,14 +804,22 @@ private fun StylesSubPanel(
         }
 
         items(filteredComputed, key = { "comp_${it.name}" }, contentType = { "comp_row" }) { decl ->
+            val swatch = remember(decl.value) { parseCssColor(decl.value) }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(decl.name, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.accent)
-                Text(decl.value, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.colors.onSurface)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (swatch != null) ColorSwatchDot(swatch, theme)
+                    Text(decl.value, fontSize = 11.sp, fontFamily = FontFamily.Monospace, color = theme.colors.onSurface)
+                }
             }
             HorizontalDivider(thickness = 0.4.dp, color = theme.colors.divider.copy(alpha = 0.4f))
         }
@@ -614,6 +830,7 @@ private fun StylesSubPanel(
 private fun BoxModelSubPanel(
     styles: ElementStylesSnapshot?,
     theme: DevToolsTheme,
+    onEditBoxProp: (String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (styles == null) {
@@ -649,7 +866,10 @@ private fun BoxModelSubPanel(
             right = box.marginRight,
             bottom = box.marginBottom,
             left = box.marginLeft,
-            theme = theme
+            propPrefix = "margin",
+            propSuffix = "",
+            theme = theme,
+            onEdit = onEditBoxProp
         ) {
             BoxModelLayer(
                 label = "border",
@@ -659,7 +879,10 @@ private fun BoxModelSubPanel(
                 right = box.borderRight,
                 bottom = box.borderBottom,
                 left = box.borderLeft,
-                theme = theme
+                propPrefix = "border",
+                propSuffix = "-width",
+                theme = theme,
+                onEdit = onEditBoxProp
             ) {
                 BoxModelLayer(
                     label = "padding",
@@ -669,7 +892,10 @@ private fun BoxModelSubPanel(
                     right = box.paddingRight,
                     bottom = box.paddingBottom,
                     left = box.paddingLeft,
-                    theme = theme
+                    propPrefix = "padding",
+                    propSuffix = "",
+                    theme = theme,
+                    onEdit = onEditBoxProp
                 ) {
                     Box(
                         modifier = Modifier
@@ -703,7 +929,10 @@ private fun BoxModelLayer(
     right: String,
     bottom: String,
     left: String,
+    propPrefix: String,
+    propSuffix: String,
     theme: DevToolsTheme,
+    onEdit: (String, String) -> Unit,
     content: @Composable () -> Unit
 ) {
     fun clean(s: String) = s.removeSuffix("px").let { if (it == "0") "–" else it }
@@ -718,17 +947,139 @@ private fun BoxModelLayer(
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Text(label, fontSize = 9.sp, fontFamily = FontFamily.Monospace, color = theme.colors.secondaryText, modifier = Modifier.align(Alignment.CenterStart))
-            Text(clean(top), fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = theme.colors.onSurface, modifier = Modifier.align(Alignment.Center))
+            Text(
+                clean(top),
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                color = theme.colors.onSurface,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable { onEdit("$propPrefix-top$propSuffix", top) }
+                    .padding(horizontal = 4.dp, vertical = 1.dp)
+            )
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(clean(left), fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = theme.colors.onSurface, modifier = Modifier.padding(horizontal = 5.dp))
+            Text(
+                clean(left),
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                color = theme.colors.onSurface,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable { onEdit("$propPrefix-left$propSuffix", left) }
+                    .padding(horizontal = 5.dp, vertical = 2.dp)
+            )
             Box(modifier = Modifier.weight(1f)) { content() }
-            Text(clean(right), fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = theme.colors.onSurface, modifier = Modifier.padding(horizontal = 5.dp))
+            Text(
+                clean(right),
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                color = theme.colors.onSurface,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(4.dp))
+                    .clickable { onEdit("$propPrefix-right$propSuffix", right) }
+                    .padding(horizontal = 5.dp, vertical = 2.dp)
+            )
         }
-        Text(clean(bottom), fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = theme.colors.onSurface)
+        Text(
+            clean(bottom),
+            fontSize = 10.sp,
+            fontFamily = FontFamily.Monospace,
+            color = theme.colors.onSurface,
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .clickable { onEdit("$propPrefix-bottom$propSuffix", bottom) }
+                .padding(horizontal = 4.dp, vertical = 1.dp)
+        )
+    }
+}
+
+@Composable
+private fun ColorSwatchDot(color: Color, theme: DevToolsTheme) {
+    Box(
+        modifier = Modifier
+            .size(10.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(color)
+            .border(0.6.dp, theme.colors.onSurface.copy(alpha = 0.35f), RoundedCornerShape(2.dp))
+    )
+}
+
+private fun parseCssColor(value: String): Color? {
+    CssHexRegex.find(value)?.let { m ->
+        val hex = m.groupValues[1]
+        val parsed = when (hex.length) {
+            3 -> "FF${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}"
+            4 -> "${hex[3]}${hex[3]}${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}"
+            6 -> "FF$hex"
+            8 -> hex.substring(6, 8) + hex.substring(0, 6)
+            else -> return null
+        }
+        return parsed.toLongOrNull(16)?.let { Color(it.toInt()) }
+    }
+    CssRgbRegex.find(value)?.let { m ->
+        val r = m.groupValues[1].toIntOrNull()?.coerceIn(0, 255) ?: return null
+        val g = m.groupValues[2].toIntOrNull()?.coerceIn(0, 255) ?: return null
+        val b = m.groupValues[3].toIntOrNull()?.coerceIn(0, 255) ?: return null
+        val aRaw = m.groupValues[4]
+        val a = when {
+            aRaw.isEmpty() -> 1f
+            aRaw.endsWith("%") -> (aRaw.dropLast(1).toFloatOrNull() ?: 100f) / 100f
+            else -> aRaw.toFloatOrNull() ?: 1f
+        }.coerceIn(0f, 1f)
+        return Color(r / 255f, g / 255f, b / 255f, a)
+    }
+    CssHslRegex.find(value)?.let { m ->
+        val h = ((m.groupValues[1].toFloatOrNull() ?: return null) % 360f + 360f) % 360f
+        val s = (m.groupValues[2].toFloatOrNull()?.div(100f) ?: return null).coerceIn(0f, 1f)
+        val l = (m.groupValues[3].toFloatOrNull()?.div(100f) ?: return null).coerceIn(0f, 1f)
+        val aRaw = m.groupValues[4]
+        val a = when {
+            aRaw.isEmpty() -> 1f
+            aRaw.endsWith("%") -> (aRaw.dropLast(1).toFloatOrNull() ?: 100f) / 100f
+            else -> aRaw.toFloatOrNull() ?: 1f
+        }.coerceIn(0f, 1f)
+        return runCatching { Color.hsl(h, s, l, a) }.getOrNull()
+    }
+    return null
+}
+
+@Composable
+private fun EditHtmlDialog(
+    initialHtml: String,
+    hideStatusBar: Boolean,
+    hideSystemNavigation: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var html by remember { mutableStateOf(initialHtml) }
+    ModaFoxDialog(
+        title = stringResource(R.string.devtools_edit_html),
+        hideStatusBar = hideStatusBar,
+        hideSystemNavigation = hideSystemNavigation,
+        onDismiss = onDismiss,
+        footer = {
+            ModaFoxDialogActionFooter(
+                onCancel = onDismiss,
+                positiveLabel = stringResource(R.string.action_save),
+                positiveEnabled = html.isNotBlank(),
+                onPositive = { onSave(html) }
+            )
+        }
+    ) {
+        ModaFoxOutlinedTextField(
+            value = html,
+            onValueChange = { html = it },
+            label = { Text("HTML") },
+            maxLines = 10,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        )
     }
 }
 

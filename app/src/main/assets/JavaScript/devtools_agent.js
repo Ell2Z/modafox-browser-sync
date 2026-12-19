@@ -22,6 +22,8 @@
   var timers = {};
   var counters = {};
   var groupDepth = 0;
+  var domUndoStack = [];
+  var forcedPseudo = {}; // nid -> { hover: bool, focus: bool, active: bool }
   var nativeFetch = null;
   try {
     if (typeof W.fetch === "function") nativeFetch = W.fetch.bind(W);
@@ -859,6 +861,100 @@
     return parts.join(" > ");
   }
 
+  function xpathFor(el) {
+    if (!el || el.nodeType !== 1) return "";
+    if (el.id) return "//*[@id=" + JSON.stringify(el.id) + "]";
+    var parts = [];
+    var cur = el;
+    while (cur && cur.nodeType === 1) {
+      var tag = cur.tagName.toLowerCase();
+      var idx = 1;
+      var sib = cur.previousElementSibling;
+      while (sib) {
+        if (sib.tagName === cur.tagName) idx++;
+        sib = sib.previousElementSibling;
+      }
+      var hasSameNext = false;
+      var ns = cur.nextElementSibling;
+      while (ns) {
+        if (ns.tagName === cur.tagName) { hasSameNext = true; break; }
+        ns = ns.nextElementSibling;
+      }
+      parts.unshift(idx > 1 || hasSameNext ? tag + "[" + idx + "]" : tag);
+      cur = cur.parentElement;
+    }
+    return "/" + parts.join("/");
+  }
+
+  function pushDomUndo(entry) {
+    domUndoStack.push(entry);
+    if (domUndoStack.length > 10) domUndoStack.shift();
+  }
+
+  function applyPseudoStyles() {
+    var existing = document.getElementById("__modafox_dt_pseudo");
+    var cssLines = [];
+    var keys = Object.keys(forcedPseudo);
+    for (var k = 0; k < keys.length; k++) {
+      var nid = Number(keys[k]);
+      var el = getNode(nid);
+      if (!el || el.nodeType !== 1) continue;
+      var flags = forcedPseudo[nid] || {};
+      var states = ["hover", "focus", "active"];
+      for (var si = 0; si < states.length; si++) {
+        var st = states[si];
+        var attr = "data-mf-dt-" + st;
+        if (flags[st]) el.setAttribute(attr, "1");
+        else el.removeAttribute(attr);
+      }
+    }
+    try {
+      var sheets = document.styleSheets;
+      var pseudoRe = /:(hover|focus|active)\b/g;
+      for (var s = 0; s < sheets.length; s++) {
+        var sheet = sheets[s];
+        if (sheet.ownerNode && sheet.ownerNode.id === "__modafox_dt_pseudo") continue;
+        var rules;
+        try { rules = sheet.cssRules; } catch (e) { continue; }
+        if (!rules) continue;
+        for (var r = 0; r < rules.length && cssLines.length < 200; r++) {
+          var rule = rules[r];
+          if (!rule.selectorText || !rule.style || !pseudoRe.test(rule.selectorText)) continue;
+          pseudoRe.lastIndex = 0;
+          var replaced = rule.selectorText.replace(pseudoRe, function (_, p) {
+            return "[data-mf-dt-" + p + '="1"]';
+          });
+          cssLines.push(replaced + " { " + rule.style.cssText + " }");
+        }
+      }
+    } catch (e) {}
+    if (!cssLines.length) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (!existing) {
+      existing = document.createElement("style");
+      existing.id = "__modafox_dt_pseudo";
+      (document.head || document.documentElement).appendChild(existing);
+    }
+    existing.textContent = cssLines.join("\n");
+  }
+
+  function clearPseudoStyles() {
+    var keys = Object.keys(forcedPseudo);
+    for (var i = 0; i < keys.length; i++) {
+      var el = getNode(Number(keys[i]));
+      if (el && el.nodeType === 1) {
+        el.removeAttribute("data-mf-dt-hover");
+        el.removeAttribute("data-mf-dt-focus");
+        el.removeAttribute("data-mf-dt-active");
+      }
+    }
+    forcedPseudo = {};
+    var existing = document.getElementById("__modafox_dt_pseudo");
+    if (existing) existing.remove();
+  }
+
   var KEY_COMPUTED_PROPS = [
     "display", "position", "box-sizing", "width", "height",
     "margin-top", "margin-right", "margin-bottom", "margin-left",
@@ -1354,9 +1450,76 @@
       } else if (cmd === "setAttr") {
         var atEl = getNode(m.nid);
         if (atEl && atEl.nodeType === 1) {
+          pushDomUndo({
+            t: "attr",
+            el: atEl,
+            name: m.name,
+            had: atEl.hasAttribute(m.name),
+            val: atEl.getAttribute(m.name)
+          });
           if (m.rm) atEl.removeAttribute(m.name);
           else atEl.setAttribute(m.name, m.val || "");
-          res = describeNode(atEl, 0);
+          res = { node: describeNode(atEl, 0), canUndo: domUndoStack.length > 0 };
+        }
+      } else if (cmd === "setOuterHtml") {
+        var htmlEl = getNode(m.nid);
+        var tagLow = htmlEl && htmlEl.tagName ? htmlEl.tagName.toLowerCase() : "";
+        if (htmlEl && htmlEl.nodeType === 1 && htmlEl.parentNode && tagLow !== "html" && tagLow !== "head" && tagLow !== "body") {
+          var parentEl = htmlEl.parentNode;
+          var nextSib = htmlEl.nextSibling;
+          var prevHtml = htmlEl.outerHTML;
+          var tmp = document.createElement("div");
+          tmp.innerHTML = String(m.html || "");
+          if (tmp.childNodes.length) {
+            var frag = document.createDocumentFragment();
+            var firstNew = null;
+            while (tmp.firstChild) {
+              var ch = tmp.firstChild;
+              if (!firstNew && ch.nodeType === 1) firstNew = ch;
+              frag.appendChild(ch);
+            }
+            parentEl.insertBefore(frag, htmlEl);
+            htmlEl.remove();
+            pushDomUndo({ t: "replace", parent: parentEl, next: nextSib, restore: htmlEl, inserted: firstNew, prevHtml: prevHtml });
+            if (firstNew) selectedNode = firstNew;
+            res = { ok: true, canUndo: domUndoStack.length > 0, newNid: firstNew ? ensureNodeId(firstNew) : 0 };
+          } else {
+            res = { ok: false, canUndo: domUndoStack.length > 0 };
+          }
+        } else {
+          res = { ok: false, canUndo: domUndoStack.length > 0 };
+        }
+      } else if (cmd === "undoDom") {
+        var undo = domUndoStack.pop();
+        if (undo) {
+          if (undo.t === "remove" && undo.parent) {
+            undo.parent.insertBefore(undo.el, undo.next && undo.next.parentNode === undo.parent ? undo.next : null);
+            selectedNode = undo.el;
+          } else if (undo.t === "attr" && undo.el) {
+            if (undo.had) undo.el.setAttribute(undo.name, undo.val || "");
+            else undo.el.removeAttribute(undo.name);
+            selectedNode = undo.el;
+          } else if (undo.t === "replace" && undo.parent && undo.restore) {
+            if (undo.inserted && undo.inserted.parentNode === undo.parent) {
+              undo.parent.insertBefore(undo.restore, undo.inserted);
+              undo.inserted.remove();
+            } else {
+              undo.parent.insertBefore(undo.restore, undo.next && undo.next.parentNode === undo.parent ? undo.next : null);
+            }
+            selectedNode = undo.restore;
+          }
+          res = { ok: true, canUndo: domUndoStack.length > 0 };
+        } else {
+          res = { ok: false, canUndo: false };
+        }
+      } else if (cmd === "forcePseudo") {
+        var pNid = Number(m.nid);
+        var pState = String(m.state || "");
+        if (pNid > 0 && (pState === "hover" || pState === "focus" || pState === "active")) {
+          var map = forcedPseudo[pNid] || (forcedPseudo[pNid] = {});
+          if (m.on) map[pState] = true; else delete map[pState];
+          applyPseudoStyles();
+          res = { styles: inspectStyles(pNid, !!m.all) };
         }
       } else if (cmd === "nodeOp") {
         var opEl = getNode(m.nid);
@@ -1364,10 +1527,12 @@
           if (m.op === "scroll") opEl.scrollIntoView({ behavior: "smooth", block: "center" });
           else if (m.op === "outerHtml") res = opEl.outerHTML;
           else if (m.op === "selector") res = cssSelectorFor(opEl);
+          else if (m.op === "xpath") res = xpathFor(opEl);
           else if (m.op === "remove") {
+            pushDomUndo({ t: "remove", el: opEl, parent: opEl.parentNode, next: opEl.nextSibling });
             if (selectedNode === opEl) selectedNode = null;
             opEl.remove();
-            res = true;
+            res = { ok: true, canUndo: domUndoStack.length > 0 };
           }
         }
       } else if (cmd === "picker") {
@@ -1412,6 +1577,7 @@
     dispose: function () {
       active = false;
       stopPicker();
+      clearPseudoStyles();
     },
     eval: function (id, code) {
       if (!active) active = true;

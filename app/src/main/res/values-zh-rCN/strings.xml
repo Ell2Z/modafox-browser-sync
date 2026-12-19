@@ -2129,6 +2129,9 @@
     <string name="devtools_filter_info">信息</string>
     <string name="devtools_filter_logs">日志</string>
     <string name="devtools_timestamps">时间戳</string>
+    <string name="devtools_undo">撤销</string>
+    <string name="devtools_edit_html">编辑 HTML</string>
+    <string name="devtools_copy_xpath">复制 XPath</string>
     <string name="qr_scanner_pick_image">从相册扫描</string>
     <string name="qr_scanner_no_code_found">图片中未找到二维码</string>
     <string name="about_star_github_title">在 GitHub 上点星标</string>

@@ -2188,6 +2188,9 @@
     <string name="devtools_filter_info">जानकारी</string>
     <string name="devtools_filter_logs">लॉग</string>
     <string name="devtools_timestamps">टाइमस्टैम्प</string>
+    <string name="devtools_undo">पूर्ववत करें</string>
+    <string name="devtools_edit_html">HTML संपादित करें</string>
+    <string name="devtools_copy_xpath">XPath कॉपी</string>
     <string name="qr_scanner_pick_image">गैलरी से स्कैन करें</string>
     <string name="qr_scanner_no_code_found">छवि में कोई QR कोड नहीं मिला</string>
     <string name="about_star_github_title">GitHub पर स्टार दें</string>

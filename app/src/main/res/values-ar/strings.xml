@@ -2264,6 +2264,9 @@
     <string name="devtools_filter_info">معلومات</string>
     <string name="devtools_filter_logs">سجلات</string>
     <string name="devtools_timestamps">الطوابع الزمنية</string>
+    <string name="devtools_undo">تراجع</string>
+    <string name="devtools_edit_html">تعديل HTML</string>
+    <string name="devtools_copy_xpath">نسخ XPath</string>
     <string name="qr_scanner_pick_image">المسح من المعرض</string>
     <string name="qr_scanner_no_code_found">لم يتم العثور على رمز QR في الصورة</string>
     <string name="about_star_github_title">قيّم على GitHub</string>

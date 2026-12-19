@@ -2231,4 +2231,7 @@
     <string name="devtools_filter_info">Info</string>
     <string name="devtools_filter_logs">Logs</string>
     <string name="devtools_timestamps">Timestamps</string>
+    <string name="devtools_undo">Undo</string>
+    <string name="devtools_edit_html">Edit HTML</string>
+    <string name="devtools_copy_xpath">Copy XPath</string>
 </resources>

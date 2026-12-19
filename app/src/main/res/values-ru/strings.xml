@@ -2267,6 +2267,9 @@
     <string name="devtools_filter_info">Инфо</string>
     <string name="devtools_filter_logs">Логи</string>
     <string name="devtools_timestamps">Метки времени</string>
+    <string name="devtools_undo">Отменить</string>
+    <string name="devtools_edit_html">Изменить HTML</string>
+    <string name="devtools_copy_xpath">Копировать XPath</string>
     <string name="qr_scanner_pick_image">Сканировать из галереи</string>
     <string name="qr_scanner_no_code_found">QR-код на изображении не найден</string>
     <string name="about_star_github_title">Поставить звезду на GitHub</string>

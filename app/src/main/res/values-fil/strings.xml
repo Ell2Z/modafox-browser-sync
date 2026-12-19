@@ -2208,6 +2208,9 @@
     <string name="devtools_filter_info">Info</string>
     <string name="devtools_filter_logs">Logs</string>
     <string name="devtools_timestamps">Timestamps</string>
+    <string name="devtools_undo">I-undo</string>
+    <string name="devtools_edit_html">I-edit ang HTML</string>
+    <string name="devtools_copy_xpath">Kopyahin XPath</string>
     <string name="qr_scanner_pick_image">I-scan mula sa gallery</string>
     <string name="qr_scanner_no_code_found">Walang nakitang QR code sa larawan</string>
     <string name="about_star_github_title">I-star sa GitHub</string>

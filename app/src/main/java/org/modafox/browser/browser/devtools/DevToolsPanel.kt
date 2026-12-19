@@ -26,8 +26,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.HighlightAlt
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SwapVert
@@ -110,7 +110,7 @@ internal fun DevToolsPanel(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Filled.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.HighlightAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                         Text(
                             text = stringResource(R.string.devtools_picker_banner),
                             fontSize = 12.sp,
@@ -155,7 +155,7 @@ internal fun DevToolsPanel(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.MyLocation,
+                                    imageVector = Icons.Filled.HighlightAlt,
                                     contentDescription = stringResource(R.string.devtools_inspect_element),
                                     tint = theme.accent,
                                     modifier = Modifier.size(14.dp)
@@ -287,14 +287,14 @@ internal fun DevToolsPanel(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.MyLocation,
+                            imageVector = Icons.Filled.HighlightAlt,
                             contentDescription = stringResource(R.string.devtools_inspect_element),
                             tint = when {
                                 !state.isInspectablePage -> theme.colors.secondaryText.copy(alpha = 0.4f)
                                 state.pickerActive -> theme.accent
                                 else -> theme.colors.iconTint
                             },
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                     }
 

@@ -2161,6 +2161,9 @@
     <string name="devtools_filter_info">Info</string>
     <string name="devtools_filter_logs">Log</string>
     <string name="devtools_timestamps">Stempel waktu</string>
+    <string name="devtools_undo">Urungkan</string>
+    <string name="devtools_edit_html">Edit HTML</string>
+    <string name="devtools_copy_xpath">Salin XPath</string>
     <string name="qr_scanner_pick_image">Pindai dari galeri</string>
     <string name="qr_scanner_no_code_found">Kode QR tidak ditemukan di gambar</string>
     <string name="about_star_github_title">Beri bintang di GitHub</string>

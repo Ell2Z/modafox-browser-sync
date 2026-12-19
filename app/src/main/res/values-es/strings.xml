@@ -2223,6 +2223,9 @@
     <string name="devtools_filter_info">Info</string>
     <string name="devtools_filter_logs">Logs</string>
     <string name="devtools_timestamps">Marcas de tiempo</string>
+    <string name="devtools_undo">Deshacer</string>
+    <string name="devtools_edit_html">Editar HTML</string>
+    <string name="devtools_copy_xpath">Copiar XPath</string>
     <string name="qr_scanner_pick_image">Escanear desde la galería</string>
     <string name="qr_scanner_no_code_found">No se encontró ningún código QR en la imagen</string>
     <string name="about_star_github_title">Dar estrella en GitHub</string>

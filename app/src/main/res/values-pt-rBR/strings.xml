@@ -2191,6 +2191,9 @@
     <string name="devtools_filter_info">Info</string>
     <string name="devtools_filter_logs">Logs</string>
     <string name="devtools_timestamps">Horários</string>
+    <string name="devtools_undo">Desfazer</string>
+    <string name="devtools_edit_html">Editar HTML</string>
+    <string name="devtools_copy_xpath">Copiar XPath</string>
     <string name="qr_scanner_pick_image">Escanear da galeria</string>
     <string name="qr_scanner_no_code_found">Nenhum código QR encontrado na imagem</string>
     <string name="about_star_github_title">Favoritar no GitHub</string>
