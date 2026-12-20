@@ -9,7 +9,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -463,7 +462,6 @@ internal fun TabGroupModal(
                 ),
             shape = RoundedCornerShape(24.dp),
             color = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.divider),
             shadowElevation = 12.dp
         ) {
             Column(Modifier.fillMaxSize()) {
