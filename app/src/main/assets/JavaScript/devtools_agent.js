@@ -30,10 +30,51 @@
   var origDocMargin = "";
   var origDocColorScheme = "";
   var emuSavedDoc = false;
-  var nativeFetch = null;
-  try {
-    if (typeof W.fetch === "function") nativeFetch = W.fetch.bind(W);
-  } catch (e) {}
+  var vitalsState = { lcp: -1, cls: 0, longTasks: 0 };
+  var vitalObservers = [];
+
+  function installVitalObservers() {
+    if (vitalObservers.length || typeof PerformanceObserver === "undefined") return;
+    function observeType(type, handler) {
+      try {
+        var obs = new PerformanceObserver(function (list) {
+          try {
+            var entries = list.getEntries();
+            if (entries && entries.length) handler(entries);
+          } catch (e) {}
+        });
+        obs.observe({ type: type, buffered: true });
+        vitalObservers.push(obs);
+      } catch (e) {}
+    }
+    observeType("largest-contentful-paint", function (entries) {
+      var last = entries[entries.length - 1];
+      if (last && typeof last.startTime === "number") {
+        vitalsState.lcp = Math.round(last.startTime);
+      }
+    });
+    observeType("layout-shift", function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (!entries[i].hadRecentInput) vitalsState.cls += (entries[i].value || 0);
+      }
+    });
+    observeType("longtask", function (entries) {
+      vitalsState.longTasks += entries.length;
+    });
+  }
+
+  function disconnectVitalObservers() {
+    for (var i = 0; i < vitalObservers.length; i++) {
+      try { vitalObservers[i].disconnect(); } catch (e) {}
+    }
+    vitalObservers = [];
+  }
+
+  function extFetch(url, init) {
+    if (typeof fetch === "function") return fetch(url, init);
+    var clonedInit = (init && typeof cloneInto === "function") ? cloneInto(init, W) : init;
+    return W.fetch(url, clonedInit);
+  }
 
   function decodeChunk(decoder, bytes, stream) {
     if (!decoder || !bytes) return "";
@@ -1488,8 +1529,7 @@
       var link = document.querySelector('link[rel="manifest"]');
       if (link && link.href) {
         manifestUrl = link.href;
-        var doFetch = nativeFetch || W.fetch.bind(W);
-        var mRes = await doFetch(manifestUrl, { credentials: "same-origin" });
+        var mRes = await extFetch(manifestUrl, { credentials: "same-origin" });
         if (mRes && mRes.ok) {
           var txt = await mRes.text();
           manifestJson = txt.slice(0, 65536);
@@ -1555,29 +1595,35 @@
 
   function readAuditSnapshot() {
     var fcp = -1;
-    var lcp = -1;
-    var cls = 0;
-    var longTasks = 0;
+    var lcp = vitalsState.lcp;
+    var cls = vitalsState.cls;
+    var longTasks = vitalsState.longTasks;
     try {
       var paints = performance.getEntriesByType("paint") || [];
       for (var i = 0; i < paints.length; i++) {
         if (paints[i].name === "first-contentful-paint") fcp = Math.round(paints[i].startTime);
       }
     } catch (e) {}
-    try {
-      var lcps = performance.getEntriesByType("largest-contentful-paint") || [];
-      if (lcps.length) lcp = Math.round(lcps[lcps.length - 1].startTime);
-    } catch (e) {}
-    try {
-      var shifts = performance.getEntriesByType("layout-shift") || [];
-      for (var j = 0; j < shifts.length; j++) {
-        if (!shifts[j].hadRecentInput) cls += (shifts[j].value || 0);
-      }
-    } catch (e) {}
-    try {
-      var lts = performance.getEntriesByType("longtask") || [];
-      longTasks = lts.length;
-    } catch (e) {}
+    if (lcp < 0) {
+      try {
+        var lcps = performance.getEntriesByType("largest-contentful-paint") || [];
+        if (lcps.length) lcp = Math.round(lcps[lcps.length - 1].startTime);
+      } catch (e) {}
+    }
+    if (cls === 0) {
+      try {
+        var shifts = performance.getEntriesByType("layout-shift") || [];
+        for (var j = 0; j < shifts.length; j++) {
+          if (!shifts[j].hadRecentInput) cls += (shifts[j].value || 0);
+        }
+      } catch (e) {}
+    }
+    if (longTasks === 0) {
+      try {
+        var lts = performance.getEntriesByType("longtask") || [];
+        longTasks = lts.length;
+      } catch (e) {}
+    }
 
     var domNodes = 0;
     var brokenImgs = 0;
@@ -1732,12 +1778,12 @@
 
     try {
       if (!origMatchMedia && typeof W.matchMedia === "function") {
-        origMatchMedia = W.matchMedia.bind(W);
+        origMatchMedia = W.matchMedia;
       }
       if (origMatchMedia) {
         if (emuState.scheme || emuState.reducedMotion || emuState.printMedia) {
           exportFunction(function (q) {
-            var res = origMatchMedia(q);
+            var res = origMatchMedia.call(W, q);
             var qs = String(q || "").toLowerCase();
             var forced = null;
             if (emuState.scheme === "dark" && /prefers-color-scheme\s*:\s*dark/.test(qs)) forced = true;
@@ -1747,16 +1793,17 @@
             else if (emuState.reducedMotion && /prefers-reduced-motion\s*:\s*reduce/.test(qs)) forced = true;
             else if (emuState.printMedia && /\bprint\b/.test(qs)) forced = true;
             if (forced === null) return res;
-            return {
+            var mql = {
               matches: forced,
-              media: q,
+              media: String(q || ""),
               onchange: null,
-              addListener: exportFunction(function () {}, W),
-              removeListener: exportFunction(function () {}, W),
-              addEventListener: exportFunction(function () {}, W),
-              removeEventListener: exportFunction(function () {}, W),
-              dispatchEvent: exportFunction(function () { return false; }, W)
+              addListener: function () {},
+              removeListener: function () {},
+              addEventListener: function () {},
+              removeEventListener: function () {},
+              dispatchEvent: function () { return false; }
             };
+            return typeof cloneInto === "function" ? cloneInto(mql, W, { cloneFunctions: true }) : mql;
           }, W, { defineAs: "matchMedia" });
         } else {
           W.matchMedia = origMatchMedia;
@@ -1817,8 +1864,7 @@
 
   async function fetchSource(url) {
     if (!url) return { ok: false, text: "", ct: "", trunc: false };
-    var doFetch = nativeFetch || W.fetch.bind(W);
-    var res = await doFetch(url, { credentials: "same-origin" });
+    var res = await extFetch(url, { credentials: "same-origin" });
     var ct = ((res.headers && res.headers.get("content-type")) || "").toLowerCase();
     if (ct.indexOf("text/event-stream") !== -1) {
       return { ok: false, text: "[Streaming content skipped]", ct: ct, trunc: false };
@@ -1859,8 +1905,7 @@
   async function fetchImage(url) {
     if (!url) return { ok: false, b64: "" };
     var MAX_IMG = 512 * 1024;
-    var doFetch = nativeFetch || W.fetch.bind(W);
-    var res = await doFetch(url, { credentials: "same-origin" });
+    var res = await extFetch(url, { credentials: "same-origin" });
     if (!res || !res.ok) return { ok: false, b64: "" };
     var ct = ((res.headers && res.headers.get("content-type")) || "").toLowerCase();
     if (ct.indexOf("svg") !== -1 || ct.indexOf("image/") !== 0) return { ok: false, b64: "" };
@@ -1918,7 +1963,8 @@
     var m = String(method || "GET").toUpperCase();
     var init = { method: m, headers: hdrs, credentials: "include" };
     if (body && m !== "GET" && m !== "HEAD") init.body = String(body);
-    var res = await W.fetch(url, init);
+    var pageInit = typeof cloneInto === "function" ? cloneInto(init, W) : init;
+    var res = await W.fetch(url, pageInit);
     return { status: res.status || 0, ok: !!res.ok };
   }
 
@@ -2124,10 +2170,17 @@
           else if (m.op === "selector") res = cssSelectorFor(opEl);
           else if (m.op === "xpath") res = xpathFor(opEl);
           else if (m.op === "remove") {
-            pushDomUndo({ t: "remove", el: opEl, parent: opEl.parentNode, next: opEl.nextSibling });
-            if (selectedNode === opEl) selectedNode = null;
-            opEl.remove();
-            res = { ok: true, canUndo: domUndoStack.length > 0 };
+            if (opEl === document.documentElement) {
+              res = { ok: false, canUndo: domUndoStack.length > 0 };
+            } else {
+              pushDomUndo({ t: "remove", el: opEl, parent: opEl.parentNode, next: opEl.nextSibling });
+              if (selectedNode === opEl) {
+                selectedNode = null;
+                hideHighlight();
+              }
+              opEl.remove();
+              res = { ok: true, canUndo: domUndoStack.length > 0 };
+            }
           }
         }
       } else if (cmd === "picker") {
@@ -2174,6 +2227,7 @@
       active = true;
       preserveLog = !!preserve;
       installHooks();
+      installVitalObservers();
       emit({ k: "dtReady", url: location.href });
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", function () {
@@ -2183,6 +2237,9 @@
     },
     dispose: function () {
       active = false;
+      groupDepth = 0;
+      domUndoStack = [];
+      disconnectVitalObservers();
       stopPicker();
       hideHighlight();
       clearPseudoStyles();

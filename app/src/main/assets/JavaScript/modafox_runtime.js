@@ -41,8 +41,9 @@ function canInjectInline() {
 }
 
 function injectElement(code) {
-  if (!canInjectInline()) return;
+  if (cspInlineBlocked) return;
   var run = function () {
+    if (!canInjectInline()) return;
     var s = document.createElement("script");
     s.textContent = code;
     (document.head || document.documentElement).appendChild(s);

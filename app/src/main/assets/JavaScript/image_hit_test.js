@@ -188,5 +188,5 @@
                 ModaFoxImageHit.report(image ? image.u : '', image ? image.a : '', link);
             } catch (err) {}
         }, 0);
-    }, false);
+    }, true);
 })();
