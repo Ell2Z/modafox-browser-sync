@@ -276,6 +276,7 @@ fun DownloadManualDialog(
     hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     prefillUrl: String? = null,
     session: IncomingDownloadSession? = null,
+    autoFetch: Boolean = true,
     onDismiss: () -> Unit,
     onSubmit: (ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit
 ) {
@@ -415,7 +416,7 @@ fun DownloadManualDialog(
     }
 
     LaunchedEffect(Unit) {
-        if (!prefillUrl.isNullOrBlank()) doFetch()
+        if (autoFetch && !prefillUrl.isNullOrBlank()) doFetch()
     }
 
     fun submitManual(startPaused: Boolean) {

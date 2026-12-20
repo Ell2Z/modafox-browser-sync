@@ -199,10 +199,7 @@ class ModaFoxWebViewClient(
                 activity.runOnUiThread {
                     view.pauseTimers()
                     val mainActivity = activity as? org.modafox.browser.browser.MainActivity
-                    if (mainActivity == null) {
-                        open()
-                        view.resumeTimers()
-                    } else {
+                    if (mainActivity != null) {
                         mainActivity.uiState.openInAppRequest = org.modafox.browser.browser.webview.OpenInAppRequest(
                             host = sourceHost,
                             matches = listOf(org.modafox.browser.browser.webview.OpenInAppMatch(appName, appIcon, resolveInfo.activityInfo.packageName)),
@@ -218,6 +215,25 @@ class ModaFoxWebViewClient(
                                 open()
                             }
                         )
+                    } else if (activity is org.modafox.browser.ui.ConfirmDialogHostActivity) {
+                        activity.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
+                            title = activity.getString(R.string.open_in_app_dialog_title),
+                            message = activity.getString(R.string.open_in_app_dialog_message, sourceHost, appName),
+                            positiveLabel = activity.getString(R.string.open_in_app_dialog_confirm),
+                            negativeLabel = activity.getString(R.string.open_in_app_dialog_stay_here),
+                            onPositive = {
+                                view.resumeTimers()
+                                open()
+                            },
+                            onNegative = {
+                                view.resumeTimers()
+                                onStayHereFallback?.invoke()
+                            },
+                            cancelable = false
+                        )
+                    } else {
+                        view.resumeTimers()
+                        onStayHereFallback?.invoke()
                     }
                 }
             }
@@ -231,13 +247,40 @@ class ModaFoxWebViewClient(
         return if (scheme == "http" || scheme == "https") raw else null
     }
 
+    private fun sanitizeExternalIntent(intent: Intent, ownPackage: String): Boolean {
+        val action = intent.action
+        if (action != null && action != Intent.ACTION_VIEW) return false
+        intent.action = Intent.ACTION_VIEW
+        intent.component = null
+        intent.selector = null
+        intent.clipData = null
+        intent.addCategory(Intent.CATEGORY_BROWSABLE)
+        val grantFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+            Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+        intent.flags = (intent.flags and grantFlags.inv()) or Intent.FLAG_ACTIVITY_NEW_TASK
+        if (intent.`package`?.equals(ownPackage, ignoreCase = true) == true) return false
+        return true
+    }
+
+    private fun isSafeExternalResolve(resolveInfo: ResolveInfo?, ownPackage: String): Boolean {
+        val info = resolveInfo?.activityInfo ?: return false
+        if (!info.exported) return false
+        if (info.packageName.equals(ownPackage, ignoreCase = true)) return false
+        return true
+    }
+
     private fun handleIntentScheme(view: ModaFoxWebView, uriString: String, hasUserGesture: Boolean): Boolean {
         return try {
-            val intent = Intent.parseUri(uriString, Intent.URI_INTENT_SCHEME).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
+            val intent = Intent.parseUri(uriString, Intent.URI_INTENT_SCHEME)
             val fallbackUrl = extractHttpFallbackUrl(intent)
             if (!hasUserGesture) {
+                if (fallbackUrl != null) view.loadUrlDeferred(fallbackUrl)
+                return true
+            }
+            val ownPackage = view.context.packageName
+            if (!sanitizeExternalIntent(intent, ownPackage)) {
                 if (fallbackUrl != null) view.loadUrlDeferred(fallbackUrl)
                 return true
             }
@@ -245,7 +288,7 @@ class ModaFoxWebViewClient(
             val resolveInfo = resolveActivityCompat(pm, intent)
             val activity = view.context as? android.app.Activity
 
-            if (resolveInfo != null && activity != null) {
+            if (isSafeExternalResolve(resolveInfo, ownPackage) && resolveInfo != null && activity != null) {
                 val pageHost = view.url?.let { runCatching { Uri.parse(it).host }.getOrNull() }
                 val sourceHost = pageHost ?: activity.getString(R.string.open_in_app_dialog_source_fallback)
                 val onStayHereFallback: (() -> Unit)? = fallbackUrl?.let { fb -> { view.loadUrlDeferred(fb) } }
@@ -262,14 +305,16 @@ class ModaFoxWebViewClient(
     private fun handleCustomScheme(view: ModaFoxWebView, uri: Uri, hasUserGesture: Boolean): Boolean {
         if (!hasUserGesture) return true
         val context = view.context
+        val ownPackage = context.packageName
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         val resolveInfo = resolveActivityCompat(pm, intent)
         val activity = context as? android.app.Activity
 
-        if (resolveInfo != null && activity != null) {
+        if (isSafeExternalResolve(resolveInfo, ownPackage) && resolveInfo != null && activity != null) {
             val pageHost = view.url?.let { runCatching { Uri.parse(it).host }.getOrNull() }
             val sourceHost = pageHost
                 ?: uri.scheme
@@ -277,13 +322,7 @@ class ModaFoxWebViewClient(
             launchOrPromptExternalApp(view, activity, intent, resolveInfo, sourceHost, pageHost)
             return true
         }
-
-        return try {
-            context.startActivity(intent)
-            true
-        } catch (_: Exception) {
-            true
-        }
+        return true
     }
 
     @Suppress("DEPRECATION")

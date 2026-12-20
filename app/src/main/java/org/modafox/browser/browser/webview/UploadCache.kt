@@ -11,6 +11,7 @@ internal object UploadCache {
 
     private const val DIR = "uploads"
     private const val MAX_AGE_MS = 24L * 60 * 60 * 1000
+    private const val MAX_UPLOAD_COPY_BYTES = 256L * 1024L * 1024L
 
     fun copyAsync(context: Context, uris: Array<Uri>, onDone: (Array<Uri>) -> Unit) {
         val appContext = context.applicationContext
@@ -22,13 +23,42 @@ internal object UploadCache {
     }
 
     private fun toFileUri(context: Context, uri: Uri): Uri? {
-        if (uri.scheme == "file") return uri
+        if (org.modafox.browser.browser.localfile.LocalFileViewer.isBlockedExternalUri(context, uri)) {
+            return null
+        }
+        val scheme = uri.scheme?.lowercase() ?: return null
+        if (scheme == "file") {
+            val allowed = org.modafox.browser.browser.localfile.LocalFileViewer.resolveAllowedPublicFile(context, uri.path)
+                ?: return null
+            if (!allowed.isFile || !allowed.canRead()) return null
+            return Uri.fromFile(allowed)
+        }
+        if (scheme != "content") return null
+        val dir = File(File(context.cacheDir, DIR), UUID.randomUUID().toString()).apply { mkdirs() }
+        val target = File(dir, displayName(context, uri))
         return runCatching {
-            val dir = File(File(context.cacheDir, DIR), UUID.randomUUID().toString()).apply { mkdirs() }
-            val target = File(dir, displayName(context, uri))
-            val input = context.contentResolver.openInputStream(uri) ?: return null
-            input.use { src -> target.outputStream().use { src.copyTo(it) } }
+            val input = context.contentResolver.openInputStream(uri) ?: run {
+                dir.deleteRecursively()
+                return null
+            }
+            var total = 0L
+            val buf = ByteArray(16 * 1024)
+            input.use { src ->
+                target.outputStream().use { out ->
+                    while (true) {
+                        val read = src.read(buf)
+                        if (read <= 0) break
+                        total += read
+                        if (total > MAX_UPLOAD_COPY_BYTES) {
+                            throw java.io.IOException("Upload file exceeds limit")
+                        }
+                        out.write(buf, 0, read)
+                    }
+                }
+            }
             Uri.fromFile(target)
+        }.onFailure {
+            dir.deleteRecursively()
         }.getOrNull()
     }
 

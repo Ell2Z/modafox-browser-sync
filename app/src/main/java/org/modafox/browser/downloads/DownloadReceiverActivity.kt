@@ -30,6 +30,8 @@ internal fun parseIncomingDownload(intent: Intent?): IncomingDownload? {
         }
         else -> null
     }?.takeIf { it.isNotEmpty() } ?: return null
+    val scheme = runCatching { android.net.Uri.parse(url).scheme?.lowercase() }.getOrNull()
+    if (scheme != "http" && scheme != "https") return null
     val extras = runCatching { intent.extras }.getOrNull()
     val headers = extras?.let { runCatching { it.getBundle("headers") }.getOrNull() }
     fun read(keys: Array<String>, headerName: String? = null): String {

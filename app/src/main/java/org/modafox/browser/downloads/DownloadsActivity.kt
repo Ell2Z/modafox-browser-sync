@@ -149,7 +149,7 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
             uiState.sortKey = it.sortKey
             uiState.sortOrder = it.sortOrder
         }
-        handleOpenIntent(intent)
+        if (!isDownloadReceiver) handleOpenIntent(intent)
         handleDownloaderIntent(intent)
 
         val theme = prefs.getString("app_theme", "system") ?: "system"
@@ -166,6 +166,7 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
                                     hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                                     prefillUrl = uiState.manualDownloadPrefillUrl,
                                     session = uiState.manualDownloadSession,
+                                    autoFetch = false,
                                     onDismiss = { finish() },
                                     onSubmit = { submission, onDismiss, onRename -> submitManualDownload(submission, onDismiss, onRename) }
                                 )
@@ -265,7 +266,7 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleOpenIntent(intent)
+        if (!isDownloadReceiver) handleOpenIntent(intent)
         handleDownloaderIntent(intent)
     }
 

@@ -121,7 +121,9 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val startUrl = intent.data?.toString()
+        val data = intent.data
+        val scheme = data?.scheme?.lowercase()
+        val startUrl = data?.toString()?.takeIf { scheme == "http" || scheme == "https" }
         if (startUrl == null) {
             finish()
             return
