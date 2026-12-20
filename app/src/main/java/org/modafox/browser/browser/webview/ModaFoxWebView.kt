@@ -567,8 +567,8 @@ class ModaFoxWebView(
         }
     }
 
-    fun loadUrl(url: String) {
-        if (!destroyed) doLoad(url)
+    fun loadUrl(url: String, bypassCache: Boolean = false) {
+        if (!destroyed) doLoad(url, bypassCache)
     }
 
     fun serializedSessionState(): String? {
@@ -695,7 +695,7 @@ class ModaFoxWebView(
         }
     }
 
-    private fun doLoad(url: String) {
+    private fun doLoad(url: String, bypassCache: Boolean = false) {
         session.settings.allowJavascript = settings.javaScriptEnabled
         clearNetworkRetryWatcher()
         htmlDataUri = null
@@ -712,7 +712,11 @@ class ModaFoxWebView(
         awaitingRealLoad = true
         if (!pagePainted) showCover()
         ensureOpen()
-        session.loadUri(url)
+        if (bypassCache) {
+            session.load(GeckoSession.Loader().uri(url).flags(GeckoSession.LOAD_FLAGS_BYPASS_CACHE))
+        } else {
+            session.loadUri(url)
+        }
     }
 
     private fun clearNetworkRetryWatcher() {

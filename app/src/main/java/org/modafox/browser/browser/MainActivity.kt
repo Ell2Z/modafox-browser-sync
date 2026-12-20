@@ -124,7 +124,6 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     internal var isDesktopMode: Boolean
         get() = uiState.isDesktopMode
         set(value) { uiState.isDesktopMode = value }
-    internal var desktopModeHost: String? = null
     internal var autoDesktopPendingReload: String? = null
     internal val desktopModeOptOutDomains = mutableSetOf<String>()
 
@@ -1012,7 +1011,6 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         ids.forEach { id ->
             val index = tabManager.tabs.indexOfFirst { it.id == id }
             val tab = tabManager.tabs.getOrNull(index) ?: return@forEach
-            removeDesktopScript(tab)
             org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(tab.id)
             org.modafox.browser.mediacapture.MediaCaptureStore.removeTab(tab.id)
             org.modafox.browser.ui.FaviconCache.evict(this, tab.url)
@@ -1024,7 +1022,6 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     fun onTabClosed(index: Int, allowEmpty: Boolean = uiState.tabSwitcherOpen) {
         val tab = tabManager.tabs.getOrNull(index)
         tab?.let {
-            removeDesktopScript(it)
             org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(it.id)
             uiState.megaOffers.remove(it.id)
             org.modafox.browser.mediacapture.MediaCaptureStore.removeTab(it.id)
@@ -1180,25 +1177,41 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     fun onMenuBookmarks() { startActivity(android.content.Intent(this, org.modafox.browser.bookmarks.BookmarksActivity::class.java)) }
     fun onMenuHistory() { startActivity(android.content.Intent(this, org.modafox.browser.history.HistoryActivity::class.java)) }
     fun onMenuDesktopMode() {
-        val activeTab = tabManager.activeTab
-        val wv = activeTab?.webView
-        val currentWebUrl = wv?.url
+        val activeTab = tabManager.activeTab ?: return
+        val wv = activeTab.webView
+        val currentWebUrl = wv.url
         if (currentWebUrl.isNullOrEmpty() || isModaFoxHomeUrl(currentWebUrl) ||
             (!currentWebUrl.startsWith("http://") && !currentWebUrl.startsWith("https://"))
         ) return
 
-        isDesktopMode = !isDesktopMode
+        val nextEnabled = !activeTab.isDesktopMode
+        val savedPreDesktopUrl = activeTab.preDesktopUrl
+        val targetUrl = when {
+            nextEnabled -> {
+                activeTab.preDesktopUrl = currentWebUrl
+                org.modafox.browser.util.stripMobileSubdomain(currentWebUrl)
+            }
+            savedPreDesktopUrl != null &&
+                org.modafox.browser.util.matchesPreDesktopUrl(savedPreDesktopUrl, currentWebUrl) -> {
+                activeTab.preDesktopUrl = null
+                savedPreDesktopUrl
+            }
+            else -> {
+                activeTab.preDesktopUrl = null
+                currentWebUrl
+            }
+        }
+        val host = runCatching { android.net.Uri.parse(targetUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
+            ?: runCatching { android.net.Uri.parse(currentWebUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
 
-        val host = currentWebUrl.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }?.takeIf { it.isNotEmpty() }
-
-        desktopModeHost = if (isDesktopMode) host else null
+        activeTab.desktopModeHost = if (nextEnabled) host else null
         autoDesktopPendingReload = null
 
         if (host != null && isDesktopModeSaveStateEnabled()) {
             val domain = org.modafox.browser.util.registeredDomain(host)
             if (activeTab.isIncognito) {
-                if (isDesktopMode) desktopModeOptOutDomains.remove(domain) else desktopModeOptOutDomains.add(domain)
-            } else if (isDesktopMode) {
+                if (nextEnabled) desktopModeOptOutDomains.remove(domain) else desktopModeOptOutDomains.add(domain)
+            } else if (nextEnabled) {
                 desktopModeOptOutDomains.remove(domain)
                 org.modafox.browser.settings.sitepermissions.SitePermissionManager.setState(
                     this, host,
@@ -1213,10 +1226,13 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             }
         }
 
-        applyDesktopModeToTabs()
+        applyDesktopModeToTab(activeTab, nextEnabled)
 
-        org.modafox.browser.browser.webview.ModaFoxGecko.syncThen {
-            if (tabManager.activeTab?.webView === wv) wv.reload()
+        if (targetUrl != currentWebUrl) {
+            autoDesktopPendingReload = targetUrl
+            wv.loadUrl(targetUrl, bypassCache = true)
+        } else {
+            wv.reload(bypassCache = true)
         }
     }
     fun onMenuSettings() { startActivity(android.content.Intent(this, org.modafox.browser.settings.SettingsActivity::class.java)) }

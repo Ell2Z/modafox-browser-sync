@@ -97,6 +97,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     private var pageUrl by mutableStateOf("")
     private var pageProgress by mutableIntStateOf(0)
     private var isDesktopMode by mutableStateOf(false)
+    private var preDesktopUrl: String? = null
     private var desktopReloadHost: String? = null
     private var jsDialogRequest by mutableStateOf<JsDialogRequest?>(null)
     private var httpsOnlyRequest by mutableStateOf<HttpsOnlyRequest?>(null)
@@ -243,12 +244,6 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         }
     }
 
-    private fun userAgentForDesktop(desktop: Boolean): String {
-        if (!desktop) return ModaFoxGecko.defaultUserAgent()
-        val major = ModaFoxGecko.geckoVersion.substringBefore('.')
-        return "Mozilla/5.0 (X11; Linux x86_64; rv:$major.0) Gecko/20100101 Firefox/$major.0"
-    }
-
     private fun isSaveDesktopStateEnabled(): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         return prefs.getString(DesktopModeActivity.PREF_DESKTOP_MODE_SAVE_STATE, DesktopModeActivity.VALUE_SAVE_STATE) ==
@@ -258,7 +253,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     private fun settleDesktopModeForUrl(url: String, reloadIfChanged: Boolean, view: ModaFoxWebView) {
         val host = runCatching { Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotEmpty() && url.startsWith("http") }
             ?: run {
-                view.settings.userAgentString = userAgentForDesktop(isDesktopMode)
+                view.settings.desktopMode = isDesktopMode
                 return
             }
         if (desktopReloadHost == host) {
@@ -269,11 +264,19 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
             SitePermissionManager.getState(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE) != null
         val changed = saved != isDesktopMode
         if (changed) isDesktopMode = saved
-        view.settings.userAgentString = userAgentForDesktop(isDesktopMode)
+        view.settings.desktopMode = isDesktopMode
         if (reloadIfChanged && changed) {
-            desktopReloadHost = host
+            val targetUrl = if (isDesktopMode) {
+                val stripped = org.modafox.browser.util.stripMobileSubdomain(url)
+                if (stripped != url) preDesktopUrl = url
+                stripped
+            } else {
+                preDesktopUrl = null
+                url
+            }
+            desktopReloadHost = runCatching { Uri.parse(targetUrl).host }.getOrNull() ?: host
             view.stopLoading()
-            view.loadUrl(url)
+            view.loadUrl(targetUrl, bypassCache = true)
         }
     }
 
@@ -281,7 +284,24 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         val view = webView ?: return
         isDesktopMode = !isDesktopMode
         val currentUrl = view.url.orEmpty()
-        val host = runCatching { Uri.parse(currentUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() && currentUrl.startsWith("http") }
+        val savedPreDesktopUrl = preDesktopUrl
+        val targetUrl = when {
+            isDesktopMode -> {
+                preDesktopUrl = currentUrl
+                org.modafox.browser.util.stripMobileSubdomain(currentUrl)
+            }
+            savedPreDesktopUrl != null &&
+                org.modafox.browser.util.matchesPreDesktopUrl(savedPreDesktopUrl, currentUrl) -> {
+                preDesktopUrl = null
+                savedPreDesktopUrl
+            }
+            else -> {
+                preDesktopUrl = null
+                currentUrl
+            }
+        }
+        val host = runCatching { Uri.parse(targetUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() && targetUrl.startsWith("http") }
+            ?: runCatching { Uri.parse(currentUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() && currentUrl.startsWith("http") }
         if (host != null && isSaveDesktopStateEnabled()) {
             if (isDesktopMode) {
                 SitePermissionManager.setState(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE, SitePermissionDatabase.STATE_ALLOW)
@@ -289,8 +309,13 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                 SitePermissionManager.deleteEntry(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE)
             }
         }
-        view.settings.userAgentString = userAgentForDesktop(isDesktopMode)
-        view.reload()
+        view.settings.desktopMode = isDesktopMode
+        if (targetUrl != currentUrl && targetUrl.isNotEmpty()) {
+            desktopReloadHost = host
+            view.loadUrl(targetUrl, bypassCache = true)
+        } else {
+            view.reload(bypassCache = true)
+        }
     }
 
     private fun enterFullscreen(callback: CustomViewCallback) {

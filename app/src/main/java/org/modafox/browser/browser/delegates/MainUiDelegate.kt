@@ -413,9 +413,10 @@ internal fun MainActivity.dismissBookmarkFolderDialog() {
 }
 
 internal fun MainActivity.loadUrl(input: String) {
-    val url = formatUrl(input)
-    val wv = tabManager.activeTab?.webView ?: return
-    tabManager.activeTab?.url = url
+    val tab = tabManager.activeTab ?: return
+    val url = prepareTabUrlForDesktopMode(tab, formatUrl(input))
+    val wv = tab.webView
+    tab.url = url
     uiState.isHomePage = isModaFoxHomeUrl(url)
     val headers = buildRequestHeaders(url)
     if (headers != null) wv.loadUrl(url, headers) else wv.loadUrl(url)
@@ -569,14 +570,17 @@ internal fun MainActivity.onPageStarted(url: String) {
             autoDesktopPendingReload = null
         } else {
             autoDesktopPendingReload = null
-            if (syncDesktopModeForUrl(url)) {
-                tabManager.activeTab?.webView?.let { wv ->
-                    autoDesktopPendingReload = url
-                    wv.stopLoading()
-                    ModaFoxGecko.syncThen {
-                        if (tabManager.activeTab?.webView === wv && autoDesktopPendingReload == url) wv.loadUrl(url)
-                    }
+            val activeTab = tabManager.activeTab
+            if (activeTab != null && syncDesktopModeForUrl(url, activeTab)) {
+                val wv = activeTab.webView
+                val targetUrl = if (activeTab.isDesktopMode) org.modafox.browser.util.stripMobileSubdomain(url) else url
+                if (activeTab.isDesktopMode && targetUrl != url) {
+                    activeTab.preDesktopUrl = url
+                    activeTab.desktopModeHost = runCatching { android.net.Uri.parse(targetUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
                 }
+                autoDesktopPendingReload = targetUrl
+                wv.stopLoading()
+                wv.loadUrl(targetUrl, bypassCache = true)
             }
         }
     }

@@ -30,7 +30,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
    - Bridges privileged Gecko APIs (`geckoViewAddons`, `nativeMessaging`, `webRequestBlocking`, `cookies`, `browsingData`, `tabs`, and the `modafoxAddons` experiment API) to Kotlin.
 3. **Injected JS Runtime (`app/src/main/assets/JavaScript/`):**
    - Loaded via `JsAssetLoader` and coordinated by `modafox_runtime.js`.
-   - Powers Readability (`readability.js`), media detection and video controls (`media_scanner.js`, `video_takeover.js`, `background_playback.js`), on-demand DevTools (`devtools_agent.js`), desktop mode, hit-testing, scroll/touch tracking, and input/notification bridges.
+   - Powers Readability (`readability.js`), media detection and video controls (`media_scanner.js`, `video_takeover.js`, `background_playback.js`), on-demand DevTools (`devtools_agent.js`), hit-testing, scroll/touch tracking, and input/notification bridges.
 4. **Compose UI & OS Integrations (`browser/`, `ui/`, feature packages):**
    - Material 3 screens driven by immutable UI state models, hardware keyboard shortcut dispatch (`MainKeyboardDelegate`), home screen search widgets (`ModaFoxSearchWidgetProvider` — Pill & Rounded Square), Android 14+ share sheet receiver (`ShareActionReceiver`), and optional incognito share target (`IncognitoShareTarget`).
    - `BrandConfig.kt` centralizes repository, update, issue, and legal URLs.

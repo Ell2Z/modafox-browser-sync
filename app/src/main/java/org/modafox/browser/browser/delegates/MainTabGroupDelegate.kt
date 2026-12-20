@@ -147,7 +147,6 @@ internal fun MainActivity.closeTabsSilently(ids: List<String>) {
     val activeWasClosed = tabManager.activeTab?.id in targetIds
     val closedProfiles = LinkedHashSet<String>()
     targets.forEach { tab ->
-        removeDesktopScript(tab)
         org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(tab.id)
         uiState.megaOffers.remove(tab.id)
         org.modafox.browser.mediacapture.MediaCaptureStore.removeTab(tab.id)

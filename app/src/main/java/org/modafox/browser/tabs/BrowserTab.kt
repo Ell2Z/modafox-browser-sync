@@ -18,6 +18,9 @@ data class BrowserTab(
     val profileId: String = WebProfiles.DEFAULT_ID,
     var groupId: String? = null,
     var isPinned: Boolean = false,
+    var isDesktopMode: Boolean = false,
+    var desktopModeHost: String? = null,
+    var preDesktopUrl: String? = null,
     val webView: ModaFoxWebView
 ) {
     var lastActiveAt: Long = System.currentTimeMillis()

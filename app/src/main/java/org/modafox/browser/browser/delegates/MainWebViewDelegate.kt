@@ -255,11 +255,7 @@ internal fun MainActivity.buildRequestConfig(): org.json.JSONObject =
 
 internal fun MainActivity.buildRequestHeaders(url: String? = null): Map<String, String>? = null
 
-internal fun MainActivity.buildUserAgent(): String {
-    if (!isDesktopMode) return ModaFoxGecko.defaultUserAgent()
-    val major = ModaFoxGecko.geckoVersion.substringBefore('.')
-    return "Mozilla/5.0 (X11; Linux x86_64; rv:$major.0) Gecko/20100101 Firefox/$major.0"
-}
+internal fun MainActivity.buildUserAgent(): String = ModaFoxGecko.defaultUserAgent()
 
 private fun android.content.Context.resolveLoadingBackgroundColor(): Int {
     val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
@@ -323,22 +319,13 @@ internal fun MainActivity.applyAutofillSettings() {
     ModaFoxAutofill.cancel(this)
 }
 
-internal fun MainActivity.applyUserAgentMetadata(webView: ModaFoxWebView) {}
-
 internal fun MainActivity.applyUserAgent() {
     val ua = buildUserAgent()
     tabManager.tabs.forEach {
         it.webView.settings.userAgentString = ua
-        applyUserAgentMetadata(it.webView)
     }
-    tabManager.activeTab?.webView?.reload()
+    tabManager.activeTab?.webView?.reload(bypassCache = true)
 }
-
-internal fun MainActivity.addDesktopScript(tab: BrowserTab? = null) {
-    ModaFoxGecko.setScript("desktop", if (isDesktopMode) loadJsAsset("desktop_mode.js") else null)
-}
-
-internal fun MainActivity.removeDesktopScript(tab: BrowserTab? = null) {}
 
 internal fun MainActivity.isDesktopModeSaveStateEnabled(): Boolean =
     prefs.getString(
@@ -346,37 +333,64 @@ internal fun MainActivity.isDesktopModeSaveStateEnabled(): Boolean =
         org.modafox.browser.settings.desktopmode.DesktopModeActivity.VALUE_SAVE_STATE
     ) == org.modafox.browser.settings.desktopmode.DesktopModeActivity.VALUE_SAVE_STATE
 
-internal fun MainActivity.applyDesktopModeToTabs() {
-    val ua = buildUserAgent()
-    tabManager.tabs.forEach { tab ->
-        tab.webView.settings.userAgentString = ua
-        applyUserAgentMetadata(tab.webView)
+internal fun MainActivity.applyDesktopModeToTab(tab: BrowserTab, enabled: Boolean) {
+    tab.isDesktopMode = enabled
+    tab.webView.settings.desktopMode = enabled
+    if (tabManager.activeTab === tab) {
+        isDesktopMode = enabled
     }
-    addDesktopScript()
 }
 
-internal fun MainActivity.syncDesktopModeForUrl(url: String): Boolean {
-    if (!url.startsWith("http") || org.modafox.browser.browser.home.isModaFoxHomeUrl(url)) return false
-    val host = runCatching { android.net.Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return false
+internal fun MainActivity.syncDesktopModeForUrl(url: String, tab: BrowserTab? = tabManager.activeTab): Boolean {
+    if (tab == null) {
+        isDesktopMode = false
+        return false
+    }
+    if (!url.startsWith("http") || org.modafox.browser.browser.home.isModaFoxHomeUrl(url)) {
+        if (tabManager.activeTab === tab) isDesktopMode = tab.isDesktopMode
+        return false
+    }
+    val host = runCatching { android.net.Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotEmpty() } ?: run {
+        if (tabManager.activeTab === tab) isDesktopMode = tab.isDesktopMode
+        return false
+    }
     val shouldSaveState = isDesktopModeSaveStateEnabled()
     val domain = registeredDomain(host)
-    val optedOut = tabManager.activeTab?.isIncognito == true && domain in desktopModeOptOutDomains
+    val optedOut = tab.isIncognito && domain in desktopModeOptOutDomains
     val isSaved = shouldSaveState && !optedOut &&
         org.modafox.browser.settings.sitepermissions.SitePermissionManager.getState(
             this, host, org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_DESKTOP_MODE
         ) != null
-    val lockedHost = desktopModeHost
+    val lockedHost = tab.desktopModeHost
     val enable = when {
         isSaved -> true
-        !isDesktopMode -> false
+        !tab.isDesktopMode -> false
         !shouldSaveState || lockedHost == null -> true
         else -> registeredDomain(lockedHost) == domain
     }
-    desktopModeHost = if (enable) host else null
-    if (enable == isDesktopMode) return false
-    isDesktopMode = enable
-    applyDesktopModeToTabs()
+    if (!enable || (lockedHost != null && registeredDomain(lockedHost) != domain)) {
+        tab.preDesktopUrl = null
+    }
+    tab.desktopModeHost = if (enable) host else null
+    if (enable == tab.isDesktopMode) {
+        if (tab.webView.settings.desktopMode != enable) tab.webView.settings.desktopMode = enable
+        if (tabManager.activeTab === tab) isDesktopMode = enable
+        return false
+    }
+    applyDesktopModeToTab(tab, enable)
     return true
+}
+
+internal fun MainActivity.prepareTabUrlForDesktopMode(tab: BrowserTab, url: String): String {
+    if (!url.startsWith("http") || org.modafox.browser.browser.home.isModaFoxHomeUrl(url)) return url
+    val enabled = syncDesktopModeForUrl(url, tab)
+    if (!tab.isDesktopMode) return url
+    val desktopUrl = org.modafox.browser.util.stripMobileSubdomain(url)
+    if (desktopUrl != url) {
+        if (enabled || tab.preDesktopUrl == null) tab.preDesktopUrl = url
+        tab.desktopModeHost = runCatching { android.net.Uri.parse(desktopUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
+    }
+    return desktopUrl
 }
 
 internal fun MainActivity.getHomepageUrl(incognito: Boolean = tabManager.activeTab?.isIncognito == true): String {
@@ -434,5 +448,5 @@ internal fun MainActivity.addBackgroundPlaybackScript(force: Boolean = false) {
 internal fun MainActivity.syncGlobalScripts() {
     addBackgroundPlaybackScript(force = true)
     addVideoTakeoverScript(force = true)
-    addDesktopScript()
+    ModaFoxGecko.setScript("desktop", null)
 }

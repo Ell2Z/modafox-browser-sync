@@ -269,7 +269,8 @@ private fun PreviewWebView(
 
                         wv.settings.apply {
                             javaScriptEnabled = request.isPage || request.isReaderMode
-                            userAgentString = buildPreviewUserAgent(ctx, request.isDesktop)
+                            userAgentString = org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent()
+                            desktopMode = request.isDesktop
                             mediaPlaybackRequiresUserGesture = false
                         }
 
@@ -345,10 +346,4 @@ private fun showPreviewLinkFromWebView(webView: ModaFoxWebView, linkUrl: String,
             ?.trim() ?: ""
         onPreviewLinkLongPress(PreviewLinkLongPressRequest(linkUrl, linkText))
     }
-}
-
-private fun buildPreviewUserAgent(context: android.content.Context, isDesktop: Boolean): String {
-    if (!isDesktop) return org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent()
-    val major = org.modafox.browser.browser.webview.ModaFoxGecko.geckoVersion.substringBefore('.')
-    return "Mozilla/5.0 (X11; Linux x86_64; rv:$major.0) Gecko/20100101 Firefox/$major.0"
 }

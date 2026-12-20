@@ -10,10 +10,26 @@ class ModaFoxWebSettings(private val view: ModaFoxWebView) {
 
     var mediaPlaybackRequiresUserGesture: Boolean = false
 
+    var desktopMode: Boolean = false
+        set(value) {
+            field = value
+            view.applyDesktopMode(value)
+            syncUserAgentOverride()
+        }
+
     var userAgentString: String = ModaFoxGecko.defaultUserAgent()
         set(value) {
             field = value
-            view.applyDesktopMode(value.isNotEmpty() && !value.contains("Mobile", ignoreCase = true))
-            view.applyUserAgentOverride(if (value.isEmpty() || value == ModaFoxGecko.nativeUserAgent()) null else value)
+            syncUserAgentOverride()
         }
+
+    private fun syncUserAgentOverride() {
+        if (desktopMode) {
+            // Let GeckoView generate the authentic desktop UA, navigator.platform, and WebCompat overrides.
+            view.applyUserAgentOverride(null)
+        } else {
+            val v = userAgentString
+            view.applyUserAgentOverride(if (v.isEmpty() || v == ModaFoxGecko.nativeUserAgent()) null else v)
+        }
+    }
 }

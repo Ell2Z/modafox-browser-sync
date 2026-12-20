@@ -231,7 +231,6 @@ internal fun MainActivity.closeInactiveTabs() {
     if (expired.isEmpty()) return
     recordClosedTabs(expired, now)
     expired.forEach { tab ->
-        removeDesktopScript(tab)
         org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(tab.id)
         org.modafox.browser.mediacapture.MediaCaptureStore.removeTab(tab.id)
         if (!tab.isIncognito) org.modafox.browser.ui.FaviconCache.evict(this, tab.url)
@@ -324,7 +323,6 @@ private fun MainActivity.buildSilentTab(
         webView = webView
     )
     if (!title.isNullOrBlank()) tab.title = title
-    if (isDesktopMode) addDesktopScript(tab)
     webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
@@ -401,7 +399,6 @@ internal fun MainActivity.openNewTabInBackground(
     val inheritedGroupId = sourceTab?.groupId
     val tab = BrowserTab(url = url, isIncognito = isIncognito, openerTabId = openerTabId, profileId = WebProfiles.profileOf(webView), groupId = inheritedGroupId, webView = webView)
     tabManager.addInBackground(tab)
-    if (isDesktopMode) addDesktopScript(tab)
     webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
@@ -434,7 +431,9 @@ internal fun MainActivity.openNewTabInBackground(
             showPopupAlertDialog(popup, tab.isIncognito, tab.id)
         }
     )
-    webView.loadUrl(url)
+    val resolvedUrl = prepareTabUrlForDesktopMode(tab, url)
+    tab.url = resolvedUrl
+    webView.loadUrl(resolvedUrl)
     webView.onPause()
     trimBackgroundTabs()
     updateTabCount()
@@ -518,7 +517,6 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         webView = webView
     )
     val index = tabManager.add(tab)
-    if (isDesktopMode) addDesktopScript(tab)
     webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
@@ -664,6 +662,7 @@ internal fun MainActivity.detachEmptyWebViewState() {
     org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(null)
     uiState.activeTabId = null
     uiState.isIncognito = false
+    uiState.isDesktopMode = false
     org.modafox.browser.privacy.PrivacyGuard.refreshScreenGuard(this)
     uiState.isHomePage = true
     uiState.hasActiveUrl = false
@@ -694,7 +693,7 @@ internal fun MainActivity.attachActiveWebView() {
         android.view.ViewGroup.LayoutParams.MATCH_PARENT
     ))
     autoDesktopPendingReload = null
-    syncDesktopModeForUrl(tab.pendingUrl ?: tab.webView.url ?: tab.url)
+    syncDesktopModeForUrl(tab.pendingUrl ?: tab.webView.url ?: tab.url, tab)
     val pendingUrl = tab.pendingUrl
     val pendingState = tab.pendingSessionState
     if (pendingUrl != null || pendingState != null) {
@@ -703,7 +702,9 @@ internal fun MainActivity.attachActiveWebView() {
         if (!pendingState.isNullOrBlank() && pendingUrl != null && !org.modafox.browser.browser.home.isModaFoxHomeUrl(pendingUrl)) {
             tab.webView.restoreSessionState(pendingState, pendingUrl)
         } else if (pendingUrl != null) {
-            tab.webView.loadUrl(pendingUrl)
+            val resolvedUrl = prepareTabUrlForDesktopMode(tab, pendingUrl)
+            tab.url = resolvedUrl
+            tab.webView.loadUrl(resolvedUrl)
         }
     }
     updateIncognitoState(tab.isIncognito)
@@ -763,7 +764,6 @@ internal fun MainActivity.openRefreshLinkTab(url: String) {
     val webView = createModaFoxWebView(false)
     val tab = BrowserTab(url = url, isRefreshLinkTab = true, webView = webView)
     val index = tabManager.add(tab)
-    if (isDesktopMode) addDesktopScript(tab)
     webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
@@ -852,7 +852,6 @@ private fun MainActivity.closeTabAndSwitchTo(tab: BrowserTab, targetId: String):
     val closingIndex = tabManager.tabs.indexOfFirst { it.id == tab.id }
     if (closingIndex !in tabManager.tabs.indices) return false
 
-    removeDesktopScript(tab)
     org.modafox.browser.browser.devtools.DevToolsController.onTabClosed(tab.id)
     uiState.megaOffers.remove(tab.id)
     org.modafox.browser.mediacapture.MediaCaptureStore.removeTab(tab.id)
