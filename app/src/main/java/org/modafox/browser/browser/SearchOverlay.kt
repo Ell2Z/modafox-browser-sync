@@ -1425,8 +1425,7 @@ private fun SuggestionRow(
             expanded = menuOpen,
             onDismissRequest = { menuOpen = false },
             shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            containerColor = colors.popupBackground
         ) {
             if (canFill) {
                 ListMenuItem(Icons.Filled.Edit, fillLabel, checked = false) {
