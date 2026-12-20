@@ -142,8 +142,8 @@ internal fun TabGroupCard(
     )
     val borderWidthDp = animateFloatAsState(
         when {
-            highlighted -> 3.5f
-            allSelected || containsActive -> 2.75f
+            highlighted -> 3f
+            allSelected || containsActive -> 2f
             else -> 0f
         },
         label = "groupCardBorderWidth"
@@ -220,7 +220,7 @@ internal fun TabGroupCard(
                             .size(17.dp)
                             .clip(CircleShape)
                             .background(Color(group.color))
-                            .border(2.dp, if (containsActive) Color.White else colors.surface, CircleShape)
+                            .border(1.5.dp, if (containsActive) Color.White else colors.surface, CircleShape)
                     )
                 }
                 Text(
@@ -265,12 +265,12 @@ internal fun TabGroupCard(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(start = 6.dp, end = 6.dp, bottom = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
+                    .padding(start = 3.5.dp, end = 3.5.dp, bottom = 3.5.dp),
+                verticalArrangement = Arrangement.spacedBy(3.5.dp)
             ) {
                 Row(
                     Modifier.fillMaxWidth().weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.5.dp)
                 ) {
                     GroupMiniTile(
                         tab = tabs.getOrNull(0),
@@ -289,7 +289,7 @@ internal fun TabGroupCard(
                 }
                 Row(
                     Modifier.fillMaxWidth().weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.5.dp)
                 ) {
                     GroupMiniTile(
                         tab = tabs.getOrNull(2),
@@ -320,7 +320,7 @@ private fun GroupMiniTile(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
-    val tileShape = RoundedCornerShape(10.dp)
+    val tileShape = RoundedCornerShape(12.dp)
 
     if (overflowCount != null) {
         Box(
