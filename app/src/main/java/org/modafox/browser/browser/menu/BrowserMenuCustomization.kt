@@ -119,7 +119,7 @@ data class BrowserMenuLayout(
     val order: List<CustomizableMenuItem>,
     val sections: Map<CustomizableMenuItem, MenuSection>,
     val navSlots: List<MenuNavSlot>,
-    val showNavBar: Boolean = true
+    val showNavBar: Boolean = false
 ) {
     fun itemsIn(section: MenuSection): List<CustomizableMenuItem> =
         order.filter { (sections[it] ?: it.defaultSection) == section }
@@ -208,7 +208,7 @@ object BrowserMenuCustomizationStore {
         order = readOrder(prefs),
         sections = readSections(prefs),
         navSlots = readNavSlots(prefs),
-        showNavBar = prefs.getBoolean(PREF_SHOW_NAV_BAR, true)
+        showNavBar = prefs.getBoolean(PREF_SHOW_NAV_BAR, false)
     )
 
     fun writeArrangement(prefs: SharedPreferences, order: List<CustomizableMenuItem>, sections: Map<CustomizableMenuItem, MenuSection>) {
