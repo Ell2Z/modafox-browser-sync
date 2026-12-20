@@ -37,9 +37,47 @@ object ModaFoxDownloadManager {
     internal const val LEGACY_CHANNEL_ID = "modafox_downloads"
     internal const val EVENT_CHANNEL_ID = "modafox_download_events_v2"
 
+    private val safeRedirectInterceptor = okhttp3.Interceptor { chain ->
+        var currentReq = chain.request()
+        var response = chain.proceed(currentReq)
+        var hops = 0
+        while (hops < 10 && response.code in intArrayOf(301, 302, 303, 307, 308)) {
+            val location = response.header("Location") ?: break
+            val nextUrl = currentReq.url.resolve(location) ?: break
+            if (nextUrl.scheme != "http" && nextUrl.scheme != "https") break
+            val sameOrigin = nextUrl.scheme == currentReq.url.scheme &&
+                nextUrl.host.equals(currentReq.url.host, ignoreCase = true) &&
+                nextUrl.port == currentReq.url.port
+            val downgraded = currentReq.url.isHttps && !nextUrl.isHttps
+            val nextBuilder = currentReq.newBuilder().url(nextUrl)
+            if (!sameOrigin || downgraded) {
+                nextBuilder.removeHeader("Cookie")
+                nextBuilder.removeHeader("Authorization")
+                nextBuilder.removeHeader("Proxy-Authorization")
+            }
+            if (downgraded) {
+                nextBuilder.removeHeader("Referer")
+            }
+            if (response.code == 303 || ((response.code == 301 || response.code == 302) && currentReq.method != "GET" && currentReq.method != "HEAD")) {
+                nextBuilder.method("GET", null)
+                nextBuilder.removeHeader("Transfer-Encoding")
+                nextBuilder.removeHeader("Content-Length")
+                nextBuilder.removeHeader("Content-Type")
+            }
+            response.close()
+            currentReq = nextBuilder.build()
+            response = chain.proceed(currentReq)
+            hops++
+        }
+        response
+    }
+
     internal val httpClient: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .addInterceptor(safeRedirectInterceptor)
         .connectionPool(ConnectionPool(48, 5, TimeUnit.MINUTES))
         .build()
 

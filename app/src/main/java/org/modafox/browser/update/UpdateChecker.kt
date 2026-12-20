@@ -53,9 +53,35 @@ object UpdateChecker {
     private val checking = AtomicBoolean(false)
     @Volatile private var cachedArchInfo: Pair<String, Boolean>? = null
 
+    private val ALLOWED_UPDATE_HOSTS = setOf(
+        "raw.githubusercontent.com",
+        "github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com"
+    )
+
+    private fun isAllowedUpdateHost(host: String?): Boolean {
+        val h = host?.lowercase() ?: return false
+        return h in ALLOWED_UPDATE_HOSTS
+    }
+
+    private fun isAllowedUpdateUrl(url: String?): Boolean {
+        if (url.isNullOrBlank() || !url.startsWith("https://", ignoreCase = true)) return false
+        val host = runCatching { Uri.parse(url).host }.getOrNull()
+        return isAllowedUpdateHost(host)
+    }
+
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
+        .followSslRedirects(false)
+        .addNetworkInterceptor { chain ->
+            val reqUrl = chain.request().url
+            if (!reqUrl.isHttps || !isAllowedUpdateHost(reqUrl.host)) {
+                throw IOException("Blocked untrusted update host: ${reqUrl.host}")
+            }
+            chain.proceed(chain.request())
+        }
         .build()
 
     private class ChecksumMismatchException : IOException("APK SHA-256 verification failed")
@@ -169,7 +195,7 @@ object UpdateChecker {
                     ?.trim()
                     ?.takeIf { it.length == 64 && it.all { ch -> ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F' } }
                 val safeDownloadUrl = downloadUrl
-                    ?.takeIf { it.startsWith("https://", ignoreCase = true) && expectedSha256 != null }
+                    ?.takeIf { isAllowedUpdateUrl(it) && expectedSha256 != null }
 
                 val packageInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
                 val currentVersionName = packageInfo.versionName.orEmpty().ifEmpty { "1.0.0" }
@@ -190,7 +216,7 @@ object UpdateChecker {
                         currentVersion = currentVersionName,
                         versionCode = remoteVersionCode,
                         changelog = changelog.trim(),
-                        downloadUrl = downloadUrl,
+                        downloadUrl = safeDownloadUrl,
                         expectedSha256 = expectedSha256
                     )
                     val state = flowState ?: mountFlow(activity)
@@ -296,7 +322,7 @@ object UpdateChecker {
         val expectedSha256Valid = expectedSha256?.takeIf {
             it.length == 64 && it.all { ch -> ch in '0'..'9' || ch in 'a'..'f' || ch in 'A'..'F' }
         }
-        if (!downloadUrl.startsWith("https://", ignoreCase = true) || expectedSha256Valid == null) {
+        if (!isAllowedUpdateUrl(downloadUrl) || expectedSha256Valid == null) {
             state.step = UpdateFlowStep.DownloadFailed(
                 version = version,
                 versionCode = remoteVersionCode,
@@ -328,7 +354,8 @@ object UpdateChecker {
             try {
                 val cachedValid = withContext(Dispatchers.IO) {
                     if (apkFile.exists() && apkFile.length() > 0 && cachedVersionCode == remoteVersionCode) {
-                        sha256OfFile(apkFile).equals(expectedSha256Valid, ignoreCase = true)
+                        sha256OfFile(apkFile).equals(expectedSha256Valid, ignoreCase = true) &&
+                            verifyApkPackageAndSignature(activity, apkFile, remoteVersionCode)
                     } else {
                         false
                     }
@@ -396,6 +423,9 @@ object UpdateChecker {
                         }
                         val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
                         if (!actualSha256.equals(expectedSha256Valid, ignoreCase = true)) {
+                            throw ChecksumMismatchException()
+                        }
+                        if (!verifyApkPackageAndSignature(activity, apkFile, remoteVersionCode)) {
                             throw ChecksumMismatchException()
                         }
                     }
@@ -484,6 +514,41 @@ object UpdateChecker {
             )
         }
     }
+
+    private fun signingCertDigests(pkgInfo: android.content.pm.PackageInfo?): Set<String> {
+        if (pkgInfo == null) return emptySet()
+        val sigs: Array<android.content.pm.Signature>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val info = pkgInfo.signingInfo ?: return emptySet()
+            if (info.hasMultipleSigners()) info.apkContentsSigners else info.signingCertificateHistory
+        } else {
+            @Suppress("DEPRECATION")
+            pkgInfo.signatures
+        }
+        if (sigs.isNullOrEmpty()) return emptySet()
+        val md = MessageDigest.getInstance("SHA-256")
+        return sigs.map { sig ->
+            md.reset()
+            md.digest(sig.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.toSet()
+    }
+
+    private fun verifyApkPackageAndSignature(activity: Activity, apkFile: File, expectedMinVersionCode: Long): Boolean = runCatching {
+        val pm = activity.packageManager
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            @Suppress("DEPRECATION")
+            android.content.pm.PackageManager.GET_SIGNATURES
+        }
+        val installedInfo = pm.getPackageInfo(activity.packageName, flags)
+        @Suppress("DEPRECATION")
+        val archiveInfo = pm.getPackageArchiveInfo(apkFile.absolutePath, flags) ?: return@runCatching false
+        if (archiveInfo.packageName != activity.packageName) return@runCatching false
+        if (PackageInfoCompat.getLongVersionCode(archiveInfo) < expectedMinVersionCode) return@runCatching false
+        val installedDigests = signingCertDigests(installedInfo)
+        val archiveDigests = signingCertDigests(archiveInfo)
+        installedDigests.isNotEmpty() && installedDigests.intersect(archiveDigests).isNotEmpty()
+    }.getOrDefault(false)
 
     private fun installApk(activity: Activity, apkFile: File) {
         val uri = FileProvider.getUriForFile(

@@ -112,9 +112,14 @@ internal object DownloadFileHelper {
         return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
     }
 
+    private val SANITIZE_BAD_CHARS_REGEX = Regex("[\\\\/:*?\"<>|\\x00-\\x1F\\x7F]")
+    private val BIDI_AND_INVISIBLE_REGEX = Regex("[\\u200B-\\u200F\\u202A-\\u202E\\u2066-\\u2069\\u061C\\uFEFF]")
+
     internal fun sanitizeFileName(name: String): String {
-        var cleaned = name.substringAfterLast('/').substringAfterLast('\\').trim()
-        cleaned = cleaned.replace(Regex("[\\\\/:*?\"<>|\\x00-\\x1F]"), "_")
+        var cleaned = name.substringAfterLast('/').substringAfterLast('\\')
+            .replace(BIDI_AND_INVISIBLE_REGEX, "")
+            .trim()
+        cleaned = cleaned.replace(SANITIZE_BAD_CHARS_REGEX, "_")
         if (cleaned.isBlank() || cleaned.all { it == '.' }) cleaned = "download"
         return cleaned.take(200)
     }
@@ -279,9 +284,9 @@ internal object DownloadFileHelper {
 
     fun extractFilenameFromContentDisposition(cd: String): String? {
         if (cd.isBlank()) return null
-        val fnStar = Regex("""filename\*\s*=\s*(?:[^']*'[^']*')?(.+)""", RegexOption.IGNORE_CASE)
-            .find(cd)?.groupValues?.get(1)?.trim()?.let {
-                java.net.URLDecoder.decode(it.trim('"', '\''), "UTF-8")
+        val fnStar = Regex("""filename\*\s*=\s*(?:[^']*'[^']*')?([^;\r\n]+)""", RegexOption.IGNORE_CASE)
+            .find(cd)?.groupValues?.get(1)?.trim()?.let { raw ->
+                runCatching { java.net.URLDecoder.decode(raw.trim('"', '\''), "UTF-8") }.getOrNull()
             }
         if (!fnStar.isNullOrBlank()) return fnStar
         val fn = Regex("""filename\s*=\s*["']?([^"';\r\n]+)["']?""", RegexOption.IGNORE_CASE)

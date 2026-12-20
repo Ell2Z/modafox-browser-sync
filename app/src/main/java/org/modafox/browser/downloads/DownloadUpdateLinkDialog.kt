@@ -48,14 +48,30 @@ private fun isWebPageType(contentType: String?): Boolean {
     return type == "text/html" || type == "application/xhtml+xml"
 }
 
+private fun sameHttpOrigin(a: String, b: String): Boolean {
+    val ua = runCatching { android.net.Uri.parse(a) }.getOrNull() ?: return false
+    val ub = runCatching { android.net.Uri.parse(b) }.getOrNull() ?: return false
+    val sa = ua.scheme?.lowercase() ?: return false
+    val sb = ub.scheme?.lowercase() ?: return false
+    if (sa != sb || (sa != "http" && sa != "https")) return false
+    val ha = ua.host ?: return false
+    val hb = ub.host ?: return false
+    val defaultPort = if (sa == "https") 443 else 80
+    val pa = if (ua.port > 0) ua.port else defaultPort
+    val pb = if (ub.port > 0) ub.port else defaultPort
+    return ha.equals(hb, ignoreCase = true) && pa == pb
+}
+
 private fun linkProbeRequest(item: DownloadItem, url: String): okhttp3.Request.Builder =
     okhttp3.Request.Builder().url(url)
         .header("Accept", "*/*")
         .header("Accept-Encoding", "identity")
         .apply {
             if (item.userAgent.isNotBlank()) header("User-Agent", item.userAgent)
-            if (item.referer.isNotBlank()) header("Referer", item.referer)
-            if (item.cookies.isNotBlank()) header("Cookie", item.cookies)
+            if (sameHttpOrigin(item.url, url)) {
+                if (item.referer.isNotBlank()) header("Referer", item.referer)
+                if (item.cookies.isNotBlank()) header("Cookie", item.cookies)
+            }
         }
 
 private fun probeLink(item: DownloadItem, url: String): LinkProbe? {
