@@ -52,7 +52,13 @@ import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.rememberSheetFlingConnection
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
-data class LinkLongPressRequest(val url: String, val linkText: String, val imageUrl: String = "", val imageAlt: String = "")
+data class LinkLongPressRequest(
+    val url: String,
+    val linkText: String,
+    val imageUrl: String = "",
+    val imageAlt: String = "",
+    val referer: String = ""
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,9 +66,9 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
     val colors = LocalModaFoxColors.current
     val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
-    val incognito = remember { activity.isIncognitoActive() }
+    val incognito = remember(request) { activity.isIncognitoActive() }
     val favicon = rememberModaFoxFavicon(request.url, isIncognito = incognito)
-    val referer = remember { activity.tabManager.activeTab?.url.orEmpty() }
+    val referer = remember(request) { request.referer.ifEmpty { activity.tabManager.activeTab?.url.orEmpty() } }
     val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }
 
@@ -74,7 +80,7 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
     val hasLinkText = request.linkText.isNotEmpty() && request.linkText != request.url
     val hasImage = request.imageUrl.isNotEmpty()
     var showImageActions by remember(request) { mutableStateOf(false) }
-    val groupsEnabled = remember { activity.isTabGroupsEnabled() }
+    val groupsEnabled = remember(request) { activity.isTabGroupsEnabled() }
     val listState = rememberLazyListState()
     val configuration = LocalConfiguration.current
 

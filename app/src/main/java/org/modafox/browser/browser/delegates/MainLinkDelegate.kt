@@ -7,9 +7,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.Handler
-import android.os.Looper
-import org.modafox.browser.browser.webview.ModaFoxWebView
 import android.widget.Toast
 import org.modafox.browser.R
 
@@ -17,6 +14,7 @@ private class LongPressHit {
     var gecko: ContextMenuInfo? = null
     var geckoSeen = false
     var scriptSeen = false
+    var scriptAt = 0L
     var image = ""
     var alt = ""
     var link = ""
@@ -36,6 +34,7 @@ class ImageHitBridge(activity: MainActivity, webView: ModaFoxWebView) {
             val webView = webViewRef.get() ?: return@post
             activity.collectLongPress(webView) {
                 it.scriptSeen = true
+                it.scriptAt = System.currentTimeMillis()
                 it.image = image.orEmpty()
                 it.alt = alt.orEmpty()
                 it.link = link.orEmpty()
@@ -55,9 +54,14 @@ internal fun MainActivity.setupLinkLongPress(webView: ModaFoxWebView) {
 }
 
 private fun MainActivity.collectLongPress(webView: ModaFoxWebView, update: (LongPressHit) -> Unit) {
+    val now = System.currentTimeMillis()
     var hit = longPressHits[webView]
+    if (hit != null && !hit.geckoSeen && hit.scriptSeen && now - hit.scriptAt > 200L) {
+        longPressHits.remove(webView)
+        hit = null
+    }
     if (hit == null) {
-        if (System.currentTimeMillis() - lastLongPressResolvedAt < 600) return
+        if (now - lastLongPressResolvedAt < 600) return
         hit = LongPressHit()
         longPressHits[webView] = hit
     }
@@ -77,7 +81,7 @@ private fun MainActivity.collectLongPress(webView: ModaFoxWebView, update: (Long
             if (longPressHits[webView] === stale && !stale.geckoSeen) {
                 longPressHits.remove(webView)
             }
-        }, 400)
+        }, 200)
     }
     if (hit.geckoSeen && hit.scriptSeen) {
         longPressHits.remove(webView)
@@ -89,7 +93,6 @@ private fun MainActivity.resolveLongPress(webView: ModaFoxWebView, hit: LongPres
     // Match Firefox/Iceraven: GeckoView's onContextMenu is the single gatekeeper.
     // Never open a menu when the page prevented default (e.g. HTML5 games/custom menus).
     val info = hit.gecko ?: return
-    lastLongPressResolvedAt = System.currentTimeMillis()
     if (tabManager.activeTab?.webView !== webView) return
     if (uiState.linkLongPressRequest != null || uiState.imageLongPressRequest != null) return
     val geckoImage = if (info.type == ContextMenuInfo.TYPE_IMAGE) info.srcUrl.orEmpty() else ""
@@ -97,8 +100,14 @@ private fun MainActivity.resolveLongPress(webView: ModaFoxWebView, hit: LongPres
     val link = info.linkUrl.orEmpty().ifEmpty { if (image.isNotEmpty()) hit.link else "" }
     val alt = (info.altText ?: info.title).orEmpty().trim().ifEmpty { hit.alt.trim() }
     when {
-        link.isNotEmpty() -> showTrackedLinkLongPressSheet(webView, link, image, alt)
-        image.isNotEmpty() -> showImageLongPressFor(webView, image, alt)
+        link.isNotEmpty() -> {
+            lastLongPressResolvedAt = System.currentTimeMillis()
+            showTrackedLinkLongPressSheet(webView, link, image, alt)
+        }
+        image.isNotEmpty() -> {
+            lastLongPressResolvedAt = System.currentTimeMillis()
+            showImageLongPressFor(webView, image, alt)
+        }
     }
 }
 
@@ -118,6 +127,7 @@ private fun MainActivity.showImageLongPressFor(webView: ModaFoxWebView, imageUrl
 }
 
 private fun MainActivity.showTrackedLinkLongPressSheet(webView: ModaFoxWebView, linkUrl: String, imageUrl: String = "", imageAlt: String = "") {
+    val referer = webView.url.orEmpty()
     webView.queryLinkText { raw ->
         val result = raw?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
         val current = result?.optString("c").orEmpty()
@@ -125,13 +135,19 @@ private fun MainActivity.showTrackedLinkLongPressSheet(webView: ModaFoxWebView, 
         val sameLink = current.isNotEmpty() && (current == linkUrl || original == linkUrl)
         val linkText = if (sameLink) result?.optString("t").orEmpty().trim().replace(Regex("\\s+"), " ") else ""
         val resolvedUrl = if (sameLink && original != linkUrl && (original.startsWith("https://") || original.startsWith("http://"))) original else linkUrl
-        showLinkLongPressSheet(resolvedUrl, linkText, imageUrl, imageAlt.ifEmpty { linkText })
+        showLinkLongPressSheet(resolvedUrl, linkText, imageUrl, imageAlt.ifEmpty { linkText }, referer)
     }
 }
 
-internal fun MainActivity.showLinkLongPressSheet(url: String, linkText: String, imageUrl: String = "", imageAlt: String = "") {
+internal fun MainActivity.showLinkLongPressSheet(
+    url: String,
+    linkText: String,
+    imageUrl: String = "",
+    imageAlt: String = "",
+    referer: String = ""
+) {
     if (uiState.linkLongPressRequest != null) return
-    uiState.linkLongPressRequest = LinkLongPressRequest(url, linkText, imageUrl, imageAlt)
+    uiState.linkLongPressRequest = LinkLongPressRequest(url, linkText, imageUrl, imageAlt, referer)
 }
 
 internal fun MainActivity.handleLinkOpenInNewTab(url: String) {

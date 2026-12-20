@@ -52,7 +52,7 @@ internal fun PreviewLinkLongPressSheet(request: PreviewLinkLongPressRequest, act
     val colors = LocalModaFoxColors.current
     val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
-    val incognito = remember { activity.isIncognitoActive() }
+    val incognito = remember(request) { activity.isIncognitoActive() }
     val favicon = rememberModaFoxFavicon(request.url, isIncognito = incognito)
     val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }

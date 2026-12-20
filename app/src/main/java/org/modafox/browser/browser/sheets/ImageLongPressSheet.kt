@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,7 +93,7 @@ internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainA
 
     val displayTitle = resolveImageDisplayTitle(request.imageUrl, request.pageTitle)
 
-    val incognito = remember { activity.isIncognitoActive() }
+    val incognito = remember(request) { activity.isIncognitoActive() }
     val showTabActions = !request.isStandalone || request.isPreviewContext
     val listState = rememberLazyListState()
     val configuration = LocalConfiguration.current
@@ -234,15 +235,20 @@ internal fun resolveImageDisplayTitle(imageUrl: String, pageTitle: String): Stri
 
 @Composable
 internal fun LongPressImageThumbnail(imageUrl: String, referer: String) {
-    val context = LocalContext.current
     val colors = LocalModaFoxColors.current
-    var drawable by remember(imageUrl) { mutableStateOf<Drawable?>(null) }
+    var drawable by remember(imageUrl, referer) { mutableStateOf<Drawable?>(null) }
 
-    LaunchedEffect(imageUrl) {
+    LaunchedEffect(imageUrl, referer) {
         if (imageUrl.isEmpty()) return@LaunchedEffect
         val userAgent = org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent()
-        val bytes = withContext(Dispatchers.IO) { fetchImageBytes(context, imageUrl, referer, userAgent) } ?: return@LaunchedEffect
+        val bytes = withContext(Dispatchers.IO) { fetchImageBytes(imageUrl, referer, userAgent) } ?: return@LaunchedEffect
         drawable = withContext(Dispatchers.IO) { decodeThumbnailDrawable(bytes) }
+    }
+
+    DisposableEffect(drawable) {
+        onDispose {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) stopIfAnimated(drawable)
+        }
     }
 
     val placeholderDrawable = rememberVectorDrawable(androidx.compose.material.icons.Icons.Filled.Public, 48)
@@ -254,7 +260,8 @@ internal fun LongPressImageThumbnail(imageUrl: String, referer: String) {
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 setImageDrawable(placeholderDrawable)
                 imageTintList = android.content.res.ColorStateList.valueOf(colors.iconTint.toArgbCompat())
-                setPadding(dpToPx(ctx, 48), dpToPx(ctx, 48), dpToPx(ctx, 48), dpToPx(ctx, 48))
+                val pad = dpToPx(ctx, 48)
+                setPadding(pad, pad, pad, pad)
             }
         },
         update = { imageView ->
@@ -265,8 +272,15 @@ internal fun LongPressImageThumbnail(imageUrl: String, referer: String) {
                 imageView.setImageDrawable(d)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) startIfAnimated(d)
             } else {
+                val pad = dpToPx(imageView.context, 48)
+                imageView.setPadding(pad, pad, pad, pad)
+                imageView.setImageDrawable(placeholderDrawable)
                 imageView.imageTintList = android.content.res.ColorStateList.valueOf(colors.iconTint.toArgbCompat())
             }
+        },
+        onRelease = { imageView ->
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) stopIfAnimated(imageView.drawable)
+            imageView.setImageDrawable(null)
         },
         modifier = Modifier
             .fillMaxWidth()
@@ -304,6 +318,21 @@ private fun startIfAnimated(d: Drawable) {
     (d as? AnimatedImageDrawable)?.start()
 }
 
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.P)
+private fun stopIfAnimated(d: Drawable?) {
+    (d as? AnimatedImageDrawable)?.stop()
+}
+
+private const val MAX_THUMBNAIL_BYTES = 12 * 1024 * 1024
+private const val MAX_THUMBNAIL_DIM_PX = 1024
+
+private val ThumbnailHttpClient: OkHttpClient by lazy {
+    OkHttpClient.Builder()
+        .connectTimeout(8, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .build()
+}
+
 private fun dpToPx(context: android.content.Context, dp: Int): Int =
     (dp * context.resources.displayMetrics.density).toInt()
 
@@ -312,12 +341,13 @@ private fun androidx.compose.ui.graphics.Color.toArgbCompat(): Int =
         (alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt()
     )
 
-private fun fetchImageBytes(context: android.content.Context, url: String, referer: String, userAgent: String): ByteArray? {
+private fun fetchImageBytes(url: String, referer: String, userAgent: String): ByteArray? {
     if (url.startsWith("data:")) {
         val commaIdx = url.indexOf(",")
         if (commaIdx < 0) return null
         val header = url.substring(0, commaIdx)
         val content = url.substring(commaIdx + 1)
+        if (content.length > MAX_THUMBNAIL_BYTES * 2) return null
         return if (header.contains(";base64")) {
             runCatching { android.util.Base64.decode(content, android.util.Base64.DEFAULT) }.getOrNull()
         } else {
@@ -326,27 +356,57 @@ private fun fetchImageBytes(context: android.content.Context, url: String, refer
         }
     }
     return runCatching {
-        val client = OkHttpClient.Builder()
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(8, TimeUnit.SECONDS)
-            .build()
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", userAgent)
             .apply { if (referer.isNotEmpty()) header("Referer", referer) }
             .build()
-        client.newCall(request).execute().body.bytes()
+        ThumbnailHttpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return@use null
+            val body = response.body
+            if (body.contentLength() > MAX_THUMBNAIL_BYTES) return@use null
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(16 * 1024)
+            var total = 0
+            body.byteStream().use { input ->
+                while (true) {
+                    val read = input.read(buf)
+                    if (read <= 0) break
+                    total += read
+                    if (total > MAX_THUMBNAIL_BYTES) return@use null
+                    out.write(buf, 0, read)
+                }
+            }
+            out.toByteArray()
+        }
     }.getOrNull()
+}
+
+private fun computeThumbnailSampleSize(width: Int, height: Int): Int {
+    if (width <= 0 || height <= 0) return 1
+    var sample = 1
+    while (maxOf(width / sample, height / sample) > MAX_THUMBNAIL_DIM_PX) {
+        sample *= 2
+    }
+    return sample
 }
 
 private fun decodeThumbnailDrawable(bytes: ByteArray): Drawable? {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         runQuietly {
             val source = ImageDecoder.createSource(ByteBuffer.wrap(bytes))
-            return ImageDecoder.decodeDrawable(source)
+            return ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
+                val sample = computeThumbnailSampleSize(info.size.width, info.size.height)
+                if (sample > 1) decoder.setTargetSampleSize(sample)
+            }
         }
     } else {
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = computeThumbnailSampleSize(bounds.outWidth, bounds.outHeight)
+        }
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
         if (bitmap != null) return android.graphics.drawable.BitmapDrawable(null, bitmap)
     }
     return decodeSvgDrawable(bytes)
