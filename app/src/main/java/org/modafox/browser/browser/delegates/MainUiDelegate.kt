@@ -682,8 +682,8 @@ internal fun MainActivity.updateTabCount() {
 }
 
 internal fun MainActivity.updateIncognitoState(isIncognito: Boolean) {
-
     uiState.isIncognito = isIncognito
+    org.modafox.browser.privacy.PrivacyGuard.refreshScreenGuard(this)
 }
 
 internal fun MainActivity.updateMediaCaptureEnabledState() {

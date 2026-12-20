@@ -34,7 +34,8 @@ object PrivacyGuard {
     private var inBackground = true
     private var backgroundAt = 0L
     private var locked = false
-    private var lockVisible = false
+    private var lockForeground = false
+    private var activeLockActivity: java.lang.ref.WeakReference<AppLockActivity>? = null
     private var authDepth = 0
     private var pendingForegroundPrompt = false
     private var clearRunning = false
@@ -93,6 +94,11 @@ object PrivacyGuard {
     fun onIncognitoTabsCleared() {
         incognitoUnlocked = false
         org.modafox.browser.browser.devtools.DevToolsController.closeIncognitoSessions()
+        application?.let { app ->
+            Thread {
+                runQuietly { java.io.File(app.cacheDir, "image_cache").deleteRecursively() }
+            }.start()
+        }
     }
 
     fun refreshScreenGuard(activity: Activity) {
@@ -110,17 +116,28 @@ object PrivacyGuard {
     private val callbacks = object : Application.ActivityLifecycleCallbacks {
         override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
             aliveCount++
-            if (activity is AppLockActivity) lockVisible = true
+            if (activity is AppLockActivity) {
+                activeLockActivity = java.lang.ref.WeakReference(activity)
+            }
             applyScreenGuard(activity)
         }
 
         override fun onActivityStarted(activity: Activity) {
             startedCount++
+            if (activity is AppLockActivity) {
+                lockForeground = true
+                activeLockActivity = java.lang.ref.WeakReference(activity)
+            }
             if (startedCount == 1) onForeground(activity)
+            if (locked && activity !is AppLockActivity) showLock(activity)
         }
 
         override fun onActivityResumed(activity: Activity) {
             applyScreenGuard(activity)
+            if (locked && activity !is AppLockActivity) {
+                showLock(activity)
+                return
+            }
             if (pendingForegroundPrompt && activity !is AppLockActivity) {
                 pendingForegroundPrompt = false
                 if (lockMode == PrivacyPrefs.APP_LOCK_MODE_INCOGNITO && !incognitoUnlocked && authDepth == 0) {
@@ -132,6 +149,9 @@ object PrivacyGuard {
         override fun onActivityPaused(activity: Activity) {}
 
         override fun onActivityStopped(activity: Activity) {
+            if (activity is AppLockActivity && activeLockActivity?.get() === activity) {
+                lockForeground = false
+            }
             startedCount--
             if (startedCount <= 0) {
                 startedCount = 0
@@ -143,7 +163,10 @@ object PrivacyGuard {
 
         override fun onActivityDestroyed(activity: Activity) {
             aliveCount--
-            if (activity is AppLockActivity) lockVisible = false
+            if (activity is AppLockActivity && activeLockActivity?.get() === activity) {
+                lockForeground = false
+                activeLockActivity = null
+            }
             if (aliveCount <= 0) {
                 aliveCount = 0
                 if (activity.isFinishing) onExit(activity)
@@ -209,14 +232,26 @@ object PrivacyGuard {
     }
 
     private fun showLock(activity: Activity) {
-        if (lockVisible || activity is AppLockActivity) return
-        lockVisible = true
-        activity.startActivity(Intent(activity, AppLockActivity::class.java))
+        if (activity is AppLockActivity) return
+        val existing = activeLockActivity?.get()
+        if (lockForeground && existing != null && !existing.isFinishing && existing.taskId == activity.taskId) {
+            return
+        }
+        if (existing != null && !existing.isFinishing && existing.taskId != activity.taskId) {
+            existing.finish()
+            activeLockActivity = null
+        }
+        lockForeground = true
+        activity.startActivity(
+            Intent(activity, AppLockActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        )
     }
 
     private fun applyScreenGuard(activity: Activity) {
-        val block = prefs(activity).getBoolean(PrivacyPrefs.SCREENSHOT_BLOCKING, PrivacyPrefs.DEFAULT_SCREENSHOT_BLOCKING)
-        if (block) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val blockSetting = prefs(activity).getBoolean(PrivacyPrefs.SCREENSHOT_BLOCKING, PrivacyPrefs.DEFAULT_SCREENSHOT_BLOCKING)
+        val isIncognitoVisible = (activity as? org.modafox.browser.browser.MainActivity)?.uiState?.isIncognito == true
+        if (blockSetting || isIncognitoVisible) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 

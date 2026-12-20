@@ -174,7 +174,7 @@ internal fun MainActivity.handleImageCopy(imageUrl: String) {
                 val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
                 runOnUiThread {
                     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    val clip = ClipData.newUri(contentResolver, getString(R.string.image_copy), uri)
+                    val clip = markSensitiveIfIncognito(ClipData.newUri(contentResolver, getString(R.string.image_copy), uri))
                     clipboard.setPrimaryClip(clip)
                     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
                         Toast.makeText(this, getString(R.string.image_copied), Toast.LENGTH_SHORT).show()
@@ -211,7 +211,7 @@ internal fun MainActivity.handleImageCopy(imageUrl: String) {
             val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
             runOnUiThread {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                val clip = ClipData.newUri(contentResolver, getString(R.string.image_copy), uri)
+                val clip = markSensitiveIfIncognito(ClipData.newUri(contentResolver, getString(R.string.image_copy), uri))
                 clipboard.setPrimaryClip(clip)
                 if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
                     Toast.makeText(this, getString(R.string.image_copied), Toast.LENGTH_SHORT).show()

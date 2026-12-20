@@ -664,6 +664,7 @@ internal fun MainActivity.detachEmptyWebViewState() {
     org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(null)
     uiState.activeTabId = null
     uiState.isIncognito = false
+    org.modafox.browser.privacy.PrivacyGuard.refreshScreenGuard(this)
     uiState.isHomePage = true
     uiState.hasActiveUrl = false
     uiState.isBookmarked = false

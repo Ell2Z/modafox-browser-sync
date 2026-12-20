@@ -219,9 +219,11 @@ internal object DownloadPersistence {
         if (item.id in removedIds) return
         withContext(DownloadDispatchers.database) {
             if (item.id in removedIds) return@withContext
+            if (item.isIncognito && !ModaFoxDownloadManager.recordsHistory(context, true)) return@withContext
             val previous = lastWrittenSequence[item.id]
             if (previous != null && previous > sequence) return@withContext
             lastWrittenSequence[item.id] = sequence
+            val scrubAuth = item.status == DownloadStatus.COMPLETE
             val values = ContentValues().apply {
                 put(DownloadDatabase.COL_ID, item.id)
                 put(DownloadDatabase.COL_URL, item.url)
@@ -231,7 +233,7 @@ internal object DownloadPersistence {
                 put(DownloadDatabase.COL_PAGE_URL, item.pageUrl)
                 put(DownloadDatabase.COL_IS_INCOGNITO, if (item.isIncognito) 1 else 0)
                 put(DownloadDatabase.COL_PROFILE_ID, item.profileId)
-                put(DownloadDatabase.COL_COOKIES, item.cookies)
+                put(DownloadDatabase.COL_COOKIES, if (scrubAuth) "" else item.cookies)
                 put(DownloadDatabase.COL_BYTES_DOWNLOADED, item.bytesDownloaded)
                 put(DownloadDatabase.COL_TOTAL_BYTES, item.totalBytes)
                 put(DownloadDatabase.COL_STATUS, item.status.name)
@@ -264,7 +266,7 @@ internal object DownloadPersistence {
                 if (item.lastModified != null) put(DownloadDatabase.COL_LAST_MODIFIED, item.lastModified) else putNull(DownloadDatabase.COL_LAST_MODIFIED)
                 val waitReason = waitReasonFor(item)
                 if (waitReason != null) put(DownloadDatabase.COL_WAIT_REASON, waitReason) else putNull(DownloadDatabase.COL_WAIT_REASON)
-                if (item.isStream) put(DownloadDatabase.COL_STREAM_JSON, encodeStreamState(item))
+                if (item.isStream) put(DownloadDatabase.COL_STREAM_JSON, encodeStreamState(item, scrubAuth))
                 else putNull(DownloadDatabase.COL_STREAM_JSON)
                 val mega = item.mega
                 if (mega != null) put(DownloadDatabase.COL_MEGA_JSON, mega.toJson())
@@ -286,7 +288,15 @@ internal object DownloadPersistence {
         else -> null
     }
 
-    private fun encodeStreamState(item: DownloadItem): String = JSONObject().apply {
+    internal fun clearPersistedCookies(context: Context) {
+        try {
+            val values = ContentValues().apply { put(DownloadDatabase.COL_COOKIES, "") }
+            db(context).writableDatabase.update(DownloadDatabase.TABLE, values, null, null)
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun encodeStreamState(item: DownloadItem, scrubAuth: Boolean = false): String = JSONObject().apply {
         put("videoUrl", item.streamVideoUrl)
         putOpt("audioUrl", item.streamAudioUrl)
         putOpt("subtitleUrl", item.streamSubtitleUrl)
@@ -298,7 +308,14 @@ internal object DownloadPersistence {
         putOpt("audioBandwidth", item.streamAudioBandwidth)
         put("primaryIsAudio", item.streamPrimaryIsAudio)
         put("noAudio", item.streamNoAudio)
-        put("headers", JSONObject(item.streamHeaders as Map<*, *>))
+        val headersToPersist = if (scrubAuth) {
+            item.streamHeaders.filterKeys { k ->
+                !k.equals("cookie", ignoreCase = true) &&
+                    !k.equals("authorization", ignoreCase = true) &&
+                    !k.equals("proxy-authorization", ignoreCase = true)
+            }
+        } else item.streamHeaders
+        put("headers", JSONObject(headersToPersist as Map<*, *>))
         put("concurrentSegments", item.streamConcurrentSegments)
         put("isLive", item.streamIsLive)
         put("convertTsToMp4", item.streamConvertTsToMp4)

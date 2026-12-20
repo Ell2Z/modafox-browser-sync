@@ -168,6 +168,16 @@ object BrowsingDataCleaner {
                 }
             }
         }
+        if (BrowsingDataType.COOKIES in selection) {
+            withContext(Dispatchers.IO) {
+                runCatching { org.modafox.browser.downloads.DownloadPersistence.clearPersistedCookies(app) }
+            }
+        }
+        if (BrowsingDataType.CACHE in selection) {
+            withContext(Dispatchers.IO) {
+                runCatching { java.io.File(app.cacheDir, "image_cache").deleteRecursively() }
+            }
+        }
         if (allTime) clearAllTime(app, selection) else clearInRange(app, since, selection, visitedSites, changedSiteSettings)
         if (BrowsingDataType.TABS in selection) {
             withContext(Dispatchers.IO) {
