@@ -258,8 +258,9 @@ private fun SecurityPanel(
     modifier: Modifier = Modifier
 ) {
     val docEntry = remember(networkEntries, pageUrl) {
-        networkEntries.firstOrNull { it.resourceType == "document" && it.url == pageUrl }
-            ?: networkEntries.firstOrNull { it.resourceType == "document" }
+        val basePageUrl = pageUrl.substringBefore('#')
+        networkEntries.lastOrNull { it.resourceType == "document" && it.url.substringBefore('#') == basePageUrl }
+            ?: networkEntries.lastOrNull { it.resourceType == "document" }
     }
     LazyColumn(
         modifier = modifier.fillMaxWidth().padding(10.dp),

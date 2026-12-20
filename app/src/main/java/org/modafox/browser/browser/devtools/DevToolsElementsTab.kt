@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,7 +102,11 @@ internal fun DevToolsElementsTab(
         previousDockMode = null
     }
 
-    LaunchedEffect(state.selectedNodeId) {
+    val latestTabId by rememberUpdatedState(state.tabId)
+    val latestSelectedNodeId by rememberUpdatedState(state.selectedNodeId)
+    val latestDockMode by rememberUpdatedState(state.dockMode)
+
+    LaunchedEffect(state.tabId, state.pageUrl, state.selectedNodeId) {
         if (attrsEditorList != null) attrsEditorList = null
         if (htmlEditorText != null) closeHtmlEditor()
         editingStyleTarget = null
@@ -418,11 +423,14 @@ internal fun DevToolsElementsTab(
                             DevToolsController.performNodeOp(state.selectedNodeId, "scroll")
                         }
                         NodeActionChip(Icons.Filled.Code, stringResource(R.string.devtools_edit_html), theme) {
-                            DevToolsController.performNodeOp(state.selectedNodeId, "outerHtml") { html ->
+                            val reqTabId = state.tabId
+                            val reqNodeId = state.selectedNodeId
+                            DevToolsController.performNodeOp(reqNodeId, "outerHtml") { html ->
+                                if (latestTabId != reqTabId || latestSelectedNodeId != reqNodeId) return@performNodeOp
                                 if (html.isNotEmpty()) {
-                                    previousDockMode = state.dockMode
+                                    previousDockMode = latestDockMode
                                     htmlEditorText = html
-                                    if (state.dockMode != DevToolsDockMode.EXPANDED) {
+                                    if (latestDockMode != DevToolsDockMode.EXPANDED) {
                                         DevToolsController.setDockMode(DevToolsDockMode.EXPANDED)
                                     }
                                 } else {
@@ -446,7 +454,10 @@ internal fun DevToolsElementsTab(
                             }
                         }
                         NodeActionChip(Icons.Filled.Edit, stringResource(R.string.devtools_node_edit_attr), theme) {
-                            DevToolsController.fetchNodeAttributes(state.selectedNodeId) { fullAttrs ->
+                            val reqTabId = state.tabId
+                            val reqNodeId = state.selectedNodeId
+                            DevToolsController.fetchNodeAttributes(reqNodeId) { fullAttrs ->
+                                if (latestTabId != reqTabId || latestSelectedNodeId != reqNodeId) return@fetchNodeAttributes
                                 if (fullAttrs != null) attrsEditorList = fullAttrs
                                 else DevToolsController.refreshDom()
                             }

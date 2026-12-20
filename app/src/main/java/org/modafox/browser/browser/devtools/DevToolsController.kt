@@ -44,7 +44,7 @@ object DevToolsController {
     }
 
     private fun emitIfActive(session: TabSession) {
-        if (session.tabId == activeTabId) {
+        if (session.tabId == activeTabId && sessions[session.tabId] === session) {
             _state.value = session.ui
         }
     }
@@ -90,16 +90,16 @@ object DevToolsController {
         emitIfActive(session)
 
         ModaFoxGecko.main.postDelayed({
-            if (activeTabId != tabId || !session.ui.isOpen) return@postDelayed
+            if (sessions[tabId] !== session || activeTabId != tabId || !session.ui.isOpen) return@postDelayed
             val liveWv = session.webViewRef.get() ?: return@postDelayed
             liveWv.setDevToolsEnabled(true, session.ui.disableCache, session.ui.preserveLog)
             if (inspectable) {
                 when {
                     startPicker -> togglePicker(true)
-                    session.ui.activeTab == DevToolsTab.ELEMENTS -> refreshDom()
-                    session.ui.activeTab == DevToolsTab.SOURCES -> refreshSources()
-                    session.ui.activeTab == DevToolsTab.STORAGE -> refreshActiveStorage()
-                    session.ui.activeTab == DevToolsTab.AUDIT -> refreshAudit()
+                    session.ui.activeTab == DevToolsTab.ELEMENTS -> refreshDomFor(session)
+                    session.ui.activeTab == DevToolsTab.SOURCES -> refreshSourcesFor(session)
+                    session.ui.activeTab == DevToolsTab.STORAGE -> refreshActiveStorageFor(session)
+                    session.ui.activeTab == DevToolsTab.AUDIT -> refreshAuditFor(session)
                 }
             }
         }, 48L)
@@ -108,6 +108,7 @@ object DevToolsController {
     fun close(tabId: String? = activeTabId) {
         val id = tabId ?: return
         val session = sessions.remove(id) ?: return
+        session.ui = session.ui.copy(isOpen = false, pickerActive = false)
         session.webViewRef.get()?.let { wv ->
             wv.setDevToolsEnabled(false, disableCache = false, preserveLog = false)
             wv.devToolsEventListener = null
@@ -159,9 +160,9 @@ object DevToolsController {
             domRoot = if (sameUrl) session.ui.domRoot else null,
             selectedStyles = if (sameUrl) session.ui.selectedStyles else null,
             selectedNodeId = if (sameUrl) session.ui.selectedNodeId else 0,
-            canUndoDom = if (sameUrl) session.ui.canUndoDom else false,
-            forcedPseudoStates = if (sameUrl) session.ui.forcedPseudoStates else emptyMap(),
-            disabledInlineStyles = if (sameUrl) session.ui.disabledInlineStyles else emptyMap(),
+            canUndoDom = false,
+            forcedPseudoStates = emptyMap(),
+            disabledInlineStyles = emptyMap(),
             selectedNetworkId = if (!sameUrl && !session.ui.preserveLog) null else session.ui.selectedNetworkId,
             sources = if (sameUrl) session.ui.sources else emptyList(),
             selectedSourceUrl = if (sameUrl) session.ui.selectedSourceUrl else null,
@@ -170,9 +171,13 @@ object DevToolsController {
             sourceLoading = if (sameUrl) session.ui.sourceLoading else false,
             sourceTruncated = if (sameUrl) session.ui.sourceTruncated else false,
             sourceSearchQuery = if (sameUrl) session.ui.sourceSearchQuery else "",
+            cookies = if (sameUrl) session.ui.cookies else emptyList(),
+            localStorage = if (sameUrl) session.ui.localStorage else emptyList(),
+            sessionStorage = if (sameUrl) session.ui.sessionStorage else emptyList(),
+            pageInfo = if (sameUrl) session.ui.pageInfo else null,
             appSnapshot = if (sameUrl) session.ui.appSnapshot else null,
             auditSnapshot = if (sameUrl) session.ui.auditSnapshot else null,
-            emulation = if (sameUrl) session.ui.emulation else EmulationState(),
+            emulation = EmulationState(),
             pickerActive = false
         )
         emitIfActive(session)
@@ -353,6 +358,10 @@ object DevToolsController {
     // ---- Elements / DOM / Styles / Picker ----
     fun refreshDom() {
         val session = currentSession() ?: return
+        refreshDomFor(session)
+    }
+
+    private fun refreshDomFor(session: TabSession) {
         val wv = session.webViewRef.get() ?: return
         wv.sendDevToolsCmd("domRoot") { res ->
             val data = res?.optJSONObject("res") ?: return@sendDevToolsCmd
@@ -365,13 +374,14 @@ object DevToolsController {
                 for (i in 0 until pathArr.length()) expanded.add(pathArr.optInt(i))
             }
             ModaFoxGecko.main.post {
+                if (sessions[session.tabId] !== session) return@post
                 session.ui = session.ui.copy(
                     domRoot = root,
                     expandedDomIds = expanded,
                     selectedNodeId = if (selectedNid > 0) selectedNid else (root?.nodeId ?: 0)
                 )
                 emitIfActive(session)
-                if (session.ui.selectedNodeId > 0) loadStyles(session.ui.selectedNodeId, session.ui.showingAllComputed)
+                if (session.ui.selectedNodeId > 0) loadStylesFor(session, session.ui.selectedNodeId, session.ui.showingAllComputed)
             }
         }
     }
@@ -443,11 +453,16 @@ object DevToolsController {
 
     private fun loadStyles(nodeId: Int, allComputed: Boolean) {
         val session = currentSession() ?: return
+        loadStylesFor(session, nodeId, allComputed)
+    }
+
+    private fun loadStylesFor(session: TabSession, nodeId: Int, allComputed: Boolean) {
         val wv = session.webViewRef.get() ?: return
         wv.sendDevToolsCmd("styles", JSONObject().put("nid", nodeId).put("all", allComputed)) { res ->
             val obj = res?.optJSONObject("res") ?: return@sendDevToolsCmd
             val parsed = parseStylesSnapshot(obj) ?: return@sendDevToolsCmd
             ModaFoxGecko.main.post {
+                if (sessions[session.tabId] !== session) return@post
                 session.ui = session.ui.copy(selectedStyles = parsed)
                 emitIfActive(session)
             }
@@ -546,12 +561,13 @@ object DevToolsController {
             val canUndo = obj?.optBoolean("canUndo") ?: session.ui.canUndoDom
             val newNid = obj?.optInt("newNid", 0) ?: 0
             ModaFoxGecko.main.post {
+                if (sessions[session.tabId] !== session) return@post
                 session.ui = session.ui.copy(
                     canUndoDom = canUndo,
                     selectedNodeId = if (ok && newNid > 0) newNid else session.ui.selectedNodeId
                 )
                 emitIfActive(session)
-                if (ok) refreshDom()
+                if (ok) refreshDomFor(session)
                 onResult?.invoke(err)
             }
         }
@@ -564,9 +580,10 @@ object DevToolsController {
             val obj = res?.optJSONObject("res")
             val canUndo = obj?.optBoolean("canUndo") ?: false
             ModaFoxGecko.main.post {
+                if (sessions[session.tabId] !== session) return@post
                 session.ui = session.ui.copy(canUndoDom = canUndo)
                 emitIfActive(session)
-                refreshDom()
+                refreshDomFor(session)
             }
         }
     }
@@ -601,12 +618,13 @@ object DevToolsController {
             val updated = parseDomNode(resObj.optJSONObject("node") ?: resObj)
             val canUndo = resObj.optBoolean("canUndo", session.ui.canUndoDom)
             ModaFoxGecko.main.post {
+                if (sessions[session.tabId] !== session) return@post
                 val nextRoot = if (updated != null) {
                     session.ui.domRoot?.let { replaceDomNodeMetadata(it, updated) }
                 } else session.ui.domRoot
                 session.ui = session.ui.copy(domRoot = nextRoot, canUndoDom = canUndo)
                 emitIfActive(session)
-                loadStyles(nodeId, session.ui.showingAllComputed)
+                loadStylesFor(session, nodeId, session.ui.showingAllComputed)
                 onResult?.invoke(null)
             }
         }
@@ -623,9 +641,10 @@ object DevToolsController {
             if (op == "remove") {
                 val canUndo = res?.optJSONObject("res")?.optBoolean("canUndo") ?: true
                 ModaFoxGecko.main.post {
+                    if (sessions[session.tabId] !== session) return@post
                     session.ui = session.ui.copy(canUndoDom = canUndo)
                     emitIfActive(session)
-                    refreshDom()
+                    refreshDomFor(session)
                 }
             } else if (onTextResult != null) {
                 val txt = res?.optString("res").orEmpty()
@@ -816,6 +835,10 @@ object DevToolsController {
 
     fun refreshSources() {
         val session = currentSession() ?: return
+        refreshSourcesFor(session)
+    }
+
+    private fun refreshSourcesFor(session: TabSession) {
         val wv = session.webViewRef.get() ?: return
         wv.sendDevToolsCmd("listSources") { res ->
             val arr = res?.optJSONArray("res")
@@ -942,17 +965,25 @@ object DevToolsController {
 
     fun refreshActiveStorage() {
         val session = currentSession() ?: return
+        refreshActiveStorageFor(session)
+    }
+
+    private fun refreshActiveStorageFor(session: TabSession) {
         when (session.ui.storageSubTab) {
-            StorageSubTab.COOKIES -> refreshCookies()
-            StorageSubTab.LOCAL_STORAGE -> refreshWebStorage("local")
-            StorageSubTab.SESSION_STORAGE -> refreshWebStorage("session")
-            StorageSubTab.APP -> refreshAppSnapshot()
-            StorageSubTab.PAGE_INFO -> refreshPageInfo()
+            StorageSubTab.COOKIES -> refreshCookiesFor(session)
+            StorageSubTab.LOCAL_STORAGE -> refreshWebStorageFor(session, "local")
+            StorageSubTab.SESSION_STORAGE -> refreshWebStorageFor(session, "session")
+            StorageSubTab.APP -> refreshAppSnapshotFor(session)
+            StorageSubTab.PAGE_INFO -> refreshPageInfoFor(session)
         }
     }
 
     fun refreshAppSnapshot() {
         val session = currentSession() ?: return
+        refreshAppSnapshotFor(session)
+    }
+
+    private fun refreshAppSnapshotFor(session: TabSession) {
         val wv = session.webViewRef.get() ?: return
         wv.sendDevToolsCmd("appSnapshot") { res ->
             val obj = res?.optJSONObject("res") ?: return@sendDevToolsCmd
@@ -1027,6 +1058,10 @@ object DevToolsController {
 
     fun refreshAudit() {
         val session = currentSession() ?: return
+        refreshAuditFor(session)
+    }
+
+    private fun refreshAuditFor(session: TabSession) {
         val wv = session.webViewRef.get() ?: return
         wv.sendDevToolsCmd("auditSnapshot") { res ->
             val o = res?.optJSONObject("res") ?: return@sendDevToolsCmd
@@ -1090,6 +1125,10 @@ object DevToolsController {
 
     fun refreshWebStorage(kind: String) {
         val session = currentSession() ?: return
+        refreshWebStorageFor(session, kind)
+    }
+
+    private fun refreshWebStorageFor(session: TabSession, kind: String) {
         val wv = session.webViewRef.get() ?: return
         wv.sendDevToolsCmd("storageList", JSONObject().put("kind", kind)) { res ->
             val arr = res?.optJSONArray("res") ?: return@sendDevToolsCmd
@@ -1121,6 +1160,10 @@ object DevToolsController {
 
     fun refreshCookies() {
         val session = currentSession() ?: return
+        refreshCookiesFor(session)
+    }
+
+    private fun refreshCookiesFor(session: TabSession) {
         val wv = session.webViewRef.get() ?: return
         val url = session.ui.pageUrl.ifBlank { wv.url.orEmpty() }
         if (url.isBlank()) return
@@ -1195,7 +1238,7 @@ object DevToolsController {
         }
         val payload = JSONObject().put("cookies", JSONArray().put(cookieObj))
         ModaFoxGecko.cookieOpAsync("set", url, wv.cookieStoreId, payload) {
-            refreshCookies()
+            if (sessions[session.tabId] === session) refreshCookiesFor(session)
         }
     }
 
@@ -1205,12 +1248,16 @@ object DevToolsController {
         val url = session.ui.pageUrl.ifBlank { wv.url.orEmpty() }
         if (url.isBlank()) return
         ModaFoxGecko.cookieOpAsync("remove", url, wv.cookieStoreId, null) {
-            refreshCookies()
+            if (sessions[session.tabId] === session) refreshCookiesFor(session)
         }
     }
 
     fun refreshPageInfo() {
         val session = currentSession() ?: return
+        refreshPageInfoFor(session)
+    }
+
+    private fun refreshPageInfoFor(session: TabSession) {
         val wv = session.webViewRef.get() ?: return
         wv.sendDevToolsCmd("pageInfo") { res ->
             val o = res?.optJSONObject("res") ?: return@sendDevToolsCmd
@@ -1412,9 +1459,13 @@ object DevToolsController {
                 emitIfActive(session)
             }
             "dtReady" -> {
-                if (session.ui.activeTab == DevToolsTab.ELEMENTS) refreshDom()
-                else if (session.ui.activeTab == DevToolsTab.SOURCES) refreshSources()
-                else if (session.ui.activeTab == DevToolsTab.STORAGE) refreshActiveStorage()
+                when (session.ui.activeTab) {
+                    DevToolsTab.ELEMENTS -> refreshDomFor(session)
+                    DevToolsTab.SOURCES -> refreshSourcesFor(session)
+                    DevToolsTab.STORAGE -> refreshActiveStorageFor(session)
+                    DevToolsTab.AUDIT -> refreshAuditFor(session)
+                    else -> Unit
+                }
             }
         }
     }

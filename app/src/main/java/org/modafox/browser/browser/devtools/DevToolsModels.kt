@@ -251,8 +251,10 @@ data class NetworkEntry(
 
     fun hasSecrets(): Boolean {
         if (requestHeaders.any { isSensitiveHeader(it.name) && it.value.isNotBlank() }) return true
-        if (url.contains('?') && SENSITIVE_QUERY_REGEX.containsMatchIn(url)) return true
+        if (responseHeaders.any { isSensitiveHeader(it.name) && it.value.isNotBlank() }) return true
+        if ((url.contains('?') || url.contains('#')) && SENSITIVE_QUERY_REGEX.containsMatchIn(url)) return true
         if (requestBody.isNotEmpty() && SENSITIVE_BODY_REGEX.containsMatchIn(requestBody)) return true
+        if (responseBody.isNotEmpty() && SENSITIVE_BODY_REGEX.containsMatchIn(responseBody)) return true
         return false
     }
 
@@ -294,9 +296,9 @@ data class NetworkEntry(
         private const val SECRET_KEY_PATTERN =
             "(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|session[_-]?id|csrf)"
         private val SENSITIVE_QUERY_REGEX =
-            Regex("([?&]$SECRET_KEY_PATTERN=)([^&#]*)", RegexOption.IGNORE_CASE)
+            Regex("([?&#]$SECRET_KEY_PATTERN=)([^&#]*)", RegexOption.IGNORE_CASE)
         private val SENSITIVE_JSON_REGEX =
-            Regex("(\"$SECRET_KEY_PATTERN\"\\s*:\\s*\")([^\"]*)(\")", RegexOption.IGNORE_CASE)
+            Regex("(\"$SECRET_KEY_PATTERN\"\\s*:\\s*\")((?:[^\"\\\\]|\\\\.)*)(\")", RegexOption.IGNORE_CASE)
         private val SENSITIVE_FORM_REGEX =
             Regex("((?:^|&)$SECRET_KEY_PATTERN=)([^&]*)", RegexOption.IGNORE_CASE)
         private val SENSITIVE_BODY_REGEX =

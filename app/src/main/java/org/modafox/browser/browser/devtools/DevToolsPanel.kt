@@ -1,5 +1,6 @@
 package org.modafox.browser.browser.devtools
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -44,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +96,9 @@ internal fun DevToolsPanel(
     }
 
     if (state.dockMode == DevToolsDockMode.MINIMIZED) {
+        BackHandler(enabled = state.pickerActive) {
+            DevToolsController.togglePicker(false)
+        }
         Box(
             modifier = modifier
                 .fillMaxWidth()
@@ -204,11 +209,13 @@ internal fun DevToolsPanel(
         return
     }
 
-    val maxAvailableHeightDp = (screenHeightDp - bottomInsetDp - 64.dp).coerceAtLeast(160.dp)
+    val minDockedHeightDp = 160.dp
+    val maxAvailableHeightDp = (screenHeightDp - bottomInsetDp - 64.dp).coerceAtLeast(minDockedHeightDp)
+    val maxDockedHeightDp = minOf(screenHeightDp * 0.85f, maxAvailableHeightDp).coerceAtLeast(minDockedHeightDp)
     val targetHeightDp = if (state.dockMode == DevToolsDockMode.EXPANDED) {
-        (screenHeightDp * 0.87f).coerceAtMost(maxAvailableHeightDp)
+        (screenHeightDp * 0.87f).coerceAtMost(maxAvailableHeightDp).coerceAtLeast(minDockedHeightDp)
     } else {
-        (screenHeightDp * dockedFraction).coerceIn(180.dp, minOf(screenHeightDp * 0.85f, maxAvailableHeightDp))
+        (screenHeightDp * dockedFraction).coerceIn(minDockedHeightDp, maxDockedHeightDp)
     }
     val panelHeightDp by animateDpAsState(
         targetValue = targetHeightDp,
@@ -244,17 +251,18 @@ internal fun DevToolsPanel(
                     .clip(SheetTopShape)
                     .background(theme.cardSurface)
             ) {
+                val latestDockMode by rememberUpdatedState(state.dockMode)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(20.dp)
-                        .pointerInput(state.dockMode, windowHeightPx) {
+                        .pointerInput(windowHeightPx) {
                             detectVerticalDragGestures(
                                 onDragStart = { isDragging = true },
                                 onDragEnd = { isDragging = false },
                                 onDragCancel = { isDragging = false },
                                 onVerticalDrag = { _, dragAmount ->
-                                    if (state.dockMode == DevToolsDockMode.EXPANDED) {
+                                    if (latestDockMode == DevToolsDockMode.EXPANDED) {
                                         DevToolsController.setDockMode(DevToolsDockMode.DOCKED)
                                     }
                                     dockedFraction = (dockedFraction - (dragAmount / windowHeightPx)).coerceIn(0.25f, 0.85f)

@@ -310,9 +310,9 @@ internal fun HtmlEditorPane(
         if (previewTruncated) initialHtml.take(MaxReadOnlyHtmlPreviewChars) else initialHtml
     }
     val textState = remember(nodeId, displayedInitial) { TextFieldState(displayedInitial) }
-    val currentText by remember { derivedStateOf { textState.text.toString() } }
+    val currentText by remember(textState) { derivedStateOf { textState.text.toString() } }
     val dirty = !isReadOnly && currentText != displayedInitial
-    val lineCount by remember {
+    val lineCount by remember(textState) {
         derivedStateOf {
             var count = 1
             val txt = textState.text
@@ -609,9 +609,9 @@ internal fun AttrsEditorPane(
     modifier: Modifier = Modifier
 ) {
     var attrs by remember(nodeId, initialAttrs) { mutableStateOf(initialAttrs) }
-    var addingNew by remember { mutableStateOf(initialAttrs.isEmpty()) }
-    var globalError by remember { mutableStateOf<String?>(null) }
+    var addingNew by remember(nodeId) { mutableStateOf(initialAttrs.isEmpty()) }
     val fallbackErr = stringResource(R.string.devtools_attr_update_failed)
+    val existingNamesLower = remember(attrs) { attrs.map { it.name.lowercase() }.toSet() }
 
     BackHandler(enabled = true) { onClose() }
 
@@ -629,10 +629,7 @@ internal fun AttrsEditorPane(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(theme.accent.copy(alpha = 0.14f))
-                            .clickable {
-                                addingNew = true
-                                globalError = null
-                            }
+                            .clickable { addingNew = true }
                             .padding(horizontal = 9.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -650,10 +647,6 @@ internal fun AttrsEditorPane(
 
             HorizontalDivider(thickness = 0.5.dp, color = theme.colors.divider)
 
-            if (!globalError.isNullOrBlank()) {
-                InlineNoticeBanner(globalError!!, isError = true, theme = theme)
-            }
-
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
@@ -666,19 +659,20 @@ internal fun AttrsEditorPane(
                         AttrRowEditor(
                             originalName = null,
                             originalValue = "",
-                            allAttrNames = attrs.map { it.name }.toSet(),
+                            allAttrNamesLower = existingNamesLower,
                             isWide = isWide,
                             theme = theme,
                             onCancelNew = { addingNew = false },
-                            onSave = { name, value, onErr ->
-                                onApply(name, value, false, null) { err ->
+                            onSave = { name, value, onDone ->
+                                val normalized = name.lowercase()
+                                onApply(normalized, value, false, null) { err ->
                                     if (err == null) {
-                                        val next = attrs.filterNot { it.name == name } + DomAttr(name, value)
+                                        val next = attrs.filterNot { it.name.equals(normalized, ignoreCase = true) } + DomAttr(normalized, value)
                                         attrs = next
                                         addingNew = false
-                                        globalError = null
+                                        onDone(null)
                                     } else {
-                                        onErr(err.ifBlank { fallbackErr })
+                                        onDone(err.ifBlank { fallbackErr })
                                     }
                                 }
                             },
@@ -697,39 +691,41 @@ internal fun AttrsEditorPane(
                     }
                 }
 
-                items(attrs, key = { it.name }, contentType = { "attr_row" }) { attr ->
+                items(attrs, key = { it.name.lowercase() }, contentType = { "attr_row" }) { attr ->
                     AttrRowEditor(
                         originalName = attr.name,
                         originalValue = attr.value,
-                        allAttrNames = attrs.map { it.name }.toSet(),
+                        allAttrNamesLower = existingNamesLower,
                         isWide = isWide,
                         theme = theme,
                         onCancelNew = null,
-                        onSave = { newName, newValue, onErr ->
-                            onApply(newName, newValue, false, attr.name) { err ->
+                        onSave = { newName, newValue, onDone ->
+                            val normalized = newName.lowercase()
+                            val renamed = !normalized.equals(attr.name, ignoreCase = true)
+                            onApply(normalized, newValue, false, if (renamed) attr.name else null) { err ->
                                 if (err == null) {
-                                    attrs = if (newName != attr.name) {
-                                        attrs.filterNot { it.name == newName }.map {
-                                            if (it.name == attr.name) DomAttr(newName, newValue) else it
+                                    attrs = if (renamed) {
+                                        attrs.filterNot { it.name.equals(normalized, ignoreCase = true) }.map {
+                                            if (it.name.equals(attr.name, ignoreCase = true)) DomAttr(normalized, newValue) else it
                                         }
                                     } else {
                                         attrs.map {
-                                            if (it.name == attr.name) DomAttr(newName, newValue) else it
+                                            if (it.name.equals(attr.name, ignoreCase = true)) DomAttr(normalized, newValue) else it
                                         }
                                     }
-                                    globalError = null
+                                    onDone(null)
                                 } else {
-                                    onErr(err.ifBlank { fallbackErr })
+                                    onDone(err.ifBlank { fallbackErr })
                                 }
                             }
                         },
-                        onDelete = { onErr ->
+                        onDelete = { onDone ->
                             onApply(attr.name, "", true, null) { err ->
                                 if (err == null) {
-                                    attrs = attrs.filterNot { it.name == attr.name }
-                                    globalError = null
+                                    attrs = attrs.filterNot { it.name.equals(attr.name, ignoreCase = true) }
+                                    onDone(null)
                                 } else {
-                                    onErr(err.ifBlank { fallbackErr })
+                                    onDone(err.ifBlank { fallbackErr })
                                 }
                             }
                         }
@@ -744,25 +740,32 @@ internal fun AttrsEditorPane(
 private fun AttrRowEditor(
     originalName: String?,
     originalValue: String,
-    allAttrNames: Set<String>,
+    allAttrNamesLower: Set<String>,
     isWide: Boolean,
     theme: DevToolsTheme,
     onCancelNew: (() -> Unit)?,
-    onSave: (name: String, value: String, onError: (String) -> Unit) -> Unit,
-    onDelete: ((onError: (String) -> Unit) -> Unit)?
+    onSave: (name: String, value: String, onDone: (String?) -> Unit) -> Unit,
+    onDelete: ((onDone: (String?) -> Unit) -> Unit)?
 ) {
     val context = LocalContext.current
     val nameState = remember(originalName) { TextFieldState(originalName.orEmpty()) }
     val valueState = remember(originalName, originalValue) { TextFieldState(originalValue) }
-    val curName by remember { derivedStateOf { nameState.text.toString() } }
-    val curVal by remember { derivedStateOf { valueState.text.toString() } }
+    val curName by remember(nameState) { derivedStateOf { nameState.text.toString() } }
+    val curVal by remember(valueState) { derivedStateOf { valueState.text.toString() } }
     var saving by remember { mutableStateOf(false) }
     var rowError by remember { mutableStateOf<String?>(null) }
 
     val trimmedName = curName.trim()
     val nameValid = trimmedName.isEmpty() || AttrNameRegex.matches(trimmedName)
-    val dirty = if (originalName == null) trimmedName.isNotEmpty() else (trimmedName != originalName || curVal != originalValue)
-    val willOverwrite = trimmedName.isNotEmpty() && nameValid && trimmedName != originalName && trimmedName in allAttrNames
+    val dirty = if (originalName == null) {
+        trimmedName.isNotEmpty()
+    } else {
+        !trimmedName.equals(originalName, ignoreCase = true) || curVal != originalValue
+    }
+    val willOverwrite = trimmedName.isNotEmpty() &&
+        nameValid &&
+        !trimmedName.equals(originalName, ignoreCase = true) &&
+        trimmedName.lowercase() in allAttrNamesLower
     val canApply = !saving && trimmedName.isNotEmpty() && nameValid && dirty
 
     Column(
@@ -943,8 +946,8 @@ internal fun InlineStyleEditorRow(
 ) {
     val propState = remember(initialProp) { TextFieldState(initialProp) }
     val valState = remember(initialProp, initialVal) { TextFieldState(initialVal) }
-    val curProp by remember { derivedStateOf { propState.text.toString() } }
-    val curVal by remember { derivedStateOf { valState.text.toString() } }
+    val curProp by remember(propState) { derivedStateOf { propState.text.toString() } }
+    val curVal by remember(valState) { derivedStateOf { valState.text.toString() } }
     val previewColor = remember(curVal) { parseCssColor(curVal) }
     val canApply = curProp.trim().isNotEmpty()
 

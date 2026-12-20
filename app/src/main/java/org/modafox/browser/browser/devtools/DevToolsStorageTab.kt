@@ -185,7 +185,11 @@ internal fun DevToolsStorageTab(
                             )
                         }
                     } else {
-                        items(list, key = { "${it.name}|${it.domain}|${it.path}" }, contentType = { "cookie_row" }) { ck ->
+                        items(
+                            items = list,
+                            key = { "${it.name}|${it.domain}|${it.path}|${it.storeId}|${it.firstPartyDomain}|${it.partitionKeyJson}" },
+                            contentType = { "cookie_row" }
+                        ) { ck ->
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
