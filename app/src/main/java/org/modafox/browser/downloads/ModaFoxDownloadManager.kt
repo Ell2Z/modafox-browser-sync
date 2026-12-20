@@ -605,16 +605,7 @@ object ModaFoxDownloadManager {
             )
         } else item
 
-    fun enqueueStreamFromItem(
-        context: Context,
-        item: DownloadItem,
-        filename: String = item.filename,
-        speedLimitBytesPerSec: Long = item.speedLimitBytesPerSec,
-        locationMode: String = item.locationMode,
-        customLocationUri: String? = item.customLocationUri,
-        categorizeEnabled: Boolean = item.categorizeEnabled,
-        startPaused: Boolean = false
-    ) {
+    private fun enqueueStreamFromItem(context: Context, item: DownloadItem) {
         val primaryUrl = item.streamVideoUrl.ifBlank { item.url }
         val request = org.modafox.browser.mediacapture.download.StreamDownloadRequest(
             format = if (item.streamFormat == "DASH") org.modafox.browser.mediacapture.download.StreamContainerFormat.DASH
@@ -626,10 +617,10 @@ object ModaFoxDownloadManager {
             referer = item.referer,
             cookies = item.cookies,
             userAgent = item.userAgent,
-            filename = filename,
+            filename = item.filename,
             headers = item.streamHeaders,
             estimatedTotalBytes = item.totalBytes.coerceAtLeast(0L),
-            speedLimitBytesPerSec = speedLimitBytesPerSec,
+            speedLimitBytesPerSec = item.speedLimitBytesPerSec,
             concurrentSegments = item.streamConcurrentSegments,
             noAudio = item.streamNoAudio,
             isLive = item.streamIsLive,
@@ -646,14 +637,13 @@ object ModaFoxDownloadManager {
             videoBandwidth = item.streamVideoBandwidth,
             audioBandwidth = item.streamAudioBandwidth,
             primaryIsAudio = item.streamPrimaryIsAudio,
-            locationMode = locationMode.ifBlank { null },
-            customLocationUri = customLocationUri,
-            categorizeEnabled = categorizeEnabled,
+            locationMode = item.locationMode.ifBlank { null },
+            customLocationUri = item.customLocationUri,
+            categorizeEnabled = item.categorizeEnabled,
             videoRepresentationId = item.streamVideoRepresentationId,
             audioRepresentationId = item.streamAudioRepresentationId,
             audioLanguage = item.streamAudioLanguage,
-            audioLabel = item.streamAudioLabel,
-            startPaused = startPaused
+            audioLabel = item.streamAudioLabel
         )
     }
 
@@ -688,6 +678,7 @@ object ModaFoxDownloadManager {
             speedLimitBytesPerSec = item.speedLimitBytesPerSec,
             locationMode = item.locationMode,
             customLocationUri = item.customLocationUri,
+            categorizeEnabled = item.categorizeEnabled,
             pageUrl = item.pageUrl
         )
     }

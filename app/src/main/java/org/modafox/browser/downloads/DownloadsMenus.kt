@@ -103,7 +103,6 @@ data class DownloadItemActions(
     val onOpenFolder: (DownloadItem) -> Unit,
     val onRename: (DownloadItem) -> Unit,
     val onRedownload: (DownloadItem) -> Unit,
-    val onRedownloadOptions: (DownloadItem) -> Unit,
     val onChangeSettings: (DownloadItem) -> Unit,
     val onUpdateLink: (DownloadItem) -> Unit,
     val onUpdateLinkInBrowser: (DownloadItem) -> Unit,

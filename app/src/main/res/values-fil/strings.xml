@@ -429,9 +429,6 @@
     <string name="download_change_settings_dialog_info">Ang mga setting lang na ligtas baguhin habang isinasagawa ang download na ito ang ipinapakita dito. Agad na ilalapat ang mga pagbabago.</string>
     <string name="download_change_settings_saved">Na-update ang mga setting</string>
     <string name="action_save">I-save</string>
-    <string name="redownload_confirm_title">I-download ulit?</string>
-    <string name="redownload_confirm_message">Buburahin ang kasalukuyang file at ida-download ulit. Magpatuloy?</string>
-    <string name="redownload_confirm_action">I-download ulit</string>
     <string name="download_menu_rename">Palitan ang pangalan ng file</string>
     <string name="download_rename_positive">Palitan</string>
     <string name="download_rename_exists">May file nang may ganitong pangalan</string>
@@ -439,8 +436,6 @@
     <string name="download_menu_copy_filename">Kopyahin ang pangalan ng file</string>
     <string name="download_menu_copy_path">Kopyahin ang path ng file</string>
     <string name="download_menu_properties">Properties</string>
-    <string name="redownload_multi_confirm_title">I-download ulit ang %1$d item?</string>
-    <string name="redownload_multi_confirm_message">Buburahin ang mga kasalukuyang file at ida-download ulit. Magpatuloy?</string>
     <string name="download_menu_link_copied">Nakopya ang link</string>
     <string name="download_menu_filename_copied">Nakopya ang pangalan ng file</string>
     <string name="download_menu_path_copied">Nakopya ang path</string>
@@ -762,7 +757,6 @@
     <string name="downloads_sheet_download_next">Isunod ito</string>
     <string name="downloads_sheet_folder">Ipakita sa folder</string>
     <string name="downloads_sheet_redownload">I-download ulit</string>
-    <string name="downloads_sheet_redownload_custom">I-download ulit…</string>
     <string name="downloads_sheet_rename">Palitan ang pangalan</string>
     <string name="downloads_sheet_settings">Setting</string>
     <string name="downloads_sheet_took">inabot ng %1$s</string>

@@ -429,9 +429,6 @@
     <string name="download_change_settings_dialog_info">Aqui aparecem só as configurações que podem ser alteradas com segurança durante o download. As alterações valem na hora.</string>
     <string name="download_change_settings_saved">Configurações atualizadas</string>
     <string name="action_save">Salvar</string>
-    <string name="redownload_confirm_title">Baixar de novo?</string>
-    <string name="redownload_confirm_message">O arquivo atual será excluído e baixado novamente. Continuar?</string>
-    <string name="redownload_confirm_action">Baixar de novo</string>
     <string name="download_menu_rename">Renomear arquivo</string>
     <string name="download_rename_positive">Renomear</string>
     <string name="download_rename_exists">Já existe um arquivo com esse nome</string>
@@ -439,8 +436,6 @@
     <string name="download_menu_copy_filename">Copiar nome do arquivo</string>
     <string name="download_menu_copy_path">Copiar caminho do arquivo</string>
     <string name="download_menu_properties">Propriedades</string>
-    <string name="redownload_multi_confirm_title">Baixar %1$d itens de novo?</string>
-    <string name="redownload_multi_confirm_message">Os arquivos atuais serão excluídos e baixados novamente. Continuar?</string>
     <string name="download_menu_link_copied">Link copiado</string>
     <string name="download_menu_filename_copied">Nome do arquivo copiado</string>
     <string name="download_menu_path_copied">Caminho copiado</string>
@@ -762,7 +757,6 @@
     <string name="downloads_sheet_download_next">Baixar em seguida</string>
     <string name="downloads_sheet_folder">Mostrar na pasta</string>
     <string name="downloads_sheet_redownload">Baixar de novo</string>
-    <string name="downloads_sheet_redownload_custom">Baixar de novo…</string>
     <string name="downloads_sheet_rename">Renomear</string>
     <string name="downloads_sheet_settings">Configurações</string>
     <string name="downloads_sheet_took">levou %1$s</string>

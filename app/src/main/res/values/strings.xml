@@ -526,9 +526,6 @@
     <string name="download_change_settings_dialog_info">Only settings that are safe to change while this download is in progress are shown here. Changes apply right away.</string>
     <string name="download_change_settings_saved">Settings updated</string>
     <string name="action_save">Save</string>
-    <string name="redownload_confirm_title">Redownload?</string>
-    <string name="redownload_confirm_message">The existing file will be deleted and downloaded again. Continue?</string>
-    <string name="redownload_confirm_action">Redownload</string>
     <string name="download_menu_rename">Rename file</string>
     <string name="download_rename_positive">Rename</string>
     <string name="download_rename_exists">A file with that name already exists</string>
@@ -536,8 +533,6 @@
     <string name="download_menu_copy_filename">Copy file name</string>
     <string name="download_menu_copy_path">Copy file path</string>
     <string name="download_menu_properties">Properties</string>
-    <string name="redownload_multi_confirm_title">Redownload %1$d items?</string>
-    <string name="redownload_multi_confirm_message">The existing files will be deleted and downloaded again. Continue?</string>
     <string name="download_menu_link_copied">Link copied</string>
     <string name="download_menu_filename_copied">File name copied</string>
     <string name="download_menu_path_copied">Path copied</string>
@@ -932,7 +927,6 @@
     <string name="downloads_sheet_download_next">Download next</string>
     <string name="downloads_sheet_folder">Show in folder</string>
     <string name="downloads_sheet_redownload">Redownload</string>
-    <string name="downloads_sheet_redownload_custom">Redownload…</string>
     <string name="downloads_sheet_rename">Rename</string>
     <string name="downloads_sheet_settings">Settings</string>
     <string name="downloads_sheet_took">took %1$s</string>

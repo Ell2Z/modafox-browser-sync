@@ -429,9 +429,6 @@
     <string name="download_change_settings_dialog_info">यहां सिर्फ़ वे सेटिंग दिखाई गई हैं जिन्हें डाउनलोड के चलते समय बदलना सुरक्षित है. बदलाव तुरंत लागू होते हैं.</string>
     <string name="download_change_settings_saved">सेटिंग अपडेट हो गईं</string>
     <string name="action_save">सेव करें</string>
-    <string name="redownload_confirm_title">फिर से डाउनलोड करना है?</string>
-    <string name="redownload_confirm_message">मौजूदा फ़ाइल मिटाकर फिर से डाउनलोड की जाएगी. जारी रखें?</string>
-    <string name="redownload_confirm_action">फिर से डाउनलोड करें</string>
     <string name="download_menu_rename">फ़ाइल का नाम बदलें</string>
     <string name="download_rename_positive">नाम बदलें</string>
     <string name="download_rename_exists">इस नाम की फ़ाइल पहले से मौजूद है</string>
@@ -439,8 +436,6 @@
     <string name="download_menu_copy_filename">फ़ाइल का नाम कॉपी करें</string>
     <string name="download_menu_copy_path">फ़ाइल का पाथ कॉपी करें</string>
     <string name="download_menu_properties">प्रॉपर्टी</string>
-    <string name="redownload_multi_confirm_title">%1$d आइटम फिर से डाउनलोड करने हैं?</string>
-    <string name="redownload_multi_confirm_message">मौजूदा फ़ाइलें मिटाकर फिर से डाउनलोड की जाएंगी. जारी रखें?</string>
     <string name="download_menu_link_copied">लिंक कॉपी हो गया</string>
     <string name="download_menu_filename_copied">फ़ाइल का नाम कॉपी हो गया</string>
     <string name="download_menu_path_copied">पाथ कॉपी हो गया</string>
@@ -762,7 +757,6 @@
     <string name="downloads_sheet_download_next">अगला डाउनलोड करें</string>
     <string name="downloads_sheet_folder">फ़ोल्डर में दिखाएं</string>
     <string name="downloads_sheet_redownload">फिर से डाउनलोड करें</string>
-    <string name="downloads_sheet_redownload_custom">फिर से डाउनलोड करें…</string>
     <string name="downloads_sheet_rename">नाम बदलें</string>
     <string name="downloads_sheet_settings">सेटिंग</string>
     <string name="downloads_sheet_took">%1$s लगे</string>

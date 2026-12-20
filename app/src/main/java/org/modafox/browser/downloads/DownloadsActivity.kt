@@ -232,7 +232,6 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
                             onOpenFolder = { item -> openFolder(item) },
                             onRename = { item -> uiState.renameItem = item },
                             onRedownload = { item -> redownload(item) },
-                            onRedownloadOptions = { item -> showRedownloadDialog(item) },
                             onChangeSettings = { item -> uiState.changeSettingsItem = item },
                             onUpdateLink = { item -> uiState.updateLinkItem = item },
                             onUpdateLinkInBrowser = { item -> openBrowserForRefreshLink(item) },
@@ -245,7 +244,7 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
                         onAddClick = { uiState.manualDownloadDialogOpen = true },
                         onDeleteSelectedClick = { items -> uiState.deleteConfirmItems = items },
                         onDeleteConfirmed = { items, deleteFromStorage -> executeDelete(items, deleteFromStorage) },
-                        onMultiRedownload = { items -> multiRedownload(items); uiState.exitSelectionMode() },
+                        onMultiRedownload = { items -> multiRedownload(items) },
                         onMultiCopyLink = { items -> multiCopyToClipboard(items.joinToString("\n") { it.url }, getString(R.string.download_menu_link_copied)) },
                         onMultiCopyFilename = { items -> multiCopyToClipboard(items.joinToString("\n") { it.filename }, getString(R.string.download_menu_filename_copied)) },
                         onMultiCopyPath = { items -> multiCopyToClipboard(items.joinToString("\n") { pathFor(it) }, getString(R.string.download_menu_path_copied)) },
@@ -380,20 +379,16 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
     }
 
     private fun multiRedownload(items: List<DownloadItem>) {
-        uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-            title = getString(R.string.redownload_multi_confirm_title, items.size),
-            message = getString(R.string.redownload_multi_confirm_message),
-            positiveLabel = getString(R.string.redownload_confirm_action),
-            onPositive = {
-                items.forEach { item ->
-                    ModaFoxDownloadManager.remove(this, item.id, true)
-                    ModaFoxDownloadManager.redownloadItem(this, item)
-                }
-                lastRefreshMs = 0L
-                uiState.exitSelectionMode()
-            },
-            negativeLabel = getString(R.string.action_cancel)
-        )
+        val targets = items.filter { it.status in DownloadStatus.REDOWNLOADABLE }
+        if (targets.isEmpty()) return
+        targets.forEach { item ->
+            ModaFoxDownloadManager.redownloadItem(this, item)
+        }
+        lastRefreshMs = 0L
+        uiState.exitSelectionMode()
+        if (targets.size == 1) {
+            showModaFoxSnackbar(getString(R.string.toast_downloading, targets.first().filename))
+        }
     }
 
     private fun multiCopyToClipboard(text: String, toastMessage: String) {
@@ -489,17 +484,10 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
     }
 
     private fun redownload(item: DownloadItem) {
-        uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-            title = getString(R.string.redownload_confirm_title),
-            message = getString(R.string.redownload_confirm_message),
-            positiveLabel = getString(R.string.redownload_confirm_action),
-            onPositive = {
-                ModaFoxDownloadManager.remove(this, item.id, true)
-                lastRefreshMs = 0L
-                ModaFoxDownloadManager.redownloadItem(this, item)
-            },
-            negativeLabel = getString(R.string.action_cancel)
-        )
+        if (item.status !in DownloadStatus.REDOWNLOADABLE) return
+        ModaFoxDownloadManager.redownloadItem(this, item)
+        lastRefreshMs = 0L
+        showModaFoxSnackbar(getString(R.string.toast_downloading, item.filename))
     }
 
     private fun copyDownloadLink(item: DownloadItem) {

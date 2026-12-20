@@ -437,9 +437,6 @@
     <string name="download_change_settings_dialog_info">Здесь показаны только настройки, которые безопасно менять во время выполнения загрузки. Изменения применяются сразу.</string>
     <string name="download_change_settings_saved">Настройки обновлены</string>
     <string name="action_save">Сохранить</string>
-    <string name="redownload_confirm_title">Загрузить заново?</string>
-    <string name="redownload_confirm_message">Существующий файл будет удалён и загружен заново. Продолжить?</string>
-    <string name="redownload_confirm_action">Загрузить заново</string>
     <string name="download_menu_rename">Переименовать файл</string>
     <string name="download_rename_positive">Переименовать</string>
     <string name="download_rename_exists">Файл с таким именем уже существует</string>
@@ -447,8 +444,6 @@
     <string name="download_menu_copy_filename">Скопировать имя файла</string>
     <string name="download_menu_copy_path">Скопировать путь к файлу</string>
     <string name="download_menu_properties">Свойства</string>
-    <string name="redownload_multi_confirm_title">Загрузить заново %1$d элемент(ов)?</string>
-    <string name="redownload_multi_confirm_message">Существующие файлы будут удалены и загружены заново. Продолжить?</string>
     <string name="download_menu_link_copied">Ссылка скопирована</string>
     <string name="download_menu_filename_copied">Имя файла скопировано</string>
     <string name="download_menu_path_copied">Путь скопирован</string>
@@ -770,7 +765,6 @@
     <string name="downloads_sheet_download_next">Скачать следующей</string>
     <string name="downloads_sheet_folder">Показать в папке</string>
     <string name="downloads_sheet_redownload">Скачать заново</string>
-    <string name="downloads_sheet_redownload_custom">Скачать заново…</string>
     <string name="downloads_sheet_rename">Переименовать</string>
     <string name="downloads_sheet_settings">Настройки</string>
     <string name="downloads_sheet_took">заняло %1$s</string>

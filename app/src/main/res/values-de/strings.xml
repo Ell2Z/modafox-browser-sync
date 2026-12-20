@@ -428,9 +428,6 @@
     <string name="download_change_settings_dialog_info">Hier werden nur Einstellungen angezeigt, die sich während dieses Downloads gefahrlos ändern lassen. Änderungen werden sofort übernommen.</string>
     <string name="download_change_settings_saved">Einstellungen aktualisiert</string>
     <string name="action_save">Speichern</string>
-    <string name="redownload_confirm_title">Erneut herunterladen?</string>
-    <string name="redownload_confirm_message">Die vorhandene Datei wird gelöscht und erneut heruntergeladen. Fortfahren?</string>
-    <string name="redownload_confirm_action">Erneut herunterladen</string>
     <string name="download_menu_rename">Datei umbenennen</string>
     <string name="download_rename_positive">Umbenennen</string>
     <string name="download_rename_exists">Eine Datei mit diesem Namen existiert bereits</string>
@@ -438,8 +435,6 @@
     <string name="download_menu_copy_filename">Dateinamen kopieren</string>
     <string name="download_menu_copy_path">Dateipfad kopieren</string>
     <string name="download_menu_properties">Eigenschaften</string>
-    <string name="redownload_multi_confirm_title">%1$d Einträge erneut herunterladen?</string>
-    <string name="redownload_multi_confirm_message">Die vorhandenen Dateien werden gelöscht und erneut heruntergeladen. Fortfahren?</string>
     <string name="download_menu_link_copied">Link kopiert</string>
     <string name="download_menu_filename_copied">Dateiname kopiert</string>
     <string name="download_menu_path_copied">Pfad kopiert</string>
@@ -749,7 +744,6 @@
     <string name="downloads_sheet_download_next">Als Nächstes herunterladen</string>
     <string name="downloads_sheet_folder">Im Ordner anzeigen</string>
     <string name="downloads_sheet_redownload">Erneut herunterladen</string>
-    <string name="downloads_sheet_redownload_custom">Erneut herunterladen…</string>
     <string name="downloads_sheet_rename">Umbenennen</string>
     <string name="downloads_sheet_settings">Einstellungen</string>
     <string name="downloads_sheet_took">dauerte %1$s</string>

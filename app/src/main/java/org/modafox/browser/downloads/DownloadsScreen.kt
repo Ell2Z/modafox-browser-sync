@@ -145,7 +145,6 @@ fun DownloadsScreen(
                     onDownloadSettingsClick = onDownloadSettingsClick,
                     onSelectAll = { state.selectAll(displayed) },
                     onInvertSelection = { state.invertSelection(displayed) },
-                    onMultiRedownload = { onMultiRedownload(selectedItems) },
                     onMultiRemove = { onDeleteSelectedClick(selectedItems) },
                     onMultiCopyLink = { onMultiCopyLink(selectedItems) },
                     onMultiCopyFilename = { onMultiCopyFilename(selectedItems) },
@@ -175,9 +174,11 @@ fun DownloadsScreen(
                 )
 
                 if (state.isInSelectionMode) {
+                    val redownloadableSelected = selectedItems.filter { it.status in DownloadStatus.REDOWNLOADABLE }
                     SelectionActionBar(
                         enabled = selectedItems.isNotEmpty(),
-                        onRedownload = { onMultiRedownload(selectedItems) },
+                        canRedownload = redownloadableSelected.isNotEmpty(),
+                        onRedownload = { onMultiRedownload(redownloadableSelected) },
                         onCopyLink = { onMultiCopyLink(selectedItems) },
                         onCopyName = { onMultiCopyFilename(selectedItems) },
                         onDelete = { onDeleteSelectedClick(selectedItems) },
@@ -218,10 +219,12 @@ fun DownloadsScreen(
     }
 
     if (state.selectionSheetOpen && state.isInSelectionMode && selectedItems.size > 1) {
+        val redownloadableSelected = selectedItems.filter { it.status in DownloadStatus.REDOWNLOADABLE }
         DownloadsSelectionSheet(
             count = selectedItems.size,
+            canRedownload = redownloadableSelected.isNotEmpty(),
             hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-            onRedownload = { onMultiRedownload(selectedItems) },
+            onRedownload = { onMultiRedownload(redownloadableSelected) },
             onCopyLink = { onMultiCopyLink(selectedItems) },
             onCopyName = { onMultiCopyFilename(selectedItems) },
             onCopyPath = { onMultiCopyPath(selectedItems) },
@@ -296,7 +299,6 @@ private fun DownloadsToolbar(
     onDownloadSettingsClick: () -> Unit,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
-    onMultiRedownload: () -> Unit,
     onMultiRemove: () -> Unit,
     onMultiCopyLink: () -> Unit,
     onMultiCopyFilename: () -> Unit,
@@ -396,6 +398,7 @@ private fun DownloadsToolbar(
 @Composable
 private fun SelectionActionBar(
     enabled: Boolean,
+    canRedownload: Boolean,
     onRedownload: () -> Unit,
     onCopyLink: () -> Unit,
     onCopyName: () -> Unit,
@@ -414,7 +417,7 @@ private fun SelectionActionBar(
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
-        SelectionAction(Icons.Filled.Refresh, stringResource(R.string.downloads_sheet_redownload), enabled, false, onRedownload, Modifier.weight(1f))
+        SelectionAction(Icons.Filled.Refresh, stringResource(R.string.downloads_sheet_redownload), enabled && canRedownload, false, onRedownload, Modifier.weight(1f))
         SelectionAction(Icons.Filled.Link, stringResource(R.string.downloads_sheet_copy_link), enabled, false, onCopyLink, Modifier.weight(1f))
         SelectionAction(Icons.Filled.ContentCopy, stringResource(R.string.downloads_sheet_copy_name), enabled, false, onCopyName, Modifier.weight(1f))
         SelectionAction(Icons.Filled.Delete, stringResource(R.string.action_delete), enabled, true, onDelete, Modifier.weight(1f))

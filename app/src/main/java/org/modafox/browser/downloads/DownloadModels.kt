@@ -16,6 +16,8 @@ enum class DownloadStatus {
 
         val RUNNING_OR_QUEUED: Set<DownloadStatus> =
             setOf(QUEUED, CONNECTING, ALLOCATING, DOWNLOADING, DECRYPTING, MUXING, CONVERTING, COPYING_TEMP, DELETING_TEMP)
+
+        val REDOWNLOADABLE: Set<DownloadStatus> = setOf(COMPLETE, FAILED)
     }
 }
 

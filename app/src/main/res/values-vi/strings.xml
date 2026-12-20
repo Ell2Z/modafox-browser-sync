@@ -424,9 +424,6 @@
     <string name="download_change_settings_dialog_info">Chỉ hiển thị ở đây những cài đặt có thể thay đổi an toàn khi lượt tải xuống này đang diễn ra. Thay đổi có hiệu lực ngay lập tức.</string>
     <string name="download_change_settings_saved">Đã cập nhật cài đặt</string>
     <string name="action_save">Lưu</string>
-    <string name="redownload_confirm_title">Tải lại?</string>
-    <string name="redownload_confirm_message">Tệp hiện có sẽ bị xóa và tải xuống lại. Tiếp tục?</string>
-    <string name="redownload_confirm_action">Tải lại</string>
     <string name="download_menu_rename">Đổi tên tệp</string>
     <string name="download_rename_positive">Đổi tên</string>
     <string name="download_rename_exists">Đã có tệp với tên đó</string>
@@ -434,8 +431,6 @@
     <string name="download_menu_copy_filename">Sao chép tên tệp</string>
     <string name="download_menu_copy_path">Sao chép đường dẫn tệp</string>
     <string name="download_menu_properties">Thuộc tính</string>
-    <string name="redownload_multi_confirm_title">Tải lại %1$d mục?</string>
-    <string name="redownload_multi_confirm_message">Các tệp hiện có sẽ bị xóa và tải xuống lại. Tiếp tục?</string>
     <string name="download_menu_link_copied">Đã sao chép liên kết</string>
     <string name="download_menu_filename_copied">Đã sao chép tên tệp</string>
     <string name="download_menu_path_copied">Đã sao chép đường dẫn</string>
@@ -745,7 +740,6 @@
     <string name="downloads_sheet_download_next">Tải tiếp theo</string>
     <string name="downloads_sheet_folder">Hiện trong thư mục</string>
     <string name="downloads_sheet_redownload">Tải lại</string>
-    <string name="downloads_sheet_redownload_custom">Tải lại…</string>
     <string name="downloads_sheet_rename">Đổi tên</string>
     <string name="downloads_sheet_settings">Cài đặt</string>
     <string name="downloads_sheet_took">mất %1$s</string>

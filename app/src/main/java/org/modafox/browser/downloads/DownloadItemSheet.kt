@@ -24,7 +24,6 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
@@ -96,8 +95,9 @@ internal fun DownloadItemSheet(
                 put(SheetActionId.UPDATE_LINK_BROWSER, SheetAction(stringResource(SheetActionId.UPDATE_LINK_BROWSER.label), SheetActionId.UPDATE_LINK_BROWSER.icon, dismissThen { itemActions.onUpdateLinkInBrowser(item) }))
             }
         }
-        put(SheetActionId.REDOWNLOAD, SheetAction(stringResource(SheetActionId.REDOWNLOAD.label), SheetActionId.REDOWNLOAD.icon, dismissThen { itemActions.onRedownload(item) }))
-        put(SheetActionId.REDOWNLOAD_CUSTOM, SheetAction(stringResource(SheetActionId.REDOWNLOAD_CUSTOM.label), SheetActionId.REDOWNLOAD_CUSTOM.icon, dismissThen { itemActions.onRedownloadOptions(item) }))
+        if (item.status in DownloadStatus.REDOWNLOADABLE) {
+            put(SheetActionId.REDOWNLOAD, SheetAction(stringResource(SheetActionId.REDOWNLOAD.label), SheetActionId.REDOWNLOAD.icon, dismissThen { itemActions.onRedownload(item) }))
+        }
         put(SheetActionId.COPY_LINK, SheetAction(stringResource(SheetActionId.COPY_LINK.label), SheetActionId.COPY_LINK.icon, dismissThen { itemActions.onCopyLink(item) }))
         put(SheetActionId.COPY_NAME, SheetAction(stringResource(SheetActionId.COPY_NAME.label), SheetActionId.COPY_NAME.icon, dismissThen { itemActions.onCopyFilename(item) }))
         put(SheetActionId.COPY_PATH, SheetAction(stringResource(SheetActionId.COPY_PATH.label), SheetActionId.COPY_PATH.icon, dismissThen { itemActions.onCopyPath(item) }))
@@ -235,6 +235,7 @@ internal fun DownloadItemSheet(
 @Composable
 internal fun DownloadsSelectionSheet(
     count: Int,
+    canRedownload: Boolean,
     hideStatusBar: Boolean,
     hideSystemNavigation: Boolean,
     onRedownload: () -> Unit,
@@ -247,12 +248,14 @@ internal fun DownloadsSelectionSheet(
     val colors = LocalModaFoxColors.current
     val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     fun dismissThen(action: () -> Unit): () -> Unit = { onDismiss(); action() }
-    val actions = listOf(
-        SheetAction(stringResource(R.string.downloads_sheet_redownload), Icons.Filled.Refresh, dismissThen(onRedownload)),
-        SheetAction(stringResource(R.string.downloads_sheet_copy_link), Icons.Filled.Link, dismissThen(onCopyLink)),
-        SheetAction(stringResource(R.string.downloads_sheet_copy_name), Icons.Filled.ContentCopy, dismissThen(onCopyName)),
-        SheetAction(stringResource(R.string.downloads_sheet_copy_path), Icons.Filled.ContentCopy, dismissThen(onCopyPath))
-    )
+    val actions = buildList {
+        if (canRedownload) {
+            add(SheetAction(stringResource(R.string.downloads_sheet_redownload), Icons.Filled.Refresh, dismissThen(onRedownload)))
+        }
+        add(SheetAction(stringResource(R.string.downloads_sheet_copy_link), Icons.Filled.Link, dismissThen(onCopyLink)))
+        add(SheetAction(stringResource(R.string.downloads_sheet_copy_name), Icons.Filled.ContentCopy, dismissThen(onCopyName)))
+        add(SheetAction(stringResource(R.string.downloads_sheet_copy_path), Icons.Filled.ContentCopy, dismissThen(onCopyPath)))
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,

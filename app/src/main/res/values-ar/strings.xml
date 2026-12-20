@@ -444,9 +444,6 @@
     <string name="download_change_settings_dialog_info">لا تظهر هنا إلا الإعدادات التي يمكن تغييرها بأمان أثناء جريان هذا التنزيل. تُطبَّق التغييرات فورًا.</string>
     <string name="download_change_settings_saved">تم تحديث الإعدادات</string>
     <string name="action_save">حفظ</string>
-    <string name="redownload_confirm_title">إعادة التنزيل؟</string>
-    <string name="redownload_confirm_message">سيتم حذف الملف الحالي وتنزيله مرة أخرى. هل تريد المتابعة؟</string>
-    <string name="redownload_confirm_action">إعادة التنزيل</string>
     <string name="download_menu_rename">إعادة تسمية الملف</string>
     <string name="download_rename_positive">إعادة التسمية</string>
     <string name="download_rename_exists">يوجد ملف بهذا الاسم بالفعل</string>
@@ -454,8 +451,6 @@
     <string name="download_menu_copy_filename">نسخ اسم الملف</string>
     <string name="download_menu_copy_path">نسخ مسار الملف</string>
     <string name="download_menu_properties">الخصائص</string>
-    <string name="redownload_multi_confirm_title">إعادة تنزيل %1$d عنصرًا؟</string>
-    <string name="redownload_multi_confirm_message">سيتم حذف الملفات الحالية وتنزيلها مرة أخرى. هل تريد المتابعة؟</string>
     <string name="download_menu_link_copied">تم نسخ الرابط</string>
     <string name="download_menu_filename_copied">تم نسخ اسم الملف</string>
     <string name="download_menu_path_copied">تم نسخ المسار</string>
@@ -765,7 +760,6 @@
     <string name="downloads_sheet_download_next">تنزيل التالي</string>
     <string name="downloads_sheet_folder">إظهار في المجلد</string>
     <string name="downloads_sheet_redownload">إعادة التنزيل</string>
-    <string name="downloads_sheet_redownload_custom">إعادة التنزيل…</string>
     <string name="downloads_sheet_rename">إعادة التسمية</string>
     <string name="downloads_sheet_settings">الإعدادات</string>
     <string name="downloads_sheet_took">استغرق %1$s</string>

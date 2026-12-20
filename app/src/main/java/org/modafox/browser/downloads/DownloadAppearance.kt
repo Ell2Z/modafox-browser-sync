@@ -5,7 +5,6 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Info
@@ -39,7 +38,6 @@ enum class SheetActionId(@StringRes val label: Int, val icon: ImageVector) {
     UPDATE_LINK(R.string.downloads_sheet_update_link, Icons.Filled.Link),
     UPDATE_LINK_BROWSER(R.string.downloads_sheet_update_link_browser, Icons.Filled.Language),
     REDOWNLOAD(R.string.downloads_sheet_redownload, Icons.Filled.Refresh),
-    REDOWNLOAD_CUSTOM(R.string.downloads_sheet_redownload_custom, Icons.Filled.Download),
     COPY_LINK(R.string.downloads_sheet_copy_link, Icons.Filled.Link),
     COPY_NAME(R.string.downloads_sheet_copy_name, Icons.Filled.ContentCopy),
     COPY_PATH(R.string.downloads_sheet_copy_path, Icons.Filled.ContentCopy),

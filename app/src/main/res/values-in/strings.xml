@@ -425,9 +425,6 @@
     <string name="download_change_settings_dialog_info">Hanya setelan yang aman diubah selama download berlangsung yang ditampilkan di sini. Perubahan langsung berlaku.</string>
     <string name="download_change_settings_saved">Setelan diperbarui</string>
     <string name="action_save">Simpan</string>
-    <string name="redownload_confirm_title">Download ulang?</string>
-    <string name="redownload_confirm_message">File yang ada akan dihapus dan didownload lagi. Lanjutkan?</string>
-    <string name="redownload_confirm_action">Download ulang</string>
     <string name="download_menu_rename">Ganti nama file</string>
     <string name="download_rename_positive">Ganti nama</string>
     <string name="download_rename_exists">Sudah ada file dengan nama tersebut</string>
@@ -435,8 +432,6 @@
     <string name="download_menu_copy_filename">Salin nama file</string>
     <string name="download_menu_copy_path">Salin jalur file</string>
     <string name="download_menu_properties">Properti</string>
-    <string name="redownload_multi_confirm_title">Download ulang %1$d item?</string>
-    <string name="redownload_multi_confirm_message">File yang ada akan dihapus dan didownload lagi. Lanjutkan?</string>
     <string name="download_menu_link_copied">Link disalin</string>
     <string name="download_menu_filename_copied">Nama file disalin</string>
     <string name="download_menu_path_copied">Jalur disalin</string>
@@ -758,7 +753,6 @@
     <string name="downloads_sheet_download_next">Download berikutnya</string>
     <string name="downloads_sheet_folder">Tampilkan di folder</string>
     <string name="downloads_sheet_redownload">Download ulang</string>
-    <string name="downloads_sheet_redownload_custom">Download ulang…</string>
     <string name="downloads_sheet_rename">Ganti nama</string>
     <string name="downloads_sheet_settings">Setelan</string>
     <string name="downloads_sheet_took">butuh %1$s</string>

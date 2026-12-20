@@ -433,9 +433,6 @@
     <string name="download_change_settings_dialog_info">Aquí solo se muestran los ajustes que se pueden cambiar de forma segura mientras la descarga está en curso. Los cambios se aplican de inmediato.</string>
     <string name="download_change_settings_saved">Ajustes actualizados</string>
     <string name="action_save">Guardar</string>
-    <string name="redownload_confirm_title">¿Volver a descargar?</string>
-    <string name="redownload_confirm_message">Se eliminará el archivo existente y se descargará de nuevo. ¿Continuar?</string>
-    <string name="redownload_confirm_action">Volver a descargar</string>
     <string name="download_menu_rename">Cambiar nombre del archivo</string>
     <string name="download_rename_positive">Cambiar nombre</string>
     <string name="download_rename_exists">Ya existe un archivo con ese nombre</string>
@@ -443,8 +440,6 @@
     <string name="download_menu_copy_filename">Copiar nombre del archivo</string>
     <string name="download_menu_copy_path">Copiar ruta del archivo</string>
     <string name="download_menu_properties">Propiedades</string>
-    <string name="redownload_multi_confirm_title">¿Volver a descargar %1$d elementos?</string>
-    <string name="redownload_multi_confirm_message">Se eliminarán los archivos existentes y se descargarán de nuevo. ¿Continuar?</string>
     <string name="download_menu_link_copied">Enlace copiado</string>
     <string name="download_menu_filename_copied">Nombre del archivo copiado</string>
     <string name="download_menu_path_copied">Ruta copiada</string>
@@ -766,7 +761,6 @@
     <string name="downloads_sheet_download_next">Descargar a continuación</string>
     <string name="downloads_sheet_folder">Ver en carpeta</string>
     <string name="downloads_sheet_redownload">Volver a descargar</string>
-    <string name="downloads_sheet_redownload_custom">Volver a descargar…</string>
     <string name="downloads_sheet_rename">Renombrar</string>
     <string name="downloads_sheet_settings">Ajustes</string>
     <string name="downloads_sheet_took">tardó %1$s</string>
