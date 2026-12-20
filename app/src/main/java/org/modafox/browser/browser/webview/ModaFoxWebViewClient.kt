@@ -116,7 +116,8 @@ class ModaFoxWebViewClient(
         view: ModaFoxWebView,
         uri: Uri,
         isRedirect: Boolean,
-        hasUserGesture: Boolean = true
+        hasUserGesture: Boolean = true,
+        isDirectNavigation: Boolean = false
     ): Boolean {
         val scheme = uri.scheme?.lowercase() ?: return true
 
@@ -159,7 +160,7 @@ class ModaFoxWebViewClient(
             }
         }
 
-        if (hasUserGesture && !view.isLocalDocument && tryOpenInApp(view, uri)) return true
+        if ((hasUserGesture || isDirectNavigation) && !view.isLocalDocument && tryOpenInApp(view, uri)) return true
 
         return false
     }
@@ -276,12 +277,18 @@ class ModaFoxWebViewClient(
             val intent = Intent.parseUri(uriString, Intent.URI_INTENT_SCHEME)
             val fallbackUrl = extractHttpFallbackUrl(intent)
             if (!hasUserGesture) {
-                if (fallbackUrl != null) view.loadUrlDeferred(fallbackUrl)
+                if (fallbackUrl != null) {
+                    suppressInitialOpenInApp(fallbackUrl)
+                    view.loadUrlDeferred(fallbackUrl)
+                }
                 return true
             }
             val ownPackage = view.context.packageName
             if (!sanitizeExternalIntent(intent, ownPackage)) {
-                if (fallbackUrl != null) view.loadUrlDeferred(fallbackUrl)
+                if (fallbackUrl != null) {
+                    suppressInitialOpenInApp(fallbackUrl)
+                    view.loadUrlDeferred(fallbackUrl)
+                }
                 return true
             }
             val pm = view.context.packageManager
@@ -291,9 +298,15 @@ class ModaFoxWebViewClient(
             if (isSafeExternalResolve(resolveInfo, ownPackage) && resolveInfo != null && activity != null) {
                 val pageHost = view.url?.let { runCatching { Uri.parse(it).host }.getOrNull() }
                 val sourceHost = pageHost ?: activity.getString(R.string.open_in_app_dialog_source_fallback)
-                val onStayHereFallback: (() -> Unit)? = fallbackUrl?.let { fb -> { view.loadUrlDeferred(fb) } }
+                val onStayHereFallback: (() -> Unit)? = fallbackUrl?.let { fb ->
+                    {
+                        suppressInitialOpenInApp(fb)
+                        view.loadUrlDeferred(fb)
+                    }
+                }
                 launchOrPromptExternalApp(view, activity, intent, resolveInfo, sourceHost, pageHost, onStayHereFallback)
             } else if (fallbackUrl != null) {
+                suppressInitialOpenInApp(fallbackUrl)
                 view.loadUrlDeferred(fallbackUrl)
             }
             true
@@ -379,7 +392,7 @@ class ModaFoxWebViewClient(
         val uriStr = uri.toString()
         val host = uri.host ?: uriStr
 
-        if (!force && isInCooldown(host)) return false
+        if (!force && (!isActive() || isInCooldown(host))) return false
 
         val context = view.context
         val mode = if (force) SitePermissionActivity.PREF_VALUE_ASK else resolveOpenInAppMode(context, uri.host)
@@ -505,6 +518,7 @@ class ModaFoxWebViewClient(
                 host = hostKey,
                 onProceed = {
                     allowedHttpHosts.add(hostKey)
+                    suppressInitialOpenInApp(origin)
                     view.loadUrlDeferred(origin)
                 },
                 onCancel = {}

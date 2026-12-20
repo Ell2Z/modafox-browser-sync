@@ -580,6 +580,7 @@ internal fun MainActivity.onPageStarted(url: String) {
                 }
                 autoDesktopPendingReload = targetUrl
                 wv.stopLoading()
+                wv.webViewClient?.suppressInitialOpenInApp(targetUrl)
                 wv.loadUrl(targetUrl, bypassCache = true)
             }
         }

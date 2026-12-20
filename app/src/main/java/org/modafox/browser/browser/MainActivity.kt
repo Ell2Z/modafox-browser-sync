@@ -1230,6 +1230,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
         if (targetUrl != currentWebUrl) {
             autoDesktopPendingReload = targetUrl
+            wv.webViewClient?.suppressInitialOpenInApp(targetUrl)
             wv.loadUrl(targetUrl, bypassCache = true)
         } else {
             wv.reload(bypassCache = true)

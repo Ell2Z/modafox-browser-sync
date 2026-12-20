@@ -1226,7 +1226,8 @@ class ModaFoxWebView(
                     this@ModaFoxWebView,
                     Uri.parse(request.uri),
                     request.isRedirect,
-                    request.hasUserGesture
+                    request.hasUserGesture,
+                    request.isDirectNavigation
                 )
             }.getOrDefault(false)
             return GeckoResult.fromValue(if (deny) AllowOrDeny.DENY else AllowOrDeny.ALLOW)

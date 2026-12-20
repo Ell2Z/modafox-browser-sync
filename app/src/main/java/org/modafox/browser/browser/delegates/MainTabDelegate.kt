@@ -704,6 +704,7 @@ internal fun MainActivity.attachActiveWebView() {
         } else if (pendingUrl != null) {
             val resolvedUrl = prepareTabUrlForDesktopMode(tab, pendingUrl)
             tab.url = resolvedUrl
+            tab.webView.webViewClient?.suppressInitialOpenInApp(resolvedUrl)
             tab.webView.loadUrl(resolvedUrl)
         }
     }
