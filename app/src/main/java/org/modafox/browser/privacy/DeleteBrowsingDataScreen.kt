@@ -2,7 +2,6 @@ package org.modafox.browser.privacy
 
 import android.text.format.Formatter
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -221,8 +220,7 @@ private fun TimeRangeRow(range: BrowsingDataRange, enabled: Boolean, onRangeChan
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
                 shape = PopupShape,
-                containerColor = colors.popupBackground,
-                border = BorderStroke(1.dp, colors.popupStroke)
+                containerColor = colors.popupBackground
             ) {
                 BrowsingDataRange.entries.forEach { option ->
                     ListMenuItem(Icons.Filled.Schedule, stringResource(rangeLabelRes(option)), checked = option == range) {

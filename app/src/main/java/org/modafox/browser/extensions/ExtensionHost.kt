@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -131,8 +130,7 @@ private fun ExtensionInstallingIndicator(visible: Boolean, name: String?, bottom
             Surface(
                 shape = RoundedCornerShape(999.dp),
                 color = colors.popupBackground,
-                shadowElevation = 6.dp,
-                border = BorderStroke(1.dp, colors.popupStroke)
+                shadowElevation = 6.dp
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),

@@ -291,8 +291,7 @@ internal fun AddressBarRow(
                             expanded = engineMenuOpen,
                             onDismissRequest = { engineMenuOpen = false },
                             shape = RoundedCornerShape(16.dp),
-                            containerColor = colors.popupBackground,
-                            border = BorderStroke(1.dp, colors.popupStroke)
+                            containerColor = colors.popupBackground
                         ) {
                             engines.forEach { engine ->
                                 DropdownMenuItem(
@@ -966,7 +965,6 @@ private fun AddressBarEditMenu(
             color = colors.popupBackground,
             contentColor = colors.popupText,
             shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, colors.popupStroke),
             shadowElevation = 6.dp
         ) {
             Row(

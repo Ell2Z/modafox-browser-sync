@@ -352,8 +352,7 @@ private fun TranslateBarContent(
                         expanded = overflowOpen,
                         onDismissRequest = { overflowOpen = false },
                         shape = PopupShape,
-                        containerColor = colors.popupBackground,
-                        border = BorderStroke(1.dp, colors.popupStroke)
+                        containerColor = colors.popupBackground
                     ) {
                         val currentSetting = languageSetting
                         if (from != null && currentSetting != null) {
@@ -615,8 +614,7 @@ private fun TranslateLanguageChip(
             onDismissRequest = { onExpandedChange(false) },
             modifier = Modifier.heightIn(max = 360.dp),
             shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            containerColor = colors.popupBackground
         ) {
             if (onSelectAuto != null) {
                 DropdownMenuItem(

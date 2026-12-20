@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import android.webkit.URLUtil
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.ButtonDefaults
@@ -559,7 +558,7 @@ fun DownloadManualDialog(
                     DropdownMenu(
                         expanded = locationMenuOpen, onDismissRequest = { locationMenuOpen = false },
                         modifier = Modifier.width(with(density) { locationAnchorWidthPx.toDp() }),
-                        shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke)
+                        shape = PopupShape, containerColor = colors.popupBackground
                     ) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.download_location_option_default), color = colors.onSurface) }, onClick = {
                             locationMode = DownloadSettingsKeys.MODE_DEFAULT; locationMenuOpen = false
@@ -633,7 +632,7 @@ fun DownloadManualDialog(
                         }
                         DropdownMenu(
                             expanded = speedUnitMenuOpen, onDismissRequest = { speedUnitMenuOpen = false },
-                            shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke),
+                            shape = PopupShape, containerColor = colors.popupBackground,
                             modifier = Modifier.width(120.dp)
                         ) {
                             DropdownMenuItem(text = { Text(kbLabel, color = colors.onSurface) }, onClick = { speedUnitLabel = kbLabel; speedUnitMenuOpen = false })

@@ -1,6 +1,5 @@
 package org.modafox.browser.profiles
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -340,8 +339,7 @@ private fun ProfileMenu(onEdit: () -> Unit, onClear: () -> Unit, onDelete: () ->
             expanded = expanded,
             onDismissRequest = { expanded = false },
             shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            containerColor = colors.popupBackground
         ) {
             ListMenuItem(Icons.Filled.Edit, stringResource(R.string.action_edit), checked = false) {
                 expanded = false; onEdit()

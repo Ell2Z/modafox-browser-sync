@@ -1,7 +1,6 @@
 package org.modafox.browser.downloads.mega
 
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -282,7 +281,7 @@ internal fun MegaDownloadDialog(
                                                 DropdownMenu(
                                                     expanded = locationMenuOpen, onDismissRequest = { locationMenuOpen = false },
                                                     modifier = Modifier.width(with(density) { anchorWidthPx.toDp() }),
-                                                    shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke)
+                                                    shape = PopupShape, containerColor = colors.popupBackground
                                                 ) {
                                                     DropdownMenuItem(
                                                         text = { Text(stringResource(R.string.download_location_option_default), color = colors.onSurface) },

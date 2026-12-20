@@ -2,7 +2,6 @@ package org.modafox.browser.tabs
 
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.foundation.Image
@@ -333,8 +332,7 @@ private fun TabStripTab(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
             shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            containerColor = colors.popupBackground
         ) {
             ListMenuItem(
                 if (preview.isPinned) Icons.Outlined.PushPin else Icons.Rounded.PushPin,

@@ -1,7 +1,6 @@
 package org.modafox.browser.browser
 
 import android.content.pm.PackageManager
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -527,8 +526,7 @@ internal fun SearchOverlay(
                             expanded = engineMenuOpen,
                             onDismissRequest = { engineMenuOpen = false },
                             shape = PopupShape,
-                            containerColor = colors.popupBackground,
-                            border = BorderStroke(1.dp, colors.popupStroke)
+                            containerColor = colors.popupBackground
                         ) {
                             Text(
                                 text = stringResource(R.string.suggestion_this_time_search_in),

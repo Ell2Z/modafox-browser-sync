@@ -4,7 +4,6 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -496,8 +495,7 @@ private fun MediaCaptureHeader(
                     expanded = sortMenuOpen,
                     onDismissRequest = { sortMenuOpen = false },
                     shape = PopupShape,
-                    containerColor = colors.popupBackground,
-                    border = BorderStroke(1.dp, colors.popupStroke)
+                    containerColor = colors.popupBackground
                 ) {
                     ListMenuItem(Icons.Filled.HighQuality, stringResource(R.string.media_capture_sort_quality), sortMode == MediaCaptureSort.QUALITY) {
                         sortMenuOpen = false
@@ -1097,8 +1095,7 @@ private fun MediaCaptureRow(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false },
                 shape = PopupShape,
-                containerColor = colors.popupBackground,
-                border = BorderStroke(1.dp, colors.popupStroke)
+                containerColor = colors.popupBackground
             ) {
                 ListMenuItem(Icons.Filled.PlayCircle, stringResource(R.string.media_capture_menu_stream), checked = false) {
                     menuExpanded = false

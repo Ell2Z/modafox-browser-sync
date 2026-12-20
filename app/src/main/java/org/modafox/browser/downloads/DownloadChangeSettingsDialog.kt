@@ -5,7 +5,6 @@ import android.widget.Toast
 
 import org.modafox.browser.R
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -137,7 +136,6 @@ fun DownloadChangeSettingsDialog(item: DownloadItem, hideStatusBar: Boolean, hid
                                 onDismissRequest = { unitMenuOpen = false },
                                 shape = PopupShape,
                                 containerColor = colors.popupBackground,
-                                border = BorderStroke(1.dp, colors.popupStroke),
                                 modifier = Modifier.width(120.dp)
                             ) {
                                 DropdownMenuItem(text = { Text(kbLabel, color = colors.onSurface) }, onClick = { unitLabel = kbLabel; unitMenuOpen = false })

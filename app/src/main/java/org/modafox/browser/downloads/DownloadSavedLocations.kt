@@ -2,7 +2,6 @@ package org.modafox.browser.downloads
 
 import android.content.Context
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -147,8 +146,7 @@ internal fun SavedLocationFolderRow(
             onDismissRequest = { menuOpen = false },
             modifier = Modifier.width(with(density) { anchorWidthPx.toDp() }),
             shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
+            containerColor = colors.popupBackground
         ) {
             saved.forEach { uri ->
                 val isSelected = uri == customUri

@@ -661,8 +661,7 @@ fun DownloadRequestDialog(
                                         onDismissRequest = { locationMenuOpen = false },
                                         modifier = Modifier.width(with(density) { locationAnchorWidthPx.toDp() }),
                                         shape = PopupShape,
-                                        containerColor = colors.popupBackground,
-                                        border = BorderStroke(1.dp, colors.popupStroke)
+                                        containerColor = colors.popupBackground
                                     ) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.download_location_option_default), color = colors.onSurface) },
@@ -744,7 +743,7 @@ fun DownloadRequestDialog(
                                             }
                                             DropdownMenu(
                                                 expanded = speedUnitMenuOpen, onDismissRequest = { speedUnitMenuOpen = false },
-                                                shape = PopupShape, containerColor = colors.popupBackground, border = BorderStroke(1.dp, colors.popupStroke),
+                                                shape = PopupShape, containerColor = colors.popupBackground,
                                                 modifier = Modifier.width(120.dp)
                                             ) {
                                                 DropdownMenuItem(text = { Text(kbLabel, color = colors.onSurface) }, onClick = { speedUnitLabel = kbLabel; speedUnitMenuOpen = false })

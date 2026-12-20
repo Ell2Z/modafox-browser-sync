@@ -1,7 +1,6 @@
 package org.modafox.browser.settings.shortcutmanager
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -354,8 +353,7 @@ private fun ShortcutCard(
                         expanded = menuOpen,
                         onDismissRequest = { menuOpen = false },
                         shape = PopupShape,
-                        containerColor = colors.popupBackground,
-                        border = BorderStroke(1.dp, colors.popupStroke)
+                        containerColor = colors.popupBackground
                     ) {
                         ListMenuItem(Icons.Filled.Settings, stringResource(R.string.settings), checked = false) {
                             menuOpen = false
