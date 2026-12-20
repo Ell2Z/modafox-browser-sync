@@ -1,7 +1,6 @@
 package org.modafox.browser.browser
 
 import android.content.pm.PackageManager
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -142,7 +141,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.graphics.graphicsLayer
-import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import org.modafox.browser.browser.home.HomeSiteTile
@@ -822,37 +820,7 @@ internal fun SearchOverlay(
         }
     }
 
-    val backProgress = remember(isVisible) { Animatable(0f) }
-    var backSwipeEdge by remember { mutableIntStateOf(0) }
-    PredictiveBackHandler(enabled = isVisible) { progress ->
-        try {
-            progress.collect { event ->
-                backSwipeEdge = event.swipeEdge
-                backProgress.snapTo(event.progress)
-            }
-            keyboardController?.hide()
-            onClose()
-        } catch (_: CancellationException) {
-            backProgress.animateTo(0f, tween(durationMillis = 160, easing = FastOutSlowInEasing))
-        }
-    }
-
-    Surface(
-        color = colors.background,
-        modifier = modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                val p = backProgress.value
-                if (p > 0f) {
-                    val s = 1f - (p * 0.05f)
-                    scaleX = s
-                    scaleY = s
-                    alpha = 1f - (p * 0.25f)
-                    val dir = if (backSwipeEdge == 0) 1f else -1f
-                    translationX = dir * p * 24.dp.toPx()
-                }
-            }
-    ) {
+    Surface(color = colors.background, modifier = modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier

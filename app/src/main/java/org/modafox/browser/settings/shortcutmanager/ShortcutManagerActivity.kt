@@ -3,7 +3,7 @@ package org.modafox.browser.settings.shortcutmanager
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -34,6 +34,17 @@ class ShortcutManagerActivity : ModaFoxActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
+        onBackPressedDispatcher.addCallback(this) {
+            when {
+                uiState.isSearchMode -> uiState.closeSearch()
+                uiState.isInSelectionMode -> uiState.exitSelectionMode()
+                else -> {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        }
+
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val theme = prefs.getString("app_theme", "system") ?: "system"
         val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
@@ -46,12 +57,6 @@ class ShortcutManagerActivity : ModaFoxActivity() {
 
         setContent {
             ModaFoxComposeTheme(theme = theme) {
-                BackHandler(enabled = uiState.isSearchMode || uiState.isInSelectionMode) {
-                    when {
-                        uiState.isSearchMode -> uiState.closeSearch()
-                        uiState.isInSelectionMode -> uiState.exitSelectionMode()
-                    }
-                }
                 val maxContentWidth = rememberMaxContentWidth(this@ShortcutManagerActivity)
                 Box {
                     ShortcutManagerScreen(

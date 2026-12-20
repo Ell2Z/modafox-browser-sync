@@ -1,10 +1,8 @@
 package org.modafox.browser.tabs
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -59,7 +57,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import kotlinx.coroutines.CancellationException
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -363,24 +360,11 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         commitGroups { updateGroup(group.id) { it.copy(collapsed = !it.collapsed) } }
     }
 
-    val backProgress = remember { Animatable(0f) }
-    var backSwipeEdge by remember { mutableIntStateOf(0) }
-
-    BackHandler(enabled = openGroupId != null || uiState.selectionMode) {
+    BackHandler {
         when {
             openGroupId != null -> openGroupId = null
             uiState.selectionMode -> uiState.exitSelectionMode()
-        }
-    }
-    PredictiveBackHandler(enabled = openGroupId == null && !uiState.selectionMode) { progress ->
-        try {
-            progress.collect { event ->
-                backSwipeEdge = event.swipeEdge
-                backProgress.snapTo(event.progress)
-            }
-            dismissMenu()
-        } catch (_: CancellationException) {
-            backProgress.animateTo(0f, spring(dampingRatio = 0.75f, stiffness = 420f))
+            else -> dismissMenu()
         }
     }
 
@@ -552,19 +536,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
 
     Surface(
         color = colors.background,
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                val p = backProgress.value
-                if (p > 0f) {
-                    val s = 1f - (p * 0.06f)
-                    scaleX = s
-                    scaleY = s
-                    alpha = 1f - (p * 0.28f)
-                    val dir = if (backSwipeEdge == 0) 1f else -1f
-                    translationX = dir * p * 28.dp.toPx()
-                }
-            }
+        modifier = Modifier.fillMaxSize()
     ) {
     BoxWithConstraints(
         Modifier

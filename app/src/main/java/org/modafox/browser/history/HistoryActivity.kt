@@ -5,7 +5,7 @@ import org.modafox.browser.R
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.compose.BackHandler
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -39,6 +39,14 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
+        onBackPressedDispatcher.addCallback(this) {
+            when {
+                uiState.isSearchMode -> { uiState.isSearchMode = false; uiState.searchQuery = "" }
+                uiState.isInSelectionMode -> uiState.exitSelectionMode()
+                else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+            }
+        }
+
         uiState = HistoryUiState()
         prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val theme = prefs.getString("app_theme", "system") ?: "system"
@@ -49,12 +57,6 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
 
         setContent {
             ModaFoxComposeTheme(theme = theme) {
-                BackHandler(enabled = uiState.isSearchMode || uiState.isInSelectionMode) {
-                    when {
-                        uiState.isSearchMode -> { uiState.isSearchMode = false; uiState.searchQuery = "" }
-                        uiState.isInSelectionMode -> uiState.exitSelectionMode()
-                    }
-                }
                 val maxContentWidth = rememberMaxContentWidth(this)
 
                 HistoryScreen(
