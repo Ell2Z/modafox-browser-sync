@@ -18,6 +18,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 - **Build types:** `debug` (`.debug` suffix, debuggable) and `release` (R8 minification + resource shrinking; bypass with `-PskipMinify`).
 - **ABI splits:** `arm64-v8a`, `armeabi-v7a`, `x86_64`, plus universal APK. Pass `-PonlyAbi=arm64-v8a` for fast single-ABI dev builds.
 - **Generated resources:** `GenerateShortcutsXmlTask` substitutes `@APPLICATION_ID@` in `src/main/res-templates/xml/shortcuts.xml` per variant so static launcher shortcuts target the concrete package (`org.modafox.browser` or `.debug`).
+- **Baseline profile:** `app/src/main/baseline-prof.txt` covers cold start, UI overlays, DevTools, and library screens (packaged via `ProfileInstaller` in release builds).
 
 ## Runtime Layers
 
