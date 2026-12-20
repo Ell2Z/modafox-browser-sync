@@ -442,7 +442,7 @@ object ModaFoxExtensions {
                 if (installsInFlight == 0) installingName = null
                 refresh()
                 if ((error as? WebExtension.InstallException)?.code == ErrorCodes.ERROR_SIGNEDSTATE_REQUIRED) {
-                    offerUnsigned(uri)
+                    offerUnsigned(uri, tempFileToClean)
                 } else {
                     tempFileToClean?.let { runQuietly { it.delete() } }
                     reportFailure(error, null)
@@ -451,30 +451,99 @@ object ModaFoxExtensions {
         )
     }
 
-    private fun offerUnsigned(uri: String) {
-        unsignedPromptAt = System.currentTimeMillis()
-        if (unsignedRequest == null) unsignedRequest = UnsignedInstallRequest(uri)
+    private data class UnsignedManifestInfo(
+        val name: String,
+        val version: String,
+        val id: String,
+        val permissions: List<String>
+    )
+
+    private fun inspectUnsignedManifest(file: java.io.File): UnsignedManifestInfo? = runCatching {
+        java.util.zip.ZipFile(file).use { zip ->
+            val entry = zip.getEntry("manifest.json") ?: return@runCatching null
+            if (entry.size > 512 * 1024) return@runCatching null
+            val raw = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { reader ->
+                val buf = CharArray(512 * 1024)
+                val n = reader.read(buf)
+                if (n <= 0) "" else String(buf, 0, n)
+            }
+            val json = org.json.JSONObject(raw)
+            // Hard-reject privileged WebExtension experiment / GeckoView internal manifest keys.
+            if (json.has("experiment_apis")) return@runCatching null
+            val bss = json.optJSONObject("browser_specific_settings")
+                ?: json.optJSONObject("applications")
+            val gecko = bss?.optJSONObject("gecko")
+            val id = gecko?.optString("id").orEmpty().trim()
+            if (id.equals(BUILT_IN_ID, ignoreCase = true)) return@runCatching null
+            val perms = ArrayList<String>()
+            val blockedPerms = setOf("geckoViewAddons", "mozillaAddons", "nativeMessagingFromContent")
+            fun collectArray(arr: org.json.JSONArray?) {
+                if (arr == null) return
+                for (i in 0 until arr.length()) {
+                    val p = arr.optString(i).trim()
+                    if (p.isNotEmpty()) perms.add(p)
+                }
+            }
+            collectArray(json.optJSONArray("permissions"))
+            collectArray(json.optJSONArray("host_permissions"))
+            if (perms.any { it in blockedPerms }) return@runCatching null
+            UnsignedManifestInfo(
+                name = json.optString("name").trim(),
+                version = json.optString("version").trim(),
+                id = id,
+                permissions = perms.distinct()
+            )
+        }
+    }.getOrNull()
+
+    private fun offerUnsigned(uri: String, tempFileToClean: java.io.File?) {
+        if (unsignedRequest != null) {
+            tempFileToClean?.let { runQuietly { it.delete() } }
+            return
+        }
+        val appCtx = appContext
+        installsInFlight++
+        Thread {
+            val staged = runCatching { stageUnsigned(appCtx, uri, tempFileToClean) }.getOrNull()
+            tempFileToClean?.let { runQuietly { it.delete() } }
+            val info = staged?.let { inspectUnsignedManifest(it) }
+            if (staged != null && info == null) {
+                runQuietly { staged.delete() }
+            }
+            main.post {
+                installsInFlight = (installsInFlight - 1).coerceAtLeast(0)
+                if (staged == null || info == null) {
+                    toast(R.string.ext_unsigned_failed)
+                    return@post
+                }
+                if (unsignedRequest != null) {
+                    runQuietly { staged.delete() }
+                    return@post
+                }
+                unsignedPromptAt = System.currentTimeMillis()
+                unsignedRequest = UnsignedInstallRequest(
+                    uri = uri,
+                    stagedFile = staged,
+                    name = info.name,
+                    version = info.version,
+                    extensionId = info.id,
+                    permissions = info.permissions
+                )
+            }
+        }.start()
     }
 
     fun answerUnsigned(request: UnsignedInstallRequest, allow: Boolean) {
         if (unsignedRequest === request) unsignedRequest = null
-        if (!allow) return
+        if (!allow) {
+            runQuietly { request.stagedFile.delete() }
+            return
+        }
         installsInFlight++
-        val appCtx = appContext
-        Thread {
-            val staged = runCatching { stageUnsigned(appCtx, request.uri) }.getOrNull()
-            main.post {
-                if (staged == null) {
-                    installsInFlight = (installsInFlight - 1).coerceAtLeast(0)
-                    toast(R.string.ext_unsigned_failed)
-                } else {
-                    ModaFoxGecko.installUnsignedAsync(staged.absolutePath) { res ->
-                        installsInFlight = (installsInFlight - 1).coerceAtLeast(0)
-                        onUnsignedInstalled(staged, res)
-                    }
-                }
-            }
-        }.start()
+        ModaFoxGecko.installUnsignedAsync(request.stagedFile.absolutePath) { res ->
+            installsInFlight = (installsInFlight - 1).coerceAtLeast(0)
+            onUnsignedInstalled(request.stagedFile, res)
+        }
     }
 
     private fun unsignedDir(context: Context): java.io.File =
@@ -483,42 +552,59 @@ object ModaFoxExtensions {
     private fun unsignedPrefs(context: Context) =
         context.getSharedPreferences(UNSIGNED_PREFS, Context.MODE_PRIVATE)
 
-    private fun stageUnsigned(context: Context, uri: String): java.io.File? {
+    private fun copyBounded(input: java.io.InputStream, target: java.io.File): Boolean {
+        var total = 0L
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        input.use { src ->
+            target.outputStream().use { out ->
+                while (true) {
+                    val read = src.read(buffer)
+                    if (read < 0) break
+                    total += read
+                    if (total > MAX_UNSIGNED_BYTES) return false
+                    out.write(buffer, 0, read)
+                }
+            }
+        }
+        return total > 0L
+    }
+
+    private fun stageUnsigned(context: Context, uri: String, existingFile: java.io.File? = null): java.io.File? {
         val target = java.io.File(unsignedDir(context), "${java.util.UUID.randomUUID()}.xpi")
         val parsed = Uri.parse(uri)
         val copied = runCatching {
+            if (existingFile != null && existingFile.isFile) {
+                return@runCatching copyBounded(existingFile.inputStream(), target)
+            }
             when (parsed.scheme?.lowercase()) {
-                "file" -> java.io.File(parsed.path ?: return null).inputStream().use { input ->
-                    target.outputStream().use { out -> input.copyTo(out) }
+                "file" -> {
+                    val src = java.io.File(parsed.path ?: return@runCatching false)
+                    val cacheExtDir = java.io.File(context.cacheDir, "extensions").canonicalFile
+                    val canonical = src.canonicalFile
+                    val inInternalCache = canonical.path.startsWith(cacheExtDir.path + java.io.File.separator)
+                    val isAllowedPublic = org.modafox.browser.browser.localfile.LocalFileViewer.resolveAllowedPublicFile(context, parsed.path) != null
+                    if (!inInternalCache && !isAllowedPublic) return@runCatching false
+                    copyBounded(canonical.inputStream(), target)
                 }
-                "content" -> context.contentResolver.openInputStream(parsed)!!.use { input ->
-                    target.outputStream().use { out -> input.copyTo(out) }
+                "content" -> {
+                    if (org.modafox.browser.browser.localfile.LocalFileViewer.isBlockedExternalUri(context, parsed)) {
+                        return@runCatching false
+                    }
+                    val input = context.contentResolver.openInputStream(parsed) ?: return@runCatching false
+                    copyBounded(input, target)
                 }
-                "http", "https" -> {
+                "https" -> {
                     val request = okhttp3.Request.Builder().url(uri).build()
                     org.modafox.browser.downloads.ModaFoxDownloadManager.httpClient.newCall(request).execute().use { response ->
                         if (!response.isSuccessful) return@runCatching false
                         val body = response.body
                         val length = body.contentLength()
                         if (length > MAX_UNSIGNED_BYTES) return@runCatching false
-                        body.byteStream().use { input ->
-                            target.outputStream().use { out ->
-                                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                                var total = 0L
-                                while (true) {
-                                    val read = input.read(buffer)
-                                    if (read < 0) break
-                                    total += read
-                                    if (total > MAX_UNSIGNED_BYTES) return@runCatching false
-                                    out.write(buffer, 0, read)
-                                }
-                            }
-                        }
+                        copyBounded(body.byteStream(), target)
                     }
                 }
-                else -> return@runCatching false
+                else -> false
             }
-            true
         }.getOrDefault(false)
         val valid = copied && runCatching {
             java.util.zip.ZipFile(target).use { it.getEntry("manifest.json") != null }
@@ -589,6 +675,10 @@ object ModaFoxExtensions {
 
     fun installFromFile(context: Context, source: Uri) {
         val appCtx = context.applicationContext
+        if (org.modafox.browser.browser.localfile.LocalFileViewer.isBlockedExternalUri(appCtx, source)) {
+            toast(R.string.ext_toast_file_failed)
+            return
+        }
         installsInFlight++
         Thread {
             val target = runCatching {
@@ -598,8 +688,10 @@ object ModaFoxExtensions {
                     if (existing.lastModified() < cutoff) existing.delete()
                 }
                 val file = java.io.File(dir, "install-${System.currentTimeMillis()}-${java.util.UUID.randomUUID()}.xpi")
-                appCtx.contentResolver.openInputStream(source)!!.use { input ->
-                    file.outputStream().use { out -> input.copyTo(out) }
+                val input = appCtx.contentResolver.openInputStream(source) ?: return@runCatching null
+                if (!copyBounded(input, file)) {
+                    file.delete()
+                    return@runCatching null
                 }
                 file
             }.getOrNull()

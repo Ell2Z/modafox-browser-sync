@@ -20,6 +20,10 @@ function ser(v) {
 var cspEvalBlocked = false;
 var cspInlineBlocked = false;
 var cspInlineAllowed = false;
+var origPageEval = null;
+try {
+  if (W && typeof W.eval === "function") origPageEval = W.eval;
+} catch (e) {}
 
 function canInjectInline() {
   if (cspInlineBlocked) return false;
@@ -64,7 +68,8 @@ function pageEval(code) {
     return { ok: false };
   }
   try {
-    return { ok: true, v: W.eval(code) };
+    var evalFn = origPageEval || W.eval;
+    return { ok: true, v: evalFn.call(W, code) };
   } catch (e) {
     var msg = String(e && e.message ? e.message : e);
     if (/CSP|unsafe-eval|call to eval|EvalError|blocked/i.test(msg)) {

@@ -585,6 +585,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         val uri = intent.data ?: return null
         val scheme = uri.scheme?.lowercase()
         if (scheme != "content" && scheme != "file") return null
+        if (org.modafox.browser.browser.localfile.LocalFileViewer.isBlockedExternalUri(this, uri)) return null
         if (intent.type.equals("application/x-xpinstall", ignoreCase = true)) return uri
         val path = uri.lastPathSegment ?: uri.path ?: ""
         if (path.endsWith(".xpi", ignoreCase = true)) return uri
@@ -1302,25 +1303,29 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
     }
 
-    inner class NestedScrollBridge {
+    inner class NestedScrollBridge(private val webView: org.modafox.browser.browser.webview.ModaFoxWebView) {
         @android.webkit.JavascriptInterface
         fun onNestedScroll(active: Boolean) {
-            runOnUiThread { nestedScrollActive = active }
+            runOnUiThread {
+                if (tabManager.activeTab?.webView === webView) nestedScrollActive = active
+            }
         }
     }
 
-    inner class CanvasTouchBridge {
+    inner class CanvasTouchBridge(private val webView: org.modafox.browser.browser.webview.ModaFoxWebView) {
         @android.webkit.JavascriptInterface
         fun onCanvasTouch(active: Boolean) {
-            runOnUiThread { canvasTouchActive = active }
+            runOnUiThread {
+                if (tabManager.activeTab?.webView === webView) canvasTouchActive = active
+            }
         }
     }
 
-    inner class BottomNavBridge {
+    inner class BottomNavBridge(private val webView: org.modafox.browser.browser.webview.ModaFoxWebView) {
         @android.webkit.JavascriptInterface
         fun onBottomNavDetected(detected: Boolean) {
             runOnUiThread {
-                if (detected && !hasWebBottomNav) {
+                if (tabManager.activeTab?.webView === webView && detected && !hasWebBottomNav) {
                     hasWebBottomNav = true
                 }
             }
@@ -1393,16 +1398,17 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
     }
 
-    inner class BlobDownloadBridge {
+    inner class BlobDownloadBridge(private val webView: org.modafox.browser.browser.webview.ModaFoxWebView) {
         @android.webkit.JavascriptInterface
-        fun receiveBlob(base64: String, filename: String, mimeType: String) {
+        fun receiveBlob(token: String, base64: String, filename: String, mimeType: String) {
+            if (!org.modafox.browser.downloads.DownloadBlobStore.consumeToken(token)) return
             org.modafox.browser.browser.webview.ModaFoxGecko.io.execute {
                 val blob = org.modafox.browser.downloads.DownloadBlobStore.fromBase64(applicationContext, base64)
                 runOnUiThread {
                     if (blob == null) {
                         Toast.makeText(this@MainActivity, R.string.download_response_failed, Toast.LENGTH_SHORT).show()
-                    } else if (isFinishing || isDestroyed) {
-                        ModaFoxDownloadManager.enqueueBlob(applicationContext, blob, filename, mimeType)
+                    } else if (isFinishing || isDestroyed || tabManager.activeTab?.webView !== webView) {
+                        blob.delete()
                     } else {
                         showDownloadDialogForBlob(blob, filename, mimeType)
                     }
@@ -1411,7 +1417,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
 
         @android.webkit.JavascriptInterface
-        fun onError(error: String) {
+        fun onError(token: String, error: String) {
+            if (!org.modafox.browser.downloads.DownloadBlobStore.consumeToken(token)) return
             runOnUiThread {
                 Toast.makeText(this@MainActivity, R.string.download_response_failed, Toast.LENGTH_SHORT).show()
             }

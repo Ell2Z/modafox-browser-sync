@@ -253,7 +253,7 @@ class ModaFoxWebView(
         override fun onMessage(nativeApp: String, message: Any, sender: WebExtension.MessageSender): GeckoResult<Any>? {
             val msg = message as? JSONObject ?: return null
             return when (msg.optString("k")) {
-                "call" -> handleCall(msg)
+                "call" -> handleCall(msg, sender)
                 "evalRes" -> {
                     pendingEval.remove(msg.optString("id"))?.invoke(msg.optString("v"))
                     null
@@ -377,11 +377,25 @@ class ModaFoxWebView(
         )
     }
 
-    private fun handleCall(msg: JSONObject): GeckoResult<Any> {
+    private fun handleCall(msg: JSONObject, sender: WebExtension.MessageSender): GeckoResult<Any> {
         val result = GeckoResult<Any>()
         val iface = msg.optString("i")
         val method = msg.optString("m")
         val args = msg.optJSONArray("a") ?: JSONArray()
+        if (iface in TOP_LEVEL_ONLY_BRIDGES) {
+            if (!sender.isTopLevel) {
+                result.complete(JSONObject())
+                return result
+            }
+            if (iface == "ModaFoxNotificationBridge") {
+                val senderHost = runCatching { android.net.Uri.parse(sender.url).host }.getOrNull()
+                val pageHost = runCatching { android.net.Uri.parse(url.orEmpty()).host }.getOrNull()
+                if (senderHost.isNullOrEmpty() || !senderHost.equals(pageHost, ignoreCase = true)) {
+                    result.complete(JSONObject())
+                    return result
+                }
+            }
+        }
         ModaFoxGecko.bridgeExecutor.execute {
             val out = JSONObject()
             runQuietly {
@@ -661,6 +675,7 @@ class ModaFoxWebView(
         ensureOpen()
         when (payload) {
             is org.modafox.browser.browser.localfile.LocalFilePayload.DirectUri -> {
+                session.settings.allowJavascript = settings.javaScriptEnabled
                 session.load(
                     GeckoSession.Loader()
                         .uri(payload.uri)
@@ -668,12 +683,20 @@ class ModaFoxWebView(
                 )
             }
             is org.modafox.browser.browser.localfile.LocalFilePayload.SandboxedData -> {
+                val disableJs = payload.mimeType in setOf(
+                    "image/svg+xml",
+                    "application/xml",
+                    "text/xml",
+                    "application/json"
+                )
+                session.settings.allowJavascript = if (disableJs) false else settings.javaScriptEnabled
                 session.load(GeckoSession.Loader().data(payload.bytes, payload.mimeType))
             }
         }
     }
 
     private fun doLoad(url: String) {
+        session.settings.allowJavascript = settings.javaScriptEnabled
         clearNetworkRetryWatcher()
         htmlDataUri = null
         localDocumentDisplayUrl = null
@@ -1178,7 +1201,10 @@ class ModaFoxWebView(
                 ModaFoxGecko.main.post { restoreAfterCrash() }
                 return GeckoResult.fromValue(AllowOrDeny.DENY)
             }
-            if (org.modafox.browser.extensions.ModaFoxExtensions.isXpiUrl(request.uri) &&
+            if (request.hasUserGesture &&
+                isAttachedToWindow &&
+                request.uri.startsWith("https://", ignoreCase = true) &&
+                org.modafox.browser.extensions.ModaFoxExtensions.isXpiUrl(request.uri) &&
                 org.modafox.browser.extensions.ModaFoxExtensions.installFromWeb(request.uri)
             ) {
                 return GeckoResult.fromValue(AllowOrDeny.DENY)
@@ -1358,7 +1384,9 @@ class ModaFoxWebView(
                 }
                 return
             }
-            if (org.modafox.browser.extensions.ModaFoxExtensions.isXpiMime(
+            if (isAttachedToWindow &&
+                response.uri.startsWith("https://", ignoreCase = true) &&
+                org.modafox.browser.extensions.ModaFoxExtensions.isXpiMime(
                     header("Content-Type")?.substringBefore(';')?.trim(),
                     header("Content-Disposition"),
                     response.uri
@@ -1930,6 +1958,13 @@ class ModaFoxWebView(
     }
 
     companion object {
+        private val TOP_LEVEL_ONLY_BRIDGES = setOf(
+            "ModaFoxNotificationBridge",
+            "BlobDownloadBridge",
+            "NestedScrollBridge",
+            "CanvasTouchBridge",
+            "BottomNavBridge"
+        )
         private const val MAX_SESSION_STATE_CHARS = 512 * 1024
         fun sessionSettings(isPrivate: Boolean, profileId: String?): GeckoSessionSettings {
             val builder = GeckoSessionSettings.Builder()

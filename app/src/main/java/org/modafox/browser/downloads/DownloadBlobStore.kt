@@ -29,17 +29,44 @@ internal object DownloadBlobStore {
         }
     }
 
+    private const val MAX_BASE64_DECODED_BYTES = 50L * 1024L * 1024L
+    private const val TOKEN_TTL_MS = 120_000L
+    private val pendingTokens = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    fun issueToken(): String {
+        val now = System.currentTimeMillis()
+        pendingTokens.entries.removeIf { now - it.value > TOKEN_TTL_MS }
+        val token = java.util.UUID.randomUUID().toString()
+        pendingTokens[token] = now
+        return token
+    }
+
+    fun consumeToken(token: String?): Boolean {
+        if (token.isNullOrBlank()) return false
+        val issuedAt = pendingTokens.remove(token) ?: return false
+        return System.currentTimeMillis() - issuedAt <= TOKEN_TTL_MS
+    }
+
     fun fromBase64(context: Context, base64: String): File? = write(context) { out ->
+        var total = 0L
         val chunk = StringBuilder(DECODE_CHUNK_CHARS)
         for (ch in base64) {
             if (ch.isWhitespace()) continue
             chunk.append(ch)
             if (chunk.length == DECODE_CHUNK_CHARS) {
-                out.write(Base64.decode(chunk.toString(), Base64.DEFAULT))
+                val decoded = Base64.decode(chunk.toString(), Base64.DEFAULT)
+                total += decoded.size
+                if (total > MAX_BASE64_DECODED_BYTES) throw java.io.IOException("Blob exceeds max size")
+                out.write(decoded)
                 chunk.setLength(0)
             }
         }
-        if (chunk.isNotEmpty()) out.write(Base64.decode(chunk.toString(), Base64.DEFAULT))
+        if (chunk.isNotEmpty()) {
+            val decoded = Base64.decode(chunk.toString(), Base64.DEFAULT)
+            total += decoded.size
+            if (total > MAX_BASE64_DECODED_BYTES) throw java.io.IOException("Blob exceeds max size")
+            out.write(decoded)
+        }
     }
 
     fun fromBytes(context: Context, bytes: ByteArray): File? = write(context) { it.write(bytes) }

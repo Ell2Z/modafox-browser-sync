@@ -39,22 +39,24 @@ internal fun downloadFolderPickerIntent(): Intent = Intent(Intent.ACTION_OPEN_DO
 }
 
 internal fun blobDownloadScript(url: String, filename: String, mimeType: String): String {
-    val safeUrl = url.replace("\\", "\\\\").replace("'", "\\'")
-    val safeFilename = filename.replace("\\", "\\\\").replace("'", "\\'")
-    val safeMime = mimeType.replace("\\", "\\\\").replace("'", "\\'")
+    val token = org.modafox.browser.downloads.DownloadBlobStore.issueToken()
+    val safeToken = org.json.JSONObject.quote(token)
+    val safeUrl = org.json.JSONObject.quote(url)
+    val safeFilename = org.json.JSONObject.quote(filename)
+    val safeMime = org.json.JSONObject.quote(mimeType)
     return """
         (function(){
-            fetch('$safeUrl')
+            fetch($safeUrl)
                 .then(function(r){return r.blob();})
                 .then(function(blob){
                     var reader=new FileReader();
                     reader.onloadend=function(){
-                        var b64=reader.result.split(',')[1];
-                        BlobDownloadBridge.receiveBlob(b64,'$safeFilename',blob.type||'$safeMime');
+                        var b64=(reader.result||'').split(',')[1]||'';
+                        BlobDownloadBridge.receiveBlob($safeToken,b64,$safeFilename,blob.type||$safeMime);
                     };
                     reader.readAsDataURL(blob);
                 })
-                .catch(function(e){BlobDownloadBridge.onError(e.toString());});
+                .catch(function(e){BlobDownloadBridge.onError($safeToken,String(e));});
         })();
     """.trimIndent()
 }

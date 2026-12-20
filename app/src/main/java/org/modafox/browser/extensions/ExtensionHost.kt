@@ -329,14 +329,40 @@ private fun UnsignedInstallDialog(request: UnsignedInstallRequest, hideStatusBar
                     tint = colors.colorError,
                     modifier = Modifier.size(22.dp)
                 )
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(
+                        if (request.version.isNotBlank()) "${request.fileName} (${request.version})" else request.fileName,
+                        color = colors.colorOnErrorContainer,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (request.extensionId.isNotBlank()) {
+                        Text(
+                            request.extensionId,
+                            color = colors.colorOnErrorContainer.copy(alpha = 0.78f),
+                            fontSize = 11.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+            if (request.permissions.isNotEmpty()) {
                 Text(
-                    request.fileName,
-                    color = colors.colorOnErrorContainer,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = 12.dp)
+                    stringResource(R.string.ext_prompt_can),
+                    color = colors.secondaryText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 2.dp)
+                )
+                Text(
+                    request.permissions.take(12).joinToString(" · "),
+                    color = colors.onSurface,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                 )
             }
             Text(

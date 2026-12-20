@@ -41,11 +41,19 @@ sealed class ExtensionPrompt(
     ) : ExtensionPrompt(extension, permissions, origins, dataCollection)
 }
 
-class UnsignedInstallRequest(val uri: String) {
+class UnsignedInstallRequest(
+    val uri: String,
+    val stagedFile: java.io.File,
+    val name: String = "",
+    val version: String = "",
+    val extensionId: String = "",
+    val permissions: List<String> = emptyList()
+) {
     val fileName: String
-        get() = runCatching { android.net.Uri.decode(uri.substringBefore('#').substringBefore('?').substringAfterLast('/')) }
-            .getOrNull()
-            ?.takeIf { it.isNotBlank() }
+        get() = name.takeIf { it.isNotBlank() }
+            ?: runCatching { android.net.Uri.decode(uri.substringBefore('#').substringBefore('?').substringAfterLast('/')) }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
             ?: uri
 }
 

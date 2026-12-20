@@ -89,6 +89,18 @@ private fun MainActivity.collectLongPress(webView: ModaFoxWebView, update: (Long
     }
 }
 
+private fun sanitizeBridgeImageUrl(raw: String): String {
+    val s = raw.trim()
+    val lower = s.lowercase()
+    return if (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("data:image/")) s else ""
+}
+
+private fun sanitizeBridgeLinkUrl(raw: String): String {
+    val s = raw.trim()
+    val lower = s.lowercase()
+    return if (lower.startsWith("http://") || lower.startsWith("https://")) s else ""
+}
+
 private fun MainActivity.resolveLongPress(webView: ModaFoxWebView, hit: LongPressHit) {
     // Match Firefox/Iceraven: GeckoView's onContextMenu is the single gatekeeper.
     // Never open a menu when the page prevented default (e.g. HTML5 games/custom menus).
@@ -96,8 +108,8 @@ private fun MainActivity.resolveLongPress(webView: ModaFoxWebView, hit: LongPres
     if (tabManager.activeTab?.webView !== webView) return
     if (uiState.linkLongPressRequest != null || uiState.imageLongPressRequest != null) return
     val geckoImage = if (info.type == ContextMenuInfo.TYPE_IMAGE) info.srcUrl.orEmpty() else ""
-    val image = hit.image.ifEmpty { geckoImage }
-    val link = info.linkUrl.orEmpty().ifEmpty { if (image.isNotEmpty()) hit.link else "" }
+    val image = geckoImage.ifEmpty { sanitizeBridgeImageUrl(hit.image) }
+    val link = info.linkUrl.orEmpty().ifEmpty { if (image.isNotEmpty()) sanitizeBridgeLinkUrl(hit.link) else "" }
     val alt = (info.altText ?: info.title).orEmpty().trim().ifEmpty { hit.alt.trim() }
     when {
         link.isNotEmpty() -> {
@@ -118,8 +130,7 @@ private fun MainActivity.showImageLongPressFor(webView: ModaFoxWebView, imageUrl
         showImageLongPressSheet(imageUrl, knownAlt, isStandalone, currentPageUrl)
         return
     }
-    val escapedUrl = imageUrl.replace("\\", "\\\\").replace("'", "\\'")
-    val js = loadJsAsset("image_alt_text.js").replace("%URL%", escapedUrl)
+    val js = loadJsAsset("image_alt_text.js").replace("'%URL%'", org.json.JSONObject.quote(imageUrl))
     webView.evaluateJavascript(js) { raw ->
         val altText = raw?.removeSurrounding("\"")?.trim() ?: ""
         showImageLongPressSheet(imageUrl, altText, isStandalone, currentPageUrl)
@@ -190,9 +201,18 @@ internal fun MainActivity.handleLinkPreviewPage(url: String) {
     uiState.contentPreviewRequest = ContentPreviewRequest.forPage(url, isDesktopMode)
 }
 
+internal fun MainActivity.markSensitiveIfIncognito(clip: ClipData): ClipData {
+    if (isIncognitoActive() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        clip.description.extras = android.os.PersistableBundle().apply {
+            putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+        }
+    }
+    return clip
+}
+
 internal fun MainActivity.handleLinkCopyAddress(url: String) {
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.link_copy_address), url))
+    clipboard.setPrimaryClip(markSensitiveIfIncognito(ClipData.newPlainText(getString(R.string.link_copy_address), url)))
     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(this, getString(R.string.link_address_copied), Toast.LENGTH_SHORT).show()
     }
@@ -204,7 +224,7 @@ internal fun MainActivity.copyCurrentPageLink(fallback: String) {
         ?: fallback.takeIf { it.isNotBlank() }
         ?: return
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.address_bar_copy_link), url))
+    clipboard.setPrimaryClip(markSensitiveIfIncognito(ClipData.newPlainText(getString(R.string.address_bar_copy_link), url)))
     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(this, getString(R.string.address_bar_link_copied), Toast.LENGTH_SHORT).show()
     }
@@ -212,7 +232,7 @@ internal fun MainActivity.copyCurrentPageLink(fallback: String) {
 
 internal fun MainActivity.handleLinkCopyText(text: String) {
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.link_copy_text), text))
+    clipboard.setPrimaryClip(markSensitiveIfIncognito(ClipData.newPlainText(getString(R.string.link_copy_text), text)))
     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(this, getString(R.string.link_text_copied), Toast.LENGTH_SHORT).show()
     }

@@ -73,10 +73,10 @@ internal fun SelectPickerDialog(request: SelectPickerRequest, hideStatusBar: Boo
             return
         }
         val webView = request.webView.get() ?: return
-        val safeId = request.id.replace("'", "")
+        val quotedId = org.json.JSONObject.quote(request.id)
         val json = org.json.JSONArray(values).toString()
         val quotedJson = org.json.JSONObject.quote(json)
-        webView.evaluateJavascript("window.__modafoxApplySelect && window.__modafoxApplySelect('$safeId', $quotedJson)", null)
+        webView.evaluateJavascript("window.__modafoxApplySelect && window.__modafoxApplySelect($quotedId, $quotedJson)", null)
     }
 
     ModaFoxTitlelessDialog(

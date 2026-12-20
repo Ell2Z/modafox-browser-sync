@@ -624,7 +624,14 @@
     var m = e.data;
     if (!m || typeof m !== "object") return;
     if (isTop && (m.__modafoxVtNavReq === -1 || m.__modafoxVtNavReq === 1)) {
-      triggerNav(m.__modafoxVtNavReq);
+      var fromChild = e.source === window;
+      if (!fromChild && e.source) {
+        var fKeys = Object.keys(frames);
+        for (var fi = 0; fi < fKeys.length; fi++) {
+          if (frames[fKeys[fi]] && frames[fKeys[fi]].w === e.source) { fromChild = true; break; }
+        }
+      }
+      if (act && fromChild) triggerNav(m.__modafoxVtNavReq);
       return;
     }
     if (m.__modafoxVtPing && !isTop && e.source === window.parent) {

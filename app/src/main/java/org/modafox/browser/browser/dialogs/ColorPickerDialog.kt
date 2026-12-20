@@ -30,9 +30,9 @@ internal fun ColorPickerDialog(request: ColorPickerRequest, hideStatusBar: Boole
 
     fun applyValue(value: String) {
         val webView = request.webView.get() ?: return
-        val safeId = request.id.replace("'", "")
+        val quotedId = org.json.JSONObject.quote(request.id)
         val quoted = org.json.JSONObject.quote(value)
-        webView.evaluateJavascript("window.__modafoxApplyColor && window.__modafoxApplyColor('$safeId', $quoted)", null)
+        webView.evaluateJavascript("window.__modafoxApplyColor && window.__modafoxApplyColor($quotedId, $quoted)", null)
     }
 
     ModaFoxColorPickerDialog(

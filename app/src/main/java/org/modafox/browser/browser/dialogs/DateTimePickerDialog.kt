@@ -79,9 +79,9 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
 
     fun applyValue(value: String) {
         val webView = request.webView.get() ?: return
-        val safeId = request.id.replace("'", "")
+        val quotedId = org.json.JSONObject.quote(request.id)
         val quoted = org.json.JSONObject.quote(value)
-        webView.evaluateJavascript("window.__modafoxApplyDateTime && window.__modafoxApplyDateTime('$safeId', $quoted)", null)
+        webView.evaluateJavascript("window.__modafoxApplyDateTime && window.__modafoxApplyDateTime($quotedId, $quoted)", null)
     }
 
     when (request.type) {

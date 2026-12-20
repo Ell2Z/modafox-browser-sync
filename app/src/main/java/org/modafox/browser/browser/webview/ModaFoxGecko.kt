@@ -188,6 +188,8 @@ object ModaFoxGecko {
             pendingActivityDelegate?.let { rt.activityDelegate = it }
             rt.webNotificationDelegate = GeckoWebNotifications
         }
+        // Clear any leftover temporary fullscreen override from a prior process crash.
+        runQuietly { GeckoPreferenceController.clearGeckoUserPref("full-screen-api.allow-trusted-requests-only") }
         disableTelemetryIfNeeded(startupPrefs)
         applyFindColors()
         applyFontSize(appContext)

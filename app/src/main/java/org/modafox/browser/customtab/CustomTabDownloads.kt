@@ -22,14 +22,14 @@ import org.modafox.browser.profiles.WebProfiles
 private class CustomTabBlobBridge(private val activity: CustomTabActivity) {
 
     @JavascriptInterface
-    fun receiveBlob(base64: String, filename: String, mimeType: String) {
+    fun receiveBlob(token: String, base64: String, filename: String, mimeType: String) {
+        if (!DownloadBlobStore.consumeToken(token)) return
         ModaFoxGecko.io.execute {
             val blob = DownloadBlobStore.fromBase64(activity.applicationContext, base64)
             activity.runOnUiThread {
                 when {
                     blob == null -> Toast.makeText(activity, R.string.download_response_failed, Toast.LENGTH_SHORT).show()
-                    activity.isFinishing || activity.isDestroyed ->
-                        ModaFoxDownloadManager.enqueueBlob(activity.applicationContext, blob, filename, mimeType)
+                    activity.isFinishing || activity.isDestroyed -> blob.delete()
                     else -> activity.showDownloadDialogForBlob(blob, filename, mimeType)
                 }
             }
@@ -37,7 +37,8 @@ private class CustomTabBlobBridge(private val activity: CustomTabActivity) {
     }
 
     @JavascriptInterface
-    fun onError(@Suppress("UNUSED_PARAMETER") error: String) {
+    fun onError(token: String, @Suppress("UNUSED_PARAMETER") error: String) {
+        if (!DownloadBlobStore.consumeToken(token)) return
         activity.runOnUiThread {
             Toast.makeText(activity, R.string.download_response_failed, Toast.LENGTH_SHORT).show()
         }

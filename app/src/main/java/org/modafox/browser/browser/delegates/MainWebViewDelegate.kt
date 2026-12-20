@@ -25,9 +25,9 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
     settings.javaScriptEnabled = prefs.getBoolean("javascript_enabled", true)
     settings.userAgentString = buildUserAgent()
     ModaFoxAutofill.apply(webView, isIncognito, prefs.getBoolean(ModaFoxAutofill.PREF_AUTOFILL_ENABLED, ModaFoxAutofill.DEFAULT_AUTOFILL_ENABLED))
-    webView.addJavascriptInterface(NestedScrollBridge(), "NestedScrollBridge")
-    webView.addJavascriptInterface(CanvasTouchBridge(), "CanvasTouchBridge")
-    webView.addJavascriptInterface(BottomNavBridge(), "BottomNavBridge")
+    webView.addJavascriptInterface(NestedScrollBridge(webView), "NestedScrollBridge")
+    webView.addJavascriptInterface(CanvasTouchBridge(webView), "CanvasTouchBridge")
+    webView.addJavascriptInterface(BottomNavBridge(webView), "BottomNavBridge")
     webView.addJavascriptInterface(NotificationBridge(webView), "ModaFoxNotificationBridge")
     webView.clipboardPermissionHandler = { uri, onResult -> showWebClipboardPermission(webView, uri, onResult) }
     webView.clipboardDismissHandler = { dismissWebClipboardPermission() }
@@ -199,7 +199,7 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
             )
         }
     }
-    webView.addJavascriptInterface(BlobDownloadBridge(), "BlobDownloadBridge")
+    webView.addJavascriptInterface(BlobDownloadBridge(webView), "BlobDownloadBridge")
     webView.addJavascriptInterface(DateTimePickerBridge(this, webView), "DateTimePickerBridge")
     webView.addJavascriptInterface(ColorPickerBridge(this, webView), "ColorPickerBridge")
     webView.addJavascriptInterface(org.modafox.browser.browser.video.VideoTakeoverBridge(this, webView), "ModaFoxVideoBridge")
