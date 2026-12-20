@@ -89,12 +89,13 @@ object DevToolsController {
             activeTab = if (startPicker) DevToolsTab.ELEMENTS else nextTab,
             dockMode = if (session.ui.dockMode == DevToolsDockMode.MINIMIZED) DevToolsDockMode.DOCKED else session.ui.dockMode
         )
-        webView.setDevToolsEnabled(true, session.ui.disableCache, session.ui.preserveLog)
         emitIfActive(session)
 
-        if (inspectable) {
-            ModaFoxGecko.main.post {
-                if (activeTabId != tabId || !session.ui.isOpen) return@post
+        ModaFoxGecko.main.postDelayed({
+            if (activeTabId != tabId || !session.ui.isOpen) return@postDelayed
+            val liveWv = session.webViewRef.get() ?: return@postDelayed
+            liveWv.setDevToolsEnabled(true, session.ui.disableCache, session.ui.preserveLog)
+            if (inspectable) {
                 when {
                     startPicker -> togglePicker(true)
                     session.ui.activeTab == DevToolsTab.ELEMENTS -> refreshDom()
@@ -103,7 +104,7 @@ object DevToolsController {
                     session.ui.activeTab == DevToolsTab.AUDIT -> refreshAudit()
                 }
             }
-        }
+        }, 48L)
     }
 
     fun close(tabId: String? = activeTabId) {
