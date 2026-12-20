@@ -36,7 +36,9 @@ class DateTimePickerRequest(
     val id: String,
     val type: DateTimePickerType,
     val value: String,
-    val webView: WeakReference<ModaFoxWebView>
+    val webView: WeakReference<ModaFoxWebView> = WeakReference(null),
+    val onApply: ((String) -> Unit)? = null,
+    val onCancel: (() -> Unit)? = null
 )
 
 private fun parseIsoWeek(value: String): LocalDate {
@@ -76,8 +78,16 @@ private fun formatTime(hour: Int, minute: Int): String =
 @Composable
 internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
     val initial = remember(request) { parseInitial(request.type, request.value) }
+    val cancelDismiss = {
+        request.onCancel?.invoke()
+        onDismiss()
+    }
 
     fun applyValue(value: String) {
+        request.onApply?.let {
+            it(value)
+            return
+        }
         val webView = request.webView.get() ?: return
         val quotedId = org.json.JSONObject.quote(request.id)
         val quoted = org.json.JSONObject.quote(value)
@@ -94,7 +104,7 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
                 hideStatusBar = hideStatusBar,
                 hideSystemNavigation = hideSystemNavigation,
                 title = stringResource(R.string.date_time_picker_select_date),
-                onDismiss = onDismiss
+                onDismiss = cancelDismiss
             ) { year, month, day ->
                 applyValue(LocalDate.of(year, month + 1, day).toString())
             }
@@ -106,7 +116,7 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
                 initialMinute = initial.minute,
                 hideStatusBar = hideStatusBar,
                 hideSystemNavigation = hideSystemNavigation,
-                onDismiss = onDismiss
+                onDismiss = cancelDismiss
             ) { hour, minute ->
                 applyValue(formatTime(hour, minute))
             }
@@ -116,7 +126,7 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
                 initial = initial,
                 hideStatusBar = hideStatusBar,
                 hideSystemNavigation = hideSystemNavigation,
-                onDismiss = onDismiss
+                onDismiss = cancelDismiss
             ) { picked ->
                 applyValue("${picked.toLocalDate()}T${formatTime(picked.hour, picked.minute)}")
             }
@@ -126,7 +136,7 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
                 initial = YearMonth.from(initial),
                 hideStatusBar = hideStatusBar,
                 hideSystemNavigation = hideSystemNavigation,
-                onDismiss = onDismiss
+                onDismiss = cancelDismiss
             ) { picked ->
                 applyValue(formatMonth(picked))
             }
@@ -136,7 +146,7 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
                 initial = initial.toLocalDate(),
                 hideStatusBar = hideStatusBar,
                 hideSystemNavigation = hideSystemNavigation,
-                onDismiss = onDismiss
+                onDismiss = cancelDismiss
             ) { monday ->
                 applyValue(formatWeek(monday))
             }

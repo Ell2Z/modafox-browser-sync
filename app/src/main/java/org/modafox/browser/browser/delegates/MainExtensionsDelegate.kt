@@ -5,26 +5,50 @@ import org.modafox.browser.extensions.ModaFoxExtensions
 
 internal fun MainActivity.setupExtensions() {
     ModaFoxExtensions.tabOpenerOwner = this
-    ModaFoxExtensions.tabOpener = { url, active, isPrivate ->
+    ModaFoxExtensions.tabOpener = { req ->
         runCatching {
             val openerId = tabManager.activeTab?.id
-            val resolvedUrl = if (url == "about:blank") getHomepageUrl(isPrivate) else url
-            if (active) {
-                openNewTab(
-                    isIncognito = isPrivate,
-                    url = resolvedUrl,
-                    openerTabId = openerId,
-                    profileId = org.modafox.browser.profiles.WebProfiles.DEFAULT_ID
-                )
-                tabManager.activeTab?.webView?.session
+            val resolvedUrl = if (req.url == "about:blank") getHomepageUrl(req.isPrivate) else req.url
+            val profileId = if (req.isPrivate) {
+                org.modafox.browser.profiles.WebProfiles.DEFAULT_ID
             } else {
-                val tab = openNewTabInBackground(
+                activeProfileId()
+            }
+            val tab = if (req.active) {
+                openNewTab(
+                    isIncognito = req.isPrivate,
                     url = resolvedUrl,
                     openerTabId = openerId,
-                    isIncognitoOverride = isPrivate
+                    profileId = profileId
                 )
-                tab.webView.session
+            } else {
+                openNewTabInBackground(
+                    url = resolvedUrl,
+                    openerTabId = openerId,
+                    isIncognitoOverride = req.isPrivate
+                )
             }
+            if (req.pinned && !tab.isPinned) {
+                tabManager.setPinned(listOf(tab.id), true)
+                onTabGroupsChanged()
+            }
+            req.index?.let { targetIndex ->
+                val scopeTabs = tabManager.tabs.filter {
+                    it.isIncognito == tab.isIncognito && (tab.isIncognito || it.profileId == tab.profileId)
+                }
+                val currentPos = scopeTabs.indexOfFirst { it.id == tab.id }
+                if (currentPos != -1 && scopeTabs.size > 1) {
+                    val clamped = targetIndex.coerceIn(0, scopeTabs.lastIndex)
+                    if (clamped != currentPos) {
+                        val reordered = scopeTabs.map { it.id }.toMutableList()
+                        reordered.removeAt(currentPos)
+                        reordered.add(clamped, tab.id)
+                        tabManager.reorderTo(reordered)
+                        onTabGroupsChanged()
+                    }
+                }
+            }
+            tab.webView.session
         }.getOrNull()
     }
     ModaFoxExtensions.tabCloser = { session ->

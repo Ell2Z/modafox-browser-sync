@@ -3,12 +3,14 @@ package org.modafox.browser.extensions
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.webkit.MimeTypeMap
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -20,8 +22,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import org.modafox.browser.R
 import org.modafox.browser.app.ModaFoxApplication
 import org.modafox.browser.browser.MainActivity
+import org.modafox.browser.browser.dialogs.ColorPickerRequest
+import org.modafox.browser.browser.dialogs.DateTimePickerRequest
+import org.modafox.browser.browser.dialogs.DateTimePickerType
+import org.modafox.browser.browser.dialogs.HttpAuthRequest
 import org.modafox.browser.browser.dialogs.JsDialogRequest
 import org.modafox.browser.browser.dialogs.JsDialogType
+import org.modafox.browser.browser.dialogs.SelectPickerOption
+import org.modafox.browser.browser.dialogs.SelectPickerRequest
 import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.browser.webview.UploadCache
@@ -36,13 +44,26 @@ import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes
 import org.mozilla.geckoview.WebExtensionController
 import org.mozilla.geckoview.WebResponse
 import java.util.WeakHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import org.modafox.browser.util.runQuietly
+
+data class ExtensionNewTabRequest(
+    val url: String,
+    val active: Boolean = true,
+    val isPrivate: Boolean = false,
+    val pinned: Boolean = false,
+    val index: Int? = null,
+    val discarded: Boolean = false,
+    val openInReaderMode: Boolean = false
+)
 
 object ModaFoxExtensions {
 
     const val BUILT_IN_ID = "modafox@modafox.org"
     const val STORE_URL = "https://addons.mozilla.org/android/"
     private const val UNSIGNED_PREFS = "modafox_unsigned_extensions"
+    private const val UNSIGNED_STATE_PREFS = "modafox_unsigned_state"
     private const val MAX_UNSIGNED_BYTES = 256L * 1024L * 1024L
     private const val MAX_PARALLEL_UPDATES = 4
     private const val TEMP_XPI_STALE_MS = 10L * 60L * 1000L
@@ -51,6 +72,8 @@ object ModaFoxExtensions {
 
     private lateinit var appContext: Context
     private var controller: WebExtensionController? = null
+    private var downloadDelegate: WebExtension.DownloadDelegate? = null
+    private var browsingDataDelegate: WebExtension.BrowsingDataDelegate? = null
     private val main = Handler(Looper.getMainLooper())
 
     val extensions = mutableStateListOf<ExtensionInfo>()
@@ -75,6 +98,18 @@ object ModaFoxExtensions {
         private set
     var popupDialog by mutableStateOf<JsDialogRequest?>(null)
         private set
+    var popupSelect by mutableStateOf<SelectPickerRequest?>(null)
+        private set
+    var popupColor by mutableStateOf<ColorPickerRequest?>(null)
+        private set
+    var popupDateTime by mutableStateOf<DateTimePickerRequest?>(null)
+        private set
+    var popupAuth by mutableStateOf<HttpAuthRequest?>(null)
+        private set
+    var popupPermission by mutableStateOf<ExtensionPopupPermissionRequest?>(null)
+        private set
+    var popupAndroidPermission by mutableStateOf<ExtensionAndroidPermissionRequest?>(null)
+        private set
     var unsignedRequest by mutableStateOf<UnsignedInstallRequest?>(null)
         private set
     var processDisabledPrompt by mutableStateOf(false)
@@ -92,7 +127,7 @@ object ModaFoxExtensions {
     private var unsignedPromptAt = 0L
     private var unsignedRestored = false
 
-    @Volatile var tabOpener: ((url: String, active: Boolean, isPrivate: Boolean) -> GeckoSession?)? = null
+    @Volatile var tabOpener: ((ExtensionNewTabRequest) -> GeckoSession?)? = null
     @Volatile var tabCloser: ((GeckoSession) -> Boolean)? = null
     @Volatile var tabUpdater: ((GeckoSession, WebExtension.UpdateTabDetails) -> Boolean)? = null
     @Volatile var tabOpenerOwner: Any? = null
@@ -106,6 +141,7 @@ object ModaFoxExtensions {
     private val sessionActions = WeakHashMap<GeckoSession, HashMap<String, WebExtension.Action>>()
     private val defaultPageActions = HashMap<String, WebExtension.Action>()
     private val sessionPageActions = WeakHashMap<GeckoSession, HashMap<String, WebExtension.Action>>()
+    private val sessionActionIcons = WeakHashMap<GeckoSession, HashMap<String, ImageBitmap>>()
     private val sessions = WeakHashMap<GeckoSession, Boolean>()
     private var activeSession: GeckoSession? = null
     private var refreshPosted = false
@@ -119,9 +155,12 @@ object ModaFoxExtensions {
         buttonPinned = prefs.getBoolean(BUTTON_PINNED_PREF, false)
         val c = runtime.webExtensionController
         controller = c
+        downloadDelegate = ExtensionDownloadBridge.createDelegate(appContext, c)
+        browsingDataDelegate = ExtensionBrowsingDataBridge.createDelegate(appContext)
         c.setPromptDelegate(promptDelegate)
         c.setAddonManagerDelegate(addonDelegate)
         c.setExtensionProcessDelegate(extensionProcessDelegate)
+        c.setDebuggerDelegate(debuggerDelegate)
         org.modafox.browser.browser.webview.ModaFoxGecko.io.execute {
             runQuietly { ExtensionUpdateWorker.schedule(appContext) }
         }
@@ -312,6 +351,8 @@ object ModaFoxExtensions {
         if (isBuiltIn(ext)) return
         ext.setActionDelegate(actionDelegate)
         ext.setTabDelegate(tabDelegate)
+        downloadDelegate?.let { runQuietly { ext.setDownloadDelegate(it) } }
+        browsingDataDelegate?.let { runQuietly { ext.setBrowsingDataDelegate(it) } }
         val known = synchronized(sessions) { sessions.keys.toList() }
         known.forEach {
             runQuietly { it.webExtensionController.setActionDelegate(ext, sessionActionDelegate) }
@@ -338,6 +379,7 @@ object ModaFoxExtensions {
     fun onSessionReopened(session: GeckoSession) {
         sessionActions.remove(session)
         sessionPageActions.remove(session)
+        sessionActionIcons.remove(session)
         onSessionCreated(session)
         if (activeSession === session) {
             val c = controller
@@ -353,6 +395,7 @@ object ModaFoxExtensions {
         synchronized(sessions) { sessions.remove(session) }
         sessionActions.remove(session)
         sessionPageActions.remove(session)
+        sessionActionIcons.remove(session)
         if (activeSession !== session) return
         activeSession = null
         actionVersion++
@@ -376,6 +419,8 @@ object ModaFoxExtensions {
         actionVersion++
     }
 
+    fun activeSessionOrNull(): GeckoSession? = activeSession
+
     fun actionFor(id: String): WebExtension.Action? {
         val version = actionVersion
         if (version < 0) return null
@@ -385,7 +430,7 @@ object ModaFoxExtensions {
             defaultBrowser != null && sessionBrowser != null -> runCatching { sessionBrowser.withDefault(defaultBrowser) }.getOrDefault(sessionBrowser)
             else -> sessionBrowser ?: defaultBrowser
         }
-        if (browserAction != null) return browserAction
+        if (browserAction != null && browserAction.enabled != false) return browserAction
 
         val defaultPage = defaultPageActions[id]
         val sessionPage = activeSession?.let { sessionPageActions[it]?.get(id) }
@@ -393,7 +438,14 @@ object ModaFoxExtensions {
             defaultPage != null && sessionPage != null -> runCatching { sessionPage.withDefault(defaultPage) }.getOrDefault(sessionPage)
             else -> sessionPage ?: defaultPage
         }
-        return pageAction?.takeIf { it.enabled == true }
+        return pageAction?.takeIf { it.enabled == true } ?: browserAction
+    }
+
+    fun actionIconFor(id: String): ImageBitmap? {
+        val version = actionVersion
+        if (version < 0) return null
+        val sessionIcon = activeSession?.let { sessionActionIcons[it]?.get(id) }
+        return sessionIcon ?: actionIcons[id] ?: icons[id]
     }
 
     fun clickAction(id: String) {
@@ -552,6 +604,30 @@ object ModaFoxExtensions {
     private fun unsignedPrefs(context: Context) =
         context.getSharedPreferences(UNSIGNED_PREFS, Context.MODE_PRIVATE)
 
+    private fun unsignedStatePrefs(context: Context) =
+        context.getSharedPreferences(UNSIGNED_STATE_PREFS, Context.MODE_PRIVATE)
+
+    private fun isUnsignedTracked(id: String): Boolean =
+        ::appContext.isInitialized && unsignedPrefs(appContext).contains(id)
+
+    private fun saveUnsignedEnabled(id: String, enabled: Boolean) {
+        if (!isUnsignedTracked(id)) return
+        unsignedStatePrefs(appContext).edit().putBoolean("enabled:$id", enabled).apply()
+    }
+
+    private fun saveUnsignedPrivate(id: String, allowed: Boolean) {
+        if (!isUnsignedTracked(id)) return
+        unsignedStatePrefs(appContext).edit().putBoolean("private:$id", allowed).apply()
+    }
+
+    private fun clearUnsignedState(id: String) {
+        if (!::appContext.isInitialized) return
+        unsignedStatePrefs(appContext).edit()
+            .remove("enabled:$id")
+            .remove("private:$id")
+            .apply()
+    }
+
     private fun copyBounded(input: java.io.InputStream, target: java.io.File): Boolean {
         var total = 0L
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -640,6 +716,8 @@ object ModaFoxExtensions {
             return
         }
         rememberUnsigned(id, staged)
+        saveUnsignedEnabled(id, true)
+        ProfileExtensions.set(appContext, activeProfileId(), id, true, liveEnabledIds())
         toastOnce("installed:$id", R.string.ext_toast_installed, res?.optString("name")?.ifBlank { id } ?: id)
         refresh()
     }
@@ -651,22 +729,67 @@ object ModaFoxExtensions {
         val entries = unsignedPrefs(appContext).all.mapNotNull { (id, value) -> (value as? String)?.let { id to it } }
         val known = entries.map { it.second }.toSet()
         dir.listFiles().orEmpty().filter { it.isFile && it.name !in known }.forEach { it.delete() }
-        entries.forEach { (id, name) ->
+        val valid = entries.filter { (id, name) ->
             val file = java.io.File(dir, name)
             if (!file.isFile) {
                 unsignedPrefs(appContext).edit().remove(id).apply()
-                return@forEach
-            }
+                clearUnsignedState(id)
+                false
+            } else true
+        }
+        if (valid.isEmpty()) return
+        val remaining = AtomicInteger(valid.size)
+        val restoredIds = java.util.Collections.synchronizedList(ArrayList<String>())
+        valid.forEach { (id, name) ->
+            val file = java.io.File(dir, name)
             ModaFoxGecko.installUnsignedAsync(file.absolutePath) { res ->
                 val newId = installedId(res)
-                if (newId != null && newId != id) rememberUnsigned(newId, file)
-                refresh()
+                if (newId != null) {
+                    if (newId != id) rememberUnsigned(newId, file)
+                    restoredIds.add(newId)
+                }
+                if (remaining.decrementAndGet() == 0) {
+                    restoreUnsignedStates(restoredIds.toSet())
+                }
             }
         }
     }
 
+    private fun restoreUnsignedStates(restoredIds: Set<String>) {
+        val c = controller ?: return
+        val statePrefs = unsignedStatePrefs(appContext)
+        val profileTarget = ProfileExtensions.read(appContext, activeProfileId())
+        c.list().accept(
+            { list ->
+                val restored = list.orEmpty().filter { it.id in restoredIds }
+                restored.forEach { ext ->
+                    register(ext)
+                    val wantPrivate = statePrefs.getBoolean("private:${ext.id}", false)
+                    if (wantPrivate && !ext.metaData.allowedInPrivateBrowsing) {
+                        c.setAllowedInPrivateBrowsing(ext, true).accept(
+                            { updated -> updated?.let { register(it) }; refresh() },
+                            { refresh() }
+                        )
+                    }
+                    val savedEnabled = statePrefs.getBoolean("enabled:${ext.id}", true)
+                    val profileAllows = profileTarget == null || ext.id in profileTarget
+                    val wantEnabled = savedEnabled && profileAllows
+                    if (!wantEnabled && ext.metaData.enabled) {
+                        c.disable(ext, WebExtensionController.EnableSource.USER).accept(
+                            { refresh() },
+                            { refresh() }
+                        )
+                    }
+                }
+                refresh()
+            },
+            { refresh() }
+        )
+    }
+
     private fun forgetUnsigned(id: String) {
         if (!::appContext.isInitialized) return
+        clearUnsignedState(id)
         val prefs = unsignedPrefs(appContext)
         val name = prefs.getString(id, null) ?: return
         runQuietly { java.io.File(unsignedDir(appContext), name).delete() }
@@ -779,6 +902,7 @@ object ModaFoxExtensions {
     private fun performSetEnabled(info: ExtensionInfo, enabled: Boolean) {
         val c = controller ?: return
         ProfileExtensions.set(appContext, activeProfileId(), info.id, enabled, liveEnabledIds())
+        saveUnsignedEnabled(info.id, enabled)
         setBusy(info.id, true)
         val result = if (enabled) {
             c.enable(info.raw, WebExtensionController.EnableSource.USER)
@@ -804,6 +928,7 @@ object ModaFoxExtensions {
 
     private fun performSetAllowedInPrivate(info: ExtensionInfo, allowed: Boolean) {
         val c = controller ?: return
+        saveUnsignedPrivate(info.id, allowed)
         setBusy(info.id, true)
         c.setAllowedInPrivateBrowsing(info.raw, allowed).accept(
             { ext ->
@@ -818,19 +943,50 @@ object ModaFoxExtensions {
         )
     }
 
-    fun setOptionalAccess(info: ExtensionInfo, permission: String?, origin: String?, granted: Boolean) {
-        performSetOptionalAccess(info, permission, origin, granted)
+    fun setOptionalAccess(
+        info: ExtensionInfo,
+        permission: String?,
+        origin: String?,
+        granted: Boolean,
+        dataCollection: String? = null
+    ) {
+        performSetOptionalAccess(info, permission, origin, granted, dataCollection)
     }
 
-    private fun performSetOptionalAccess(info: ExtensionInfo, permission: String?, origin: String?, granted: Boolean) {
+    fun grantOptionalOrigins(info: ExtensionInfo, origins: List<String>) {
+        val c = controller ?: return
+        val missing = origins.filter { it !in info.grantedOptionalOrigins }.distinct()
+        if (missing.isEmpty()) return
+        setBusy(info.id, true)
+        c.addOptionalPermissions(info.id, emptyArray(), missing.toTypedArray(), emptyArray()).accept(
+            { ext ->
+                ext?.let { register(it) }
+                setBusy(info.id, false)
+                refresh()
+            },
+            {
+                setBusy(info.id, false)
+                refresh()
+            }
+        )
+    }
+
+    private fun performSetOptionalAccess(
+        info: ExtensionInfo,
+        permission: String?,
+        origin: String?,
+        granted: Boolean,
+        dataCollection: String?
+    ) {
         val c = controller ?: return
         val perms = if (permission != null) arrayOf(permission) else emptyArray<String>()
         val origins = if (origin != null) arrayOf(origin) else emptyArray<String>()
+        val data = if (dataCollection != null) arrayOf(dataCollection) else emptyArray<String>()
         setBusy(info.id, true)
         val result = if (granted) {
-            c.addOptionalPermissions(info.id, perms, origins, emptyArray<String>())
+            c.addOptionalPermissions(info.id, perms, origins, data)
         } else {
-            c.removeOptionalPermissions(info.id, perms, origins, emptyArray<String>())
+            c.removeOptionalPermissions(info.id, perms, origins, data)
         }
         result.accept(
             { ext ->
@@ -1143,6 +1299,12 @@ object ModaFoxExtensions {
             loadIcon(action.icon, 96) { actionIcons[extension.id] = it }
         } else {
             sessionActions.getOrPut(session) { HashMap() }[extension.id] = action
+            if (action.icon != null) {
+                loadIcon(action.icon, 96) { bitmap ->
+                    sessionActionIcons.getOrPut(session) { HashMap() }[extension.id] = bitmap
+                    actionVersion++
+                }
+            }
         }
         actionVersion++
     }
@@ -1155,11 +1317,21 @@ object ModaFoxExtensions {
             }
         } else {
             sessionPageActions.getOrPut(session) { HashMap() }[extension.id] = action
-            if (extension.id !in actionIcons && action.icon != null) {
-                loadIcon(action.icon, 96) { actionIcons[extension.id] = it }
+            if (action.icon != null) {
+                loadIcon(action.icon, 96) { bitmap ->
+                    if (extension.id !in actionIcons) actionIcons[extension.id] = bitmap
+                    sessionActionIcons.getOrPut(session) { HashMap() }[extension.id] = bitmap
+                    actionVersion++
+                }
             }
         }
         actionVersion++
+    }
+
+    private val debuggerDelegate = object : WebExtensionController.DebuggerDelegate {
+        override fun onExtensionListUpdated() {
+            refresh()
+        }
     }
 
     private val extensionProcessDelegate = object : WebExtensionController.ExtensionProcessDelegate {
@@ -1220,13 +1392,35 @@ object ModaFoxExtensions {
             val url = createDetails.url?.takeIf { it.isNotBlank() } ?: "about:blank"
             val isPrivate = createDetails.cookieStoreId?.startsWith("firefox-private") == true
             if (isPrivate && !source.metaData.allowedInPrivateBrowsing) return null
-            val session = opener(url, createDetails.active != false, isPrivate)
+            val active = createDetails.active != false
+            val session = opener(
+                ExtensionNewTabRequest(
+                    url = url,
+                    active = active,
+                    isPrivate = isPrivate,
+                    pinned = createDetails.pinned == true,
+                    index = createDetails.index,
+                    discarded = createDetails.discarded == true,
+                    openInReaderMode = createDetails.openInReaderMode == true
+                )
+            )
+            if (active && session != null) bringMainActivityToFrontIfNeeded()
             return GeckoResult.fromValue(session)
         }
 
         override fun onOpenOptionsPage(source: WebExtension) {
             showOptions(source)
         }
+    }
+
+    private fun bringMainActivityToFrontIfNeeded() {
+        val current = (appContext as? ModaFoxApplication)?.currentActivity
+        if (current is MainActivity) return
+        val host = current ?: appContext
+        val intent = Intent(host, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (host !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runQuietly { host.startActivity(intent) }
     }
 
     fun showOptions(extension: WebExtension) {
@@ -1255,13 +1449,22 @@ object ModaFoxExtensions {
             }
         }
         session.promptDelegate = popupPromptDelegate
+        session.permissionDelegate = popupPermissionDelegate
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {
             override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
                 popup?.takeIf { it.session === session }?.canGoBack = canGoBack
             }
 
             override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
-                openInTab(uri)
+                val target = uri.ifBlank { "about:blank" }
+                val opener = tabOpener
+                val linked = opener?.invoke(ExtensionNewTabRequest(url = target, active = true, isPrivate = false))
+                if (linked != null) {
+                    bringMainActivityToFrontIfNeeded()
+                    closePopup()
+                    return GeckoResult.fromValue(linked)
+                }
+                openInTab(target)
                 closePopup()
                 return null
             }
@@ -1270,8 +1473,11 @@ object ModaFoxExtensions {
                 session: GeckoSession,
                 request: GeckoSession.NavigationDelegate.LoadRequest
             ): GeckoResult<AllowOrDeny>? {
+                if (request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW) {
+                    return GeckoResult.fromValue(AllowOrDeny.ALLOW)
+                }
                 val target = request.uri
-                if (target.startsWith("http://") || target.startsWith("https://")) {
+                if (target.startsWith("http://", true) || target.startsWith("https://", true)) {
                     openInTab(target)
                     closePopup()
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
@@ -1288,8 +1494,19 @@ object ModaFoxExtensions {
         val current = popup ?: return
         popup = null
         finishFilePick(emptyList())
+        finishAndroidPermission(false)
         popupDialog?.cancel()
         popupDialog = null
+        popupSelect?.onCancel?.invoke()
+        popupSelect = null
+        popupColor?.onCancel?.invoke()
+        popupColor = null
+        popupDateTime?.onCancel?.invoke()
+        popupDateTime = null
+        popupAuth?.cancel()
+        popupAuth = null
+        popupPermission?.decide(false)
+        popupPermission = null
         main.postDelayed({ runQuietly { current.session.close() } }, 400)
     }
 
@@ -1299,9 +1516,37 @@ object ModaFoxExtensions {
         request.onResult(uris)
     }
 
+    fun finishAndroidPermission(granted: Boolean) {
+        val request = popupAndroidPermission ?: return
+        popupAndroidPermission = null
+        request.onResult(granted)
+    }
+
+    fun answerPopupPermission(request: ExtensionPopupPermissionRequest, allow: Boolean) {
+        request.decide(allow)
+        if (popupPermission === request) popupPermission = null
+    }
+
     fun dismissPopupDialog(request: JsDialogRequest) {
         request.cancel()
         if (popupDialog === request) popupDialog = null
+    }
+
+    fun dismissPopupSelect(request: SelectPickerRequest) {
+        if (popupSelect === request) popupSelect = null
+    }
+
+    fun dismissPopupColor(request: ColorPickerRequest) {
+        if (popupColor === request) popupColor = null
+    }
+
+    fun dismissPopupDateTime(request: DateTimePickerRequest) {
+        if (popupDateTime === request) popupDateTime = null
+    }
+
+    fun dismissPopupAuth(request: HttpAuthRequest) {
+        request.cancel()
+        if (popupAuth === request) popupAuth = null
     }
 
     private fun pickerMimeTypes(raw: Array<String>?): Array<String> {
@@ -1325,6 +1570,88 @@ object ModaFoxExtensions {
             return
         }
         if (!ResponseDownloads.save(currentActivityContext(), response)) toast(R.string.download_response_failed)
+    }
+
+    private val popupPermissionDelegate = object : GeckoSession.PermissionDelegate {
+        override fun onAndroidPermissionsRequest(
+            session: GeckoSession,
+            permissions: Array<String>?,
+            callback: GeckoSession.PermissionDelegate.Callback
+        ) {
+            val perms = permissions.orEmpty().filter { it.isNotBlank() }.toTypedArray()
+            if (perms.isEmpty() || perms.all { ContextCompat.checkSelfPermission(appContext, it) == PackageManager.PERMISSION_GRANTED }) {
+                callback.grant()
+                return
+            }
+            if (popup == null || popup?.session !== session) {
+                callback.reject()
+                return
+            }
+            finishAndroidPermission(false)
+            popupAndroidPermission = ExtensionAndroidPermissionRequest(perms) { granted ->
+                if (granted) callback.grant() else callback.reject()
+            }
+        }
+
+        override fun onContentPermissionRequest(
+            session: GeckoSession,
+            perm: GeckoSession.PermissionDelegate.ContentPermission
+        ): GeckoResult<Int> {
+            val current = popup
+            if (current == null || current.session !== session) {
+                return GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
+            }
+            return when (perm.permission) {
+                GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE,
+                GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE,
+                GeckoSession.PermissionDelegate.PERMISSION_PERSISTENT_STORAGE,
+                GeckoSession.PermissionDelegate.PERMISSION_STORAGE_ACCESS ->
+                    GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW)
+                GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION,
+                GeckoSession.PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION,
+                GeckoSession.PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS,
+                GeckoSession.PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS -> {
+                    val messageRes = when (perm.permission) {
+                        GeckoSession.PermissionDelegate.PERMISSION_GEOLOCATION -> R.string.ext_perm_geolocation
+                        GeckoSession.PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> R.string.ext_perm_notifications
+                        else -> R.string.ext_popup_perm_local_network
+                    }
+                    val result = GeckoResult<Int>()
+                    popupPermission?.decide(false)
+                    popupPermission = ExtensionPopupPermissionRequest(current.title, messageRes) { allow ->
+                        result.complete(
+                            if (allow) GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
+                            else GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY
+                        )
+                    }
+                    result
+                }
+                else -> GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY)
+            }
+        }
+
+        override fun onMediaPermissionRequest(
+            session: GeckoSession,
+            uri: String,
+            video: Array<GeckoSession.PermissionDelegate.MediaSource>?,
+            audio: Array<GeckoSession.PermissionDelegate.MediaSource>?,
+            callback: GeckoSession.PermissionDelegate.MediaCallback
+        ) {
+            val current = popup
+            if (current == null || current.session !== session || (video.isNullOrEmpty() && audio.isNullOrEmpty())) {
+                callback.reject()
+                return
+            }
+            val messageRes = when {
+                !video.isNullOrEmpty() && !audio.isNullOrEmpty() -> R.string.ext_popup_perm_camera_mic
+                !video.isNullOrEmpty() -> R.string.ext_popup_perm_camera
+                else -> R.string.ext_popup_perm_mic
+            }
+            popupPermission?.decide(false)
+            popupPermission = ExtensionPopupPermissionRequest(current.title, messageRes) { allow ->
+                if (allow) callback.grant(video?.firstOrNull(), audio?.firstOrNull()) else callback.reject()
+            }
+        }
     }
 
     private val popupPromptDelegate = object : GeckoSession.PromptDelegate {
@@ -1371,6 +1698,206 @@ object ModaFoxExtensions {
             return result
         }
 
+        override fun onBeforeUnloadPrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.BeforeUnloadPrompt
+        ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
+            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+            dialog(
+                session, JsDialogType.BeforeUnload, prompt.title, "",
+                { result.complete(prompt.confirm(AllowOrDeny.ALLOW)) },
+                { result.complete(prompt.confirm(AllowOrDeny.DENY)) }
+            )
+            return result
+        }
+
+        override fun onPopupPrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.PopupPrompt
+        ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? =
+            GeckoResult.fromValue(prompt.confirm(AllowOrDeny.ALLOW))
+
+        override fun onAuthPrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.AuthPrompt
+        ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
+            val current = popup
+            if (current == null || current.session !== session) return GeckoResult.fromValue(prompt.dismiss())
+            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+            val uri = prompt.authOptions.uri.orEmpty()
+            val host = runCatching { Uri.parse(uri).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: current.title
+            val secure = uri.startsWith("https://", true) || uri.startsWith("moz-extension://", true)
+            popupAuth?.cancel()
+            popupAuth = HttpAuthRequest(
+                host = host,
+                realm = prompt.message.orEmpty(),
+                isSecure = secure,
+                onSignIn = { user, pass -> result.complete(prompt.confirm(user, pass)) },
+                onCancel = { result.complete(prompt.dismiss()) }
+            )
+            return result
+        }
+
+        override fun onChoicePrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.ChoicePrompt
+        ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
+            val current = popup
+            if (current == null || current.session !== session) return null
+            if (prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MENU) return null
+            val multiple = prompt.type == GeckoSession.PromptDelegate.ChoicePrompt.Type.MULTIPLE
+            val options = ArrayList<SelectPickerOption>()
+            for (choice in prompt.choices) {
+                val children = choice.items
+                if (children != null && children.isNotEmpty()) {
+                    for (child in children) {
+                        if (child.separator) continue
+                        options.add(
+                            SelectPickerOption(
+                                value = child.id,
+                                label = child.label.orEmpty(),
+                                selected = child.selected,
+                                disabled = child.disabled || choice.disabled,
+                                group = choice.label.orEmpty()
+                            )
+                        )
+                    }
+                } else if (!choice.separator) {
+                    options.add(
+                        SelectPickerOption(
+                            value = choice.id,
+                            label = choice.label.orEmpty(),
+                            selected = choice.selected,
+                            disabled = choice.disabled,
+                            group = null
+                        )
+                    )
+                }
+            }
+            if (options.isEmpty()) return null
+            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+            val finished = AtomicBoolean(false)
+            popupSelect?.onCancel?.invoke()
+            popupSelect = SelectPickerRequest(
+                id = "ext_select_${SystemClock.elapsedRealtimeNanos()}",
+                title = prompt.title.orEmpty(),
+                options = options,
+                multiple = multiple,
+                onApply = { values ->
+                    if (finished.compareAndSet(false, true)) {
+                        result.complete(
+                            when {
+                                multiple -> prompt.confirm(values.toTypedArray())
+                                values.isNotEmpty() -> prompt.confirm(values[0])
+                                else -> prompt.dismiss()
+                            }
+                        )
+                    }
+                },
+                onCancel = {
+                    if (finished.compareAndSet(false, true)) result.complete(prompt.dismiss())
+                }
+            )
+            return result
+        }
+
+        override fun onColorPrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.ColorPrompt
+        ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
+            val current = popup
+            if (current == null || current.session !== session) return GeckoResult.fromValue(prompt.dismiss())
+            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+            val finished = AtomicBoolean(false)
+            popupColor?.onCancel?.invoke()
+            popupColor = ColorPickerRequest(
+                id = "ext_color_${SystemClock.elapsedRealtimeNanos()}",
+                value = prompt.defaultValue.orEmpty(),
+                onApply = { color ->
+                    if (finished.compareAndSet(false, true)) result.complete(prompt.confirm(color))
+                },
+                onCancel = {
+                    if (finished.compareAndSet(false, true)) result.complete(prompt.dismiss())
+                }
+            )
+            return result
+        }
+
+        override fun onDateTimePrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.DateTimePrompt
+        ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
+            val current = popup
+            if (current == null || current.session !== session) return GeckoResult.fromValue(prompt.dismiss())
+            val pickerType = when (prompt.type) {
+                GeckoSession.PromptDelegate.DateTimePrompt.Type.DATE -> DateTimePickerType.Date
+                GeckoSession.PromptDelegate.DateTimePrompt.Type.TIME -> DateTimePickerType.Time
+                GeckoSession.PromptDelegate.DateTimePrompt.Type.MONTH -> DateTimePickerType.Month
+                GeckoSession.PromptDelegate.DateTimePrompt.Type.WEEK -> DateTimePickerType.Week
+                else -> DateTimePickerType.DateTimeLocal
+            }
+            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+            val finished = AtomicBoolean(false)
+            popupDateTime?.onCancel?.invoke()
+            popupDateTime = DateTimePickerRequest(
+                id = "ext_dt_${SystemClock.elapsedRealtimeNanos()}",
+                type = pickerType,
+                value = prompt.defaultValue.orEmpty(),
+                onApply = { value ->
+                    if (finished.compareAndSet(false, true)) result.complete(prompt.confirm(value))
+                },
+                onCancel = {
+                    if (finished.compareAndSet(false, true)) result.complete(prompt.dismiss())
+                }
+            )
+            return result
+        }
+
+        override fun onSharePrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.SharePrompt
+        ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
+            val content = listOfNotNull(
+                prompt.text?.takeIf { it.isNotBlank() },
+                prompt.uri?.takeIf { it.isNotBlank() }
+            ).joinToString("\n")
+            if (content.isBlank()) {
+                return GeckoResult.fromValue(prompt.confirm(GeckoSession.PromptDelegate.SharePrompt.Result.ABORT))
+            }
+            val host = currentActivityContext()
+            val send = Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, content)
+            prompt.title?.takeIf { it.isNotBlank() }?.let { send.putExtra(Intent.EXTRA_SUBJECT, it) }
+            val chooser = Intent.createChooser(send, null).apply {
+                if (host !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val ok = runCatching { host.startActivity(chooser) }.isSuccess
+            return GeckoResult.fromValue(
+                prompt.confirm(
+                    if (ok) GeckoSession.PromptDelegate.SharePrompt.Result.SUCCESS
+                    else GeckoSession.PromptDelegate.SharePrompt.Result.FAILURE
+                )
+            )
+        }
+
+        override fun onFolderUploadPrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.FolderUploadPrompt
+        ): GeckoResult<GeckoSession.PromptDelegate.PromptResponse> {
+            val result = GeckoResult<GeckoSession.PromptDelegate.PromptResponse>()
+            val dirName = prompt.directoryName.orEmpty().ifBlank { "folder" }
+            dialog(
+                session,
+                JsDialogType.Confirm,
+                appContext.getString(R.string.folder_upload_message, dirName),
+                "",
+                { result.complete(prompt.confirm(AllowOrDeny.ALLOW)) },
+                { result.complete(prompt.confirm(AllowOrDeny.DENY)) }
+            )
+            return result
+        }
+
         override fun onFilePrompt(session: GeckoSession, prompt: GeckoSession.PromptDelegate.FilePrompt): GeckoResult<GeckoSession.PromptDelegate.PromptResponse>? {
             val current = popup
             if (current == null || current.session !== session) return GeckoResult.fromValue(prompt.dismiss())
@@ -1400,7 +1927,7 @@ object ModaFoxExtensions {
     fun openInTab(url: String, context: Context? = null) {
         val current = (appContext as? ModaFoxApplication)?.currentActivity
         val opener = tabOpener
-        if (opener != null && current is MainActivity && opener(url, true, false) != null) {
+        if (opener != null && current is MainActivity && opener(ExtensionNewTabRequest(url = url, active = true, isPrivate = false)) != null) {
             return
         }
         val host = context ?: current ?: appContext

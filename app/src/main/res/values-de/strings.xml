@@ -1926,6 +1926,12 @@
     <string name="ext_update_review_badge">Update erfordert Prüfung</string>
     <string name="ext_update_review_summary">Durch ein Hintergrund-Update wurden neue Berechtigungen angefordert.</string>
     <string name="ext_update_review_action">Prüfen</string>
+    <string name="ext_needs_site_access">Website-Zugriff erforderlich</string>
+    <string name="ext_needs_site_access_summary">Website-Berechtigungen erteilen, damit diese Erweiterung auf Seiten ausgeführt werden kann</string>
+    <string name="ext_popup_perm_camera">Dieser Erweiterung erlauben, Ihre Kamera zu verwenden?</string>
+    <string name="ext_popup_perm_mic">Dieser Erweiterung erlauben, Ihr Mikrofon zu verwenden?</string>
+    <string name="ext_popup_perm_camera_mic">Dieser Erweiterung erlauben, Ihre Kamera und Ihr Mikrofon zu verwenden?</string>
+    <string name="ext_popup_perm_local_network">Dieser Erweiterung erlauben, Geräte in Ihrem lokalen Netzwerk zu finden und sich damit zu verbinden?</string>
     <string name="tab_suspend_badge">Im Ruhezustand</string>
     <string name="tab_menu_suspend_background">Hintergrund-Tabs ruhend schalten</string>
     <string name="tab_menu_suspend_selected">Ausgewählte Tabs ruhend schalten</string>

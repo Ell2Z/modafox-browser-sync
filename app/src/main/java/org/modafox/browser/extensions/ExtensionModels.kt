@@ -28,13 +28,18 @@ class ExtensionInfo(
     val optionalPermissions: List<String>,
     val grantedOptionalPermissions: List<String>,
     val optionalOrigins: List<String>,
-    val grantedOptionalOrigins: List<String>
+    val grantedOptionalOrigins: List<String>,
+    val optionalDataCollection: List<String> = emptyList(),
+    val grantedOptionalDataCollection: List<String> = emptyList()
 ) {
     val risk: ExtensionRisk get() = ExtensionPermissions.risk(permissions, origins)
 
     val grantedPermissions: List<String> get() = permissions + grantedOptionalPermissions
 
     val grantedOrigins: List<String> get() = origins + grantedOptionalOrigins
+
+    val hasUngrantedOptionalOrigins: Boolean
+        get() = optionalOrigins.any { it !in grantedOptionalOrigins }
 
     val canToggle: Boolean
         get() = status != ExtensionStatus.BLOCKED && status != ExtensionStatus.INCOMPATIBLE
@@ -75,7 +80,9 @@ class ExtensionInfo(
                 optionalPermissions = arr(meta.optionalPermissions),
                 grantedOptionalPermissions = arr(meta.grantedOptionalPermissions),
                 optionalOrigins = arr(meta.optionalOrigins),
-                grantedOptionalOrigins = arr(meta.grantedOptionalOrigins)
+                grantedOptionalOrigins = arr(meta.grantedOptionalOrigins),
+                optionalDataCollection = arr(meta.optionalDataCollectionPermissions).filter { it != "none" },
+                grantedOptionalDataCollection = arr(meta.grantedOptionalDataCollectionPermissions).filter { it != "none" }
             )
         }
     }

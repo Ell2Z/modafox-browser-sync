@@ -1906,6 +1906,12 @@
     <string name="ext_update_review_badge">Bản cập nhật cần xem xét</string>
     <string name="ext_update_review_summary">Bản cập nhật nền đã yêu cầu các quyền mới.</string>
     <string name="ext_update_review_action">Xem xét</string>
+    <string name="ext_needs_site_access">Cần quyền truy cập trang web</string>
+    <string name="ext_needs_site_access_summary">Cấp quyền trang web để tiện ích mở rộng này có thể chạy trên các trang</string>
+    <string name="ext_popup_perm_camera">Cho phép tiện ích mở rộng này sử dụng máy ảnh của bạn?</string>
+    <string name="ext_popup_perm_mic">Cho phép tiện ích mở rộng này sử dụng micrô của bạn?</string>
+    <string name="ext_popup_perm_camera_mic">Cho phép tiện ích mở rộng này sử dụng máy ảnh và micrô của bạn?</string>
+    <string name="ext_popup_perm_local_network">Cho phép tiện ích mở rộng này tìm và kết nối với các thiết bị trên mạng cục bộ của bạn?</string>
     <string name="tab_suspend_badge">Đang ngủ</string>
     <string name="tab_menu_suspend_background">Tạm ngưng các thẻ nền</string>
     <string name="tab_menu_suspend_selected">Tạm ngưng các thẻ đã chọn</string>

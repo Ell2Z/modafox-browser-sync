@@ -1654,6 +1654,12 @@
     <string name="ext_update_review_badge">Update requires review</string>
     <string name="ext_update_review_summary">New permissions were requested by a background update.</string>
     <string name="ext_update_review_action">Review</string>
+    <string name="ext_needs_site_access">Site access needed</string>
+    <string name="ext_needs_site_access_summary">Grant website permissions so this extension can run on pages</string>
+    <string name="ext_popup_perm_camera">Allow this extension to use your camera?</string>
+    <string name="ext_popup_perm_mic">Allow this extension to use your microphone?</string>
+    <string name="ext_popup_perm_camera_mic">Allow this extension to use your camera and microphone?</string>
+    <string name="ext_popup_perm_local_network">Allow this extension to find and connect to devices on your local network?</string>
     <string name="tab_suspend_badge">Sleeping</string>
     <string name="tab_menu_suspend_background">Suspend background tabs</string>
     <string name="tab_menu_suspend_selected">Suspend selected tabs</string>

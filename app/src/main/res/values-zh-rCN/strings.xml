@@ -1906,6 +1906,12 @@
     <string name="ext_update_review_badge">更新需要审核</string>
     <string name="ext_update_review_summary">后台更新请求了新的权限。</string>
     <string name="ext_update_review_action">审核</string>
+    <string name="ext_needs_site_access">需要网站访问权限</string>
+    <string name="ext_needs_site_access_summary">授予网站权限，以便此扩展程序在页面上运行</string>
+    <string name="ext_popup_perm_camera">允许此扩展程序使用您的相机？</string>
+    <string name="ext_popup_perm_mic">允许此扩展程序使用您的麦克风？</string>
+    <string name="ext_popup_perm_camera_mic">允许此扩展程序使用您的相机和麦克风？</string>
+    <string name="ext_popup_perm_local_network">允许此扩展程序查找并连接您本地网络上的设备？</string>
     <string name="tab_suspend_badge">已休眠</string>
     <string name="tab_menu_suspend_background">休眠后台标签页</string>
     <string name="tab_menu_suspend_selected">休眠所选标签页</string>

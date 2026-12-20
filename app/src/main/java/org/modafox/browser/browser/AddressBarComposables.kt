@@ -77,8 +77,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -861,7 +863,7 @@ private fun PinnedExtensionButtons(activity: MainActivity, pinned: List<Extensio
         val action = ModaFoxExtensions.actionFor(info.id)
         val actionable = action != null && action.enabled != false
         val badge = action?.badgeText?.takeIf { it.isNotBlank() }
-        val bitmap = ModaFoxExtensions.actionIcons[info.id] ?: ModaFoxExtensions.icons[info.id]
+        val bitmap = ModaFoxExtensions.actionIconFor(info.id)
         Box(
             modifier = Modifier
                 .size(width = 38.dp, height = 46.dp)
@@ -889,6 +891,13 @@ private fun PinnedExtensionButtons(activity: MainActivity, pinned: List<Extensio
                 }
             }
             if (badge != null) {
+                val badgeBg = action.badgeBackgroundColor?.let { Color(it) } ?: colors.primary
+                val badgeFg = action.badgeTextColor?.let { Color(it) }
+                    ?: if (action.badgeBackgroundColor != null) {
+                        if (badgeBg.luminance() > 0.5f) Color.Black else Color.White
+                    } else {
+                        colors.onPrimary
+                    }
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
@@ -897,12 +906,12 @@ private fun PinnedExtensionButtons(activity: MainActivity, pinned: List<Extensio
                         .defaultMinSize(minWidth = 13.dp)
                         .height(13.dp)
                         .clip(RoundedCornerShape(6.5.dp))
-                        .background(colors.primary)
+                        .background(badgeBg)
                         .padding(horizontal = 3.dp)
                 ) {
                     Text(
                         text = badge,
-                        color = colors.onPrimary,
+                        color = badgeFg,
                         fontSize = 9.sp,
                         lineHeight = 9.sp,
                         fontWeight = FontWeight.Medium,

@@ -1,6 +1,8 @@
 package org.modafox.browser.extensions
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,11 +63,16 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
+import org.modafox.browser.browser.dialogs.ColorPickerDialog
+import org.modafox.browser.browser.dialogs.DateTimePickerDialog
+import org.modafox.browser.browser.dialogs.HttpAuthDialog
 import org.modafox.browser.browser.dialogs.JsDialog
+import org.modafox.browser.browser.dialogs.SelectPickerDialog
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxDialogActionFooter
 import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+import org.mozilla.geckoview.BasicSelectionActionDelegate
 import org.mozilla.geckoview.GeckoView
 import org.modafox.browser.util.runQuietly
 
@@ -97,12 +105,37 @@ fun ExtensionHost(bottomOffset: Dp? = null) {
     ModaFoxExtensions.popupDialog?.let { request ->
         JsDialog(request, hideStatusBar, hideSystemNavigation) { ModaFoxExtensions.dismissPopupDialog(request) }
     }
+    ModaFoxExtensions.popupSelect?.let { request ->
+        SelectPickerDialog(request, hideStatusBar, hideSystemNavigation) {
+            request.onCancel?.invoke()
+            ModaFoxExtensions.dismissPopupSelect(request)
+        }
+    }
+    ModaFoxExtensions.popupColor?.let { request ->
+        ColorPickerDialog(request, hideStatusBar, hideSystemNavigation) {
+            ModaFoxExtensions.dismissPopupColor(request)
+        }
+    }
+    ModaFoxExtensions.popupDateTime?.let { request ->
+        DateTimePickerDialog(request, hideStatusBar, hideSystemNavigation) {
+            ModaFoxExtensions.dismissPopupDateTime(request)
+        }
+    }
+    ModaFoxExtensions.popupAuth?.let { request ->
+        HttpAuthDialog(request, hideStatusBar, hideSystemNavigation) {
+            ModaFoxExtensions.dismissPopupAuth(request)
+        }
+    }
+    ModaFoxExtensions.popupPermission?.let { request ->
+        ExtensionPopupPermissionDialog(request, hideStatusBar, hideSystemNavigation)
+    }
     ExtensionInstallingIndicator(
         visible = ModaFoxExtensions.isInstallingIndicatorVisible,
         name = ModaFoxExtensions.installingName,
         bottomOffset = bottomOffset
     )
     ExtensionFilePicker()
+    ExtensionAndroidPermissionRequester()
 }
 
 @Composable
@@ -177,6 +210,60 @@ private fun ExtensionFilePicker() {
         }.isSuccess
         if (!launched) ModaFoxExtensions.finishFilePick(emptyList())
     }
+}
+
+@Composable
+private fun ExtensionAndroidPermissionRequester() {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        val granted = results.isNotEmpty() && results.values.all { it }
+        ModaFoxExtensions.finishAndroidPermission(granted)
+    }
+    val request = ModaFoxExtensions.popupAndroidPermission
+    LaunchedEffect(request) {
+        if (request == null || request.launched) return@LaunchedEffect
+        request.launched = true
+        val launched = runCatching { launcher.launch(request.permissions) }.isSuccess
+        if (!launched) ModaFoxExtensions.finishAndroidPermission(false)
+    }
+}
+
+@Composable
+private fun ExtensionPopupPermissionDialog(
+    request: ExtensionPopupPermissionRequest,
+    hideStatusBar: Boolean,
+    hideSystemNavigation: Boolean
+) {
+    val colors = LocalModaFoxColors.current
+    val deny = { ModaFoxExtensions.answerPopupPermission(request, false) }
+    ModaFoxDialog(
+        title = request.extensionName,
+        hideStatusBar = hideStatusBar,
+        hideSystemNavigation = hideSystemNavigation,
+        onDismiss = deny,
+        cancelable = true,
+        footer = {
+            ModaFoxDialogActionFooter(
+                onCancel = deny,
+                positiveLabel = stringResource(R.string.ext_prompt_allow),
+                onPositive = { ModaFoxExtensions.answerPopupPermission(request, true) },
+                cancelLabel = stringResource(R.string.ext_prompt_deny)
+            )
+        }
+    ) {
+        Text(
+            text = stringResource(request.messageRes),
+            color = colors.onSurface,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable
@@ -426,6 +513,7 @@ private fun ExtensionPopupDialog(popup: ExtensionPopup) {
         Box(
             Modifier
                 .fillMaxSize()
+                .imePadding()
                 .then(
                     if (popup.fullScreen) Modifier
                     else Modifier.clickable(interactionSource = noRipple, indication = null, onClick = close)
@@ -481,12 +569,18 @@ private fun ExtensionPopupDialog(popup: ExtensionPopup) {
                     val background = colors.popupBackground.toArgb()
                     AndroidView(
                         factory = { ctx ->
+                            ctx.findActivity()?.let { activity ->
+                                runQuietly { popup.session.selectionActionDelegate = BasicSelectionActionDelegate(activity) }
+                            }
                             GeckoView(ctx).apply {
                                 setBackgroundColor(background)
                                 setSession(popup.session)
                             }
                         },
-                        onRelease = { view -> runQuietly { view.releaseSession() } },
+                        onRelease = { view ->
+                            runQuietly { popup.session.selectionActionDelegate = null }
+                            runQuietly { view.releaseSession() }
+                        },
                         modifier = Modifier.fillMaxWidth().weight(1f)
                     )
                 }

@@ -1978,6 +1978,12 @@
     <string name="ext_update_review_badge">Kailangang suriin ang update</string>
     <string name="ext_update_review_summary">Humiling ng mga bagong pahintulot ang isang update sa background.</string>
     <string name="ext_update_review_action">Suriin</string>
+    <string name="ext_needs_site_access">Kailangan ng access sa site</string>
+    <string name="ext_needs_site_access_summary">Magbigay ng mga pahintulot sa website upang gumana ang extension na ito sa mga pahina</string>
+    <string name="ext_popup_perm_camera">Payagan ang extension na ito na gamitin ang iyong camera?</string>
+    <string name="ext_popup_perm_mic">Payagan ang extension na ito na gamitin ang iyong mikropono?</string>
+    <string name="ext_popup_perm_camera_mic">Payagan ang extension na ito na gamitin ang iyong camera at mikropono?</string>
+    <string name="ext_popup_perm_local_network">Payagan ang extension na ito na maghanap at kumonekta sa mga device sa iyong lokal na network?</string>
     <string name="tab_suspend_badge">Tulog</string>
     <string name="tab_menu_suspend_background">I-suspend ang mga background tab</string>
     <string name="tab_menu_suspend_selected">I-suspend ang mga napiling tab</string>

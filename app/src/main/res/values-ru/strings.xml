@@ -2023,6 +2023,12 @@
     <string name="ext_update_review_badge">Обновление требует проверки</string>
     <string name="ext_update_review_summary">Фоновое обновление запросило новые разрешения.</string>
     <string name="ext_update_review_action">Проверить</string>
+    <string name="ext_needs_site_access">Нужен доступ к сайтам</string>
+    <string name="ext_needs_site_access_summary">Предоставьте доступ к сайтам, чтобы расширение могло работать на страницах</string>
+    <string name="ext_popup_perm_camera">Разрешить этому расширению использовать вашу камеру?</string>
+    <string name="ext_popup_perm_mic">Разрешить этому расширению использовать ваш микрофон?</string>
+    <string name="ext_popup_perm_camera_mic">Разрешить этому расширению использовать вашу камеру и микрофон?</string>
+    <string name="ext_popup_perm_local_network">Разрешить этому расширению находить устройства в вашей локальной сети и подключаться к ним?</string>
     <string name="tab_suspend_badge">Спящая</string>
     <string name="tab_menu_suspend_background">Приостановить фоновые вкладки</string>
     <string name="tab_menu_suspend_selected">Приостановить выбранные вкладки</string>

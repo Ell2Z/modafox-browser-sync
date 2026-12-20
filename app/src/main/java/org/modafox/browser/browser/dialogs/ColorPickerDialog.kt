@@ -12,7 +12,9 @@ import java.util.Locale
 class ColorPickerRequest(
     val id: String,
     val value: String,
-    val webView: WeakReference<ModaFoxWebView>
+    val webView: WeakReference<ModaFoxWebView> = WeakReference(null),
+    val onApply: ((String) -> Unit)? = null,
+    val onCancel: (() -> Unit)? = null
 )
 
 private fun parseColorValue(value: String): Color {
@@ -29,6 +31,10 @@ internal fun ColorPickerDialog(request: ColorPickerRequest, hideStatusBar: Boole
     val initial = remember(request) { parseColorValue(request.value) }
 
     fun applyValue(value: String) {
+        request.onApply?.let {
+            it(value)
+            return
+        }
         val webView = request.webView.get() ?: return
         val quotedId = org.json.JSONObject.quote(request.id)
         val quoted = org.json.JSONObject.quote(value)
@@ -39,7 +45,10 @@ internal fun ColorPickerDialog(request: ColorPickerRequest, hideStatusBar: Boole
         initial = initial,
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
-        onDismiss = onDismiss
+        onDismiss = {
+            request.onCancel?.invoke()
+            onDismiss()
+        }
     ) { picked ->
         applyValue(formatColorValue(picked))
     }

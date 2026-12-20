@@ -1993,6 +1993,12 @@
     <string name="ext_update_review_badge">La actualización requiere revisión</string>
     <string name="ext_update_review_summary">Una actualización en segundo plano solicitó nuevos permisos.</string>
     <string name="ext_update_review_action">Revisar</string>
+    <string name="ext_needs_site_access">Acceso a sitios necesario</string>
+    <string name="ext_needs_site_access_summary">Concede permisos de sitios web para que esta extensión pueda ejecutarse en las páginas</string>
+    <string name="ext_popup_perm_camera">¿Permitir que esta extensión use tu cámara?</string>
+    <string name="ext_popup_perm_mic">¿Permitir que esta extensión use tu micrófono?</string>
+    <string name="ext_popup_perm_camera_mic">¿Permitir que esta extensión use tu cámara y micrófono?</string>
+    <string name="ext_popup_perm_local_network">¿Permitir que esta extensión busque y se conecte a dispositivos en tu red local?</string>
     <string name="tab_suspend_badge">En suspensión</string>
     <string name="tab_menu_suspend_background">Suspender pestañas en segundo plano</string>
     <string name="tab_menu_suspend_selected">Suspender pestañas seleccionadas</string>

@@ -264,6 +264,11 @@ object ModaFoxDownloadManager {
         runQuietly { DownloadPersistence.deleteProfile(context, profileId) }
     }
 
+    fun removeDownloadsSince(context: Context, sinceMillis: Long) {
+        val targets = downloadsFlow.value.filter { sinceMillis <= 0L || it.startedAt >= sinceMillis }
+        targets.forEach { remove(context, it.id, deleteFile = false) }
+    }
+
     fun reassignProfile(context: Context, profileId: String) {
         runQuietly { DownloadPersistence.reassignProfile(context, profileId) }
         downloadsFlow.value.filter { it.profileId == profileId }.forEach { item ->
@@ -946,7 +951,8 @@ object ModaFoxDownloadManager {
         startPaused: Boolean = false,
         locationMode: String? = null,
         customLocationUri: String? = null,
-        categorizeEnabled: Boolean? = null
+        categorizeEnabled: Boolean? = null,
+        onEnqueued: ((Int) -> Unit)? = null
     ) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val effectiveLocationMode = locationMode
@@ -959,7 +965,7 @@ object ModaFoxDownloadManager {
             promptInvalidLocation(context) {
                 enqueueBlob(
                     context, blob, filename, mimeType, startPaused,
-                    DownloadSettingsKeys.MODE_DEFAULT, null, effectiveCategorize
+                    DownloadSettingsKeys.MODE_DEFAULT, null, effectiveCategorize, onEnqueued
                 )
             }
             return
@@ -967,7 +973,7 @@ object ModaFoxDownloadManager {
         if (requestStoragePermissionIfNeeded(context, effectiveLocationMode) {
                 enqueueBlob(
                     context, blob, filename, mimeType, startPaused,
-                    effectiveLocationMode, effectiveCustomLocationUri, effectiveCategorize
+                    effectiveLocationMode, effectiveCustomLocationUri, effectiveCategorize, onEnqueued
                 )
             }
         ) return
@@ -982,9 +988,11 @@ object ModaFoxDownloadManager {
         )
         if (startPaused) {
             addPausedBlob(context, item.copy(status = DownloadStatus.PAUSED, totalBytes = blob.length()), blob, mimeType)
+            onEnqueued?.invoke(id)
             return
         }
         addNew(item)
+        onEnqueued?.invoke(id)
         startBlobMove(context, item, blob, mimeType)
     }
 
@@ -1154,14 +1162,15 @@ object ModaFoxDownloadManager {
         scheduledStartAtMillis: Long = 0L,
         categorizeEnabled: Boolean = DownloadSettingsKeys.DEFAULT_CATEGORIZE_DOWNLOADS,
         pageUrl: String = "",
-        startPaused: Boolean = false
+        startPaused: Boolean = false,
+        onEnqueued: ((Int) -> Unit)? = null
     ) {
         if (!DownloadFileHelper.isCustomLocationAccessible(context, locationMode, customLocationUri)) {
             promptInvalidLocation(context) {
                 enqueue(
                     context, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly,
                     splitParts, multithreadingParts, speedLimitBytesPerSec,
-                    DownloadSettingsKeys.MODE_DEFAULT, null, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused
+                    DownloadSettingsKeys.MODE_DEFAULT, null, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused, onEnqueued
                 )
             }
             return
@@ -1170,7 +1179,7 @@ object ModaFoxDownloadManager {
                 enqueue(
                     context, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly,
                     splitParts, multithreadingParts, speedLimitBytesPerSec,
-                    locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused
+                    locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused, onEnqueued
                 )
             }
         ) return
@@ -1195,9 +1204,11 @@ object ModaFoxDownloadManager {
             DownloadLog.i(id, "USER") { "Added to the list paused" }
             addNew(paused)
             persistLater(paused)
+            onEnqueued?.invoke(id)
             return
         }
         dispatchOrQueue(context, baseItem.copy(filename = previewName), ::addNew)
+        onEnqueued?.invoke(id)
     }
 
     fun enqueueMega(

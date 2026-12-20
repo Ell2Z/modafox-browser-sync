@@ -47,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -120,12 +122,15 @@ private fun ExtensionPanelRow(
     val on = info.status == ExtensionStatus.ON
     val action = if (on) ModaFoxExtensions.actionFor(info.id) else null
     val actionable = action != null && action.enabled != false
+    val needsAccess = on && info.hasUngrantedOptionalOrigins
     val subtitle = when {
         !on -> statusText(info.status).orEmpty()
+        needsAccess -> stringResource(R.string.ext_needs_site_access)
         action != null -> action.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.ext_quick_has_button)
         else -> stringResource(R.string.ext_quick_no_button)
     }
     val badge = action?.badgeText?.takeIf { it.isNotBlank() }
+    val rowIcon = if (on) ModaFoxExtensions.actionIconFor(info.id) else ModaFoxExtensions.icons[info.id]
     Row(
         Modifier
             .fillMaxWidth()
@@ -140,7 +145,7 @@ private fun ExtensionPanelRow(
             .padding(start = 10.dp, end = 2.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ExtensionIconTile(info, 34.dp, Modifier.alpha(if (on) 1f else 0.5f))
+        ExtensionIconTile(rowIcon, info.id, info.name, 34.dp, Modifier.alpha(if (on) 1f else 0.5f))
         Column(Modifier.weight(1f).padding(start = 10.dp, end = 4.dp)) {
             Text(
                 info.name,
@@ -152,22 +157,29 @@ private fun ExtensionPanelRow(
             )
             Text(
                 subtitle,
-                color = colors.secondaryText,
+                color = if (needsAccess) colors.primary else colors.secondaryText,
                 fontSize = 11.5.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
         if (badge != null) {
+            val badgeBg = action.badgeBackgroundColor?.let { Color(it) } ?: colors.primary
+            val badgeFg = action.badgeTextColor?.let { Color(it) }
+                ?: if (action.badgeBackgroundColor != null) {
+                    if (badgeBg.luminance() > 0.5f) Color.Black else Color.White
+                } else {
+                    colors.onPrimary
+                }
             Text(
                 badge,
-                color = colors.onPrimary,
+                color = badgeFg,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(colors.primary)
+                    .background(badgeBg)
                     .padding(horizontal = 7.dp, vertical = 2.dp)
             )
         }

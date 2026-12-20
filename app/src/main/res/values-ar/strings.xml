@@ -2006,6 +2006,12 @@
     <string name="ext_update_review_badge">يتطلب التحديث المراجعة</string>
     <string name="ext_update_review_summary">طلب تحديث في الخلفية أذونات جديدة.</string>
     <string name="ext_update_review_action">مراجعة</string>
+    <string name="ext_needs_site_access">يلزم الوصول إلى المواقع</string>
+    <string name="ext_needs_site_access_summary">امنح أذونات المواقع حتى يتمكن هذا الامتداد من العمل على الصفحات</string>
+    <string name="ext_popup_perm_camera">هل تسمح لهذا الامتداد باستخدام الكاميرا؟</string>
+    <string name="ext_popup_perm_mic">هل تسمح لهذا الامتداد باستخدام الميكروفون؟</string>
+    <string name="ext_popup_perm_camera_mic">هل تسمح لهذا الامتداد باستخدام الكاميرا والميكروفون؟</string>
+    <string name="ext_popup_perm_local_network">هل تسمح لهذا الامتداد بالعثور على الأجهزة على شبكتك المحلية والاتصال بها؟</string>
     <string name="tab_suspend_badge">خاملة</string>
     <string name="tab_menu_suspend_background">تعليق علامات التبويب في الخلفية</string>
     <string name="tab_menu_suspend_selected">تعليق علامات التبويب المحددة</string>

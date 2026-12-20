@@ -73,3 +73,24 @@ class ExtensionFileRequest(
 ) {
     var launched = false
 }
+
+class ExtensionAndroidPermissionRequest(
+    val permissions: Array<String>,
+    val onResult: (Boolean) -> Unit
+) {
+    var launched = false
+}
+
+class ExtensionPopupPermissionRequest(
+    val extensionName: String,
+    val messageRes: Int,
+    val onDecision: (Boolean) -> Unit
+) {
+    private var completed = false
+
+    fun decide(allow: Boolean) {
+        if (completed) return
+        completed = true
+        onDecision(allow)
+    }
+}

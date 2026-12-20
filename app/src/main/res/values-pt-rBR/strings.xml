@@ -1961,6 +1961,12 @@
     <string name="ext_update_review_badge">A atualização requer revisão</string>
     <string name="ext_update_review_summary">Novas permissões foram solicitadas por uma atualização em segundo plano.</string>
     <string name="ext_update_review_action">Revisar</string>
+    <string name="ext_needs_site_access">Acesso a sites necessário</string>
+    <string name="ext_needs_site_access_summary">Conceda permissões de sites para que esta extensão funcione nas páginas</string>
+    <string name="ext_popup_perm_camera">Permitir que esta extensão use sua câmera?</string>
+    <string name="ext_popup_perm_mic">Permitir que esta extensão use seu microfone?</string>
+    <string name="ext_popup_perm_camera_mic">Permitir que esta extensão use sua câmera e seu microfone?</string>
+    <string name="ext_popup_perm_local_network">Permitir que esta extensão encontre e se conecte a dispositivos na sua rede local?</string>
     <string name="tab_suspend_badge">Em espera</string>
     <string name="tab_menu_suspend_background">Suspender abas em segundo plano</string>
     <string name="tab_menu_suspend_selected">Suspender abas selecionadas</string>

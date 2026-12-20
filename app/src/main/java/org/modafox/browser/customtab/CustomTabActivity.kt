@@ -92,6 +92,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     override var confirmDialogConfig by mutableStateOf<ConfirmDialogConfig?>(null)
 
     private var webView: ModaFoxWebView? = null
+    private var previousActiveExtSession: org.mozilla.geckoview.GeckoSession? = null
     private var pageTitle by mutableStateOf("")
     private var pageUrl by mutableStateOf("")
     private var pageProgress by mutableIntStateOf(0)
@@ -352,15 +353,27 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
 
     override fun onResume() {
         super.onResume()
-        webView?.onResume()
+        webView?.let { view ->
+            view.onResume()
+            val prev = org.modafox.browser.extensions.ModaFoxExtensions.activeSessionOrNull()
+            if (prev !== view.session) previousActiveExtSession = prev
+            org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(view.session)
+        }
     }
 
     override fun onPause() {
-        webView?.onPause()
+        webView?.let { view ->
+            if (org.modafox.browser.extensions.ModaFoxExtensions.activeSessionOrNull() === view.session) {
+                val restore = previousActiveExtSession?.takeIf { it.isOpen }
+                org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(restore)
+            }
+            view.onPause()
+        }
         super.onPause()
     }
 
     override fun onDestroy() {
+        previousActiveExtSession = null
         jsDialogRequest?.cancel()
         filePathCallback?.onReceiveValue(null)
         webView?.destroy()

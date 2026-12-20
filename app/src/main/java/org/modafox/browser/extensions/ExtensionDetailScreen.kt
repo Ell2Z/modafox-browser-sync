@@ -91,6 +91,7 @@ fun ExtensionDetailScreen(
     val risk = ExtensionPermissions.risk(info.grantedPermissions, info.grantedOrigins)
     val optionalPerms = ExtensionPermissions.visible(info.optionalPermissions)
     val optionalHosts = info.optionalOrigins
+    val optionalData = info.optionalDataCollection
 
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -146,6 +147,42 @@ fun ExtensionDetailScreen(
                                     }
                                     Text(
                                         stringResource(R.string.ext_update_review_action),
+                                        color = colors.primary,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
+
+                        if (info.status == ExtensionStatus.ON && info.hasUngrantedOptionalOrigins) {
+                            SettingsSection(colors.primary.copy(alpha = 0.12f), bottomSpacing = 14.dp) {
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable(enabled = !busy) {
+                                            ModaFoxExtensions.grantOptionalOrigins(info, info.optionalOrigins)
+                                        }
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Filled.Language, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+                                    Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+                                        Text(
+                                            stringResource(R.string.ext_needs_site_access),
+                                            color = colors.onSurface,
+                                            fontSize = 14.5.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            stringResource(R.string.ext_needs_site_access_summary),
+                                            color = colors.secondaryText,
+                                            fontSize = 12.5.sp,
+                                            modifier = Modifier.padding(top = 2.dp)
+                                        )
+                                    }
+                                    Text(
+                                        stringResource(R.string.ext_prompt_allow),
                                         color = colors.primary,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -210,7 +247,7 @@ fun ExtensionDetailScreen(
                             }
                         }
 
-                        if (optionalPerms.isNotEmpty() || optionalHosts.isNotEmpty()) {
+                        if (optionalPerms.isNotEmpty() || optionalHosts.isNotEmpty() || optionalData.isNotEmpty()) {
                             SectionTitle(stringResource(R.string.ext_section_optional))
                             SettingsSection(colors.cardBackground, bottomSpacing = 14.dp) {
                                 Text(
@@ -243,6 +280,19 @@ fun ExtensionDetailScreen(
                                         risk = if (ExtensionPermissions.hostAccess(listOf(origin)).allSites) ExtensionRisk.HIGH else ExtensionRisk.MEDIUM,
                                         modifier = Modifier.clickable(enabled = !busy) {
                                             ModaFoxExtensions.setOptionalAccess(info, null, origin, !granted)
+                                        },
+                                        trailing = { ModaFoxSwitch(checked = granted) }
+                                    )
+                                }
+                                optionalData.forEach { dataKey ->
+                                    val granted = dataKey in info.grantedOptionalDataCollection
+                                    val labelRes = ExtensionPermissions.dataLabelRes(dataKey)
+                                    PermissionLine(
+                                        icon = Icons.Filled.Settings,
+                                        text = if (labelRes != null) stringResource(labelRes) else dataKey,
+                                        risk = ExtensionRisk.MEDIUM,
+                                        modifier = Modifier.clickable(enabled = !busy) {
+                                            ModaFoxExtensions.setOptionalAccess(info, null, null, !granted, dataCollection = dataKey)
                                         },
                                         trailing = { ModaFoxSwitch(checked = granted) }
                                     )

@@ -1958,6 +1958,12 @@
     <string name="ext_update_review_badge">अपडेट की समीक्षा आवश्यक है</string>
     <string name="ext_update_review_summary">बैकग्राउंड अपडेट द्वारा नई अनुमतियां मांगी गई हैं.</string>
     <string name="ext_update_review_action">समीक्षा करें</string>
+    <string name="ext_needs_site_access">साइट एक्सेस आवश्यक है</string>
+    <string name="ext_needs_site_access_summary">वेबसाइट अनुमतियाँ दें ताकि यह एक्सटेंशन पेजों पर चल सके</string>
+    <string name="ext_popup_perm_camera">क्या इस एक्सटेंशन को आपका कैमरा उपयोग करने की अनुमति दें?</string>
+    <string name="ext_popup_perm_mic">क्या इस एक्सटेंशन को आपका माइक्रोफ़ोन उपयोग करने की अनुमति दें?</string>
+    <string name="ext_popup_perm_camera_mic">क्या इस एक्सटेंशन को आपका कैमरा और माइक्रोफ़ोन उपयोग करने की अनुमति दें?</string>
+    <string name="ext_popup_perm_local_network">क्या इस एक्सटेंशन को आपके स्थानीय नेटवर्क पर डिवाइस खोजने और उनसे कनेक्ट करने की अनुमति दें?</string>
     <string name="tab_suspend_badge">निष्क्रिय</string>
     <string name="tab_menu_suspend_background">बैकग्राउंड टैब निलंबित करें</string>
     <string name="tab_menu_suspend_selected">चुने गए टैब निलंबित करें</string>

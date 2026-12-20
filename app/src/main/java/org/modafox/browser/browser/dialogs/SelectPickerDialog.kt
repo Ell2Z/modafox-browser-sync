@@ -49,7 +49,7 @@ data class SelectPickerRequest(
     val title: String,
     val options: List<SelectPickerOption>,
     val multiple: Boolean,
-    val webView: java.lang.ref.WeakReference<org.modafox.browser.browser.webview.ModaFoxWebView>,
+    val webView: java.lang.ref.WeakReference<org.modafox.browser.browser.webview.ModaFoxWebView> = java.lang.ref.WeakReference(null),
     val onApply: ((List<String>) -> Unit)? = null,
     val onCancel: (() -> Unit)? = null
 )

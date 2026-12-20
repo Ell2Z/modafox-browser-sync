@@ -1938,6 +1938,12 @@
     <string name="ext_update_review_badge">Pembaruan perlu ditinjau</string>
     <string name="ext_update_review_summary">Izin baru diminta oleh pembaruan di latar belakang.</string>
     <string name="ext_update_review_action">Tinjau</string>
+    <string name="ext_needs_site_access">Akses situs diperlukan</string>
+    <string name="ext_needs_site_access_summary">Berikan izin situs web agar ekstensi ini dapat berjalan di halaman</string>
+    <string name="ext_popup_perm_camera">Izinkan ekstensi ini menggunakan kamera Anda?</string>
+    <string name="ext_popup_perm_mic">Izinkan ekstensi ini menggunakan mikrofon Anda?</string>
+    <string name="ext_popup_perm_camera_mic">Izinkan ekstensi ini menggunakan kamera dan mikrofon Anda?</string>
+    <string name="ext_popup_perm_local_network">Izinkan ekstensi ini menemukan dan terhubung ke perangkat di jaringan lokal Anda?</string>
     <string name="tab_suspend_badge">Tidur</string>
     <string name="tab_menu_suspend_background">Tangguhkan tab latar belakang</string>
     <string name="tab_menu_suspend_selected">Tangguhkan tab terpilih</string>

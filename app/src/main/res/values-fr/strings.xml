@@ -1926,6 +1926,12 @@
     <string name="ext_update_review_badge">Mise à jour à examiner</string>
     <string name="ext_update_review_summary">De nouvelles autorisations ont été demandées par une mise à jour en arrière-plan.</string>
     <string name="ext_update_review_action">Examiner</string>
+    <string name="ext_needs_site_access">Accès aux sites requis</string>
+    <string name="ext_needs_site_access_summary">Accordez les autorisations de site web pour que cette extension puisse s\'exécuter sur les pages</string>
+    <string name="ext_popup_perm_camera">Autoriser cette extension à utiliser votre caméra ?</string>
+    <string name="ext_popup_perm_mic">Autoriser cette extension à utiliser votre microphone ?</string>
+    <string name="ext_popup_perm_camera_mic">Autoriser cette extension à utiliser votre caméra et votre microphone ?</string>
+    <string name="ext_popup_perm_local_network">Autoriser cette extension à rechercher et à se connecter aux appareils de votre réseau local ?</string>
     <string name="tab_suspend_badge">En veille</string>
     <string name="tab_menu_suspend_background">Mettre en veille les onglets en arrière-plan</string>
     <string name="tab_menu_suspend_selected">Mettre en veille les onglets sélectionnés</string>

@@ -42,7 +42,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | `app`, `base`, `util` | `ModaFoxApplication`, shared Activity/lifecycle helpers, utilities |
 | `browser` | `MainActivity`, `MainScreen`, `MainUiState`, address bar, `SearchOverlay`, search engines/suggestions/keyword shortcuts (`SearchShortcutStore`, `SearchShortcutIcon`), `ShareActionReceiver`, plus subpackages (`cookiescontrol`, `delegates`, `devtools`, `dialogs`, `find`, `home`, `localfile`, `menu`, `qr`, `reader`, `sheets`, `siteinfo`, `suggestions`, `toolbar`, `video`, `webview`, `widget`) |
 | `tabs` | Tab lifecycle & persistence (`TabManager`, `TabDatabase`, `TabSessionManager`), inactive suspension (`InactiveTabsPolicy`), tab groups, switcher UI, thumbnails, recently closed |
-| `extensions` | AMO & `.xpi` installs, isolated extension process + crash recovery, `ExtensionHost`, `ExtensionUpdateWorker`, per-profile state |
+| `extensions` | AMO & `.xpi` installs, isolated extension process + crash recovery, `ExtensionDelegates` (`DownloadDelegate`, `BrowsingDataDelegate`), `DebuggerDelegate`, `ExtensionHost` popup/options session parity, `ExtensionUpdateWorker`, per-profile & unsigned state persistence |
 | `downloads` | Multi-part `ParallelDownloader`, `ModaFoxDownloadManager`, auto-tuning, background workers/services, unified `DownloadsScreen`, scheduler, limiters, `mega/` |
 | `mediacapture`, `media` | Stream detection, HLS/DASH parsing, Media3 muxing, previews, `MediaPlaybackService` background playback |
 | `translation` | On-device GeckoView translations (`ModaFoxTranslations`, `TranslateBar`) |
