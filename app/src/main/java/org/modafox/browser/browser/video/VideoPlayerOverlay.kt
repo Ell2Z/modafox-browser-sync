@@ -145,6 +145,8 @@ private sealed interface PlayerFeedback {
 private fun formatRate(rate: Float): String =
     NumberFormat.getInstance().apply { maximumFractionDigits = 2 }.format(rate)
 
+private val FloatingPillShape = RoundedCornerShape(50)
+
 @Composable
 internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
     val video = state.video
@@ -192,10 +194,15 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
         val top = candidate.top - origin.y
         val right = candidate.right - origin.x
         val bottom = candidate.bottom - origin.y
+        val defaultBottomReserve = if (savedFraction == null && (bottom - top) >= with(density) { 140.dp.roundToPx() }) {
+            with(density) { 56.dp.roundToPx() }
+        } else {
+            0
+        }
         val anchorMinX = maxOf((left + margin).toFloat(), minX)
         val anchorMaxX = minOf((right - barSize.width - margin).toFloat(), maxX)
         val anchorMinY = maxOf((top + margin).toFloat(), minY)
-        val anchorMaxY = minOf((bottom - barSize.height - margin).toFloat(), maxY)
+        val anchorMaxY = minOf((bottom - barSize.height - margin - defaultBottomReserve).toFloat(), maxY)
         val fitsAnchor = anchorMaxX >= anchorMinX && anchorMaxY >= anchorMinY
 
         val activeDrag = dragPos
@@ -257,8 +264,8 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
             activity.tabManager.tabs.firstOrNull { it.id == candidateTabId }?.webView?.url.orEmpty()
         }
         val showDownload = state.isMediaCaptureEnabled && (mediaCaptureCount > 0 || isYouTubeUrl(activeUrl))
-        val dragElevation by animateDpAsState(if (dragging) 12.dp else 6.dp, label = "vt_bar_elev")
-        val dragScale by animateFloatAsState(if (dragging) 1.03f else 1f, label = "vt_bar_scale")
+        val dragElevation = animateFloatAsState(if (dragging) 12f else 6f, label = "vt_bar_elev")
+        val dragScale = animateFloatAsState(if (dragging) 1.03f else 1f, label = "vt_bar_scale")
 
         AnimatedVisibility(
             visible = shouldShow,
@@ -268,12 +275,15 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
         ) {
             Surface(
                 color = colors.popupBackground.copy(alpha = 0.94f),
-                shape = RoundedCornerShape(50),
-                shadowElevation = dragElevation,
+                shape = FloatingPillShape,
                 modifier = Modifier
                     .graphicsLayer {
-                        scaleX = dragScale
-                        scaleY = dragScale
+                        val s = dragScale.value
+                        scaleX = s
+                        scaleY = s
+                        shadowElevation = dragElevation.value.dp.toPx()
+                        shape = FloatingPillShape
+                        clip = false
                     }
                     .onSizeChanged { barSize = it }
                     .pointerInput(Unit) {
@@ -458,7 +468,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
     val canPip = controller.canPip
     val canBackground = controller.canBackground
     val canRotate = Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || LocalConfiguration.current.smallestScreenWidthDp < 600
-    var controlsVisible by remember { mutableStateOf(true) }
+    var controlsVisible by remember { mutableStateOf(false) }
     var locked by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf<VideoPanel?>(null) }
     var feedback by remember { mutableStateOf<PlayerFeedback?>(null) }
@@ -469,6 +479,11 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
     var boostRestore by remember { mutableFloatStateOf(1f) }
     val title = controller.title
     val overlayInsets = WindowInsets.displayCutout.union(WindowInsets.navigationBars)
+
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos { }
+        controlsVisible = true
+    }
 
     LaunchedEffect(controlsVisible, video.paused, touchStamp, panel, locked, scrubMs) {
         if (controlsVisible && panel == null && scrubMs == null && (locked || !video.paused)) {

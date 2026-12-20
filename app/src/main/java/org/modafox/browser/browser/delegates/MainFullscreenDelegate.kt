@@ -17,7 +17,9 @@ internal fun MainActivity.onShowCustomView(view: View, callback: CustomViewCallb
     val ctrl = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
     ctrl.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
     ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-    applyFullscreenOrientation(view, retry = true)
+    window.decorView.post {
+        if (fullscreenView === view) applyFullscreenOrientation(view, retry = true)
+    }
 }
 
 private fun MainActivity.applyFullscreenOrientation(view: View, retry: Boolean) {
