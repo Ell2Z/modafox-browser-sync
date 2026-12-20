@@ -142,8 +142,8 @@ internal fun TabGroupCard(
     )
     val borderWidthDp = animateFloatAsState(
         when {
-            highlighted -> 2.5f
-            allSelected || containsActive -> 2f
+            highlighted -> 3.5f
+            allSelected || containsActive -> 2.75f
             else -> 0f
         },
         label = "groupCardBorderWidth"

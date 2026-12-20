@@ -277,8 +277,8 @@ internal fun TabMenuCard(
 
     val borderWidthDp = animateFloatAsState(
         when {
-            mergeHighlighted -> 3f
-            isActive || selected -> 2f
+            mergeHighlighted -> 3.5f
+            isActive || selected -> 2.75f
             else -> 0f
         },
         label = "cardBorderWidth"
