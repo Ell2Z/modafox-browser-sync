@@ -101,12 +101,11 @@
             return null;
         }
         if (tag === 'CANVAS') {
-            if (el.width >= 32 && el.height >= 32 && el.width * el.height <= 16777216) {
-                try { return { u: el.toDataURL('image/png'), a: label(el) }; } catch (e) {}
-            }
             return null;
         }
-        if (allowBackground && el !== document.documentElement && el !== document.body) {
+        if (allowBackground && el !== document.documentElement && el !== document.body &&
+            tag !== 'BUTTON' && tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA' &&
+            el.getAttribute('role') !== 'button' && !el.isContentEditable) {
             var bg = backgroundUrl(el);
             if (bg) return { u: bg, a: label(el) };
         }
@@ -173,16 +172,21 @@
     }
 
     window.addEventListener('contextmenu', function(e) {
-        var image = null;
-        var link = '';
-        try {
-            var target = e.composedPath ? e.composedPath()[0] : e.target;
-            image = findImage(e.clientX, e.clientY, target);
-            var a = target && target.closest ? target.closest('a[href]') : null;
-            if (a) link = a.href || '';
-        } catch (err) {}
-        try {
-            ModaFoxImageHit.report(image ? image.u : '', image ? image.a : '', link);
-        } catch (err) {}
-    }, true);
+        var target = e.composedPath ? e.composedPath()[0] : e.target;
+        var cx = e.clientX;
+        var cy = e.clientY;
+        setTimeout(function() {
+            if (e.defaultPrevented) return;
+            var image = null;
+            var link = '';
+            try {
+                image = findImage(cx, cy, target);
+                var a = target && target.closest ? target.closest('a[href]') : null;
+                if (a) link = a.href || '';
+            } catch (err) {}
+            try {
+                ModaFoxImageHit.report(image ? image.u : '', image ? image.a : '', link);
+            } catch (err) {}
+        }, 0);
+    }, false);
 })();

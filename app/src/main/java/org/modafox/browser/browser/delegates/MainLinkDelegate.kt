@@ -58,17 +58,27 @@ private fun MainActivity.collectLongPress(webView: ModaFoxWebView, update: (Long
     var hit = longPressHits[webView]
     if (hit == null) {
         if (System.currentTimeMillis() - lastLongPressResolvedAt < 600) return
-        val created = LongPressHit()
-        longPressHits[webView] = created
-        ModaFoxGecko.main.postDelayed({
-            if (longPressHits[webView] === created) {
-                longPressHits.remove(webView)
-                resolveLongPress(webView, created)
-            }
-        }, 350)
-        hit = created
+        hit = LongPressHit()
+        longPressHits[webView] = hit
     }
+    val prevGeckoSeen = hit.geckoSeen
     update(hit)
+    if (hit.geckoSeen && !prevGeckoSeen) {
+        val pending = hit
+        ModaFoxGecko.main.postDelayed({
+            if (longPressHits[webView] === pending) {
+                longPressHits.remove(webView)
+                resolveLongPress(webView, pending)
+            }
+        }, 140)
+    } else if (!hit.geckoSeen && hit.scriptSeen) {
+        val stale = hit
+        ModaFoxGecko.main.postDelayed({
+            if (longPressHits[webView] === stale && !stale.geckoSeen) {
+                longPressHits.remove(webView)
+            }
+        }, 400)
+    }
     if (hit.geckoSeen && hit.scriptSeen) {
         longPressHits.remove(webView)
         resolveLongPress(webView, hit)
@@ -76,14 +86,16 @@ private fun MainActivity.collectLongPress(webView: ModaFoxWebView, update: (Long
 }
 
 private fun MainActivity.resolveLongPress(webView: ModaFoxWebView, hit: LongPressHit) {
+    // Match Firefox/Iceraven: GeckoView's onContextMenu is the single gatekeeper.
+    // Never open a menu when the page prevented default (e.g. HTML5 games/custom menus).
+    val info = hit.gecko ?: return
     lastLongPressResolvedAt = System.currentTimeMillis()
     if (tabManager.activeTab?.webView !== webView) return
     if (uiState.linkLongPressRequest != null || uiState.imageLongPressRequest != null) return
-    val info = hit.gecko
-    val geckoImage = if (info?.type == ContextMenuInfo.TYPE_IMAGE) info.srcUrl.orEmpty() else ""
+    val geckoImage = if (info.type == ContextMenuInfo.TYPE_IMAGE) info.srcUrl.orEmpty() else ""
     val image = hit.image.ifEmpty { geckoImage }
-    val link = info?.linkUrl.orEmpty().ifEmpty { if (image.isNotEmpty()) hit.link else "" }
-    val alt = (info?.altText ?: info?.title).orEmpty().trim().ifEmpty { hit.alt.trim() }
+    val link = info.linkUrl.orEmpty().ifEmpty { if (image.isNotEmpty()) hit.link else "" }
+    val alt = (info.altText ?: info.title).orEmpty().trim().ifEmpty { hit.alt.trim() }
     when {
         link.isNotEmpty() -> showTrackedLinkLongPressSheet(webView, link, image, alt)
         image.isNotEmpty() -> showImageLongPressFor(webView, image, alt)
