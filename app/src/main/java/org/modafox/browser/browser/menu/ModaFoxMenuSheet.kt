@@ -115,6 +115,8 @@ private val SecondaryMoreOrder = listOf(
     CustomizableMenuItem.SHARE
 )
 
+private val MappedMenuItems = QuickTabItems + LibraryItems + PrimaryToolOrder + SecondaryMoreOrder
+
 /**
  * ModaFox Material 3 Expressive 3-dot bottom sheet menu layout,
  * preserving every ModaFox browser option, toggle, extension panel, long-press shortcut,
@@ -134,27 +136,28 @@ internal fun ModaFoxSheetMenuLayout(
     val groupGap = 12.dp
     var moreExpanded by remember { mutableStateOf(false) }
 
-    val quickTabEntries = listOf(
-        CustomizableMenuItem.NEW_TAB,
-        CustomizableMenuItem.NEW_INCOGNITO_TAB,
-        CustomizableMenuItem.NEW_PROFILE_TAB
-    ).mapNotNull { entriesByItem[it] }
-
-    val libraryEntries = listOf(
-        CustomizableMenuItem.HISTORY,
-        CustomizableMenuItem.BOOKMARKS,
-        CustomizableMenuItem.DOWNLOADS
-    ).mapNotNull { entriesByItem[it] }
-
-    val primaryToolEntries = PrimaryToolOrder.mapNotNull { entriesByItem[it] }
-    val secondaryMoreEntries = SecondaryMoreOrder.mapNotNull { entriesByItem[it] }
-
-    // Safety net: any future visible item not listed above still renders cleanly in More
-    val mapped = QuickTabItems + LibraryItems + PrimaryToolOrder + SecondaryMoreOrder
-    val extraEntries = entriesByItem.entries
-        .filter { it.key !in mapped }
-        .map { it.value }
-    val allMoreEntries = secondaryMoreEntries + extraEntries
+    val grouped = remember(entriesByItem) {
+        val quickTabs = listOf(
+            CustomizableMenuItem.NEW_TAB,
+            CustomizableMenuItem.NEW_INCOGNITO_TAB,
+            CustomizableMenuItem.NEW_PROFILE_TAB
+        ).mapNotNull { entriesByItem[it] }
+        val library = listOf(
+            CustomizableMenuItem.HISTORY,
+            CustomizableMenuItem.BOOKMARKS,
+            CustomizableMenuItem.DOWNLOADS
+        ).mapNotNull { entriesByItem[it] }
+        val primary = PrimaryToolOrder.mapNotNull { entriesByItem[it] }
+        val secondary = SecondaryMoreOrder.mapNotNull { entriesByItem[it] }
+        val extra = entriesByItem.entries
+            .filter { it.key !in MappedMenuItems }
+            .map { it.value }
+        Triple(quickTabs, library, primary to (secondary + extra))
+    }
+    val quickTabEntries = grouped.first
+    val libraryEntries = grouped.second
+    val primaryToolEntries = grouped.third.first
+    val allMoreEntries = grouped.third.second
 
     val extensionCount = if (preview) 2 else ModaFoxExtensions.extensions.size
     val extensionsDesc = if (extensionCount > 0) {
@@ -767,7 +770,8 @@ private fun MenuSheetPageHeaderCard(
                 contentAlignment = Alignment.Center
             ) {
                 if (favicon != null) {
-                    Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(22.dp))
+                    val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
+                    Image(faviconBitmap, contentDescription = null, modifier = Modifier.size(22.dp))
                 } else {
                     Text(
                         host.firstOrNull()?.uppercase().orEmpty(),

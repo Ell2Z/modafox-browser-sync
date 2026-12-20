@@ -100,6 +100,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.listscreen.ListMenuItem
@@ -415,16 +416,26 @@ internal fun SearchOverlay(
     }
 
     val fieldRow = @Composable {
+        val startPad = if (showHomeButton) 4.dp else 10.dp
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = SuggestionContentMaxWidth)
-                .padding(
-                    start = if (showHomeButton) 4.dp else 10.dp,
-                    end = pillEndPadding.value.dp,
-                    top = 6.dp,
-                    bottom = 6.dp
-                ),
+                .layout { measurable, constraints ->
+                    val startPx = startPad.roundToPx()
+                    val endPx = pillEndPadding.value.dp.roundToPx()
+                    val topPx = 6.dp.roundToPx()
+                    val bottomPx = 6.dp.roundToPx()
+                    val horizontal = startPx + endPx
+                    val vertical = topPx + bottomPx
+                    val placeable = measurable.measure(constraints.offset(-horizontal, -vertical))
+                    layout(
+                        (placeable.width + horizontal).coerceIn(constraints.minWidth, constraints.maxWidth),
+                        (placeable.height + vertical).coerceIn(constraints.minHeight, constraints.maxHeight)
+                    ) {
+                        placeable.placeRelative(startPx, topPx)
+                    }
+                },
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (showHomeButton) {
@@ -661,7 +672,7 @@ internal fun SearchOverlay(
             modifier = Modifier.fillMaxSize().nestedScroll(hideKeyboardOnDrag)
         ) {
             if (shortcutMatches.isNotEmpty()) {
-                item(key = "shortcut_matches") {
+                item(key = "shortcut_matches", contentType = "shortcuts") {
                     ShortcutSuggestionsBar(
                         shortcuts = shortcutMatches,
                         onSelect = { activateShortcut(it) },
@@ -670,7 +681,7 @@ internal fun SearchOverlay(
                 }
             }
             if (showCurrentPage) {
-                item(key = "current_page") {
+                item(key = "current_page", contentType = "current_page") {
                     CurrentPageCard(
                         url = currentPageUrl,
                         title = currentPageTitle,
@@ -692,7 +703,7 @@ internal fun SearchOverlay(
                 }
             }
             if (showPaste) {
-                item(key = "paste") {
+                item(key = "paste", contentType = "paste") {
                     ClipboardSuggestionCard(
                         suggestion = clipboardSuggestion,
                         revealedText = revealedClip,
@@ -707,7 +718,7 @@ internal fun SearchOverlay(
                 }
             }
             if (showFavorites) {
-                item(key = "favorites") {
+                item(key = "favorites", contentType = "favorites") {
                     FavoritesGrid(
                         sites = favorites,
                         onClick = { choose(SuggestionItem(it.url, it.label(), SuggestionType.BOOKMARK)) },
@@ -715,7 +726,7 @@ internal fun SearchOverlay(
                     )
                 }
             }
-            items(sections, key = { it.type?.name ?: "mixed" }) { section ->
+            items(sections, key = { it.type?.name ?: "mixed" }, contentType = { "section" }) { section ->
                 SuggestionSectionCard(
                     section = section,
                     query = query,
@@ -896,8 +907,9 @@ internal fun EngineIcon(engine: SearchEngineOption, size: Dp) {
             .then(if (needsLightDisc) Modifier.background(androidx.compose.ui.graphics.Color.White) else Modifier)
     ) {
         if (favicon != null) {
+            val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
             Image(
-                bitmap = favicon.asImageBitmap(),
+                bitmap = faviconBitmap,
                 contentDescription = null,
                 contentScale = if (needsLightDisc) androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier
