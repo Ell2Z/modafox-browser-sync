@@ -838,6 +838,8 @@
     <string name="link_share">Bagikan link</string>
     <string name="link_address_copied">Alamat link disalin</string>
     <string name="link_text_copied">Teks link disalin</string>
+    <string name="long_press_section_link">Link</string>
+    <string name="long_press_section_image">Gambar</string>
 
     <string name="https_only">Mode Khusus HTTPS</string>
     <string name="https_only_summary">Alihkan koneksi HTTP ke HTTPS dan blokir situs yang tidak mendukungnya</string>

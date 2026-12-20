@@ -844,6 +844,8 @@
     <string name="link_share">Compartilhar link</string>
     <string name="link_address_copied">Endereço do link copiado</string>
     <string name="link_text_copied">Texto do link copiado</string>
+    <string name="long_press_section_link">Link</string>
+    <string name="long_press_section_image">Imagem</string>
 
     <string name="https_only">Modo somente HTTPS</string>
     <string name="https_only_summary">Redirecionar conexões HTTP para HTTPS e bloquear sites que não oferecem suporte</string>

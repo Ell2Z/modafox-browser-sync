@@ -851,6 +851,8 @@
     <string name="link_share">مشاركة الرابط</string>
     <string name="link_address_copied">تم نسخ عنوان الرابط</string>
     <string name="link_text_copied">تم نسخ نص الرابط</string>
+    <string name="long_press_section_link">رابط</string>
+    <string name="long_press_section_image">صورة</string>
     <string name="https_only">وضع HTTPS فقط</string>
     <string name="https_only_summary">إعادة توجيه اتصالات HTTP إلى HTTPS وحظر المواقع التي لا تدعمه</string>
     <string name="https_only_blocked_title">هذا الموقع لا يدعم HTTPS</string>

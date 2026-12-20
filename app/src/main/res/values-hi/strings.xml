@@ -844,6 +844,8 @@
     <string name="link_share">लिंक शेयर करें</string>
     <string name="link_address_copied">लिंक का पता कॉपी हो गया</string>
     <string name="link_text_copied">लिंक का टेक्स्ट कॉपी हो गया</string>
+    <string name="long_press_section_link">लिंक</string>
+    <string name="long_press_section_image">इमेज</string>
 
     <string name="https_only">सिर्फ़ HTTPS मोड</string>
     <string name="https_only_summary">HTTP कनेक्शन को HTTPS पर भेजें और जो साइटें इसे सपोर्ट नहीं करतीं, उन्हें ब्लॉक करें</string>

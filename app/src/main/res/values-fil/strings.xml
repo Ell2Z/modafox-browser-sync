@@ -844,6 +844,8 @@
     <string name="link_share">Ibahagi ang link</string>
     <string name="link_address_copied">Nakopya ang address ng link</string>
     <string name="link_text_copied">Nakopya ang text ng link</string>
+    <string name="long_press_section_link">Link</string>
+    <string name="long_press_section_image">Larawan</string>
 
     <string name="https_only">HTTPS-Only Mode</string>
     <string name="https_only_summary">I-redirect ang mga HTTP na koneksyon papuntang HTTPS at i-block ang mga site na hindi ito sinusuportahan</string>

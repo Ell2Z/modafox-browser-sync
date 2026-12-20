@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -91,25 +90,9 @@ internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainA
         action()
     }
 
-    val isDataUri = request.imageUrl.startsWith("data:")
-    val urlFilename = if (!isDataUri) {
-        request.imageUrl.substringAfterLast("/").substringBefore("?")
-            .takeIf { it.length > 4 && it.contains(".") }
-            ?: runCatching {
-                val uri = android.net.Uri.parse(request.imageUrl)
-                listOf("u", "url", "src", "img", "imgurl").firstNotNullOfOrNull { key ->
-                    uri.getQueryParameter(key)?.let { param ->
-                        URLDecoder.decode(param, "UTF-8")
-                            .substringAfterLast("/").substringBefore("?")
-                            .takeIf { it.contains(".") }
-                    }
-                }
-            }.getOrNull()
-    } else null
-    val displayTitle = request.pageTitle.ifEmpty {
-        if (isDataUri) stringResource(R.string.image_embedded_title) else urlFilename ?: request.imageUrl
-    }
+    val displayTitle = resolveImageDisplayTitle(request.imageUrl, request.pageTitle)
 
+    val incognito = remember { activity.isIncognitoActive() }
     val showTabActions = !request.isStandalone || request.isPreviewContext
     val listState = rememberLazyListState()
     val configuration = LocalConfiguration.current
@@ -125,8 +108,9 @@ internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainA
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         contentWindowInsets = { ModaFoxSheetWindowInsets },
-        containerColor = colors.popupBackground,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
+        shape = LongPressSheetShape,
+        containerColor = colors.background,
+        dragHandle = { LongPressSheetDragHandle() }
     ) {
         org.modafox.browser.ui.ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxSheetHeight).nestedScroll(flingBoundaryConnection), state = listState) {
@@ -145,7 +129,7 @@ internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainA
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
-                    ImageThumbnail(request.imageUrl, request.referer)
+                    LongPressImageThumbnail(request.imageUrl, request.referer)
                     Text(
                         text = displayTitle,
                         color = colors.secondaryText,
@@ -200,7 +184,7 @@ internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainA
                         LongPressActionRow(androidx.compose.material.icons.Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.image_open_in_new_tab)) {
                             dismissAnd { activity.onImageOpenInNewTab(request.imageUrl) }
                         }
-                        if (activity.isIncognitoActive()) {
+                        if (incognito) {
                             LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Visibility, stringResource(R.string.image_open_in_normal_tab)) {
                                 dismissAnd { activity.onImageOpenInNormalTab(request.imageUrl) }
                             }
@@ -225,7 +209,31 @@ internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainA
 }
 
 @Composable
-private fun ImageThumbnail(imageUrl: String, referer: String) {
+internal fun resolveImageDisplayTitle(imageUrl: String, pageTitle: String): String {
+    val isDataUri = imageUrl.startsWith("data:")
+    val urlFilename = remember(imageUrl, isDataUri) {
+        if (!isDataUri) {
+            imageUrl.substringAfterLast("/").substringBefore("?")
+                .takeIf { it.length > 4 && it.contains(".") }
+                ?: runCatching {
+                    val uri = android.net.Uri.parse(imageUrl)
+                    listOf("u", "url", "src", "img", "imgurl").firstNotNullOfOrNull { key ->
+                        uri.getQueryParameter(key)?.let { param ->
+                            URLDecoder.decode(param, "UTF-8")
+                                .substringAfterLast("/").substringBefore("?")
+                                .takeIf { it.contains(".") }
+                        }
+                    }
+                }.getOrNull()
+        } else null
+    }
+    return pageTitle.ifEmpty {
+        if (isDataUri) stringResource(R.string.image_embedded_title) else urlFilename ?: imageUrl
+    }
+}
+
+@Composable
+internal fun LongPressImageThumbnail(imageUrl: String, referer: String) {
     val context = LocalContext.current
     val colors = LocalModaFoxColors.current
     var drawable by remember(imageUrl) { mutableStateOf<Drawable?>(null) }
@@ -238,7 +246,7 @@ private fun ImageThumbnail(imageUrl: String, referer: String) {
     }
 
     val placeholderDrawable = rememberVectorDrawable(androidx.compose.material.icons.Icons.Filled.Public, 48)
-    val cardShape = RoundedCornerShape(LongPressCardCorner)
+    val cardShape = RoundedCornerShape(topStart = LongPressCardCorner, topEnd = LongPressCardCorner)
 
     AndroidView(
         factory = { ctx ->

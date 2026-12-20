@@ -1014,6 +1014,8 @@
     <string name="link_share">Share link</string>
     <string name="link_address_copied">Link address copied</string>
     <string name="link_text_copied">Link text copied</string>
+    <string name="long_press_section_link">Link</string>
+    <string name="long_press_section_image">Image</string>
 
     <string name="https_only">HTTPS-Only Mode</string>
     <string name="https_only_summary">Redirect HTTP connections to HTTPS and block sites that don\u2019t support it</string>

@@ -827,6 +827,8 @@
     <string name="link_share">Link teilen</string>
     <string name="link_address_copied">Linkadresse kopiert</string>
     <string name="link_text_copied">Linktext kopiert</string>
+    <string name="long_press_section_link">Link</string>
+    <string name="long_press_section_image">Bild</string>
     <string name="https_only">Nur-HTTPS-Modus</string>
     <string name="https_only_summary">HTTP-Verbindungen auf HTTPS umleiten und Websites blockieren, die es nicht unterstützen</string>
     <string name="https_only_blocked_title">Diese Website unterstützt kein HTTPS</string>

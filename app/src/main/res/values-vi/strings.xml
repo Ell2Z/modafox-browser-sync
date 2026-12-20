@@ -821,6 +821,8 @@
     <string name="link_share">Chia sẻ liên kết</string>
     <string name="link_address_copied">Đã sao chép địa chỉ liên kết</string>
     <string name="link_text_copied">Đã sao chép văn bản liên kết</string>
+    <string name="long_press_section_link">Liên kết</string>
+    <string name="long_press_section_image">Hình ảnh</string>
     <string name="https_only">Chế độ chỉ HTTPS</string>
     <string name="https_only_summary">Chuyển hướng các kết nối HTTP sang HTTPS và chặn những trang web không hỗ trợ HTTPS</string>
     <string name="https_only_blocked_title">Trang web này không hỗ trợ HTTPS</string>

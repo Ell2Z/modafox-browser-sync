@@ -856,6 +856,8 @@
     <string name="link_share">Поделиться ссылкой</string>
     <string name="link_address_copied">Адрес ссылки скопирован</string>
     <string name="link_text_copied">Текст ссылки скопирован</string>
+    <string name="long_press_section_link">Ссылка</string>
+    <string name="long_press_section_image">Изображение</string>
 
     <string name="https_only">Режим только HTTPS</string>
     <string name="https_only_summary">Перенаправлять HTTP-соединения на HTTPS и блокировать сайты, которые его не поддерживают</string>
