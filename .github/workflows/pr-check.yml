@@ -55,6 +55,35 @@ jobs:
       - name: Grant Execute Permission for gradlew
         run: chmod +x gradlew
 
+      - name: Check translation key parity
+        run: |
+          python3 -c '
+          import os, re, sys, xml.etree.ElementTree as ET
+          def load(path):
+              root = ET.parse(path).getroot()
+              return {el.attrib["name"]: "".join(el.itertext()) for el in root.findall("string") if el.attrib.get("translatable") != "false"}
+          base = load("app/src/main/res/values/strings.xml")
+          ph = re.compile(r"%(?:\d+\$)?[sd]")
+          ok = True
+          for d in sorted(os.listdir("app/src/main/res")):
+              if not d.startswith("values-") or d in ("values-night", "values-night-v31", "values-v31"):
+                  continue
+              loc = load(f"app/src/main/res/{d}/strings.xml")
+              if set(base) != set(loc):
+                  print(f"MISMATCH {d}: miss={sorted(set(base)-set(loc))} extra={sorted(set(loc)-set(base))}")
+                  ok = False
+              for k in set(base) & set(loc):
+                  if sorted(ph.findall(base[k])) != sorted(ph.findall(loc[k])):
+                      print(f"PLACEHOLDER {d} {k}: {base[k]!r} vs {loc[k]!r}")
+                      ok = False
+          if not ok:
+              sys.exit(1)
+          print(f"Locale parity OK ({len(base)} keys)")
+          '
+
+      - name: Run unit tests
+        run: ./gradlew testGithubDebugUnitTest
+
       - name: Build arm64-v8a Debug APK
         run: ./gradlew assembleGithubDebug -PonlyAbi=arm64-v8a
 
