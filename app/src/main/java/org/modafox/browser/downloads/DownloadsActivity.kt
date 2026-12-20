@@ -199,8 +199,10 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
                     }
                 }
 
+                val hasActiveDownloads = remember(allItems) { allItems.any { it.status in DownloadStatus.NOT_FINISHED } }
                 var tick by remember { mutableStateOf(0L) }
-                LaunchedEffect(Unit) {
+                LaunchedEffect(hasActiveDownloads) {
+                    if (!hasActiveDownloads) return@LaunchedEffect
                     while (true) {
                         delay(1000)
                         tick++

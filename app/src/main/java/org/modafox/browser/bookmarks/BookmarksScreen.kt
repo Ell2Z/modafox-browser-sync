@@ -852,11 +852,14 @@ private fun BookmarkRow(
                     tint = colors.onPrimary,
                     modifier = Modifier.size(22.dp)
                 )
-                favicon != null -> Image(
-                    bitmap = favicon.asImageBitmap(),
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp).clip(RoundedCornerShape(4.dp))
-                )
+                favicon != null -> {
+                    val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
+                    Image(
+                        bitmap = faviconBitmap,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp).clip(RoundedCornerShape(4.dp))
+                    )
+                }
                 else -> Icon(
                     Icons.Filled.Public,
                     contentDescription = null,

@@ -403,10 +403,13 @@ private fun HistoryRow(
                     androidx.compose.material.icons.Icons.Filled.Check,
                     contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(22.dp)
                 )
-                favicon != null -> Image(
-                    bitmap = favicon.asImageBitmap(), contentDescription = null,
-                    modifier = Modifier.size(22.dp).clip(RoundedCornerShape(4.dp))
-                )
+                favicon != null -> {
+                    val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
+                    Image(
+                        bitmap = faviconBitmap, contentDescription = null,
+                        modifier = Modifier.size(22.dp).clip(RoundedCornerShape(4.dp))
+                    )
+                }
                 else -> Icon(
                     if (isUrl) androidx.compose.material.icons.Icons.Filled.Public else androidx.compose.material.icons.Icons.Filled.Search,
                     contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp)
