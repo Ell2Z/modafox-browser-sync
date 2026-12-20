@@ -212,13 +212,13 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
         if (activeDrag != null) {
             x = activeDrag.x.coerceIn(minX, maxX).roundToInt()
             y = activeDrag.y.coerceIn(minY, maxY).roundToInt()
+        } else if (saved != null) {
+            val (fx, fy) = saved
+            x = (minX + fx * (maxX - minX)).roundToInt().coerceIn(minX.roundToInt(), maxX.roundToInt())
+            y = (minY + fy * (maxY - minY)).roundToInt().coerceIn(minY.roundToInt(), maxY.roundToInt())
         } else {
-            val fx = saved?.first ?: 1f
-            val fy = saved?.second ?: 1f
-            val effMaxX = anchorMaxX.coerceAtLeast(anchorMinX)
-            val effMaxY = anchorMaxY.coerceAtLeast(anchorMinY)
-            x = (anchorMinX + fx * (effMaxX - anchorMinX)).roundToInt().coerceIn(minX.roundToInt(), maxX.roundToInt())
-            y = (anchorMinY + fy * (effMaxY - anchorMinY)).roundToInt().coerceIn(minY.roundToInt(), maxY.roundToInt())
+            x = anchorMaxX.coerceAtLeast(anchorMinX).roundToInt().coerceIn(minX.roundToInt(), maxX.roundToInt())
+            y = anchorMaxY.coerceAtLeast(anchorMinY).roundToInt().coerceIn(minY.roundToInt(), maxY.roundToInt())
         }
 
         val inView = liveCandidate != null && (fitsAnchor || activeDrag != null) && !state.isFullscreen
@@ -243,10 +243,6 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
         val latestMaxX by rememberUpdatedState(maxX)
         val latestMinY by rememberUpdatedState(minY)
         val latestMaxY by rememberUpdatedState(maxY)
-        val latestAnchorMinX by rememberUpdatedState(anchorMinX)
-        val latestAnchorMaxX by rememberUpdatedState(anchorMaxX)
-        val latestAnchorMinY by rememberUpdatedState(anchorMinY)
-        val latestAnchorMaxY by rememberUpdatedState(anchorMaxY)
 
         val candidateTabId = candidate.tabId
         val mediaItems by if (state.isMediaCaptureEnabled && candidateTabId != null) {
@@ -307,10 +303,10 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
                                     curY = (curY + (change.position.y - anchor.y)).coerceIn(latestMinY, latestMaxY)
                                     dragPos = Offset(curX, curY)
                                 }
-                                val spanX = (latestAnchorMaxX - latestAnchorMinX).coerceAtLeast(1f)
-                                val spanY = (latestAnchorMaxY - latestAnchorMinY).coerceAtLeast(1f)
-                                val fx = ((curX - latestAnchorMinX) / spanX).coerceIn(0f, 1f)
-                                val fy = ((curY - latestAnchorMinY) / spanY).coerceIn(0f, 1f)
+                                val spanX = (latestMaxX - latestMinX).coerceAtLeast(1f)
+                                val spanY = (latestMaxY - latestMinY).coerceAtLeast(1f)
+                                val fx = ((curX - latestMinX) / spanX).coerceIn(0f, 1f)
+                                val fy = ((curY - latestMinY) / spanY).coerceIn(0f, 1f)
                                 savedFraction = fx to fy
                                 VideoPlayerSettings.saveFloatingPosition(activity, fx, fy)
                                 dragPos = null

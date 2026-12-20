@@ -23,8 +23,8 @@ object VideoPlayerSettings {
     const val PREF_FIT = "video_player_fit"
     const val DEFAULT_SKIP_SECONDS = 10
     const val DEFAULT_HIDE_DELAY_MS = 4000L
-    private const val PREF_FLOATING_X = "video_player_floating_vx"
-    private const val PREF_FLOATING_Y = "video_player_floating_vy"
+    private const val PREF_FLOATING_X = "video_player_floating_sx"
+    private const val PREF_FLOATING_Y = "video_player_floating_sy"
 
     fun isEnabled(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_ENABLED, true)
