@@ -388,7 +388,10 @@ internal fun MainActivity.prepareTabUrlForDesktopMode(tab: BrowserTab, url: Stri
     if (!url.startsWith("http") || org.modafox.browser.browser.home.isModaFoxHomeUrl(url)) return url
     val enabled = syncDesktopModeForUrl(url, tab)
     if (!tab.isDesktopMode) return url
-    if (enabled || tab.preDesktopUrl == null) tab.preDesktopUrl = url
+    val currentPre = tab.preDesktopUrl
+    if (enabled || currentPre == null || !org.modafox.browser.util.matchesPreDesktopUrl(currentPre, url)) {
+        tab.preDesktopUrl = url
+    }
     val desktopUrl = org.modafox.browser.util.stripMobileSubdomain(url)
     if (desktopUrl != url) {
         tab.desktopModeHost = runCatching { android.net.Uri.parse(desktopUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }

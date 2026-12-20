@@ -729,6 +729,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
         closeInactiveTabs()
         suspendInactiveTabs()
+        tabManager.activeTab?.let { syncDesktopModeForUrl(it.webView.url ?: it.url, it) }
         updateTabCount()
         if (::swipeRefreshView.isInitialized) updateSwipeRefreshColors(uiState.isIncognito)
         bottomBarAnimator2?.cancel()

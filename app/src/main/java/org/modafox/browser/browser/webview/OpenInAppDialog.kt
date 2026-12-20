@@ -35,7 +35,8 @@ data class OpenInAppRequest(
     val matches: List<OpenInAppMatch>,
     val showRemember: Boolean,
     val onStayHere: (remember: Boolean) -> Unit,
-    val onOpenApp: (packageName: String, remember: Boolean) -> Unit
+    val onOpenApp: (packageName: String, remember: Boolean) -> Unit,
+    val onReplaced: (() -> Unit)? = null
 )
 
 @Composable

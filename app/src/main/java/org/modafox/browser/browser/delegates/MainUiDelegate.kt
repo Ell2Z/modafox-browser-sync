@@ -421,8 +421,12 @@ internal fun MainActivity.loadUrl(input: String) {
     val tab = tabManager.activeTab ?: return
     val url = prepareTabUrlForDesktopMode(tab, formatUrl(input))
     val wv = tab.webView
-    tab.url = url
-    uiState.isHomePage = isModaFoxHomeUrl(url)
+    if (isModaFoxHomeUrl(url)) {
+        tab.url = url
+        uiState.isHomePage = true
+    } else if (!uiState.isHomePage) {
+        tab.url = url
+    }
     val headers = buildRequestHeaders(url)
     if (headers != null) wv.loadUrl(url, headers) else wv.loadUrl(url)
     hideKeyboardOnly()
@@ -695,6 +699,7 @@ internal fun MainActivity.updateTabCount() {
         .filter { !tabManager.isGhostTab(it) }
         .map { org.modafox.browser.privacy.OpenTabSnapshot(it.url, it.lastActiveAt, it.id == activeTabId) }
     val anyIncognito = tabManager.tabs.any { it.isIncognito }
+    if (!anyIncognito) desktopModeOptOutDomains.clear()
     uiState.hasIncognitoTabs = anyIncognito
     org.modafox.browser.privacy.IncognitoNotification.sync(this, anyIncognito)
     refreshTabGroupBar()

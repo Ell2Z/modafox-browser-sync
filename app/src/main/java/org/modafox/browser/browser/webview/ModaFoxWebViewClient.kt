@@ -201,6 +201,7 @@ class ModaFoxWebViewClient(
                     view.pauseTimers()
                     val mainActivity = activity as? org.modafox.browser.browser.MainActivity
                     if (mainActivity != null) {
+                        mainActivity.uiState.openInAppRequest?.onReplaced?.invoke()
                         mainActivity.uiState.openInAppRequest = org.modafox.browser.browser.webview.OpenInAppRequest(
                             host = sourceHost,
                             matches = listOf(org.modafox.browser.browser.webview.OpenInAppMatch(appName, appIcon, resolveInfo.activityInfo.packageName)),
@@ -214,7 +215,8 @@ class ModaFoxWebViewClient(
                                 view.resumeTimers()
                                 if (remember) rememberOpenInApp(activity, pageHost, SitePermissionDatabase.STATE_OPEN)
                                 open()
-                            }
+                            },
+                            onReplaced = { view.resumeTimers() }
                         )
                     } else if (activity is org.modafox.browser.ui.ConfirmDialogHostActivity) {
                         activity.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
@@ -434,6 +436,7 @@ class ModaFoxWebViewClient(
                     packageName = ri.activityInfo.packageName
                 )
             }
+            activity.uiState.openInAppRequest?.onReplaced?.invoke()
             activity.uiState.openInAppRequest = org.modafox.browser.browser.webview.OpenInAppRequest(
                 host = host,
                 matches = matches,
