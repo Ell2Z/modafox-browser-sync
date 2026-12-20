@@ -12,6 +12,7 @@ import org.modafox.browser.ui.SharpFavicon
 
 internal const val MAX_LIVE_BACKGROUND_TABS = 5
 internal const val BACKGROUND_TRIM_KEEP_LIVE = 2
+internal const val BACKGROUND_TRIM_KEEP_LIVE_LOW_RAM = 1
 private const val GIB = 1024L * 1024L * 1024L
 private const val PRESSURE_CHECK_INTERVAL_MS = 2000L
 private const val TRIM_LEVEL_CRITICAL = 80
@@ -36,6 +37,15 @@ internal fun MainActivity.liveBackgroundTabBudget(): Int {
     }
     return cachedLiveTabBudget
 }
+
+internal fun MainActivity.backgroundTrimKeepLive(): Int =
+    if (liveBackgroundTabBudget() <= 2) BACKGROUND_TRIM_KEEP_LIVE_LOW_RAM else BACKGROUND_TRIM_KEEP_LIVE
+
+internal fun MainActivity.softBackgroundTrimDelayMs(): Long =
+    if (liveBackgroundTabBudget() <= 2) 5000L else 15000L
+
+internal fun MainActivity.deepBackgroundTrimDelayMs(): Long =
+    if (liveBackgroundTabBudget() <= 2) 30000L else 60000L
 
 private fun MainActivity.effectiveLiveTabBudget(): Int {
     val base = liveBackgroundTabBudget()

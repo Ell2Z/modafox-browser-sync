@@ -62,8 +62,6 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         private const val TRIM_MEMORY_UI_HIDDEN_LEVEL = 20
         private const val TRIM_MEMORY_BACKGROUND_LEVEL = 40
         private const val TRIM_MEMORY_MODERATE_LEVEL = 60
-        private const val SOFT_BACKGROUND_TRIM_DELAY_MS = 15000L
-        private const val DEEP_BACKGROUND_TRIM_DELAY_MS = 60000L
         const val EXTRA_REFRESH_LINK_MODE = "extra_refresh_link_mode"
         const val EXTRA_REFRESH_LINK_DOWNLOAD_ID = "extra_refresh_link_download_id"
         const val EXTRA_REFRESH_LINK_FILENAME = "extra_refresh_link_filename"
@@ -752,7 +750,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
     private val softBackgroundTrim = Runnable {
         if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-            trimBackgroundTabs(BACKGROUND_TRIM_KEEP_LIVE)
+            trimBackgroundTabs(backgroundTrimKeepLive())
         }
     }
 
@@ -765,8 +763,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         val main = org.modafox.browser.browser.webview.ModaFoxGecko.main
         main.removeCallbacks(softBackgroundTrim)
         main.removeCallbacks(deepBackgroundTrim)
-        if (includeSoftTrim) main.postDelayed(softBackgroundTrim, SOFT_BACKGROUND_TRIM_DELAY_MS)
-        main.postDelayed(deepBackgroundTrim, DEEP_BACKGROUND_TRIM_DELAY_MS)
+        if (includeSoftTrim) main.postDelayed(softBackgroundTrim, softBackgroundTrimDelayMs())
+        main.postDelayed(deepBackgroundTrim, deepBackgroundTrimDelayMs())
     }
 
     override fun onStart() {
@@ -824,7 +822,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 hibernateActiveTabIfHidden()
             }
             level >= TRIM_MEMORY_BACKGROUND_LEVEL || level >= TRIM_MEMORY_UI_HIDDEN_LEVEL -> {
-                trimBackgroundTabs(BACKGROUND_TRIM_KEEP_LIVE)
+                trimBackgroundTabs(backgroundTrimKeepLive())
                 scheduleBackgroundTrims(includeSoftTrim = false)
             }
             level == 10 || level == 15 -> trimBackgroundTabs(0)
@@ -837,6 +835,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     }
 
     override fun onDestroy() {
+        org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(softBackgroundTrim)
         org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(deepBackgroundTrim)
         if (isFinishing) org.modafox.browser.profiles.ProfileWiper.purgeTemporary(this, synchronous = false)
         releaseVideoPipReceiver()
