@@ -84,8 +84,6 @@ private val CssHslRegex = Regex("hsla?\\(\\s*([0-9.]+)(?:deg)?\\s*[,\\s]\\s*([0-
 internal fun DevToolsElementsTab(
     state: DevToolsUiState,
     theme: DevToolsTheme,
-    hideStatusBar: Boolean,
-    hideSystemNavigation: Boolean,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current

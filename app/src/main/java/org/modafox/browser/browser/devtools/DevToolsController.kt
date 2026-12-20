@@ -51,8 +51,6 @@ object DevToolsController {
 
     private fun currentSession(): TabSession? = activeTabId?.let { sessions[it] }
 
-    private fun currentWebView(): ModaFoxWebView? = currentSession()?.webViewRef?.get()
-
     fun isOpenFor(tabId: String?): Boolean = tabId != null && sessions[tabId]?.ui?.isOpen == true
 
     fun open(

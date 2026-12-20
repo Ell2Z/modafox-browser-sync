@@ -433,9 +433,7 @@ internal fun DevToolsPanel(
                         DevToolsTab.CONSOLE -> DevToolsConsoleTab(state = state, theme = theme)
                         DevToolsTab.ELEMENTS -> DevToolsElementsTab(
                             state = state,
-                            theme = theme,
-                            hideStatusBar = hideStatusBar,
-                            hideSystemNavigation = hideSystemNavigation
+                            theme = theme
                         )
                         DevToolsTab.NETWORK -> DevToolsNetworkTab(
                             state = state,
