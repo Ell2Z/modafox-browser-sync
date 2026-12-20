@@ -103,7 +103,7 @@ fun AboutScreen(
                     .size(76.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(colorResource(R.color.ic_launcher_bg))
-                    .border(1.dp, Color(0xFF27272A), RoundedCornerShape(20.dp)),
+                    .border(1.dp, colors.divider, RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Image(

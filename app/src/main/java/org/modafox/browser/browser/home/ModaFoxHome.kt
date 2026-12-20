@@ -499,7 +499,11 @@ internal fun HomeHero(isIncognito: Boolean, compact: Boolean) {
 internal fun ModaFoxBrandLockup(fontSize: androidx.compose.ui.unit.TextUnit) {
     val colors = LocalModaFoxColors.current
     val brandFoxBrush = Brush.linearGradient(
-        listOf(Color(0xFFFDBA74), Color(0xFFF97316), Color(0xFFEA580C))
+        listOf(
+            androidx.compose.ui.graphics.lerp(colors.primary, Color.White, 0.32f),
+            colors.primary,
+            androidx.compose.ui.graphics.lerp(colors.primary, Color.Black, 0.18f)
+        )
     )
     val defaultName = stringResource(R.string.app_name)
     val inlineContent = mapOf(
@@ -520,7 +524,7 @@ internal fun ModaFoxBrandLockup(fontSize: androidx.compose.ui.unit.TextUnit) {
                         .background(
                             Brush.radialGradient(
                                 listOf(
-                                    Color(0xFFF97316).copy(alpha = 0.14f),
+                                    colors.primary.copy(alpha = 0.14f),
                                     Color.Transparent
                                 )
                             ),

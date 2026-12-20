@@ -862,29 +862,10 @@ private fun PageLoadProgress(
     )
 
     val colors = LocalModaFoxColors.current
-    val isIncognito = state.isIncognito
-    val primary = colors.primary
-    val isNeutralAccent = (maxOf(primary.red, primary.green, primary.blue) - minOf(primary.red, primary.green, primary.blue)) < 0.08f
-    val startColor: Color
-    val midColor: Color
-    val tipColor: Color
-    when {
-        isIncognito -> {
-            startColor = Color(0xFF7E22CE)
-            midColor = Color(0xFFA855F7)
-            tipColor = Color(0xFFD8B4FE)
-        }
-        isNeutralAccent -> {
-            startColor = Color(0xFFEA580C)
-            midColor = Color(0xFFF97316)
-            tipColor = Color(0xFFFDBA74)
-        }
-        else -> {
-            startColor = lerp(primary, Color.Black, 0.22f)
-            midColor = primary
-            tipColor = lerp(primary, Color.White, 0.35f)
-        }
-    }
+    val base = if (state.isIncognito) org.modafox.browser.ui.theme.ModaFoxPalette.incognitoAccent else colors.primary
+    val startColor = lerp(base, Color.Black, 0.22f)
+    val midColor = base
+    val tipColor = lerp(base, Color.White, 0.35f)
 
     Canvas(
         modifier = modifier
