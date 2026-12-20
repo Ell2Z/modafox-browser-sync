@@ -59,8 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -922,7 +920,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                             val pinHandle = if (isDraggingGroup) pinnableContainer?.pin() else null
                                             onDispose { pinHandle?.release() }
                                         }
-                                        val headerAlpha by animateFloatAsState(if (isDraggingGroup) 0.25f else 1f, label = "groupGhostAlpha")
+                                        val headerAlpha = animateFloatAsState(if (isDraggingGroup) 0.25f else 1f, label = "groupGhostAlpha")
                                         TabGroupHeader(
                                             group = group,
                                             tabs = item.tabs,
@@ -947,7 +945,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                             },
                                             modifier = Modifier
                                                 .padding(top = 6.dp, bottom = if (group.collapsed) 6.dp else 0.dp)
-                                                .alpha(headerAlpha),
+                                                .graphicsLayer { alpha = headerAlpha.value },
                                             dragHandleModifier = Modifier
                                                 .onGloballyPositioned { dragState.handleOrigins[groupHeaderKey(group.id)] = it.positionInRoot() }
                                                 .pointerInput(group.id) {
@@ -982,7 +980,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                             val pinHandle = if (isDraggingGroup) pinnableContainer?.pin() else null
                                             onDispose { pinHandle?.release() }
                                         }
-                                        val cardAlpha by animateFloatAsState(if (isDraggingGroup) 0.25f else 1f, label = "groupCardGhostAlpha")
+                                        val cardAlpha = animateFloatAsState(if (isDraggingGroup) 0.25f else 1f, label = "groupCardGhostAlpha")
                                         Box(Modifier.fillMaxWidth().padding(CellPadding)) {
                                             TabGroupCard(
                                                 group = group,
@@ -1007,7 +1005,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                                         activity.getString(R.string.tab_group_closed_message, group.name.ifBlank { activity.getString(R.string.tab_group_untitled) })
                                                     )
                                                 },
-                                                modifier = Modifier.alpha(cardAlpha),
+                                                modifier = Modifier.graphicsLayer { alpha = cardAlpha.value },
                                                 longPressDragModifier = if (dragAllowed) {
                                                     val groupId = group.id
                                                     Modifier.longPressDrag(
@@ -1050,7 +1048,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                             val pinHandle = if (isDragging) pinnableContainer?.pin() else null
                                             onDispose { pinHandle?.release() }
                                         }
-                                        val ghostAlpha by animateFloatAsState(if (isDragging) 0.25f else 1f, label = "ghostAlpha")
+                                        val ghostAlpha = animateFloatAsState(if (isDragging) 0.25f else 1f, label = "ghostAlpha")
                                         val mergeHighlighted = draggingPreview != null &&
                                             mergeTargetTabId(dragState.hoverKey) == preview.id &&
                                             canMergeTabs(draggingPreview, preview)
@@ -1092,7 +1090,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                                     onToggleMute = { activity.toggleTabMute(preview.id) },
                                                     mergeHighlighted = mergeHighlighted,
                                                     longPressDragModifier = cardDragModifier,
-                                                    modifier = Modifier.alpha(ghostAlpha)
+                                                    modifier = Modifier.graphicsLayer { alpha = ghostAlpha.value }
                                                 )
                                             }
                                         }
@@ -1119,9 +1117,11 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                     translationY = dragState.originOffset.y + dragState.dragOffset.y + gridEdgePx
                                     scaleX = liftScale.value
                                     scaleY = liftScale.value
+                                    shadowElevation = 12.dp.toPx()
+                                    shape = TabCardDragShape
+                                    clip = false
                                 }
                                 .zIndex(10f)
-                                .shadow(12.dp, RoundedCornerShape(18.dp))
                         ) {
                             val thumbnail = rememberTabThumbnail(draggedPreview)
                             TabMenuCard(
@@ -1156,9 +1156,11 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                     translationY = dragState.originOffset.y + dragState.dragOffset.y + gridEdgePx
                                     scaleX = liftScale.value
                                     scaleY = liftScale.value
+                                    shadowElevation = 12.dp.toPx()
+                                    shape = TabCardDragShape
+                                    clip = false
                                 }
                                 .zIndex(10f)
-                                .shadow(12.dp, RoundedCornerShape(18.dp))
                         ) {
                             TabGroupCard(
                                 group = draggedGroup,
@@ -1332,6 +1334,8 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
     }
     }
 }
+
+private val TabCardDragShape = RoundedCornerShape(18.dp)
 
 @Composable
 private fun LazyGridItemScope.AnimatedGridItem(content: @Composable () -> Unit) {

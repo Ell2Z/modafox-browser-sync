@@ -201,7 +201,17 @@ object TabThumbnailCache {
 
     private fun readFromDisk(context: Context, tabId: String): Bitmap? {
         val file = diskFiles(context, tabId).firstOrNull { it.exists() } ?: return null
-        val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
-        return runCatching { BitmapFactory.decodeFile(file.absolutePath, opts) }.getOrNull()
+        return runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            var sample = 1
+            val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
+            while (maxDim / sample > MAX_DIMENSION_PX * 2) sample *= 2
+            val opts = BitmapFactory.Options().apply {
+                inPreferredConfig = Bitmap.Config.RGB_565
+                inSampleSize = sample
+            }
+            BitmapFactory.decodeFile(file.absolutePath, opts)
+        }.getOrNull()
     }
 }

@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -14,7 +13,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,9 +72,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -272,15 +275,15 @@ internal fun TabMenuCard(
         else runCatching { android.net.Uri.parse(preview.url).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: preview.url
     }
 
-    val borderWidth by animateDpAsState(
+    val borderWidthDp = animateFloatAsState(
         when {
-            mergeHighlighted -> 3.dp
-            isActive || selected -> 2.dp
-            else -> 0.dp
+            mergeHighlighted -> 3f
+            isActive || selected -> 2f
+            else -> 0f
         },
         label = "cardBorderWidth"
     )
-    val borderColor by animateColorAsState(
+    val borderColor = animateColorAsState(
         if (mergeHighlighted || isActive || selected) accentColor else Color.Transparent,
         tween(180),
         label = "cardBorderColor"
@@ -300,7 +303,6 @@ internal fun TabMenuCard(
         tween(180),
         label = "cardHeaderIconColor"
     )
-    val cardShape = RoundedCornerShape(18.dp)
 
     Card(
         modifier = modifier
@@ -311,6 +313,22 @@ internal fun TabMenuCard(
                 scaleX = s
                 scaleY = s
             }
+            .drawWithContent {
+                drawContent()
+                val strokePx = borderWidthDp.value.dp.toPx()
+                val strokeColor = borderColor.value
+                if (strokePx > 0.5f && strokeColor.alpha > 0.01f) {
+                    val half = strokePx / 2f
+                    val radius = (18.dp.toPx() - half).coerceAtLeast(0f)
+                    drawRoundRect(
+                        color = strokeColor,
+                        topLeft = Offset(half, half),
+                        size = Size(size.width - strokePx, size.height - strokePx),
+                        cornerRadius = CornerRadius(radius, radius),
+                        style = Stroke(width = strokePx)
+                    )
+                }
+            }
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -319,8 +337,7 @@ internal fun TabMenuCard(
             )
             .then(longPressDragModifier ?: Modifier),
         colors = CardDefaults.cardColors(containerColor = previewBg),
-        border = if (borderWidth > 0.dp) BorderStroke(borderWidth, borderColor) else null,
-        shape = cardShape
+        shape = TabMenuCardShape
     ) {
         Column(Modifier.fillMaxSize()) {
             Row(
@@ -993,6 +1010,8 @@ private fun TabMenuToastActionButton(
         )
     }
 }
+
+private val TabMenuCardShape = RoundedCornerShape(18.dp)
 
 @Composable
 internal fun rememberTabThumbnail(tab: TabPreview): Bitmap? {

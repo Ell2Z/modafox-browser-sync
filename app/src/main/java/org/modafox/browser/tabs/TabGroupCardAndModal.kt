@@ -2,7 +2,6 @@ package org.modafox.browser.tabs
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -68,11 +67,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
@@ -137,15 +141,15 @@ internal fun TabGroupCard(
         tween(180),
         label = "groupCardMenuIcon"
     )
-    val borderWidth by animateDpAsState(
+    val borderWidthDp = animateFloatAsState(
         when {
-            highlighted -> 2.5.dp
-            allSelected || containsActive -> 2.dp
-            else -> 0.dp
+            highlighted -> 2.5f
+            allSelected || containsActive -> 2f
+            else -> 0f
         },
         label = "groupCardBorderWidth"
     )
-    val borderColor by animateColorAsState(
+    val borderColor = animateColorAsState(
         when {
             highlighted -> Color(group.color)
             allSelected || containsActive -> accentColor
@@ -154,7 +158,7 @@ internal fun TabGroupCard(
         tween(180),
         label = "groupCardBorderColor"
     )
-    val scale by animateFloatAsState(
+    val scale = animateFloatAsState(
         if (highlighted) 1.04f else 1f,
         spring(dampingRatio = 0.6f),
         label = "groupCardScale"
@@ -172,15 +176,30 @@ internal fun TabGroupCard(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(TabMenuCardAspectRatio)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+            .drawWithContent {
+                drawContent()
+                val strokePx = borderWidthDp.value.dp.toPx()
+                val strokeColor = borderColor.value
+                if (strokePx > 0.5f && strokeColor.alpha > 0.01f) {
+                    val half = strokePx / 2f
+                    val radius = (18.dp.toPx() - half).coerceAtLeast(0f)
+                    drawRoundRect(
+                        color = strokeColor,
+                        topLeft = Offset(half, half),
+                        size = Size(size.width - strokePx, size.height - strokePx),
+                        cornerRadius = CornerRadius(radius, radius),
+                        style = Stroke(width = strokePx)
+                    )
+                }
+            }
             .combinedClickable(
                 onClick = { if (selectionMode) onToggleSelection() else onOpenGroup() },
                 onLongClick = if (longPressDragModifier == null) ({ if (!selectionMode) onLongPress() }) else null
             )
             .then(longPressDragModifier ?: Modifier),
         colors = CardDefaults.cardColors(containerColor = cardBg),
-        border = if (borderWidth > 0.dp) BorderStroke(borderWidth, borderColor) else null,
-        shape = RoundedCornerShape(18.dp)
+        shape = TabGroupCardShape
     ) {
         Column(Modifier.fillMaxSize()) {
             Row(
@@ -380,6 +399,8 @@ private fun GroupMiniTile(
         }
     }
 }
+
+private val TabGroupCardShape = RoundedCornerShape(18.dp)
 
 @Composable
 internal fun TabGroupModal(

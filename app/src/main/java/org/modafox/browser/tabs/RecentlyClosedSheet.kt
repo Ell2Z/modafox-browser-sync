@@ -167,7 +167,8 @@ private fun RecentlyClosedRow(entry: ClosedTab, onClick: () -> Unit, onRemove: (
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (favicon != null) {
-            Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(20.dp).clip(CircleShape))
+            val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
+            Image(faviconBitmap, contentDescription = null, modifier = Modifier.size(20.dp).clip(CircleShape))
         } else {
             Icon(Icons.Filled.Public, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
         }

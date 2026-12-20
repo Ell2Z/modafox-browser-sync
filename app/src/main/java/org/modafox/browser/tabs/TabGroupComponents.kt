@@ -200,7 +200,8 @@ private fun TabGroupBarItem(tab: TabPreview, active: Boolean, groupColor: Int, o
         contentAlignment = Alignment.Center
     ) {
         if (favicon != null && !tab.isIncognito) {
-            Image(favicon.asImageBitmap(), contentDescription = tab.title, modifier = Modifier.size(18.dp))
+            val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
+            Image(faviconBitmap, contentDescription = tab.title, modifier = Modifier.size(18.dp))
         } else {
             Icon(
                 if (tab.isIncognito) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
@@ -350,7 +351,8 @@ private fun TabGroupFaviconStack(tabs: List<TabPreview>, modifier: Modifier = Mo
                 contentAlignment = Alignment.Center
             ) {
                 if (favicon != null && !tab.isIncognito) {
-                    Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(16.dp))
+                    val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
+                    Image(faviconBitmap, contentDescription = null, modifier = Modifier.size(16.dp))
                 } else {
                     Icon(
                         if (tab.isIncognito) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
