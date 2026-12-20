@@ -18,9 +18,9 @@ import android.graphics.drawable.Drawable
 import android.os.Build
 import android.widget.ImageView
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +32,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -130,52 +132,90 @@ internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainA
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxSheetHeight).nestedScroll(flingBoundaryConnection), state = listState) {
         item {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.fillMaxWidth().widthIn(max = LongPressContentMaxWidth).padding(bottom = 8.dp)) {
-            ImageThumbnail(request.imageUrl, request.referer)
-
-            Text(
-                displayTitle,
-                color = colors.secondaryText,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-            )
-
-            LongPressSheetDivider()
-
-            if (showTabActions) {
-                LongPressActionRow(androidx.compose.material.icons.Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.image_open_in_new_tab)) {
-                    dismissAnd { activity.onImageOpenInNewTab(request.imageUrl) }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = LongPressContentMaxWidth)
+                .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
+                color = colors.cardBackground,
+                shape = LongPressGroupShape,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    ImageThumbnail(request.imageUrl, request.referer)
+                    Text(
+                        text = displayTitle,
+                        color = colors.secondaryText,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
+                    )
                 }
-                if (activity.isIncognitoActive()) {
-                    LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Visibility, stringResource(R.string.image_open_in_normal_tab)) {
-                        dismissAnd { activity.onImageOpenInNormalTab(request.imageUrl) }
+            }
+
+            val quickActions = buildList {
+                add(
+                    LongPressQuickAction(
+                        icon = androidx.compose.material.icons.Icons.Filled.Download,
+                        label = stringResource(R.string.action_download),
+                        onClick = { dismissAnd { activity.onImageDownload(request.imageUrl, request.pageTitle) } }
+                    )
+                )
+                if (showTabActions && !request.isPreviewContext) {
+                    add(
+                        LongPressQuickAction(
+                            icon = androidx.compose.material.icons.Icons.Filled.ZoomIn,
+                            label = stringResource(R.string.media_capture_menu_preview),
+                            onClick = { dismissAnd { activity.onImagePreview(request.imageUrl) } }
+                        )
+                    )
+                }
+                add(
+                    LongPressQuickAction(
+                        icon = androidx.compose.material.icons.Icons.Filled.ContentCopy,
+                        label = stringResource(R.string.action_copy),
+                        onClick = { dismissAnd { activity.onImageCopy(request.imageUrl) } }
+                    )
+                )
+                add(
+                    LongPressQuickAction(
+                        icon = androidx.compose.material.icons.Icons.Filled.Share,
+                        label = stringResource(R.string.qr_code_share),
+                        onClick = { dismissAnd { activity.onImageShare(request.imageUrl) } }
+                    )
+                )
+            }
+            LongPressQuickActionRow(actions = quickActions)
+
+            if (showTabActions || request.isPreviewContext) {
+                LongPressSheetGroup {
+                    if (showTabActions) {
+                        LongPressActionRow(androidx.compose.material.icons.Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.image_open_in_new_tab)) {
+                            dismissAnd { activity.onImageOpenInNewTab(request.imageUrl) }
+                        }
+                        if (activity.isIncognitoActive()) {
+                            LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Visibility, stringResource(R.string.image_open_in_normal_tab)) {
+                                dismissAnd { activity.onImageOpenInNormalTab(request.imageUrl) }
+                            }
+                        } else {
+                            LongPressActionRow(org.modafox.browser.ui.IncognitoIcon, stringResource(R.string.image_open_incognito)) {
+                                dismissAnd { activity.onImageOpenIncognito(request.imageUrl) }
+                            }
+                        }
                     }
-                } else {
-                    LongPressActionRow(org.modafox.browser.ui.IncognitoIcon, stringResource(R.string.image_open_incognito)) {
-                        dismissAnd { activity.onImageOpenIncognito(request.imageUrl) }
+                    if (request.isPreviewContext) {
+                        LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Tab, stringResource(R.string.image_open_in_current_tab)) {
+                            dismissAnd { activity.onImageOpenInCurrentTab(request.imageUrl) }
+                        }
                     }
                 }
-            }
-            LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Download, stringResource(R.string.image_download)) {
-                dismissAnd { activity.onImageDownload(request.imageUrl, request.pageTitle) }
-            }
-            if (request.isPreviewContext) {
-                LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Tab, stringResource(R.string.image_open_in_current_tab)) {
-                    dismissAnd { activity.onImageOpenInCurrentTab(request.imageUrl) }
-                }
-            }
-            if (showTabActions && !request.isPreviewContext) {
-                LongPressActionRow(androidx.compose.material.icons.Icons.Filled.ZoomIn, stringResource(R.string.image_preview)) {
-                    dismissAnd { activity.onImagePreview(request.imageUrl) }
-                }
-            }
-            LongPressActionRow(androidx.compose.material.icons.Icons.Filled.ContentCopy, stringResource(R.string.image_copy)) {
-                dismissAnd { activity.onImageCopy(request.imageUrl) }
-            }
-            LongPressActionRow(androidx.compose.material.icons.Icons.Filled.Share, stringResource(R.string.image_share)) {
-                dismissAnd { activity.onImageShare(request.imageUrl) }
             }
         }
         }
@@ -220,13 +260,11 @@ private fun ImageThumbnail(imageUrl: String, referer: String) {
                 imageView.imageTintList = android.content.res.ColorStateList.valueOf(colors.iconTint.toArgbCompat())
             }
         },
-        modifier = Modifier.fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(top = 16.dp)
+        modifier = Modifier
+            .fillMaxWidth()
             .height(180.dp)
             .clip(cardShape)
             .background(colors.surfaceVariant)
-            .border(1.dp, colors.popupStroke, cardShape)
     )
 }
 
