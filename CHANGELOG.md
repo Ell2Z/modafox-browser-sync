@@ -2,6 +2,67 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.6.0
+
+### Features
+
+- **extensions:** Expand WebExtension API delegates, popup parity, and MV3 controls
+- **downloads:** Make redownload non-destructive and scope to completed/failed items
+- **tabs:** Allow closing and ungrouping tabs from group bar
+- **video:** Persist floating bar position in screen space
+- **sheets:** Redesign link and image long-press sheets with grouped cards
+- **devtools:** Localize Audit/Emulate UI labels and update summary
+- **navigation:** Enable reactive and gesture-driven predictive back
+- **devtools:** Replace Elements edit dialogs with responsive in-panel editors
+- **devtools:** Add Box Model position ring and layer highlight isolation
+- **devtools:** Add App sub-tab and Audit/Security/Emulate tab
+- **devtools:** Upgrade Elements DOM viewer, styles, box model, and picker icon
+- **devtools:** Add Sources tab and upgrade Network and Console
+- **devtools:** Lazy-load agent, harden capture, preserve cookies, and polish UI
+- **setup:** Add TWP, promote SponsorBlock, and move Google Search Fixer
+
+### Bug Fixes
+
+- **browser:** Fix Desktop Mode resume/incognito edge cases and Open in app state
+- **browser:** Sync saved Desktop Mode across tabs and restore mobile URL on refresh
+- **webview:** Restore Open in app prompt for direct navigations
+- **browser:** Use native per-tab GeckoView Desktop Mode and restore pre-desktop URL
+- **downloads,update:** Prevent redirect cookie leaks, RLO spoofing, and harden updater
+- **security:** Harden JS bridges, postMessage, local docs, and unsigned XPI installs
+- **privacy:** Fix App Lock bypass and harden incognito isolation
+- **security:** Harden local file viewer, Reader Mode sanitizer/CSP, and preview isolation
+- **security:** Harden intent schemes, FileProvider paths, uploads, and exported components
+- **core:** Harden Gecko agent injection, shortcut loading, fullscreen, tabs, and video drag
+- **sheets:** Harden image thumbnail loading and long-press hit resolution
+- **js:** Fix cross-compartment DevTools helpers, Web Vitals, and runtime deferral
+- **devtools:** Fix panel crashes, zombie close, storage keys, and editor state
+- **sheets:** Separate linked-image tabs and restore card contrast
+- **contextmenu:** Respect preventDefault and gate long-press sheets on Gecko
+- **search:** Remove border from suggestion long-press menu
+- **navigation:** Revert predictive back changes to restore normal back behavior
+- **devtools:** Fix Console REPL IME focus and add BackHandler to viewers
+- **devtools:** Stop repeated CSP script retries and deduplicate violations
+- **devtools:** Release GeckoView focus and force IME for in-panel editors
+- **devtools:** Cap large HTML previews, align dialog footers, and localize editors
+- **devtools:** Harden Edit HTML and Edit Attr with full values, undo, and validation
+- **devtools:** Declutter Styles/Box, sort CSS rules, and add action fade
+- **devtools:** Fix rounded top corners seam and polish Sources badges
+- **devtools:** Center scroll-into-view above dock with highlight pulse
+- **devtools:** Persist element highlight, auto-scroll picker, and polish editors
+- **devtools:** Keep image previews in Gecko, avoid duplicate fetches, and harden Phase 2
+
+### Performance
+
+- **app:** Add debug StrictMode, predictive back, and async shortcut loading
+- **startup:** Expand baseline profile for UI overlays, DevTools, and library screens
+- **memory:** Tighten background tab trim policy on low-RAM devices
+- **library:** Stop idle Downloads ticks and remember favicons in Bookmarks/History
+- **devtools:** Render docked shell before attaching WebExtension agent
+- **startup:** Load frameless shortcut IDs off the main thread
+- **browser:** Avoid Search pill recomposition and cache Menu Sheet groups and bitmaps
+- **video:** Defer fullscreen orientation and offset floating bar above controls
+- **tabs:** Eliminate drag shadow, border relayout, and uncached favicon passes
+
 # v1.5.1
 
 ### Features
