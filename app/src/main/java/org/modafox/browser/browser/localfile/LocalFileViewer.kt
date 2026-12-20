@@ -23,7 +23,8 @@ internal data class LocalFileRequest(
     val uri: Uri,
     val kind: LocalFileKind,
     val displayName: String,
-    val mimeType: String
+    val mimeType: String,
+    val trustedInternal: Boolean = false
 )
 
 sealed class LocalFilePayload {
@@ -65,13 +66,16 @@ internal object LocalFileViewer {
             uri = uri,
             kind = kind,
             displayName = displayName.ifBlank { defaultNameFor(kind) },
-            mimeType = kind.defaultMimeType
+            mimeType = kind.defaultMimeType,
+            trustedInternal = trustedInternal
         )
     }
 
     fun prepare(context: Context, request: LocalFileRequest, isDark: Boolean): LocalFilePayload? {
         val scheme = request.uri.scheme?.lowercase() ?: return null
+        if (isBlockedUri(context, request.uri, scheme, request.trustedInternal)) return null
         if (request.kind == LocalFileKind.PDF) {
+            if (!isVerifiedPdf(context, request.uri, scheme)) return null
             if (scheme == "content") {
                 // Rely on transient FLAG_GRANT_READ_URI_PERMISSION; do not persist to avoid exhausting SAF quota.
                 return LocalFilePayload.DirectUri(
@@ -82,6 +86,7 @@ internal object LocalFileViewer {
             }
             val canonicalFile = resolveAllowedPublicFile(context, request.uri.path) ?: return null
             if (!canonicalFile.isFile || !canonicalFile.canRead()) return null
+            if (!canonicalFile.name.endsWith(".pdf", ignoreCase = true)) return null
             return LocalFilePayload.DirectUri(
                 uri = Uri.fromFile(canonicalFile).toString(),
                 displayName = request.displayName,
@@ -110,12 +115,27 @@ internal object LocalFileViewer {
         }
     }
 
+    internal fun isBlockedExternalUri(context: Context, uri: Uri): Boolean {
+        val scheme = uri.scheme?.lowercase() ?: return true
+        if (scheme != "content" && scheme != "file") return true
+        return isBlockedUri(context, uri, scheme, trustedInternal = false)
+    }
+
     private fun isBlockedUri(context: Context, uri: Uri, scheme: String, trustedInternal: Boolean): Boolean {
         if (scheme == "file") {
             return resolveAllowedPublicFile(context, uri.path) == null
         }
+        // Reject user-id prefixed authorities (e.g. content://0@own.fileprovider/...) to prevent bypasses.
+        if (!uri.userInfo.isNullOrEmpty()) return true
+        val rawAuthority = uri.authority.orEmpty()
+        val normalizedAuthority = rawAuthority.substringAfterLast('@').substringBefore(':')
         val ownAuthority = "${context.packageName}.fileprovider"
-        if (uri.authority.equals(ownAuthority, ignoreCase = true)) {
+        val isOwnProvider = normalizedAuthority.equals(ownAuthority, ignoreCase = true) ||
+            runCatching {
+                val info = context.packageManager.resolveContentProvider(normalizedAuthority, 0)
+                info?.packageName.equals(context.packageName, ignoreCase = true)
+            }.getOrDefault(false)
+        if (isOwnProvider) {
             val decodedPath = Uri.decode(uri.path.orEmpty()).lowercase()
             if (decodedPath.contains("..") ||
                 decodedPath.contains("/data/data/") ||
@@ -129,7 +149,10 @@ internal object LocalFileViewer {
             if (!trustedInternal && !isPublicDownloadAlias) return true
             if (decodedPath.startsWith("/download_logs/") ||
                 decodedPath.startsWith("/apk_updates/") ||
-                decodedPath.startsWith("/camera_uploads/")
+                decodedPath.startsWith("/camera_uploads/") ||
+                decodedPath.startsWith("/image_cache/") ||
+                decodedPath.startsWith("/qr_codes/") ||
+                decodedPath.startsWith("/external_root/")
             ) {
                 return true
             }
@@ -137,7 +160,41 @@ internal object LocalFileViewer {
         return false
     }
 
-    private fun resolveAllowedPublicFile(context: Context, rawPath: String?): File? {
+    private fun isVerifiedPdf(context: Context, uri: Uri, scheme: String): Boolean = runCatching {
+        if (scheme == "content") {
+            val resolverMime = context.contentResolver.getType(uri)
+                ?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+            if (resolverMime in setOf("text/html", "application/xhtml+xml", "image/svg+xml", "text/xml", "application/xml")) {
+                return@runCatching false
+            }
+        } else if (scheme == "file") {
+            val file = resolveAllowedPublicFile(context, uri.path) ?: return@runCatching false
+            if (!file.name.endsWith(".pdf", ignoreCase = true)) return@runCatching false
+        }
+        val stream: InputStream = if (scheme == "content") {
+            context.contentResolver.openInputStream(uri) ?: return@runCatching false
+        } else {
+            val file = resolveAllowedPublicFile(context, uri.path) ?: return@runCatching false
+            file.inputStream()
+        }
+        stream.use { input ->
+            val header = ByteArray(5)
+            var offset = 0
+            while (offset < header.size) {
+                val read = input.read(header, offset, header.size - offset)
+                if (read <= 0) break
+                offset += read
+            }
+            offset == 5 &&
+                header[0] == '%'.code.toByte() &&
+                header[1] == 'P'.code.toByte() &&
+                header[2] == 'D'.code.toByte() &&
+                header[3] == 'F'.code.toByte() &&
+                header[4] == '-'.code.toByte()
+        }
+    }.getOrDefault(false)
+
+    internal fun resolveAllowedPublicFile(context: Context, rawPath: String?): File? {
         if (rawPath.isNullOrBlank()) return null
         val canonicalFile = runCatching { File(rawPath).canonicalFile }.getOrNull() ?: return null
         val canonical = canonicalFile.path
@@ -234,18 +291,19 @@ internal object LocalFileViewer {
             else -> null
         }
 
-        kindForMime(intentMime)?.let { return it }
         kindForMime(resolverMime)?.let { return it }
 
-        return when (ext) {
-            "pdf" -> LocalFileKind.PDF
-            "html", "htm" -> LocalFileKind.HTML
-            "xhtml" -> LocalFileKind.XHTML
-            "svg" -> LocalFileKind.SVG
-            "xml" -> LocalFileKind.XML
-            "json" -> LocalFileKind.JSON
-            else -> null
+        when (ext) {
+            "html", "htm" -> return LocalFileKind.HTML
+            "xhtml" -> return LocalFileKind.XHTML
+            "svg" -> return LocalFileKind.SVG
+            "xml" -> return LocalFileKind.XML
+            "json" -> return LocalFileKind.JSON
+            "pdf" -> return LocalFileKind.PDF
         }
+
+        kindForMime(intentMime)?.let { return it }
+        return null
     }
 
     private fun readBytes(context: Context, uri: Uri, scheme: String, maxBytes: Int): ByteArray? = runCatching {

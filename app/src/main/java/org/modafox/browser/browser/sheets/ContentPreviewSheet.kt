@@ -256,7 +256,15 @@ private fun PreviewWebView(
                     factory = { ctx ->
                         val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
 
-                        val wv = ModaFoxWebView(ctx)
+                        val isPrivatePreview = activity.isIncognitoActive()
+                        val rawProfileId = activity.tabManager.activeTab?.profileId
+                            ?: org.modafox.browser.profiles.ActiveProfile.id(ctx)
+                        val previewProfileId = if (isPrivatePreview || rawProfileId == org.modafox.browser.profiles.WebProfiles.DEFAULT_ID) {
+                            null
+                        } else {
+                            rawProfileId
+                        }
+                        val wv = ModaFoxWebView(ctx, isPrivate = isPrivatePreview, profileId = previewProfileId)
                         onWebViewCreated(wv)
 
                         wv.settings.apply {
