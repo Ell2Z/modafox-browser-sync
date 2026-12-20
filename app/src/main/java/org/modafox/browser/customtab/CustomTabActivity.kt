@@ -100,6 +100,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     private var jsDialogRequest by mutableStateOf<JsDialogRequest?>(null)
     private var httpsOnlyRequest by mutableStateOf<HttpsOnlyRequest?>(null)
     private var isFullscreen by mutableStateOf(false)
+    private var canGoBack by mutableStateOf(false)
     private var fullscreenCallback: CustomViewCallback? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
     private var folderPickerCallback: ((Uri) -> Unit)? = null
@@ -177,16 +178,16 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
             onJsDialog = { jsDialogRequest?.cancel(); jsDialogRequest = it }
         )
         webView = view
+        view.onCanGoBackChanged = { canGoBack = it }
         view.loadUrl(startUrl)
 
         setContent {
             ModaFoxComposeTheme(theme = theme) {
                 val colors = LocalModaFoxColors.current
-                BackHandler {
+                BackHandler(enabled = isFullscreen || canGoBack) {
                     when {
                         isFullscreen -> fullscreenCallback?.onCustomViewHidden()
                         view.canGoBack() -> view.goBack()
-                        else -> finish()
                     }
                 }
                 Box(

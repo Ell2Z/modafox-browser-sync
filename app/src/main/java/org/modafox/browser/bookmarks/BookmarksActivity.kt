@@ -8,7 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.addCallback
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -30,16 +30,6 @@ class BookmarksActivity : ModaFoxActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        onBackPressedDispatcher.addCallback(this) {
-            when {
-                uiState.isFabMenuOpen -> uiState.isFabMenuOpen = false
-                uiState.isSearchMode -> { uiState.isSearchMode = false; uiState.searchQuery = "" }
-                uiState.isInSelectionMode -> uiState.exitSelectionMode()
-                uiState.currentFolderId != null -> uiState.navigateUp()
-                else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
-            }
-        }
-
         uiState = BookmarksUiState()
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val theme = prefs.getString("app_theme", "system") ?: "system"
@@ -50,6 +40,16 @@ class BookmarksActivity : ModaFoxActivity() {
 
         setContent {
             ModaFoxComposeTheme(theme = theme) {
+                BackHandler(
+                    enabled = uiState.isFabMenuOpen || uiState.isSearchMode || uiState.isInSelectionMode || uiState.currentFolderId != null
+                ) {
+                    when {
+                        uiState.isFabMenuOpen -> uiState.isFabMenuOpen = false
+                        uiState.isSearchMode -> { uiState.isSearchMode = false; uiState.searchQuery = "" }
+                        uiState.isInSelectionMode -> uiState.exitSelectionMode()
+                        uiState.currentFolderId != null -> uiState.navigateUp()
+                    }
+                }
                 val maxContentWidth = rememberMaxContentWidth(this)
 
                 BookmarksScreen(

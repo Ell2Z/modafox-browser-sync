@@ -177,6 +177,7 @@ class ModaFoxWebView(
     var securityInfo: GeckoSession.ProgressDelegate.SecurityInformation? = null
         private set
     private var canGoBackState = false
+    var onCanGoBackChanged: ((Boolean) -> Unit)? = null
     private var canGoForwardState = false
     private var scrollYValue = 0
     private var destroyed = false
@@ -1162,6 +1163,7 @@ class ModaFoxWebView(
 
         override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
             canGoBackState = canGoBack
+            onCanGoBackChanged?.invoke(canGoBack)
         }
 
         override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
