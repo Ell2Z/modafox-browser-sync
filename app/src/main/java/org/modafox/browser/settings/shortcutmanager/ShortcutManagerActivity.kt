@@ -50,7 +50,10 @@ class ShortcutManagerActivity : ModaFoxActivity() {
         val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
         val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
-        uiState.shortcuts = ShortcutStore.getAll(this)
+        lifecycleScope.launch {
+            val loaded = withContext(Dispatchers.IO) { ShortcutStore.getAll(this@ShortcutManagerActivity) }
+            if (!isFinishing && !isDestroyed) uiState.shortcuts = loaded
+        }
 
         setContent {
             ModaFoxComposeTheme(theme = theme) {
@@ -74,7 +77,10 @@ class ShortcutManagerActivity : ModaFoxActivity() {
 
     override fun onResume() {
         super.onResume()
-        uiState.shortcuts = ShortcutStore.getAll(this)
+        lifecycleScope.launch {
+            val loaded = withContext(Dispatchers.IO) { ShortcutStore.getAll(this@ShortcutManagerActivity) }
+            if (!isFinishing && !isDestroyed) uiState.shortcuts = loaded
+        }
         uiState.iconRevision++
     }
 

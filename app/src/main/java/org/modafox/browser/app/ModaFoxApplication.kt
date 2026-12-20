@@ -6,9 +6,11 @@ import android.app.Application
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.os.StrictMode
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.preference.PreferenceManager
 import androidx.work.Configuration
+import org.modafox.browser.BuildConfig
 import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.media.MediaPlaybackController
 import org.modafox.browser.shortcuts.ShortcutStore
@@ -35,6 +37,7 @@ class ModaFoxApplication : Application(), Configuration.Provider {
         super.onCreate()
         mainProcess = isMainProcess()
         if (!mainProcess) return
+        if (BuildConfig.DEBUG) enableDebugStrictMode()
         applyNightMode()
         SystemDarkState.install(this)
         org.modafox.browser.privacy.PrivacyGuard.install(this)
@@ -87,6 +90,25 @@ class ModaFoxApplication : Application(), Configuration.Provider {
             org.modafox.browser.browser.delegates.trimAppBitmapCaches(TRIM_MEMORY_COMPLETE)
             ModaFoxGecko.trimMemory(TRIM_MEMORY_COMPLETE)
         }
+    }
+
+    private fun enableDebugStrictMode() {
+        StrictMode.setThreadPolicy(
+            StrictMode.ThreadPolicy.Builder()
+                .detectDiskReads()
+                .detectDiskWrites()
+                .detectNetwork()
+                .penaltyLog()
+                .build()
+        )
+        StrictMode.setVmPolicy(
+            StrictMode.VmPolicy.Builder()
+                .detectLeakedClosableObjects()
+                .detectLeakedSqlLiteObjects()
+                .detectActivityLeaks()
+                .penaltyLog()
+                .build()
+        )
     }
 
     private fun isForegroundLaunch(): Boolean = runCatching {
