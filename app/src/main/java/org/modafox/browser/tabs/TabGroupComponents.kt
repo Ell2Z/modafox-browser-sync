@@ -1,5 +1,6 @@
 package org.modafox.browser.tabs
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -119,6 +120,8 @@ internal fun TabGroupDot(color: Int, size: Dp, modifier: Modifier = Modifier) {
 internal fun TabGroupBar(
     state: TabGroupBarState,
     onSelectTab: (String) -> Unit,
+    onCloseTab: (String) -> Unit,
+    onRemoveFromGroup: (String) -> Unit,
     onNewTab: () -> Unit,
     onOpenGroup: () -> Unit,
     modifier: Modifier = Modifier
@@ -175,7 +178,9 @@ internal fun TabGroupBar(
                     tab = tab,
                     active = tab.id == state.activeTabId,
                     groupColor = state.group.color,
-                    onClick = { onSelectTab(tab.id) }
+                    onClick = { onSelectTab(tab.id) },
+                    onClose = { onCloseTab(tab.id) },
+                    onRemoveFromGroup = { onRemoveFromGroup(tab.id) }
                 )
             }
         }
@@ -186,29 +191,91 @@ internal fun TabGroupBar(
 }
 
 @Composable
-private fun TabGroupBarItem(tab: TabPreview, active: Boolean, groupColor: Int, onClick: () -> Unit) {
+private fun TabGroupBarItem(
+    tab: TabPreview,
+    active: Boolean,
+    groupColor: Int,
+    onClick: () -> Unit,
+    onClose: () -> Unit,
+    onRemoveFromGroup: () -> Unit
+) {
     val colors = LocalModaFoxColors.current
+    val popupPalette = rememberTabPopupPalette(isIncognito = tab.isIncognito)
     val favicon = rememberTabFavicon(tab)
     val shape = RoundedCornerShape(10.dp)
-    Box(
-        Modifier
-            .size(34.dp)
-            .clip(shape)
-            .background(if (active) tabGroupTint(groupColor, colors.isLight, strong = true) else colors.surfaceVariant)
-            .border(if (active) 2.dp else 0.dp, if (active) Color(groupColor) else Color.Transparent, shape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        if (favicon != null && !tab.isIncognito) {
-            val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
-            Image(faviconBitmap, contentDescription = tab.title, modifier = Modifier.size(18.dp))
-        } else {
-            Icon(
-                if (tab.isIncognito) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
-                contentDescription = tab.title,
-                tint = colors.secondaryText,
-                modifier = Modifier.size(18.dp)
-            )
+    var menuOpen by remember { mutableStateOf(false) }
+
+    Box {
+        Row(
+            Modifier
+                .height(34.dp)
+                .widthIn(min = 34.dp)
+                .animateContentSize(tween(150))
+                .clip(shape)
+                .background(if (active) tabGroupTint(groupColor, colors.isLight, strong = true) else colors.surfaceVariant)
+                .border(if (active) 2.dp else 0.dp, if (active) Color(groupColor) else Color.Transparent, shape)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { menuOpen = true }
+                )
+                .padding(start = 8.dp, end = if (active) 4.dp else 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (favicon != null && !tab.isIncognito) {
+                val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
+                Image(faviconBitmap, contentDescription = tab.title, modifier = Modifier.size(18.dp))
+            } else {
+                Icon(
+                    if (tab.isIncognito) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
+                    contentDescription = tab.title,
+                    tint = colors.secondaryText,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            if (active) {
+                Spacer(Modifier.width(4.dp))
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onClose),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.close_tab),
+                        tint = colors.onSurface.copy(alpha = 0.78f),
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        }
+        DropdownMenu(
+            expanded = menuOpen,
+            onDismissRequest = { menuOpen = false },
+            shape = RoundedCornerShape(22.dp),
+            containerColor = popupPalette.container
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(216.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                ExpressivePopupRow(
+                    icon = Icons.Filled.LinkOff,
+                    label = stringResource(R.string.tab_strip_remove_from_group),
+                    palette = popupPalette,
+                    onClick = { menuOpen = false; onRemoveFromGroup() }
+                )
+                Spacer(Modifier.height(6.dp))
+                ExpressivePopupDangerRow(
+                    icon = Icons.Filled.Close,
+                    label = stringResource(R.string.close_tab),
+                    palette = popupPalette,
+                    onClick = { menuOpen = false; onClose() }
+                )
+            }
         }
     }
 }

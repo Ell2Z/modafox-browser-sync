@@ -780,6 +780,8 @@ private fun TabGroupBarSlot(activity: MainActivity, state: MainUiState, onOpenTa
             org.modafox.browser.tabs.TabGroupBar(
                 state = shown,
                 onSelectTab = { id -> activity.focusTabById(id) },
+                onCloseTab = { id -> activity.closeTabFromStrip(id) },
+                onRemoveFromGroup = { id -> activity.removeTabFromGroup(id) },
                 onNewTab = { activity.openNewTabInGroup(shown.group.id) },
                 onOpenGroup = { onOpenTabGroup(shown.group.id) }
             )
