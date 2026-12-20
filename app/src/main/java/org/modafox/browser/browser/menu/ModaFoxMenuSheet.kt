@@ -235,15 +235,15 @@ internal fun ModaFoxSheetMenuLayout(
             MenuSheetSegmentedRow(entries = libraryEntries)
         }
 
-        // 6. Web Inspector (when enabled in Settings) + Settings
+        // 6. DevTools (when enabled in Settings) + Settings
         MenuSheetGroup {
-            if (snapshot.isWebInspectorEnabled) {
+            if (snapshot.isDevToolsEnabled) {
                 MenuSheetRow(
                     entry = MenuEntryUi(
                         item = null,
                         icon = Icons.Filled.Code,
-                        label = stringResource(R.string.web_inspector_title),
-                        onClick = actions.onWebInspector
+                        label = stringResource(R.string.devtools_title),
+                        onClick = actions.onDevTools
                     ),
                     height = rowHeight
                 )

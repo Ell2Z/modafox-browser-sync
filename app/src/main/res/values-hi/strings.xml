@@ -2094,8 +2094,8 @@
     <string name="incognito_lock_switch_normal">सामान्य टैब पर जाएं</string>
     <string name="incognito_share_target_title">गुप्त मोड शेयर विकल्प</string>
     <string name="incognito_share_target_summary">सिस्टम शेयर शीट में \"ModaFox गुप्त मोड में खोलें\" दिखाएं</string>
-    <string name="web_inspector_title">वेब इंस्पेक्टर</string>
-    <string name="web_inspector_summary">Console, Elements, Network और Storage जांच के लिए ब्राउज़र मेनू में DevTools दिखाएं</string>
+    <string name="devtools_title">DevTools</string>
+    <string name="devtools_summary">Console, Elements, Network और Storage जांच के लिए ब्राउज़र मेनू में DevTools दिखाएं</string>
     <string name="remote_debugging_title">रिमोट USB डिबगिंग</string>
     <string name="remote_debugging_summary">डेस्कटॉप Firefox (about:debugging) को ADB के जरिए टैब जांचने की अनुमति दें</string>
     <string name="remote_debugging_warning_title">रिमोट USB डिबगिंग सक्षम करें?</string>
@@ -2109,7 +2109,7 @@
     <string name="devtools_tab_storage">स्टोरेज</string>
     <string name="devtools_minimize">छोटा करें</string>
     <string name="devtools_expand_toggle">पूर्ण आकार टॉगल करें</string>
-    <string name="devtools_unavailable_page">वेब इंस्पेक्टर http://, https:// और file:// पेजों पर उपलब्ध है।</string>
+    <string name="devtools_unavailable_page">DevTools http://, https:// और file:// पेजों पर उपलब्ध है।</string>
     <string name="devtools_filter_hint">फ़िल्टर करें…</string>
     <string name="devtools_filter_all">सभी</string>
     <string name="devtools_filter_errors">त्रुटियां</string>

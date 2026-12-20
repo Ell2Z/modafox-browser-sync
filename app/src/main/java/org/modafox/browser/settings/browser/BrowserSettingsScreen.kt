@@ -36,7 +36,7 @@ fun BrowserSettingsScreen(
     onVideoPlayerRowClicked: () -> Unit,
     onMediaCaptureRowClicked: () -> Unit,
     onAboutConfigRowClicked: () -> Unit,
-    onWebInspectorRowClicked: () -> Unit,
+    onDevToolsRowClicked: () -> Unit,
     onRemoteDebuggingRowClicked: () -> Unit,
     onShortcutManagerRowClicked: () -> Unit,
     onProfilesRowClicked: () -> Unit,
@@ -168,11 +168,11 @@ fun BrowserSettingsScreen(
             RowDivider(colors.divider)
             SettingsRow(
                 icon = Icons.Filled.Code,
-                title = stringResource(R.string.web_inspector_title),
-                summary = stringResource(R.string.web_inspector_summary),
+                title = stringResource(R.string.devtools_title),
+                summary = stringResource(R.string.devtools_summary),
                 colors = colors,
-                onClick = onWebInspectorRowClicked,
-                trailing = { ModaFoxSwitch(checked = state.webInspectorEnabled) }
+                onClick = onDevToolsRowClicked,
+                trailing = { ModaFoxSwitch(checked = state.devToolsEnabled) }
             )
             RowDivider(colors.divider)
             SettingsRow(

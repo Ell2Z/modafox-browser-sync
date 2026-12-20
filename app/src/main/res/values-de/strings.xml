@@ -2062,8 +2062,8 @@
     <string name="incognito_lock_switch_normal">Zu normalen Tabs wechseln</string>
     <string name="incognito_share_target_title">Freigabeziel „In Inkognito öffnen“</string>
     <string name="incognito_share_target_summary">„In ModaFox Inkognito öffnen“ im System-Teilen-Menü anzeigen</string>
-    <string name="web_inspector_title">Web-Inspektor</string>
-    <string name="web_inspector_summary">DevTools im Browser-Menü für Console-, Elements-, Network- und Storage-Analyse anzeigen</string>
+    <string name="devtools_title">DevTools</string>
+    <string name="devtools_summary">DevTools im Browser-Menü für Console-, Elements-, Network- und Storage-Analyse anzeigen</string>
     <string name="remote_debugging_title">Remote-USB-Debugging</string>
     <string name="remote_debugging_summary">Desktop-Firefox (about:debugging) das Prüfen von Tabs über ADB erlauben</string>
     <string name="remote_debugging_warning_title">Remote-USB-Debugging aktivieren?</string>
@@ -2077,7 +2077,7 @@
     <string name="devtools_tab_storage">Speicher</string>
     <string name="devtools_minimize">Minimieren</string>
     <string name="devtools_expand_toggle">Vollbild umschalten</string>
-    <string name="devtools_unavailable_page">Der Web-Inspektor ist auf http://-, https://- und file://-Seiten verfügbar.</string>
+    <string name="devtools_unavailable_page">DevTools ist auf http://-, https://- und file://-Seiten verfügbar.</string>
     <string name="devtools_filter_hint">Filtern…</string>
     <string name="devtools_filter_all">Alle</string>
     <string name="devtools_filter_errors">Fehler</string>

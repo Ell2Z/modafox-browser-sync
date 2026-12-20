@@ -372,7 +372,7 @@ data class NetworkEntry(
                 "log",
                 JSONObject()
                     .put("version", "1.2")
-                    .put("creator", JSONObject().put("name", "ModaFox Web Inspector").put("version", "1.0"))
+                    .put("creator", JSONObject().put("name", "ModaFox DevTools").put("version", "1.0"))
                     .put(
                         "pages",
                         JSONArray().put(

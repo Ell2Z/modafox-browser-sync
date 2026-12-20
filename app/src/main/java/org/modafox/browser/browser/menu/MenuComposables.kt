@@ -83,7 +83,7 @@ internal data class BrowserMenuSnapshot(
     val isPageTranslated: Boolean,
     val layout: BrowserMenuLayout,
     val isIncognito: Boolean = false,
-    val isWebInspectorEnabled: Boolean = false
+    val isDevToolsEnabled: Boolean = false
 )
 
 internal class BrowserMenuActions(
@@ -121,7 +121,7 @@ internal class BrowserMenuActions(
     val onTranslate: () -> Unit = {},
     val onOpenTranslationSettings: () -> Unit = {},
     val onSiteInfo: () -> Unit = {},
-    val onWebInspector: () -> Unit = {}
+    val onDevTools: () -> Unit = {}
 )
 
 internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): BrowserMenuSnapshot {
@@ -161,7 +161,7 @@ internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): Bro
         isPageTranslated = wv != null && wv.translator.state.value.isRequested,
         layout = BrowserMenuCustomizationStore.readLayout(prefs),
         isIncognito = tab?.isIncognito == true,
-        isWebInspectorEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_WEB_INSPECTOR, false)
+        isDevToolsEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_DEVTOOLS, false)
     )
 }
 
@@ -220,7 +220,7 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onTranslate = { dismiss(); onMenuTranslate() },
     onOpenTranslationSettings = { dismiss(); onMenuOpenTranslationSettings() },
     onSiteInfo = { dismiss(); openSiteInfo() },
-    onWebInspector = { dismiss(); onMenuWebInspector() }
+    onDevTools = { dismiss(); onMenuDevTools() }
 )
 
 @Composable

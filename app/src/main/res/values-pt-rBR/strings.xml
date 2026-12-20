@@ -2097,8 +2097,8 @@
     <string name="incognito_lock_switch_normal">Mudar para abas normais</string>
     <string name="incognito_share_target_title">Destino de compartilhamento Abrir no Anônimo</string>
     <string name="incognito_share_target_summary">Mostrar \"Abrir no ModaFox Anônimo\" no menu de compartilhamento do sistema</string>
-    <string name="web_inspector_title">Inspetor Web</string>
-    <string name="web_inspector_summary">Mostrar DevTools no menu do navegador para inspecionar Console, Elements, Network e Storage</string>
+    <string name="devtools_title">DevTools</string>
+    <string name="devtools_summary">Mostrar DevTools no menu do navegador para inspecionar Console, Elements, Network e Storage</string>
     <string name="remote_debugging_title">Depuração USB remota</string>
     <string name="remote_debugging_summary">Permitir que o Firefox desktop (about:debugging) inspecione abas via ADB</string>
     <string name="remote_debugging_warning_title">Ativar depuração USB remota?</string>
@@ -2112,7 +2112,7 @@
     <string name="devtools_tab_storage">Armaz.</string>
     <string name="devtools_minimize">Minimizar</string>
     <string name="devtools_expand_toggle">Alternar tamanho completo</string>
-    <string name="devtools_unavailable_page">O Inspetor Web está disponível em páginas http://, https:// e file://.</string>
+    <string name="devtools_unavailable_page">DevTools está disponível em páginas http://, https:// e file://.</string>
     <string name="devtools_filter_hint">Filtrar…</string>
     <string name="devtools_filter_all">Todos</string>
     <string name="devtools_filter_errors">Erros</string>

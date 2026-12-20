@@ -2170,8 +2170,8 @@
     <string name="incognito_lock_switch_normal">التبديل إلى التبويبات العادية</string>
     <string name="incognito_share_target_title">هدف المشاركة في التصفح المتخفي</string>
     <string name="incognito_share_target_summary">إظهار \"فتح في تصفح ModaFox المتخفي\" في ورقة مشاركة النظام</string>
-    <string name="web_inspector_title">فاحص الويب</string>
-    <string name="web_inspector_summary">إظهار أدوات المطورين في قائمة المتصفح لفحص Console وElements وNetwork وStorage</string>
+    <string name="devtools_title">DevTools</string>
+    <string name="devtools_summary">إظهار أدوات المطورين في قائمة المتصفح لفحص Console وElements وNetwork وStorage</string>
     <string name="remote_debugging_title">تصحيح أخطاء USB عن بُعد</string>
     <string name="remote_debugging_summary">السماح لمتصفح Firefox على سطح المكتب (about:debugging) بفحص التبويبات عبر ADB</string>
     <string name="remote_debugging_warning_title">تفعيل تصحيح أخطاء USB عن بُعد؟</string>
@@ -2185,7 +2185,7 @@
     <string name="devtools_tab_storage">Storage</string>
     <string name="devtools_minimize">تصغير</string>
     <string name="devtools_expand_toggle">تبديل الحجم الكامل</string>
-    <string name="devtools_unavailable_page">فاحص الويب متاح على صفحات http:// وhttps:// وfile://.</string>
+    <string name="devtools_unavailable_page">DevTools متاحة على صفحات http:// وhttps:// وfile://.</string>
     <string name="devtools_filter_hint">تصفية…</string>
     <string name="devtools_filter_all">الكل</string>
     <string name="devtools_filter_errors">الأخطاء</string>

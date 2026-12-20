@@ -2067,8 +2067,8 @@
     <string name="incognito_lock_switch_normal">Beralih ke tab biasa</string>
     <string name="incognito_share_target_title">Target berbagi Buka di Samaran</string>
     <string name="incognito_share_target_summary">Tampilkan \"Buka di ModaFox Samaran\" di lembar berbagi sistem</string>
-    <string name="web_inspector_title">Inspektur Web</string>
-    <string name="web_inspector_summary">Tampilkan DevTools di menu peramban untuk inspeksi Console, Elements, Network, dan Storage</string>
+    <string name="devtools_title">DevTools</string>
+    <string name="devtools_summary">Tampilkan DevTools di menu peramban untuk inspeksi Console, Elements, Network, dan Storage</string>
     <string name="remote_debugging_title">Debugging USB jarak jauh</string>
     <string name="remote_debugging_summary">Izinkan Firefox desktop (about:debugging) memeriksa tab melalui ADB</string>
     <string name="remote_debugging_warning_title">Aktifkan debugging USB jarak jauh?</string>
@@ -2082,7 +2082,7 @@
     <string name="devtools_tab_storage">Penyimpanan</string>
     <string name="devtools_minimize">Perkecil</string>
     <string name="devtools_expand_toggle">Ubah ukuran penuh</string>
-    <string name="devtools_unavailable_page">Inspektur Web tersedia di halaman http://, https://, dan file://.</string>
+    <string name="devtools_unavailable_page">DevTools tersedia di halaman http://, https://, dan file://.</string>
     <string name="devtools_filter_hint">Filter…</string>
     <string name="devtools_filter_all">Semua</string>
     <string name="devtools_filter_errors">Galat</string>

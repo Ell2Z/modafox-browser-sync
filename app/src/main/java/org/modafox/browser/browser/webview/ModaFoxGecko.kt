@@ -55,7 +55,7 @@ object ModaFoxGecko {
     private const val OBSERVATION_BIND_GRACE_MS = 4000L
     const val PREF_WEBSITE_ISOLATION = "website_isolation_enabled"
     const val DEFAULT_WEBSITE_ISOLATION = false
-    const val PREF_WEB_INSPECTOR = "web_inspector_enabled"
+    const val PREF_DEVTOOLS = "web_inspector_enabled"
     const val PREF_REMOTE_DEBUGGING = "remote_debugging_enabled"
     private const val PREF_TELEMETRY_SYNCED_VERSION = "gecko_telemetry_synced_version"
 

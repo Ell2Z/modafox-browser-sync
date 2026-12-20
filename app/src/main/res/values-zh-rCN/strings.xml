@@ -2035,8 +2035,8 @@
     <string name="incognito_lock_switch_normal">切换到普通标签页</string>
     <string name="incognito_share_target_title">“在无痕模式中打开”分享目标</string>
     <string name="incognito_share_target_summary">在系统分享面板中显示“在 ModaFox 无痕模式中打开”</string>
-    <string name="web_inspector_title">网页检查器</string>
-    <string name="web_inspector_summary">在浏览器菜单中显示 DevTools 以检查 Console、Elements、Network 和 Storage</string>
+    <string name="devtools_title">DevTools</string>
+    <string name="devtools_summary">在浏览器菜单中显示 DevTools 以检查 Console、Elements、Network 和 Storage</string>
     <string name="remote_debugging_title">远程 USB 调试</string>
     <string name="remote_debugging_summary">允许桌面端 Firefox (about:debugging) 通过 ADB 检查标签页</string>
     <string name="remote_debugging_warning_title">启用远程 USB 调试？</string>
@@ -2050,7 +2050,7 @@
     <string name="devtools_tab_storage">存储</string>
     <string name="devtools_minimize">最小化</string>
     <string name="devtools_expand_toggle">切换全屏大小</string>
-    <string name="devtools_unavailable_page">网页检查器仅在 http://、https:// 和 file:// 页面上可用。</string>
+    <string name="devtools_unavailable_page">DevTools 仅在 http://、https:// 和 file:// 页面上可用。</string>
     <string name="devtools_filter_hint">筛选…</string>
     <string name="devtools_filter_all">全部</string>
     <string name="devtools_filter_errors">错误</string>

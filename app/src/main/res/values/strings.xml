@@ -2137,8 +2137,8 @@
     <string name="error_page_search_web">Search the web</string>
     <string name="error_page_auto_retry_waiting">Waiting for connection — will reload automatically</string>
     <string name="local_file_open_failed">Unable to open file</string>
-    <string name="web_inspector_title">Web Inspector</string>
-    <string name="web_inspector_summary">Show DevTools in the browser menu for Console, Elements, Network, and Storage inspection</string>
+    <string name="devtools_title">DevTools</string>
+    <string name="devtools_summary">Show DevTools in the browser menu for Console, Elements, Network, and Storage inspection</string>
     <string name="remote_debugging_title">Remote USB debugging</string>
     <string name="remote_debugging_summary">Allow desktop Firefox (about:debugging) to inspect tabs over ADB</string>
     <string name="remote_debugging_warning_title">Enable remote USB debugging?</string>
@@ -2152,7 +2152,7 @@
     <string name="devtools_tab_storage">Storage</string>
     <string name="devtools_minimize">Minimize</string>
     <string name="devtools_expand_toggle">Toggle full size</string>
-    <string name="devtools_unavailable_page">Web Inspector is available on http://, https://, and file:// pages.</string>
+    <string name="devtools_unavailable_page">DevTools is available on http://, https://, and file:// pages.</string>
     <string name="devtools_filter_hint">Filter…</string>
     <string name="devtools_filter_all">All</string>
     <string name="devtools_filter_errors">Errors</string>

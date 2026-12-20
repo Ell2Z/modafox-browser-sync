@@ -2114,8 +2114,8 @@
     <string name="incognito_lock_switch_normal">Lumipat sa mga karaniwang tab</string>
     <string name="incognito_share_target_title">Share target na Buksan sa Incognito</string>
     <string name="incognito_share_target_summary">Ipakita ang \"Buksan sa ModaFox Incognito\" sa system share sheet</string>
-    <string name="web_inspector_title">Web Inspector</string>
-    <string name="web_inspector_summary">Ipakita ang DevTools sa menu ng browser para sa pagsusuri ng Console, Elements, Network, at Storage</string>
+    <string name="devtools_title">DevTools</string>
+    <string name="devtools_summary">Ipakita ang DevTools sa menu ng browser para sa pagsusuri ng Console, Elements, Network, at Storage</string>
     <string name="remote_debugging_title">Remote na USB debugging</string>
     <string name="remote_debugging_summary">Payagan ang desktop Firefox (about:debugging) na suriin ang mga tab gamit ang ADB</string>
     <string name="remote_debugging_warning_title">I-enable ang remote USB debugging?</string>
@@ -2129,7 +2129,7 @@
     <string name="devtools_tab_storage">Storage</string>
     <string name="devtools_minimize">I-minimize</string>
     <string name="devtools_expand_toggle">I-toggle ang buong laki</string>
-    <string name="devtools_unavailable_page">Magagamit ang Web Inspector sa mga pahinang http://, https://, at file://.</string>
+    <string name="devtools_unavailable_page">Magagamit ang DevTools sa mga pahinang http://, https://, at file://.</string>
     <string name="devtools_filter_hint">I-filter…</string>
     <string name="devtools_filter_all">Lahat</string>
     <string name="devtools_filter_errors">Mga Error</string>

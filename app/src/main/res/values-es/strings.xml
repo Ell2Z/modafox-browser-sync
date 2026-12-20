@@ -2129,8 +2129,8 @@
     <string name="incognito_lock_switch_normal">Cambiar a pestañas normales</string>
     <string name="incognito_share_target_title">Opción compartir «Abrir en Incógnito»</string>
     <string name="incognito_share_target_summary">Mostrar \"Abrir en ModaFox Incógnito\" en el menú compartir del sistema</string>
-    <string name="web_inspector_title">Inspector web</string>
-    <string name="web_inspector_summary">Mostrar DevTools en el menú para inspeccionar Consola, Elementos, Red y Almacenamiento</string>
+    <string name="devtools_title">DevTools</string>
+    <string name="devtools_summary">Mostrar DevTools en el menú para inspeccionar Consola, Elementos, Red y Almacenamiento</string>
     <string name="remote_debugging_title">Depuración remota por USB</string>
     <string name="remote_debugging_summary">Permitir que Firefox de escritorio (about:debugging) inspeccione pestañas mediante ADB</string>
     <string name="remote_debugging_warning_title">¿Activar depuración remota por USB?</string>
@@ -2144,7 +2144,7 @@
     <string name="devtools_tab_storage">Almacen.</string>
     <string name="devtools_minimize">Minimizar</string>
     <string name="devtools_expand_toggle">Cambiar a tamaño completo</string>
-    <string name="devtools_unavailable_page">El Inspector web está disponible en páginas http://, https:// y file://.</string>
+    <string name="devtools_unavailable_page">DevTools está disponible en páginas http://, https:// y file://.</string>
     <string name="devtools_filter_hint">Filtrar…</string>
     <string name="devtools_filter_all">Todo</string>
     <string name="devtools_filter_errors">Errores</string>

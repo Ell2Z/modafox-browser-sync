@@ -2173,8 +2173,8 @@
     <string name="incognito_lock_switch_normal">Переключиться на обычные вкладки</string>
     <string name="incognito_share_target_title">Пункт меню «Открыть в Инкогнито»</string>
     <string name="incognito_share_target_summary">Показывать \"Открыть в ModaFox Инкогнито\" в системном меню «Поделиться»</string>
-    <string name="web_inspector_title">Веб-инспектор</string>
-    <string name="web_inspector_summary">Показывать DevTools в меню браузера для инспекции Console, Elements, Network и Storage</string>
+    <string name="devtools_title">DevTools</string>
+    <string name="devtools_summary">Показывать DevTools в меню браузера для инспекции Console, Elements, Network и Storage</string>
     <string name="remote_debugging_title">Удалённая отладка по USB</string>
     <string name="remote_debugging_summary">Разрешить настольному Firefox (about:debugging) отлаживать вкладки через ADB</string>
     <string name="remote_debugging_warning_title">Включить удалённую отладку по USB?</string>
@@ -2188,7 +2188,7 @@
     <string name="devtools_tab_storage">Хранилище</string>
     <string name="devtools_minimize">Свернуть</string>
     <string name="devtools_expand_toggle">Развернуть / вернуть размер</string>
-    <string name="devtools_unavailable_page">Веб-инспектор доступен на страницах http://, https:// и file://.</string>
+    <string name="devtools_unavailable_page">DevTools доступен на страницах http://, https:// и file://.</string>
     <string name="devtools_filter_hint">Фильтр…</string>
     <string name="devtools_filter_all">Все</string>
     <string name="devtools_filter_errors">Ошибки</string>

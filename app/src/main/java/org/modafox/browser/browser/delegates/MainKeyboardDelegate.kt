@@ -86,17 +86,17 @@ internal fun MainActivity.handleKeyboardShortcut(event: KeyEvent): Boolean {
         }
         ((!ctrl && !alt && !shift && event.keyCode == KeyEvent.KEYCODE_F12) ||
             (ctrl && shift && !alt && (event.keyCode == KeyEvent.KEYCODE_I || event.keyCode == KeyEvent.KEYCODE_J || event.keyCode == KeyEvent.KEYCODE_C))) &&
-            prefs.getBoolean(ModaFoxGecko.PREF_WEB_INSPECTOR, false) -> {
+            prefs.getBoolean(ModaFoxGecko.PREF_DEVTOOLS, false) -> {
             if (!isRepeat) {
                 when (event.keyCode) {
-                    KeyEvent.KEYCODE_J -> onMenuWebInspector(org.modafox.browser.browser.devtools.DevToolsTab.CONSOLE, false)
-                    KeyEvent.KEYCODE_C -> onMenuWebInspector(org.modafox.browser.browser.devtools.DevToolsTab.ELEMENTS, true)
+                    KeyEvent.KEYCODE_J -> onMenuDevTools(org.modafox.browser.browser.devtools.DevToolsTab.CONSOLE, false)
+                    KeyEvent.KEYCODE_C -> onMenuDevTools(org.modafox.browser.browser.devtools.DevToolsTab.ELEMENTS, true)
                     else -> {
                         val activeId = tabManager.activeTab?.id
                         if (org.modafox.browser.browser.devtools.DevToolsController.isOpenFor(activeId)) {
                             org.modafox.browser.browser.devtools.DevToolsController.close(activeId)
                         } else {
-                            onMenuWebInspector()
+                            onMenuDevTools()
                         }
                     }
                 }

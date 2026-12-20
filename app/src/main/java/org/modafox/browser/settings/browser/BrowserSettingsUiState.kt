@@ -14,7 +14,7 @@ class BrowserSettingsUiState(
     initialVideoPlayerEnabled: Boolean,
     initialMediaCaptureEnabled: Boolean,
     initialAboutConfigEnabled: Boolean,
-    initialWebInspectorEnabled: Boolean,
+    initialDevToolsEnabled: Boolean,
     initialRemoteDebuggingEnabled: Boolean
 ) {
     var defaultBrowserSummary by mutableStateOf(initialDefaultBrowserSummary)
@@ -26,7 +26,7 @@ class BrowserSettingsUiState(
     var videoPlayerEnabled by mutableStateOf(initialVideoPlayerEnabled)
     var mediaCaptureEnabled by mutableStateOf(initialMediaCaptureEnabled)
     var aboutConfigEnabled by mutableStateOf(initialAboutConfigEnabled)
-    var webInspectorEnabled by mutableStateOf(initialWebInspectorEnabled)
+    var devToolsEnabled by mutableStateOf(initialDevToolsEnabled)
     var remoteDebuggingEnabled by mutableStateOf(initialRemoteDebuggingEnabled)
     var languageDialogOpen by mutableStateOf(false)
 }

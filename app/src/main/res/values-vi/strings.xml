@@ -2035,8 +2035,8 @@
     <string name="incognito_lock_switch_normal">Chuyển sang thẻ thường</string>
     <string name="incognito_share_target_title">Mục chia sẻ Mở trong Ẩn danh</string>
     <string name="incognito_share_target_summary">Hiển thị \"Mở trong ModaFox Ẩn danh\" trong bảng chia sẻ hệ thống</string>
-    <string name="web_inspector_title">Trình kiểm tra Web</string>
-    <string name="web_inspector_summary">Hiển thị DevTools trong menu trình duyệt để kiểm tra Console, Elements, Network và Storage</string>
+    <string name="devtools_title">DevTools</string>
+    <string name="devtools_summary">Hiển thị DevTools trong menu trình duyệt để kiểm tra Console, Elements, Network và Storage</string>
     <string name="remote_debugging_title">Gỡ lỗi USB từ xa</string>
     <string name="remote_debugging_summary">Cho phép Firefox máy tính (about:debugging) kiểm tra thẻ qua ADB</string>
     <string name="remote_debugging_warning_title">Bật gỡ lỗi USB từ xa?</string>
@@ -2050,7 +2050,7 @@
     <string name="devtools_tab_storage">Lưu trữ</string>
     <string name="devtools_minimize">Thu nhỏ</string>
     <string name="devtools_expand_toggle">Chuyển toàn màn hình</string>
-    <string name="devtools_unavailable_page">Trình kiểm tra Web khả dụng trên trang http://, https:// và file://.</string>
+    <string name="devtools_unavailable_page">DevTools khả dụng trên trang http://, https:// và file://.</string>
     <string name="devtools_filter_hint">Lọc…</string>
     <string name="devtools_filter_all">Tất cả</string>
     <string name="devtools_filter_errors">Lỗi</string>

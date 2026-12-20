@@ -248,7 +248,7 @@ fun BrowserSettingsPane(
             initialVideoPlayerEnabled = org.modafox.browser.browser.video.VideoPlayerSettings.isEnabled(activity),
             initialMediaCaptureEnabled = prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true),
             initialAboutConfigEnabled = prefs.getBoolean("about_config_enabled", false),
-            initialWebInspectorEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_WEB_INSPECTOR, false),
+            initialDevToolsEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_DEVTOOLS, false),
             initialRemoteDebuggingEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_REMOTE_DEBUGGING, false)
         )
     }
@@ -281,7 +281,7 @@ fun BrowserSettingsPane(
         uiState.videoPlayerEnabled = org.modafox.browser.browser.video.VideoPlayerSettings.isEnabled(activity)
         uiState.mediaCaptureEnabled = prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true)
         uiState.aboutConfigEnabled = prefs.getBoolean("about_config_enabled", false)
-        uiState.webInspectorEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_WEB_INSPECTOR, false)
+        uiState.devToolsEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_DEVTOOLS, false)
         uiState.remoteDebuggingEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_REMOTE_DEBUGGING, false)
     }
 
@@ -355,10 +355,10 @@ fun BrowserSettingsPane(
         }
     }
 
-    fun onWebInspectorRowClicked() {
-        val next = !uiState.webInspectorEnabled
-        prefs.edit().putBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_WEB_INSPECTOR, next).apply()
-        uiState.webInspectorEnabled = next
+    fun onDevToolsRowClicked() {
+        val next = !uiState.devToolsEnabled
+        prefs.edit().putBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_DEVTOOLS, next).apply()
+        uiState.devToolsEnabled = next
     }
 
     fun applyRemoteDebugging(enabled: Boolean) {
@@ -390,7 +390,7 @@ fun BrowserSettingsPane(
         onVideoPlayerRowClicked = ::onVideoPlayerRowClicked,
         onMediaCaptureRowClicked = ::onMediaCaptureRowClicked,
         onAboutConfigRowClicked = ::onAboutConfigRowClicked,
-        onWebInspectorRowClicked = ::onWebInspectorRowClicked,
+        onDevToolsRowClicked = ::onDevToolsRowClicked,
         onRemoteDebuggingRowClicked = ::onRemoteDebuggingRowClicked,
         onShortcutManagerRowClicked = {
             activity.startActivity(Intent(activity, org.modafox.browser.settings.shortcutmanager.ShortcutManagerActivity::class.java))

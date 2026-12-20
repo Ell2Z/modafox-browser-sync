@@ -1260,7 +1260,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         openFind()
     }
 
-    fun onMenuWebInspector(
+    fun onMenuDevTools(
         initialTab: org.modafox.browser.browser.devtools.DevToolsTab? = null,
         startPicker: Boolean = false
     ) {
