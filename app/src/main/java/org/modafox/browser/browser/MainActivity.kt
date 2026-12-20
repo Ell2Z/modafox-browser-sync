@@ -439,7 +439,19 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         uiState.toolbarLayout = org.modafox.browser.browser.toolbar.ToolbarCustomizationStore.read(prefs)
         updateTabBarPositions()
         setupTranslations()
-        tabManager.framelessShortcutIds = org.modafox.browser.shortcuts.ShortcutStore.framelessIds(this)
+        val launchingShortcut = isTrustedInternalIntent(intent) && intent.hasExtra(EXTRA_SHORTCUT_ID)
+        if (launchingShortcut) {
+            tabManager.framelessShortcutIds = org.modafox.browser.shortcuts.ShortcutStore.framelessIds(this)
+        } else {
+            lifecycleScope.launch {
+                kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    org.modafox.browser.shortcuts.ShortcutStore.framelessIds(this@MainActivity)
+                }
+                if (!isFinishing && !isDestroyed) {
+                    syncFramelessShortcuts()
+                }
+            }
+        }
         applySystemUiVisibility()
 
         val startTheme = prefs.getString("app_theme", "system") ?: "system"
