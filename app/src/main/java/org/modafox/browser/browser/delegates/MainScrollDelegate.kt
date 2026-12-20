@@ -25,7 +25,7 @@ internal fun MainActivity.setupSwipeRefresh() {
         setOnRefreshListener {
             nestedScrollActive = false
             canvasTouchActive = false
-            tabManager.activeTab?.webView?.reload(true) ?: run { isRefreshing = false }
+            tabManager.activeTab?.let { reloadTabWithDesktopSync(it, bypassCache = true) } ?: run { isRefreshing = false }
         }
     }
 }

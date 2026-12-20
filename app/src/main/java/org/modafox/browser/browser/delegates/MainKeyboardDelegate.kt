@@ -171,7 +171,7 @@ private fun MainActivity.reloadActiveTabShortcut(bypassCache: Boolean) {
     val tab = tabManager.activeTab ?: return
     val url = tab.webView.url
     if (!url.isNullOrEmpty() && !isModaFoxHomeUrl(url)) {
-        tab.webView.reload(bypassCache)
+        reloadTabWithDesktopSync(tab, bypassCache)
     }
 }
 

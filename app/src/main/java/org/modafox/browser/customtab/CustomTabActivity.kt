@@ -267,12 +267,12 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         view.settings.desktopMode = isDesktopMode
         if (reloadIfChanged && changed) {
             val targetUrl = if (isDesktopMode) {
-                val stripped = org.modafox.browser.util.stripMobileSubdomain(url)
-                if (stripped != url) preDesktopUrl = url
-                stripped
+                preDesktopUrl = url
+                org.modafox.browser.util.stripMobileSubdomain(url)
             } else {
+                val saved = preDesktopUrl
                 preDesktopUrl = null
-                url
+                if (saved != null && org.modafox.browser.util.matchesPreDesktopUrl(saved, url)) saved else url
             }
             desktopReloadHost = runCatching { Uri.parse(targetUrl).host }.getOrNull() ?: host
             view.stopLoading()

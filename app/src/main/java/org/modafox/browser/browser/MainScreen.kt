@@ -247,7 +247,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 hideStatusBar = hideStatusBarPref,
                 hideSystemNavigation = hideSystemNavigationPref,
                 bottomInsetDp = with(density) { dtBottomInsetPx.toDp() },
-                onReloadPage = { activity.tabManager.activeTab?.webView?.reload(true) },
+                onReloadPage = { activity.tabManager.activeTab?.let { activity.reloadTabWithDesktopSync(it, bypassCache = true) } },
                 onPanelHeightPx = { px ->
                     if (state.devToolsPanelHeightPx != px) {
                         state.devToolsPanelHeightPx = px

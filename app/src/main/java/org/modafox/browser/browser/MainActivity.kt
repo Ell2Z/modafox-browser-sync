@@ -1188,7 +1188,11 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         val savedPreDesktopUrl = activeTab.preDesktopUrl
         val targetUrl = when {
             nextEnabled -> {
-                activeTab.preDesktopUrl = currentWebUrl
+                if (savedPreDesktopUrl == null ||
+                    !org.modafox.browser.util.matchesPreDesktopUrl(savedPreDesktopUrl, currentWebUrl)
+                ) {
+                    activeTab.preDesktopUrl = currentWebUrl
+                }
                 org.modafox.browser.util.stripMobileSubdomain(currentWebUrl)
             }
             savedPreDesktopUrl != null &&

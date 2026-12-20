@@ -363,12 +363,15 @@ internal fun MainActivity.syncDesktopModeForUrl(url: String, tab: BrowserTab? = 
         ) != null
     val lockedHost = tab.desktopModeHost
     val enable = when {
+        shouldSaveState && !tab.isIncognito -> isSaved
         isSaved -> true
+        optedOut -> false
         !tab.isDesktopMode -> false
         !shouldSaveState || lockedHost == null -> true
         else -> registeredDomain(lockedHost) == domain
     }
-    if (!enable || (lockedHost != null && registeredDomain(lockedHost) != domain)) {
+    val preDesktopHost = tab.preDesktopUrl?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }
+    if (preDesktopHost != null && registeredDomain(preDesktopHost) != domain) {
         tab.preDesktopUrl = null
     }
     tab.desktopModeHost = if (enable) host else null
@@ -385,12 +388,49 @@ internal fun MainActivity.prepareTabUrlForDesktopMode(tab: BrowserTab, url: Stri
     if (!url.startsWith("http") || org.modafox.browser.browser.home.isModaFoxHomeUrl(url)) return url
     val enabled = syncDesktopModeForUrl(url, tab)
     if (!tab.isDesktopMode) return url
+    if (enabled || tab.preDesktopUrl == null) tab.preDesktopUrl = url
     val desktopUrl = org.modafox.browser.util.stripMobileSubdomain(url)
     if (desktopUrl != url) {
-        if (enabled || tab.preDesktopUrl == null) tab.preDesktopUrl = url
         tab.desktopModeHost = runCatching { android.net.Uri.parse(desktopUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
     }
     return desktopUrl
+}
+
+internal fun MainActivity.reloadTabWithDesktopSync(tab: BrowserTab, bypassCache: Boolean = true) {
+    val wv = tab.webView
+    val currentUrl = wv.url.orEmpty()
+    if (currentUrl.isEmpty() || org.modafox.browser.browser.home.isModaFoxHomeUrl(currentUrl) ||
+        (!currentUrl.startsWith("http://") && !currentUrl.startsWith("https://"))
+    ) {
+        wv.reload(bypassCache)
+        return
+    }
+    val savedPreDesktopUrl = tab.preDesktopUrl
+    val changed = syncDesktopModeForUrl(currentUrl, tab)
+    val targetUrl = when {
+        tab.isDesktopMode && changed -> {
+            if (savedPreDesktopUrl == null || !org.modafox.browser.util.matchesPreDesktopUrl(savedPreDesktopUrl, currentUrl)) {
+                tab.preDesktopUrl = currentUrl
+            }
+            org.modafox.browser.util.stripMobileSubdomain(currentUrl)
+        }
+        !tab.isDesktopMode -> {
+            tab.preDesktopUrl = null
+            if (savedPreDesktopUrl != null && org.modafox.browser.util.matchesPreDesktopUrl(savedPreDesktopUrl, currentUrl)) {
+                savedPreDesktopUrl
+            } else {
+                currentUrl
+            }
+        }
+        else -> currentUrl
+    }
+    if (targetUrl != currentUrl) {
+        autoDesktopPendingReload = targetUrl
+        wv.webViewClient?.suppressInitialOpenInApp(targetUrl)
+        wv.loadUrl(targetUrl, bypassCache = bypassCache)
+    } else {
+        wv.reload(bypassCache)
+    }
 }
 
 internal fun MainActivity.getHomepageUrl(incognito: Boolean = tabManager.activeTab?.isIncognito == true): String {

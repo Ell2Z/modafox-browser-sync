@@ -374,8 +374,13 @@ internal fun MainActivity.navGoBack() { tabManager.activeTab?.webView?.let { if 
 internal fun MainActivity.navGoForward() { tabManager.activeTab?.webView?.let { if (it.canGoForward()) it.goForward() } }
 internal fun MainActivity.navGoHome() { loadUrl(getHomepageUrl()) }
 internal fun MainActivity.navRefreshOrStop() {
-    tabManager.activeTab?.webView?.let { wv ->
-        if (uiState.isPageLoading) { wv.stopLoading(); onPageFinished(wv.url ?: "") } else { wv.reload(true) }
+    tabManager.activeTab?.let { tab ->
+        if (uiState.isPageLoading) {
+            tab.webView.stopLoading()
+            onPageFinished(tab.webView.url ?: "")
+        } else {
+            reloadTabWithDesktopSync(tab, bypassCache = true)
+        }
     }
 }
 internal fun MainActivity.navToggleBookmark() {
@@ -573,9 +578,19 @@ internal fun MainActivity.onPageStarted(url: String) {
             val activeTab = tabManager.activeTab
             if (activeTab != null && syncDesktopModeForUrl(url, activeTab)) {
                 val wv = activeTab.webView
-                val targetUrl = if (activeTab.isDesktopMode) org.modafox.browser.util.stripMobileSubdomain(url) else url
-                if (activeTab.isDesktopMode && targetUrl != url) {
+                val targetUrl = if (activeTab.isDesktopMode) {
                     activeTab.preDesktopUrl = url
+                    org.modafox.browser.util.stripMobileSubdomain(url)
+                } else {
+                    val savedPreDesktop = activeTab.preDesktopUrl
+                    activeTab.preDesktopUrl = null
+                    if (savedPreDesktop != null && org.modafox.browser.util.matchesPreDesktopUrl(savedPreDesktop, url)) {
+                        savedPreDesktop
+                    } else {
+                        url
+                    }
+                }
+                if (activeTab.isDesktopMode && targetUrl != url) {
                     activeTab.desktopModeHost = runCatching { android.net.Uri.parse(targetUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
                 }
                 autoDesktopPendingReload = targetUrl
