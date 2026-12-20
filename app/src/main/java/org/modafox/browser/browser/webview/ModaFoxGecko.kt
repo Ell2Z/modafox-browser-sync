@@ -681,8 +681,15 @@ object ModaFoxGecko {
         }
         io.execute {
             val code = runCatching { loadDevToolsAgent() }.getOrNull() ?: return@execute
-            devToolsAgentPushed = true
-            postToBackground(JSONObject().put("k", "dtInject").put("tabId", extTabId).put("code", code))
+            main.post {
+                val port = bgPort ?: return@post
+                val msg = JSONObject().put("k", "dtInject").put("tabId", extTabId)
+                if (!devToolsAgentPushed) {
+                    msg.put("code", code)
+                    devToolsAgentPushed = true
+                }
+                port.postMessage(msg)
+            }
         }
     }
 

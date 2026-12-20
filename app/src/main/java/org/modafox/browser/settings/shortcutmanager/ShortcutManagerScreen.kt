@@ -118,15 +118,17 @@ fun ShortcutManagerScreen(
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (displayed.isEmpty()) {
-                    Text(
-                        text = stringResource(
-                            if (state.shortcuts.isEmpty()) R.string.shortcut_manager_empty else R.string.shortcut_manager_no_results
-                        ),
-                        color = colors.secondaryText,
-                        fontSize = 15.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp)
-                    )
+                    if (state.isLoaded) {
+                        Text(
+                            text = stringResource(
+                                if (state.shortcuts.isEmpty()) R.string.shortcut_manager_empty else R.string.shortcut_manager_no_results
+                            ),
+                            color = colors.secondaryText,
+                            fontSize = 15.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp)
+                        )
+                    }
                 } else {
                     AdaptiveWidthContainer(maxContentWidth) {
                         LazyColumn(

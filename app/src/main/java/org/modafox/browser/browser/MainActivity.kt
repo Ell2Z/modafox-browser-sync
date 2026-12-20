@@ -835,6 +835,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     }
 
     override fun onDestroy() {
+        fullscreenView = null
+        fullscreenCallback = null
         org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(softBackgroundTrim)
         org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(deepBackgroundTrim)
         if (isFinishing) org.modafox.browser.profiles.ProfileWiper.purgeTemporary(this, synchronous = false)

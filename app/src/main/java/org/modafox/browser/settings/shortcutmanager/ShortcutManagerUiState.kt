@@ -10,6 +10,7 @@ import org.modafox.browser.ui.listscreen.ListSortOrder
 
 class ShortcutManagerUiState {
     var shortcuts by mutableStateOf<List<WebAppShortcut>>(emptyList())
+    var isLoaded by mutableStateOf(false)
     var iconRevision by mutableStateOf(0)
     var confirmDialog by mutableStateOf<ConfirmDialogConfig?>(null)
 

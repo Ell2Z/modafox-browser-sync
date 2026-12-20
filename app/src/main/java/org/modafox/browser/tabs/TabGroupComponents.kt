@@ -210,10 +210,10 @@ private fun TabGroupBarItem(
             Modifier
                 .height(34.dp)
                 .widthIn(min = 34.dp)
-                .animateContentSize(tween(150))
                 .clip(shape)
                 .background(if (active) tabGroupTint(groupColor, colors.isLight, strong = true) else colors.surfaceVariant)
                 .border(if (active) 2.dp else 0.dp, if (active) Color(groupColor) else Color.Transparent, shape)
+                .animateContentSize(tween(150))
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = { menuOpen = true }

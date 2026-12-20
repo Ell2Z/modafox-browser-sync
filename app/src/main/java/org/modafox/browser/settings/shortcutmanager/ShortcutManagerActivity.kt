@@ -22,6 +22,7 @@ import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.rememberMaxContentWidth
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.modafox.browser.util.runQuietly
@@ -29,6 +30,8 @@ import org.modafox.browser.util.runQuietly
 class ShortcutManagerActivity : ModaFoxActivity() {
 
     private val uiState = ShortcutManagerUiState()
+    private var loadJob: Job? = null
+    private var mutationVersion = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,11 +52,6 @@ class ShortcutManagerActivity : ModaFoxActivity() {
         val theme = prefs.getString("app_theme", "system") ?: "system"
         val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
         val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
-
-        lifecycleScope.launch {
-            val loaded = withContext(Dispatchers.IO) { ShortcutStore.getAll(this@ShortcutManagerActivity) }
-            if (!isFinishing && !isDestroyed) uiState.shortcuts = loaded
-        }
 
         setContent {
             ModaFoxComposeTheme(theme = theme) {
@@ -77,11 +75,20 @@ class ShortcutManagerActivity : ModaFoxActivity() {
 
     override fun onResume() {
         super.onResume()
-        lifecycleScope.launch {
-            val loaded = withContext(Dispatchers.IO) { ShortcutStore.getAll(this@ShortcutManagerActivity) }
-            if (!isFinishing && !isDestroyed) uiState.shortcuts = loaded
-        }
+        reloadShortcuts()
         uiState.iconRevision++
+    }
+
+    private fun reloadShortcuts() {
+        val version = mutationVersion
+        loadJob?.cancel()
+        loadJob = lifecycleScope.launch {
+            val loaded = withContext(Dispatchers.IO) { ShortcutStore.getAll(this@ShortcutManagerActivity) }
+            if (!isFinishing && !isDestroyed && mutationVersion == version) {
+                uiState.shortcuts = loaded
+                uiState.isLoaded = true
+            }
+        }
     }
 
     private fun openSettings(shortcut: WebAppShortcut) {
@@ -130,22 +137,28 @@ class ShortcutManagerActivity : ModaFoxActivity() {
     private fun deleteSelected() {
         val ids = uiState.selectedIds
         if (ids.isEmpty()) return
+        mutationVersion++
+        loadJob?.cancel()
+        uiState.shortcuts = uiState.shortcuts.filterNot { it.id in ids }
+        uiState.exitSelectionMode()
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { removeShortcuts(ids.toList()) }
-            uiState.shortcuts = uiState.shortcuts.filterNot { it.id in ids }
-            uiState.exitSelectionMode()
-            Toast.makeText(
-                this@ShortcutManagerActivity,
-                resources.getQuantityString(R.plurals.shortcut_manager_deleted_count, ids.size, ids.size),
-                Toast.LENGTH_SHORT
-            ).show()
+            if (!isFinishing && !isDestroyed) {
+                Toast.makeText(
+                    this@ShortcutManagerActivity,
+                    resources.getQuantityString(R.plurals.shortcut_manager_deleted_count, ids.size, ids.size),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
 
     private fun deleteShortcut(shortcut: WebAppShortcut) {
-        removeShortcuts(listOf(shortcut.id))
+        mutationVersion++
+        loadJob?.cancel()
         uiState.shortcuts = uiState.shortcuts.filter { it.id != shortcut.id }
         uiState.selectedIds = uiState.selectedIds - shortcut.id
+        lifecycleScope.launch(Dispatchers.IO) { removeShortcuts(listOf(shortcut.id)) }
     }
 
     private fun removeShortcuts(ids: List<String>) {

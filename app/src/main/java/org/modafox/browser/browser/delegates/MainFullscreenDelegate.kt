@@ -18,19 +18,22 @@ internal fun MainActivity.onShowCustomView(view: View, callback: CustomViewCallb
     ctrl.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
     ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
     window.decorView.post {
-        if (fullscreenView === view) applyFullscreenOrientation(view, retry = true)
+        if (!isFinishing && !isDestroyed && fullscreenView === view) applyFullscreenOrientation(view, retry = true)
     }
 }
 
 private fun MainActivity.applyFullscreenOrientation(view: View, retry: Boolean) {
+    if (isFinishing || isDestroyed || fullscreenView !== view) return
     val webView = tabManager.activeTab?.webView ?: return
     webView.queryVideoSize { result ->
-        if (fullscreenView !== view) return@queryVideoSize
+        if (isFinishing || isDestroyed || fullscreenView !== view) return@queryVideoSize
         val parts = result?.trim('"')?.split(",")
         val vw = parts?.getOrNull(0)?.toIntOrNull() ?: 0
         val vh = parts?.getOrNull(1)?.toIntOrNull() ?: 0
         if ((vw <= 0 || vh <= 0) && retry) {
-            view.postDelayed({ if (fullscreenView === view) applyFullscreenOrientation(view, retry = false) }, 400)
+            view.postDelayed({
+                if (!isFinishing && !isDestroyed && fullscreenView === view) applyFullscreenOrientation(view, retry = false)
+            }, 400)
             return@queryVideoSize
         }
         requestedOrientation = when {

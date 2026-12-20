@@ -297,20 +297,23 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
                                 dragPos = Offset(curX, curY)
                             }
                             if (dragStart != null) {
-                                drag(dragStart.id) { change ->
-                                    change.consume()
-                                    curX = (curX + (change.position.x - anchor.x)).coerceIn(latestMinX, latestMaxX)
-                                    curY = (curY + (change.position.y - anchor.y)).coerceIn(latestMinY, latestMaxY)
-                                    dragPos = Offset(curX, curY)
+                                try {
+                                    drag(dragStart.id) { change ->
+                                        change.consume()
+                                        curX = (curX + (change.position.x - anchor.x)).coerceIn(latestMinX, latestMaxX)
+                                        curY = (curY + (change.position.y - anchor.y)).coerceIn(latestMinY, latestMaxY)
+                                        dragPos = Offset(curX, curY)
+                                    }
+                                    val spanX = (latestMaxX - latestMinX).coerceAtLeast(1f)
+                                    val spanY = (latestMaxY - latestMinY).coerceAtLeast(1f)
+                                    val fx = ((curX - latestMinX) / spanX).coerceIn(0f, 1f)
+                                    val fy = ((curY - latestMinY) / spanY).coerceIn(0f, 1f)
+                                    savedFraction = fx to fy
+                                    VideoPlayerSettings.saveFloatingPosition(activity, fx, fy)
+                                } finally {
+                                    dragPos = null
+                                    dragging = false
                                 }
-                                val spanX = (latestMaxX - latestMinX).coerceAtLeast(1f)
-                                val spanY = (latestMaxY - latestMinY).coerceAtLeast(1f)
-                                val fx = ((curX - latestMinX) / spanX).coerceIn(0f, 1f)
-                                val fy = ((curY - latestMinY) / spanY).coerceIn(0f, 1f)
-                                savedFraction = fx to fy
-                                VideoPlayerSettings.saveFloatingPosition(activity, fx, fy)
-                                dragPos = null
-                                dragging = false
                             }
                         }
                     }
