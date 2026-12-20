@@ -2171,7 +2171,7 @@
     <string name="incognito_share_target_title">هدف المشاركة في التصفح المتخفي</string>
     <string name="incognito_share_target_summary">إظهار \"فتح في تصفح ModaFox المتخفي\" في ورقة مشاركة النظام</string>
     <string name="devtools_title">DevTools</string>
-    <string name="devtools_summary">إظهار أدوات المطورين في قائمة المتصفح لفحص Console وElements وNetwork وStorage</string>
+    <string name="devtools_summary">إظهار DevTools في قائمة المتصفح لفحص Console وElements وNetwork وSources وStorage وAudit</string>
     <string name="remote_debugging_title">تصحيح أخطاء USB عن بُعد</string>
     <string name="remote_debugging_summary">السماح لمتصفح Firefox على سطح المكتب (about:debugging) بفحص التبويبات عبر ADB</string>
     <string name="remote_debugging_warning_title">تفعيل تصحيح أخطاء USB عن بُعد؟</string>
@@ -2296,4 +2296,11 @@
     <string name="devtools_revert">تراجع</string>
     <string name="devtools_attributes_empty">لا توجد سمات على هذا العنصر.</string>
     <string name="devtools_html_readonly_badge">للقراءة فقط</string>
+    <string name="devtools_audit_page_checks">فحوصات الصفحة</string>
+    <string name="devtools_audit_security_headers">ترويسات الأمان</string>
+    <string name="devtools_audit_meta_og">Meta وOpenGraph (%d)</string>
+    <string name="devtools_emulate_viewport_width">أقصى عرض لمنفذ العرض</string>
+    <string name="devtools_emulate_media_features">ميزات الوسائط</string>
+    <string name="devtools_emulate_reduced_motion">تقليل الحركة</string>
+    <string name="devtools_emulate_print_media">وسائط الطباعة</string>
 </resources>

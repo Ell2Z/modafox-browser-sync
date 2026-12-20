@@ -2063,7 +2063,7 @@
     <string name="incognito_share_target_title">Freigabeziel „In Inkognito öffnen“</string>
     <string name="incognito_share_target_summary">„In ModaFox Inkognito öffnen“ im System-Teilen-Menü anzeigen</string>
     <string name="devtools_title">DevTools</string>
-    <string name="devtools_summary">DevTools im Browser-Menü für Console-, Elements-, Network- und Storage-Analyse anzeigen</string>
+    <string name="devtools_summary">DevTools im Browser-Menü für Console-, Elements-, Network-, Sources-, Storage- und Audit-Analyse anzeigen</string>
     <string name="remote_debugging_title">Remote-USB-Debugging</string>
     <string name="remote_debugging_summary">Desktop-Firefox (about:debugging) das Prüfen von Tabs über ADB erlauben</string>
     <string name="remote_debugging_warning_title">Remote-USB-Debugging aktivieren?</string>
@@ -2188,4 +2188,11 @@
     <string name="devtools_revert">Zurücksetzen</string>
     <string name="devtools_attributes_empty">Keine Attribute für dieses Element.</string>
     <string name="devtools_html_readonly_badge">Schreibgeschützt</string>
+    <string name="devtools_audit_page_checks">Seitenprüfungen</string>
+    <string name="devtools_audit_security_headers">Sicherheits-Header</string>
+    <string name="devtools_audit_meta_og">Meta &amp; OpenGraph (%d)</string>
+    <string name="devtools_emulate_viewport_width">Max. Viewport-Breite</string>
+    <string name="devtools_emulate_media_features">Medienmerkmale</string>
+    <string name="devtools_emulate_reduced_motion">Reduzierte Bewegung</string>
+    <string name="devtools_emulate_print_media">Druckmedien</string>
 </resources>

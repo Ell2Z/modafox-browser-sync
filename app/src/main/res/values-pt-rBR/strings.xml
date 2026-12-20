@@ -2098,7 +2098,7 @@
     <string name="incognito_share_target_title">Destino de compartilhamento Abrir no Anônimo</string>
     <string name="incognito_share_target_summary">Mostrar \"Abrir no ModaFox Anônimo\" no menu de compartilhamento do sistema</string>
     <string name="devtools_title">DevTools</string>
-    <string name="devtools_summary">Mostrar DevTools no menu do navegador para inspecionar Console, Elements, Network e Storage</string>
+    <string name="devtools_summary">Mostrar DevTools no menu do navegador para inspecionar Console, Elements, Network, Sources, Storage e Audit</string>
     <string name="remote_debugging_title">Depuração USB remota</string>
     <string name="remote_debugging_summary">Permitir que o Firefox desktop (about:debugging) inspecione abas via ADB</string>
     <string name="remote_debugging_warning_title">Ativar depuração USB remota?</string>
@@ -2223,4 +2223,11 @@
     <string name="devtools_revert">Reverter</string>
     <string name="devtools_attributes_empty">Nenhum atributo neste elemento.</string>
     <string name="devtools_html_readonly_badge">Somente leitura</string>
+    <string name="devtools_audit_page_checks">Verificações da página</string>
+    <string name="devtools_audit_security_headers">Cabeçalhos de segurança</string>
+    <string name="devtools_audit_meta_og">Meta e OpenGraph (%d)</string>
+    <string name="devtools_emulate_viewport_width">Largura máx. do viewport</string>
+    <string name="devtools_emulate_media_features">Recursos de mídia</string>
+    <string name="devtools_emulate_reduced_motion">Movimento reduzido</string>
+    <string name="devtools_emulate_print_media">Mídia de impressão</string>
 </resources>

@@ -2174,7 +2174,7 @@
     <string name="incognito_share_target_title">Пункт меню «Открыть в Инкогнито»</string>
     <string name="incognito_share_target_summary">Показывать \"Открыть в ModaFox Инкогнито\" в системном меню «Поделиться»</string>
     <string name="devtools_title">DevTools</string>
-    <string name="devtools_summary">Показывать DevTools в меню браузера для инспекции Console, Elements, Network и Storage</string>
+    <string name="devtools_summary">Показывать DevTools в меню браузера для инспекции Console, Elements, Network, Sources, Storage и Audit</string>
     <string name="remote_debugging_title">Удалённая отладка по USB</string>
     <string name="remote_debugging_summary">Разрешить настольному Firefox (about:debugging) отлаживать вкладки через ADB</string>
     <string name="remote_debugging_warning_title">Включить удалённую отладку по USB?</string>
@@ -2299,4 +2299,11 @@
     <string name="devtools_revert">Сбросить</string>
     <string name="devtools_attributes_empty">У этого элемента нет атрибутов.</string>
     <string name="devtools_html_readonly_badge">Только чтение</string>
+    <string name="devtools_audit_page_checks">Проверки страницы</string>
+    <string name="devtools_audit_security_headers">Заголовки безопасности</string>
+    <string name="devtools_audit_meta_og">Meta и OpenGraph (%d)</string>
+    <string name="devtools_emulate_viewport_width">Макс. ширина viewport</string>
+    <string name="devtools_emulate_media_features">Медиа-функции</string>
+    <string name="devtools_emulate_reduced_motion">Уменьшение движения</string>
+    <string name="devtools_emulate_print_media">Стили печати</string>
 </resources>

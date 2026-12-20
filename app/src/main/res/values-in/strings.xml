@@ -2068,7 +2068,7 @@
     <string name="incognito_share_target_title">Target berbagi Buka di Samaran</string>
     <string name="incognito_share_target_summary">Tampilkan \"Buka di ModaFox Samaran\" di lembar berbagi sistem</string>
     <string name="devtools_title">DevTools</string>
-    <string name="devtools_summary">Tampilkan DevTools di menu peramban untuk inspeksi Console, Elements, Network, dan Storage</string>
+    <string name="devtools_summary">Tampilkan DevTools di menu peramban untuk inspeksi Console, Elements, Network, Sources, Storage, dan Audit</string>
     <string name="remote_debugging_title">Debugging USB jarak jauh</string>
     <string name="remote_debugging_summary">Izinkan Firefox desktop (about:debugging) memeriksa tab melalui ADB</string>
     <string name="remote_debugging_warning_title">Aktifkan debugging USB jarak jauh?</string>
@@ -2193,4 +2193,11 @@
     <string name="devtools_revert">Kembalikan</string>
     <string name="devtools_attributes_empty">Tidak ada atribut pada elemen ini.</string>
     <string name="devtools_html_readonly_badge">Hanya baca</string>
+    <string name="devtools_audit_page_checks">Pemeriksaan Halaman</string>
+    <string name="devtools_audit_security_headers">Header Keamanan</string>
+    <string name="devtools_audit_meta_og">Meta &amp; OpenGraph (%d)</string>
+    <string name="devtools_emulate_viewport_width">Lebar Maks. Viewport</string>
+    <string name="devtools_emulate_media_features">Fitur Media</string>
+    <string name="devtools_emulate_reduced_motion">Kurangi gerakan</string>
+    <string name="devtools_emulate_print_media">Media cetak</string>
 </resources>

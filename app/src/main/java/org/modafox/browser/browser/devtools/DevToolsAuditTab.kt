@@ -193,7 +193,7 @@ private fun VitalsPanel(
         }
         item(key = "audit_checks") {
             DevToolsCard(theme = theme) {
-                Text("Page Checks", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
+                Text(stringResource(R.string.devtools_audit_page_checks), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
                 AuditCheckRow("HTTPS", snap.isHttps, if (snap.isHttps) "Secure" else "HTTP", theme)
                 AuditCheckRow("Mixed content", snap.mixedContent == 0, "${snap.mixedContent}", theme)
                 AuditCheckRow("Broken images", snap.brokenImgs == 0, "${snap.brokenImgs}", theme)
@@ -267,7 +267,7 @@ private fun SecurityPanel(
     ) {
         item(key = "sec_headers") {
             DevToolsCard(theme = theme) {
-                Text("Security Headers", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
+                Text(stringResource(R.string.devtools_audit_security_headers), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
                 if (docEntry == null) {
                     Text(
                         text = stringResource(R.string.devtools_reload_to_record),
@@ -304,7 +304,7 @@ private fun SecurityPanel(
         if (snap != null && snap.metas.isNotEmpty()) {
             item(key = "sec_metas") {
                 DevToolsCard(theme = theme) {
-                    Text("Meta & OpenGraph (${snap.metas.size})", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
+                    Text(stringResource(R.string.devtools_audit_meta_og, snap.metas.size), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
                     snap.metas.forEach { m ->
                         Row(
                             modifier = Modifier
@@ -356,7 +356,7 @@ private fun EmulatePanel(
     ) {
         item(key = "emu_width") {
             DevToolsCard(theme = theme) {
-                Text("Viewport Max Width", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
+                Text(stringResource(R.string.devtools_emulate_viewport_width), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -376,7 +376,11 @@ private fun EmulatePanel(
             DevToolsCard(theme = theme) {
                 Text("prefers-color-scheme", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("" to "Auto", "light" to "Light", "dark" to "Dark").forEach { (valKey, label) ->
+                    listOf(
+                        "" to stringResource(R.string.reader_theme_auto),
+                        "light" to stringResource(R.string.reader_theme_light),
+                        "dark" to stringResource(R.string.reader_theme_dark)
+                    ).forEach { (valKey, label) ->
                         DevToolsFilterChip(
                             label = label,
                             selected = emulation.colorScheme == valKey,
@@ -389,19 +393,19 @@ private fun EmulatePanel(
         }
         item(key = "emu_media") {
             DevToolsCard(theme = theme) {
-                Text("Media Features", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
+                Text(stringResource(R.string.devtools_emulate_media_features), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = theme.colors.onSurface)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     DevToolsFilterChip(
-                        label = "Reduced motion",
+                        label = stringResource(R.string.devtools_emulate_reduced_motion),
                         selected = emulation.reducedMotion,
                         theme = theme,
                         onClick = { DevToolsController.updateEmulation { it.copy(reducedMotion = !it.reducedMotion) } }
                     )
                     DevToolsFilterChip(
-                        label = "Print media",
+                        label = stringResource(R.string.devtools_emulate_print_media),
                         selected = emulation.printMedia,
                         theme = theme,
                         onClick = { DevToolsController.updateEmulation { it.copy(printMedia = !it.printMedia) } }

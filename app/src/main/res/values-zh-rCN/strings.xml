@@ -2036,7 +2036,7 @@
     <string name="incognito_share_target_title">“在无痕模式中打开”分享目标</string>
     <string name="incognito_share_target_summary">在系统分享面板中显示“在 ModaFox 无痕模式中打开”</string>
     <string name="devtools_title">DevTools</string>
-    <string name="devtools_summary">在浏览器菜单中显示 DevTools 以检查 Console、Elements、Network 和 Storage</string>
+    <string name="devtools_summary">在浏览器菜单中显示 DevTools 以检查 Console、Elements、Network、Sources、Storage 和 Audit</string>
     <string name="remote_debugging_title">远程 USB 调试</string>
     <string name="remote_debugging_summary">允许桌面端 Firefox (about:debugging) 通过 ADB 检查标签页</string>
     <string name="remote_debugging_warning_title">启用远程 USB 调试？</string>
@@ -2161,4 +2161,11 @@
     <string name="devtools_revert">还原</string>
     <string name="devtools_attributes_empty">此元素没有属性。</string>
     <string name="devtools_html_readonly_badge">只读</string>
+    <string name="devtools_audit_page_checks">页面检查</string>
+    <string name="devtools_audit_security_headers">安全响应头</string>
+    <string name="devtools_audit_meta_og">Meta 与 OpenGraph（%d）</string>
+    <string name="devtools_emulate_viewport_width">视口最大宽度</string>
+    <string name="devtools_emulate_media_features">媒体特性</string>
+    <string name="devtools_emulate_reduced_motion">减弱动态效果</string>
+    <string name="devtools_emulate_print_media">打印媒体</string>
 </resources>

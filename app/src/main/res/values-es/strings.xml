@@ -2130,7 +2130,7 @@
     <string name="incognito_share_target_title">Opción compartir «Abrir en Incógnito»</string>
     <string name="incognito_share_target_summary">Mostrar \"Abrir en ModaFox Incógnito\" en el menú compartir del sistema</string>
     <string name="devtools_title">DevTools</string>
-    <string name="devtools_summary">Mostrar DevTools en el menú para inspeccionar Consola, Elementos, Red y Almacenamiento</string>
+    <string name="devtools_summary">Mostrar DevTools en el menú para inspeccionar Consola, Elementos, Red, Fuentes, Almacenamiento y Auditoría</string>
     <string name="remote_debugging_title">Depuración remota por USB</string>
     <string name="remote_debugging_summary">Permitir que Firefox de escritorio (about:debugging) inspeccione pestañas mediante ADB</string>
     <string name="remote_debugging_warning_title">¿Activar depuración remota por USB?</string>
@@ -2255,4 +2255,11 @@
     <string name="devtools_revert">Revertir</string>
     <string name="devtools_attributes_empty">Este elemento no tiene atributos.</string>
     <string name="devtools_html_readonly_badge">Solo lectura</string>
+    <string name="devtools_audit_page_checks">Comprobaciones de página</string>
+    <string name="devtools_audit_security_headers">Cabeceras de seguridad</string>
+    <string name="devtools_audit_meta_og">Meta y OpenGraph (%d)</string>
+    <string name="devtools_emulate_viewport_width">Ancho máximo del viewport</string>
+    <string name="devtools_emulate_media_features">Características multimedia</string>
+    <string name="devtools_emulate_reduced_motion">Movimiento reducido</string>
+    <string name="devtools_emulate_print_media">Medios de impresión</string>
 </resources>

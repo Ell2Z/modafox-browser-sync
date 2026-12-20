@@ -2063,7 +2063,7 @@
     <string name="incognito_share_target_title">Cible de partage Navigation privée</string>
     <string name="incognito_share_target_summary">Afficher \"Ouvrir dans ModaFox privé\" dans la feuille de partage système</string>
     <string name="devtools_title">DevTools</string>
-    <string name="devtools_summary">Afficher DevTools dans le menu du navigateur pour Console, Éléments, Réseau et Stockage</string>
+    <string name="devtools_summary">Afficher DevTools dans le menu du navigateur pour Console, Éléments, Réseau, Sources, Stockage et Audit</string>
     <string name="remote_debugging_title">Débogage USB à distance</string>
     <string name="remote_debugging_summary">Autoriser Firefox sur ordinateur (about:debugging) à inspecter les onglets via ADB</string>
     <string name="remote_debugging_warning_title">Activer le débogage USB à distance ?</string>
@@ -2188,4 +2188,11 @@
     <string name="devtools_revert">Rétablir</string>
     <string name="devtools_attributes_empty">Aucun attribut sur cet élément.</string>
     <string name="devtools_html_readonly_badge">Lecture seule</string>
+    <string name="devtools_audit_page_checks">Vérifications de la page</string>
+    <string name="devtools_audit_security_headers">En-têtes de sécurité</string>
+    <string name="devtools_audit_meta_og">Meta et OpenGraph (%d)</string>
+    <string name="devtools_emulate_viewport_width">Largeur max. du viewport</string>
+    <string name="devtools_emulate_media_features">Fonctionnalités média</string>
+    <string name="devtools_emulate_reduced_motion">Mouvement réduit</string>
+    <string name="devtools_emulate_print_media">Média d\'impression</string>
 </resources>

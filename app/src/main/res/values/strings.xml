@@ -2138,7 +2138,7 @@
     <string name="error_page_auto_retry_waiting">Waiting for connection — will reload automatically</string>
     <string name="local_file_open_failed">Unable to open file</string>
     <string name="devtools_title">DevTools</string>
-    <string name="devtools_summary">Show DevTools in the browser menu for Console, Elements, Network, and Storage inspection</string>
+    <string name="devtools_summary">Show DevTools in the browser menu for Console, Elements, Network, Sources, Storage, and Audit inspection</string>
     <string name="remote_debugging_title">Remote USB debugging</string>
     <string name="remote_debugging_summary">Allow desktop Firefox (about:debugging) to inspect tabs over ADB</string>
     <string name="remote_debugging_warning_title">Enable remote USB debugging?</string>
@@ -2259,4 +2259,11 @@
     <string name="devtools_revert">Revert</string>
     <string name="devtools_attributes_empty">No attributes on this element.</string>
     <string name="devtools_html_readonly_badge">Read-only</string>
+    <string name="devtools_audit_page_checks">Page Checks</string>
+    <string name="devtools_audit_security_headers">Security Headers</string>
+    <string name="devtools_audit_meta_og">Meta &amp; OpenGraph (%d)</string>
+    <string name="devtools_emulate_viewport_width">Viewport Max Width</string>
+    <string name="devtools_emulate_media_features">Media Features</string>
+    <string name="devtools_emulate_reduced_motion">Reduced motion</string>
+    <string name="devtools_emulate_print_media">Print media</string>
 </resources>

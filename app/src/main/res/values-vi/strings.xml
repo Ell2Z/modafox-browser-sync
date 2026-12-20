@@ -2036,7 +2036,7 @@
     <string name="incognito_share_target_title">Mục chia sẻ Mở trong Ẩn danh</string>
     <string name="incognito_share_target_summary">Hiển thị \"Mở trong ModaFox Ẩn danh\" trong bảng chia sẻ hệ thống</string>
     <string name="devtools_title">DevTools</string>
-    <string name="devtools_summary">Hiển thị DevTools trong menu trình duyệt để kiểm tra Console, Elements, Network và Storage</string>
+    <string name="devtools_summary">Hiển thị DevTools trong menu trình duyệt để kiểm tra Console, Elements, Network, Sources, Storage và Audit</string>
     <string name="remote_debugging_title">Gỡ lỗi USB từ xa</string>
     <string name="remote_debugging_summary">Cho phép Firefox máy tính (about:debugging) kiểm tra thẻ qua ADB</string>
     <string name="remote_debugging_warning_title">Bật gỡ lỗi USB từ xa?</string>
@@ -2161,4 +2161,11 @@
     <string name="devtools_revert">Hoàn nguyên</string>
     <string name="devtools_attributes_empty">Phần tử này không có thuộc tính.</string>
     <string name="devtools_html_readonly_badge">Chỉ đọc</string>
+    <string name="devtools_audit_page_checks">Kiểm tra trang</string>
+    <string name="devtools_audit_security_headers">Tiêu đề bảo mật</string>
+    <string name="devtools_audit_meta_og">Meta &amp; OpenGraph (%d)</string>
+    <string name="devtools_emulate_viewport_width">Chiều rộng tối đa viewport</string>
+    <string name="devtools_emulate_media_features">Tính năng phương tiện</string>
+    <string name="devtools_emulate_reduced_motion">Giảm chuyển động</string>
+    <string name="devtools_emulate_print_media">Chế độ in</string>
 </resources>
