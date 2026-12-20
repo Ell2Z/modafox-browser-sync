@@ -100,11 +100,11 @@ private val PrimaryToolOrder = listOf(
     CustomizableMenuItem.FIND_IN_PAGE,
     CustomizableMenuItem.DESKTOP_MODE,
     CustomizableMenuItem.TRANSLATE,
-    CustomizableMenuItem.MEDIA_CAPTURE,
     CustomizableMenuItem.EXTENSIONS
 )
 
 private val SecondaryMoreOrder = listOf(
+    CustomizableMenuItem.MEDIA_CAPTURE,
     CustomizableMenuItem.READER_MODE,
     CustomizableMenuItem.CREATE_FAVORITE,
     CustomizableMenuItem.CREATE_SHORTCUT,
