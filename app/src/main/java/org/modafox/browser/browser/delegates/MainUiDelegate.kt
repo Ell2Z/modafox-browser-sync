@@ -372,6 +372,7 @@ private fun MainActivity.setAddressBarText(formatted: String, isBottom: Boolean)
 
 internal fun MainActivity.navGoBack() { tabManager.activeTab?.webView?.let { if (it.canGoBack()) it.goBack() } }
 internal fun MainActivity.navGoForward() { tabManager.activeTab?.webView?.let { if (it.canGoForward()) it.goForward() } }
+internal fun MainActivity.navGoToHistoryIndex(index: Int) { tabManager.activeTab?.webView?.goToHistoryIndex(index) }
 internal fun MainActivity.navGoHome() { loadUrl(getHomepageUrl()) }
 internal fun MainActivity.navRefreshOrStop() {
     tabManager.activeTab?.let { tab ->
@@ -549,8 +550,9 @@ internal fun MainActivity.onTabUrlUpdated(webView: ModaFoxWebView, url: String) 
     if (tab != null) {
         org.modafox.browser.browser.devtools.DevToolsController.onLocationChanged(tab.id, url)
     }
-    if (tabManager.activeTab?.webView === webView && !uiState.searchOverlayOpen) {
-        updateAddressBar(url)
+    if (tabManager.activeTab?.webView === webView) {
+        if (!uiState.searchOverlayOpen) updateAddressBar(url)
+        updateBookmarkIcon()
     }
     if (uiState.tabStrip != null) refreshTabStrip()
     maybeOfferMegaDownload(webView, url)

@@ -26,6 +26,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -110,6 +112,7 @@ import org.modafox.browser.browser.delegates.copyCurrentPageLink
 import org.modafox.browser.browser.delegates.handleVoiceSearchTap
 import org.modafox.browser.browser.delegates.navGoBack
 import org.modafox.browser.browser.delegates.navGoForward
+import org.modafox.browser.browser.delegates.navGoToHistoryIndex
 import org.modafox.browser.browser.delegates.navRefreshOrStop
 import org.modafox.browser.browser.delegates.openTranslatePage
 import org.modafox.browser.browser.delegates.pasteAndGo
@@ -252,40 +255,79 @@ internal fun AddressBarRow(
         if (isWideToolbar) {
             val canBack = activity.uiState.canGoBack
             val canForward = activity.uiState.canGoForward
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(width = 36.dp, height = actionHeight)
-                    .clip(pillButtonShape)
-                    .clickable(
-                        enabled = canBack,
-                        onClickLabel = stringResource(R.string.back),
-                        onClick = { activity.navGoBack() }
+            val navHaptics = LocalHapticFeedback.current
+            var backHistoryMenuItems by remember { mutableStateOf<List<org.modafox.browser.browser.webview.TabHistoryItem>>(emptyList()) }
+            var forwardHistoryMenuItems by remember { mutableStateOf<List<org.modafox.browser.browser.webview.TabHistoryItem>>(emptyList()) }
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(width = 36.dp, height = actionHeight)
+                        .clip(pillButtonShape)
+                        .combinedClickable(
+                            enabled = canBack,
+                            onClickLabel = stringResource(R.string.back),
+                            onClick = { activity.navGoBack() },
+                            onLongClick = {
+                                val items = activity.tabManager.activeTab?.webView?.backHistoryItems().orEmpty().take(12)
+                                if (items.isNotEmpty()) {
+                                    navHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    backHistoryMenuItems = items
+                                }
+                            }
+                        )
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back),
+                        tint = iconTint.copy(alpha = if (canBack) 0.9f else 0.32f),
+                        modifier = Modifier.size(20.dp)
                     )
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    tint = iconTint.copy(alpha = if (canBack) 0.9f else 0.32f),
-                    modifier = Modifier.size(20.dp)
+                }
+                TabHistoryDropdownMenu(
+                    items = backHistoryMenuItems,
+                    isIncognito = isIncognito,
+                    onSelect = { entry ->
+                        backHistoryMenuItems = emptyList()
+                        activity.navGoToHistoryIndex(entry.index)
+                    },
+                    onDismiss = { backHistoryMenuItems = emptyList() }
                 )
             }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(width = 36.dp, height = actionHeight)
-                    .clip(pillButtonShape)
-                    .clickable(
-                        enabled = canForward,
-                        onClickLabel = stringResource(R.string.forward),
-                        onClick = { activity.navGoForward() }
+            Box(contentAlignment = Alignment.Center) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(width = 36.dp, height = actionHeight)
+                        .clip(pillButtonShape)
+                        .combinedClickable(
+                            enabled = canForward,
+                            onClickLabel = stringResource(R.string.forward),
+                            onClick = { activity.navGoForward() },
+                            onLongClick = {
+                                val items = activity.tabManager.activeTab?.webView?.forwardHistoryItems().orEmpty().take(12)
+                                if (items.isNotEmpty()) {
+                                    navHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    forwardHistoryMenuItems = items
+                                }
+                            }
+                        )
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = stringResource(R.string.forward),
+                        tint = iconTint.copy(alpha = if (canForward) 0.9f else 0.32f),
+                        modifier = Modifier.size(20.dp)
                     )
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = stringResource(R.string.forward),
-                    tint = iconTint.copy(alpha = if (canForward) 0.9f else 0.32f),
-                    modifier = Modifier.size(20.dp)
+                }
+                TabHistoryDropdownMenu(
+                    items = forwardHistoryMenuItems,
+                    isIncognito = isIncognito,
+                    onSelect = { entry ->
+                        forwardHistoryMenuItems = emptyList()
+                        activity.navGoToHistoryIndex(entry.index)
+                    },
+                    onDismiss = { forwardHistoryMenuItems = emptyList() }
                 )
             }
             Box(
@@ -1109,5 +1151,79 @@ private fun AddressBarEditMenuAction(text: String, onClick: () -> Unit) {
             fontWeight = FontWeight.Medium,
             maxLines = 1
         )
+    }
+}
+
+@Composable
+private fun TabHistoryDropdownMenu(
+    items: List<org.modafox.browser.browser.webview.TabHistoryItem>,
+    isIncognito: Boolean,
+    onSelect: (org.modafox.browser.browser.webview.TabHistoryItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    DropdownMenu(
+        expanded = items.isNotEmpty(),
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(16.dp),
+        containerColor = colors.popupBackground,
+        modifier = Modifier.widthIn(min = 200.dp, max = 300.dp)
+    ) {
+        items.forEach { entry ->
+            val isHome = org.modafox.browser.browser.home.isModaFoxHomeUrl(entry.url)
+            val favicon = if (isHome) null else rememberModaFoxFavicon(entry.url, isIncognito = isIncognito)
+            val subtitle = if (isHome) null else entry.url
+                .removePrefix("https://")
+                .removePrefix("http://")
+                .removeSuffix("/")
+                .takeIf { it.isNotBlank() && it != entry.title }
+            DropdownMenuItem(
+                text = {
+                    Column {
+                        Text(
+                            text = entry.title,
+                            color = colors.popupText,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (subtitle != null) {
+                            Text(
+                                text = subtitle,
+                                color = colors.secondaryText,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                },
+                leadingIcon = {
+                    if (isHome) {
+                        Icon(
+                            imageVector = Icons.Outlined.Home,
+                            contentDescription = null,
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    } else if (favicon != null) {
+                        val bmp = remember(favicon) { favicon.asImageBitmap() }
+                        Image(
+                            bitmap = bmp,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp).clip(RoundedCornerShape(4.dp))
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.Public,
+                            contentDescription = null,
+                            tint = colors.iconTint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                },
+                onClick = { onSelect(entry) }
+            )
+        }
     }
 }

@@ -41,6 +41,12 @@ import org.modafox.browser.util.runQuietly
 
 typealias PromptResponse = GeckoSession.PromptDelegate.PromptResponse
 
+data class TabHistoryItem(
+    val index: Int,
+    val title: String,
+    val url: String
+)
+
 fun interface ModaFoxDownloadListener {
     fun onDownloadStart(url: String, userAgent: String, contentDisposition: String?, mimeType: String?, contentLength: Long)
 }
@@ -170,6 +176,7 @@ class ModaFoxWebView(
     private var networkRetryCallback: ConnectivityManager.NetworkCallback? = null
     private var awaitingRealLoad = false
     private var homeShown = false
+    private var homeInSessionHistory = false
     var progress: Int = 0
         private set
     var isSecure: Boolean = false
@@ -178,6 +185,8 @@ class ModaFoxWebView(
         private set
     private var canGoBackState = false
     private var canGoForwardState = false
+    private var historyEntries: List<TabHistoryItem> = emptyList()
+    private var historyCurrentIndex: Int = -1
     private var scrollYValue = 0
     private var destroyed = false
     private var extensionAttached = false
@@ -724,6 +733,7 @@ class ModaFoxWebView(
             showHome()
             return
         }
+        homeShown = false
         lastFailedUrl = null
         crashRestoreState = null
         awaitingRealLoad = true
@@ -800,7 +810,10 @@ class ModaFoxWebView(
         rawUrl = "about:blank"
         currentTitle = context.getString(R.string.new_tab)
         lastFailedUrl = null
-        if (session.isOpen) session.loadUri("about:blank")
+        if (session.isOpen) {
+            homeInSessionHistory = true
+            session.loadUri("about:blank")
+        }
         ModaFoxGecko.main.post {
             if (destroyed) return@post
             webViewClient?.onPageStarted(this, MODAFOX_HOME_URL)
@@ -831,6 +844,24 @@ class ModaFoxWebView(
 
     fun goForward() {
         if (!destroyed && session.isOpen) session.goForward()
+    }
+
+    fun backHistoryItems(): List<TabHistoryItem> {
+        val current = historyCurrentIndex
+        if (current <= 0 || historyEntries.isEmpty()) return emptyList()
+        return historyEntries.subList(0, minOf(current, historyEntries.size)).asReversed()
+    }
+
+    fun forwardHistoryItems(): List<TabHistoryItem> {
+        val current = historyCurrentIndex
+        if (current < 0 || current >= historyEntries.lastIndex) return emptyList()
+        return historyEntries.subList(current + 1, historyEntries.size)
+    }
+
+    fun goToHistoryIndex(index: Int) {
+        if (!destroyed && session.isOpen && index in historyEntries.indices) {
+            session.gotoHistoryIndex(index)
+        }
     }
 
     fun pauseTimers() {}
@@ -1016,6 +1047,7 @@ class ModaFoxWebView(
         runQuietly {
             session.contentDelegate = null
             session.navigationDelegate = null
+            session.historyDelegate = null
             session.progressDelegate = null
             session.permissionDelegate = null
             session.promptDelegate = null
@@ -1138,7 +1170,7 @@ class ModaFoxWebView(
     private fun mapUrl(raw: String?): String? {
         if (raw == null) return null
         rawUrl = raw
-        if (raw == "about:blank") return if (homeShown) MODAFOX_HOME_URL else null
+        if (raw == "about:blank") return if (homeShown || homeInSessionHistory) MODAFOX_HOME_URL else null
         if (raw.startsWith(ERROR_PAGE_PREFIX) && lastFailedUrl != null) return lastFailedUrl
         localDocumentDisplayUrl?.let { displayUrl ->
             val baseRaw = raw.substringBefore('#')
@@ -1189,6 +1221,32 @@ class ModaFoxWebView(
         return runCatching { ModaFoxGecko.runtime.storageController.setPermission(permission, value) }.isSuccess
     }
 
+    private val historyDelegate = object : GeckoSession.HistoryDelegate {
+        override fun onHistoryStateChange(
+            session: GeckoSession,
+            historyList: GeckoSession.HistoryDelegate.HistoryList
+        ) {
+            val current = historyList.currentIndex
+            val homeLabel = context.getString(R.string.new_tab)
+            val items = ArrayList<TabHistoryItem>(historyList.size)
+            for (i in 0 until historyList.size) {
+                val item = historyList[i]
+                val raw = item.uri
+                val isHomeEntry = raw == "about:blank" && homeInSessionHistory
+                val mappedUrl = if (isHomeEntry) MODAFOX_HOME_URL else raw
+                val title = when {
+                    isHomeEntry -> homeLabel
+                    !item.title.isNullOrBlank() -> item.title.trim()
+                    else -> mappedUrl
+                }
+                items.add(TabHistoryItem(index = i, title = title, url = mappedUrl))
+            }
+            historyEntries = items
+            historyCurrentIndex = current
+            webViewClient?.onNavigationStateChanged(this@ModaFoxWebView)
+        }
+    }
+
     private val navigationDelegate = object : GeckoSession.NavigationDelegate {
         override fun onLocationChange(
             session: GeckoSession,
@@ -1197,7 +1255,14 @@ class ModaFoxWebView(
             hasUserGesture: Boolean
         ) {
             if (url == "about:blank" && (awaitingRealLoad || recoveryPending || !session.isOpen)) return
-            if (url != null && url != "about:blank") awaitingRealLoad = false
+            if (url != null && url != "about:blank") {
+                awaitingRealLoad = false
+                homeShown = false
+            } else if (url == "about:blank" && homeInSessionHistory) {
+                homeShown = true
+                currentTitle = context.getString(R.string.new_tab)
+                webChromeClient?.onReceivedTitle(this@ModaFoxWebView, currentTitle.orEmpty())
+            }
             val mapped = mapUrl(url) ?: return
             trackingPermission = perms.firstOrNull { it.permission == GeckoSession.PermissionDelegate.PERMISSION_TRACKING }
             currentUrl = mapped
@@ -1205,11 +1270,17 @@ class ModaFoxWebView(
         }
 
         override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
-            canGoBackState = canGoBack
+            if (canGoBackState != canGoBack) {
+                canGoBackState = canGoBack
+                webViewClient?.onNavigationStateChanged(this@ModaFoxWebView)
+            }
         }
 
         override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
-            canGoForwardState = canGoForward
+            if (canGoForwardState != canGoForward) {
+                canGoForwardState = canGoForward
+                webViewClient?.onNavigationStateChanged(this@ModaFoxWebView)
+            }
         }
 
         override fun onLoadRequest(
@@ -1284,6 +1355,11 @@ class ModaFoxWebView(
 
         override fun onPageStart(session: GeckoSession, url: String) {
             if (url == "about:blank" && (awaitingRealLoad || recoveryPending || !session.isOpen)) return
+            if (url == "about:blank" && homeInSessionHistory) {
+                homeShown = true
+            } else if (url != "about:blank") {
+                homeShown = false
+            }
             progress = 0
             translator.reset()
             if (url.startsWith(ERROR_PAGE_PREFIX)) hideCover() else if (url != "about:blank" && !isModaFoxHomeUrl(url) && !pagePainted) showCover()
@@ -1898,6 +1974,7 @@ class ModaFoxWebView(
         if (adoptSession != null) neverOpened = true
         session.contentDelegate = contentDelegate
         session.navigationDelegate = navigationDelegate
+        session.historyDelegate = historyDelegate
         session.progressDelegate = progressDelegate
         session.permissionDelegate = permissionDelegate
         session.promptDelegate = promptDelegate

@@ -25,6 +25,7 @@ class ModaFoxWebViewClient(
     private val onPageStartedCallback: (String) -> Unit = {},
     private val onPageFinishedCallback: (String) -> Unit = {},
     private val onTabUrlUpdatedCallback: (ModaFoxWebView, String) -> Unit = { _, _ -> },
+    private val onNavigationStateChangedCallback: () -> Unit = {},
     private val getDesktopHeaders: () -> Map<String, String>? = { null },
     private val getTabId: () -> String = { "" },
     private val onHttpAuthRequest: (HttpAuthRequest) -> Unit = {},
@@ -105,6 +106,10 @@ class ModaFoxWebViewClient(
         MediaCaptureStore.updatePageUrl(getTabId(), url)
         if (changed) MediaCaptureStore.clearForTab(getTabId())
         onTabUrlUpdatedCallback(view, url)
+    }
+
+    fun onNavigationStateChanged(view: ModaFoxWebView) {
+        if (isActive()) onNavigationStateChangedCallback()
     }
 
     fun suppressInitialOpenInApp(url: String) {
