@@ -1,6 +1,7 @@
 package org.modafox.browser.settings.shortcutmanager
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -106,6 +107,8 @@ fun ShortcutManagerScreen(
             else -> onExit()
         }
     }
+
+    BackHandler(enabled = state.isSearchMode || state.isInSelectionMode) { handleBack() }
 
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {

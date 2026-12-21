@@ -5,7 +5,6 @@ import org.modafox.browser.R
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -42,14 +41,6 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-
-        onBackPressedDispatcher.addCallback(this) {
-            when {
-                uiState.isSearchMode -> { uiState.isSearchMode = false; uiState.searchQuery = "" }
-                uiState.isInSelectionMode -> uiState.exitSelectionMode()
-                else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
-            }
-        }
 
         uiState = HistoryUiState()
         prefs = PreferenceManager.getDefaultSharedPreferences(this)

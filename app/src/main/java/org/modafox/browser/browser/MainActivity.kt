@@ -993,6 +993,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                     closeSearchOverlay()
                     return
                 }
+                if (uiState.translateBarRequest != null) {
+                    uiState.translateBarRequest = null
+                    return
+                }
                 val dt = org.modafox.browser.browser.devtools.DevToolsController.state.value
                 if (dt.isOpen && dt.dockMode != org.modafox.browser.browser.devtools.DevToolsDockMode.MINIMIZED) {
                     when {

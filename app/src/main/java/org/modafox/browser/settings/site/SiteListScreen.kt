@@ -1,4 +1,5 @@
 package org.modafox.browser.settings.site
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
@@ -94,6 +95,8 @@ fun SiteListScreen(
             else -> onExit()
         }
     }
+
+    BackHandler(enabled = state.isSearchMode || state.isInSelectionMode) { handleBack() }
 
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {

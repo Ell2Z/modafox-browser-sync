@@ -8,7 +8,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -29,16 +28,6 @@ class BookmarksActivity : ModaFoxActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-
-        onBackPressedDispatcher.addCallback(this) {
-            when {
-                uiState.isFabMenuOpen -> uiState.isFabMenuOpen = false
-                uiState.isSearchMode -> { uiState.isSearchMode = false; uiState.searchQuery = "" }
-                uiState.isInSelectionMode -> uiState.exitSelectionMode()
-                uiState.currentFolderId != null -> uiState.navigateUp()
-                else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
-            }
-        }
 
         uiState = BookmarksUiState()
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)

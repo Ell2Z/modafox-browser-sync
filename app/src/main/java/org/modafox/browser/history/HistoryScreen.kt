@@ -1,4 +1,5 @@
 package org.modafox.browser.history
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
@@ -145,6 +146,8 @@ fun HistoryScreen(
             else -> onExit()
         }
     }
+
+    BackHandler(enabled = state.isSearchMode || state.isInSelectionMode) { handleBack() }
 
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
