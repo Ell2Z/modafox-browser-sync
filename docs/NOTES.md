@@ -54,3 +54,11 @@ sudo sed -i '/^debug\.stagefright\.ccodec/d' /var/lib/waydroid/waydroid.cfg \
 - **Auto Desktop Mode (`DesktopModeActivity`):** Automatically enabled on displays with `smallestScreenWidthDp >= 600` (tablets, Chromebooks, WayDroid). Toggle it anytime in **Site Settings → Desktop Mode**; returning to the browser refreshes the active tab automatically if the mode changed.
 - **Per-Site Overrides:** When *Save State* is active, toggling Desktop Mode off on a large screen saves a per-site *Desktop Mode Off* override so mobile-only sites stay in Mobile Mode.
 - **Tab Strip & Wide Toolbar (`TabStrip`, `AddressBarRow`):** Screens `>= 600dp` show a desktop-style toolbar (`Back`, `Forward`, `Reload`, inline `Bookmark` star) and deduplicate the `+` New Tab button into the Tab Strip. Pointer devices support **middle-click** to close tabs, **right-click** for the tab menu, and hover highlights without affecting touch gestures.
+
+---
+
+## Bookmarklets (`javascript:`)
+
+- **How they run:** Save or edit any bookmark with a `javascript:...` URL (or import them from Firefox/Chrome), then run it on an open webpage either from **Bookmarks** or by searching its title in the **Search Bar** and tapping the `</>` bookmark suggestion.
+- **Security boundary:** Matching Firefox for Android / Iceraven (`ALLOW_JAVASCRIPT_URL`), `javascript:` only runs from user-saved bookmarks. Typing or pasting raw `javascript:` into the address bar, scanning it via QR, or receiving it from external apps is intentionally blocked (anti-Self-XSS).
+- **Site CSP:** Bookmarklets run via GeckoView's native `nsJSProtocolHandler` inside the current page's sandbox, so sites with a strict Content Security Policy (CSP) may still block `eval()` or third-party `fetch()` calls inside a bookmarklet (same as desktop Firefox).
