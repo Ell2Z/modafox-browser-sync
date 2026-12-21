@@ -15,15 +15,21 @@ internal fun MainActivity.onShowCustomView(view: View, callback: CustomViewCallb
     uiState.isFullscreen = true
     updateMainContentInsets()
     val ctrl = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-    ctrl.hide(WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.navigationBars())
     ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    ctrl.hide(WindowInsetsCompat.Type.systemBars())
     window.decorView.post {
-        if (!isFinishing && !isDestroyed && fullscreenView === view) applyFullscreenOrientation(view, retry = true)
+        if (!isFinishing && !isDestroyed && fullscreenView === view) {
+            applySystemUiVisibility()
+            applyFullscreenOrientation(view, retry = true)
+        }
     }
 }
 
 private fun MainActivity.applyFullscreenOrientation(view: View, retry: Boolean) {
     if (isFinishing || isDestroyed || fullscreenView !== view) return
+    val canForceOrientation = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.BAKLAVA ||
+        resources.configuration.smallestScreenWidthDp < 600
+    if (!canForceOrientation) return
     val webView = tabManager.activeTab?.webView ?: return
     webView.queryVideoSize { result ->
         if (isFinishing || isDestroyed || fullscreenView !== view) return@queryVideoSize
@@ -68,11 +74,16 @@ internal fun MainActivity.exitFullscreen() {
 }
 
 internal fun MainActivity.applySystemUiVisibility() {
+    val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+    controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+    if (uiState.isFullscreen || fullscreenView != null) {
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+        return
+    }
     val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
     val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
     uiState.hideStatusBar = hideStatusBar
     uiState.hideSystemNavigation = hideSystemNavigation
-    val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
     if (hideStatusBar) {
         controller.hide(WindowInsetsCompat.Type.statusBars())
     } else {

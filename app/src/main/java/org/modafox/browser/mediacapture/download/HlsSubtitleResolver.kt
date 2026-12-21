@@ -56,7 +56,17 @@ object HlsSubtitleResolver {
         pageUrl: String,
         userAgent: String,
         headers: Map<String, String>
-    ): ResolvedTrack? = HlsPlaylistFetcher.fetch(url, pageUrl, "", userAgent, TrackKind.VIDEO, headers)
+    ): ResolvedTrack? {
+        val ua = effectiveUserAgent(userAgent, headers)
+        return HlsPlaylistFetcher.fetch(url, pageUrl, "", ua, TrackKind.VIDEO, headers)
+    }
+
+    private fun effectiveUserAgent(userAgent: String, headers: Map<String, String>): String {
+        if (userAgent.isNotBlank()) return userAgent
+        headers.entries.firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }?.value
+            ?.takeIf { it.isNotBlank() }?.let { return it }
+        return runCatching { org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent() }.getOrDefault("")
+    }
 
     fun fetch(
         url: String,
@@ -90,8 +100,9 @@ object HlsSubtitleResolver {
         if (specs.isEmpty()) return null
         val pool = Executors.newFixedThreadPool(minOf(SEGMENT_THREADS, specs.size))
         try {
+            val ua = effectiveUserAgent(userAgent, headers)
             val futures = specs.map { spec ->
-                pool.submit(Callable { fetchSegment(spec, pageUrl, userAgent, headers, client) })
+                pool.submit(Callable { fetchSegment(spec, pageUrl, ua, headers, client) })
             }
             val texts = ArrayList<String>(specs.size)
             var totalBytes = 0L
@@ -103,12 +114,15 @@ object HlsSubtitleResolver {
                     Thread.currentThread().interrupt()
                     return null
                 } catch (_: Exception) {
-                    return null
-                } ?: return null
-                totalBytes += data.size
-                texts += String(data, Charsets.UTF_8)
+                    null
+                }
+                if (data != null && data.isNotEmpty()) {
+                    totalBytes += data.size
+                    texts += String(data, Charsets.UTF_8)
+                }
                 onProgress?.invoke(index + 1, specs.size, totalBytes)
             }
+            if (texts.isEmpty()) return null
             return merge(texts)
         } finally {
             pool.shutdownNow()
@@ -227,9 +241,11 @@ object HlsSubtitleResolver {
         val cues = StringBuilder()
         var baseOffset: Double? = null
 
+        var validSegments = 0
         for ((index, raw) in texts.withIndex()) {
             val blocks = splitBlocks(raw.removePrefix("\uFEFF"))
-            if (blocks.isEmpty() || !blocks[0][0].trimStart().startsWith("WEBVTT")) return null
+            if (blocks.isEmpty() || !blocks[0][0].trimStart().startsWith("WEBVTT")) continue
+            validSegments++
 
             val header = blocks[0]
             val headerLines = ArrayList<String>()
@@ -286,6 +302,7 @@ object HlsSubtitleResolver {
             }
         }
 
+        if (validSegments == 0) return null
         val out = StringBuilder("WEBVTT\n")
         for (line in headerExtras) out.append(line).append('\n')
         out.append('\n')

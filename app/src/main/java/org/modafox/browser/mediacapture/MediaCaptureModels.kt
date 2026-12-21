@@ -53,6 +53,8 @@ data class DetectedMedia(
     val estimate: HlsSegmentEstimate? = null,
     val cueCount: Int? = null,
     val isHlsPlaylist: Boolean = false,
+    val isMuxed: Boolean = false,
+    val role: String? = null,
     val codecs: String? = null,
     val frameRate: Double? = null,
     val channels: Int? = null

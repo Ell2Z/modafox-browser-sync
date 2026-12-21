@@ -213,6 +213,7 @@ class ModaFoxWebView(
         private set
     @Volatile var devToolsPreserveLog: Boolean = false
     var devToolsEventListener: ((JSONObject) -> Unit)? = null
+    var videoTakeoverListener: ((JSONObject) -> Unit)? = null
 
     fun attachExtension(ext: WebExtension) {
         if (extensionAttached || destroyed) return
@@ -226,7 +227,7 @@ class ModaFoxWebView(
             ports.add(port)
             if (audioState.muted) port.postMessage(muteMessage(true))
             if (webViewClient?.isMediaCaptureEnabled() == true) port.postMessage(mediaScanMessage(false))
-            ensureVideoTakeoverMessage()?.let { runQuietly { port.postMessage(it) } }
+            runQuietly { port.postMessage(videoTakeoverEnableMessage(ModaFoxGecko.isVideoTakeoverEnabled())) }
             port.setDelegate(object : WebExtension.PortDelegate {
                 override fun onPortMessage(message: Any, port: WebExtension.Port) {
                     (message as? JSONObject)?.let { handleDevToolsMessage(it) }
@@ -272,6 +273,10 @@ class ModaFoxWebView(
                 }
                 "icons" -> {
                     if (sender.isTopLevel) handlePageIconsMessage(msg)
+                    null
+                }
+                "vt" -> {
+                    ModaFoxGecko.main.post { videoTakeoverListener?.invoke(msg) }
                     null
                 }
                 else -> {
@@ -437,21 +442,33 @@ class ModaFoxWebView(
     private fun mediaScanMessage(full: Boolean): JSONObject =
         JSONObject().put("k", "mediaScan").put("full", full)
 
-    private fun ensureVideoTakeoverMessage(): JSONObject? {
-        val code = ModaFoxGecko.scriptCode("videoTakeover") ?: return null
-        val msg = JSONObject().put("k", "ensure").put("code", code)
-        ModaFoxGecko.interfaceSpecJson("ModaFoxVideoBridge")?.let { msg.put("iface", it) }
-        return msg
-    }
+    private fun videoTakeoverEnableMessage(enabled: Boolean): JSONObject =
+        JSONObject().put("k", "vt").put("cmd", "enable").put("on", enabled)
 
-    fun ensureVideoTakeover() {
-        val message = ensureVideoTakeoverMessage() ?: return
+    fun setVideoTakeoverEnabled(enabled: Boolean) {
+        val message = videoTakeoverEnableMessage(enabled)
         val activePorts = ArrayList(ports)
         if (activePorts.isEmpty()) {
             dispatchToPage(message)
         } else {
             activePorts.forEach { runQuietly { it.postMessage(message) } }
         }
+    }
+
+    fun sendVideoTakeover(cmd: String, arg: Any? = null, id: String? = null) {
+        val message = JSONObject().put("k", "vt").put("cmd", cmd)
+        if (arg != null) message.put("a", arg)
+        if (id != null) message.put("id", id)
+        val activePorts = ArrayList(ports)
+        if (activePorts.isEmpty()) {
+            dispatchToPage(message)
+        } else {
+            activePorts.forEach { runQuietly { it.postMessage(message) } }
+        }
+    }
+
+    fun ensureVideoTakeover() {
+        setVideoTakeoverEnabled(true)
     }
 
     fun rescanMedia() {

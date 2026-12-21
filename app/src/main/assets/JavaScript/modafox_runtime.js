@@ -510,6 +510,10 @@ function onNative(m) {
     try { mediaScan(m); } catch (e) {}
     return;
   }
+  if (m.k === "vt") {
+    try { if (typeof videoTakeover !== "undefined") videoTakeover.handle(m); } catch (e) {}
+    return;
+  }
   if (m.k === "reader") {
     var rout = "null";
     try {

@@ -190,6 +190,9 @@ object ModaFoxGecko {
         }
         // Clear any leftover temporary fullscreen override from a prior process crash.
         runQuietly { GeckoPreferenceController.clearGeckoUserPref("full-screen-api.allow-trusted-requests-only") }
+        // Enable HTMLMediaElement.audioTracks / videoTracks for multi-track media playback.
+        runQuietly { GeckoPreferenceController.setGeckoPref("media.track.enabled", true, GeckoPreferenceController.PREF_BRANCH_USER) }
+        videoTakeoverEnabled = org.modafox.browser.browser.video.VideoPlayerSettings.isEnabled(appContext)
         disableTelemetryIfNeeded(startupPrefs)
         applyFindColors()
         applyFontSize(appContext)
@@ -594,6 +597,16 @@ object ModaFoxGecko {
 
     fun scriptCode(id: String): String? = synchronized(scripts) { scripts[id]?.code }
 
+    @Volatile private var videoTakeoverEnabled = true
+
+    fun isVideoTakeoverEnabled(): Boolean = videoTakeoverEnabled
+
+    fun setVideoTakeoverEnabled(enabled: Boolean) {
+        if (videoTakeoverEnabled == enabled) return
+        videoTakeoverEnabled = enabled
+        scheduleBundle()
+    }
+
     fun interfaceSpecJson(name: String): JSONObject? {
         val methods = specs[name] ?: return null
         val arr = JSONArray()
@@ -666,7 +679,8 @@ object ModaFoxGecko {
         runtimeJs ?: (
             appContext.assets.open("JavaScript/modafox_runtime.js").bufferedReader().use { it.readText() } + "\n" +
                 appContext.assets.open("JavaScript/readability.js").bufferedReader().use { it.readText() } + "\n" +
-                appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() }
+                appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() } + "\n" +
+                appContext.assets.open("JavaScript/video_takeover.js").bufferedReader().use { it.readText() }
             ).also { runtimeJs = it }
 
     private fun loadDevToolsAgent(): String =
@@ -747,6 +761,7 @@ object ModaFoxGecko {
 
         cfg.put("perm", JSONObject())
         cfg.put("credMan", ModaFoxAutofill.isPlatformPasskeyAvailable(appContext))
+        cfg.put("vt", videoTakeoverEnabled)
         colorFilter?.let { cfg.put("cfx", JSONObject(it.toString())) }
 
         val list = JSONArray()

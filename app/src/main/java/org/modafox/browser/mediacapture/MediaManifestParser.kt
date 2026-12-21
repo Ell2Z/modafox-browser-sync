@@ -11,6 +11,13 @@ object MediaManifestParser {
     private val ATTR_REGEX = Regex("""([A-Za-z0-9\-]+)=("([^"]*)"|[^,]*)""")
     private val VIDEO_CODEC_PREFIXES = listOf("avc1", "avc3", "hev1", "hvc1", "vp8", "vp9", "vp09", "av01", "mp4v", "theora")
     private val AUDIO_CODEC_PREFIXES = listOf("mp4a", "ac-3", "ec-3", "opus", "vorbis", "flac", "alac", "mp3")
+    private val SUBTITLE_CODEC_PREFIXES = listOf("wvtt", "stpp", "c608", "c708", "tx3g", "ttml")
+
+    private fun codecsHaveSubtitle(codecs: String?): Boolean {
+        if (codecs.isNullOrBlank()) return false
+        val parts = codecs.split(",").map { it.trim().lowercase() }
+        return parts.any { part -> SUBTITLE_CODEC_PREFIXES.any { part.startsWith(it) } }
+    }
 
     private fun kindFromCodecs(codecs: String?): MediaKind? {
         if (codecs.isNullOrBlank()) return null
@@ -93,15 +100,20 @@ object MediaManifestParser {
                 }
                 line.startsWith("#EXT-X-MEDIA:") -> {
                     val attrs = parseAttributeList(line.substringAfter(":"))
-                    val uri = attrs["URI"] ?: continue
-                    val kind = when (attrs["TYPE"]) {
+                    val mediaType = attrs["TYPE"]
+                    val kind = when (mediaType) {
                         "AUDIO" -> MediaKind.AUDIO
-                        "SUBTITLES" -> MediaKind.SUBTITLE
+                        "SUBTITLES", "CLOSED-CAPTIONS" -> MediaKind.SUBTITLE
                         else -> null
                     } ?: continue
-                    val resolvedUri = resolveUrl(manifestUrl, uri)
-                    val uriExt = resolvedUri.substringAfterLast('/').substringAfterLast('.', "").lowercase()
+                    val rawUri = attrs["URI"]
+                    // RFC 8216 allows muxed AUDIO (or CLOSED-CAPTIONS) renditions with no URI attribute.
+                    if (rawUri == null && mediaType == "SUBTITLES") continue
+                    val isMuxed = rawUri == null
+                    val resolvedUri = if (rawUri != null) resolveUrl(manifestUrl, rawUri) else manifestUrl
+                    val uriExt = resolvedUri.substringBefore('?').substringAfterLast('/').substringAfterLast('.', "").lowercase()
                     val mime = when {
+                        mediaType == "CLOSED-CAPTIONS" -> "application/cea-608"
                         kind == MediaKind.SUBTITLE && uriExt == "srt" -> "application/x-subrip"
                         kind == MediaKind.SUBTITLE -> "text/vtt"
                         uriExt == "mp3" -> "audio/mpeg"
@@ -109,6 +121,13 @@ object MediaManifestParser {
                         uriExt == "ac3" -> "audio/ac3"
                         uriExt == "eac3" -> "audio/eac3"
                         else -> "audio/mp4"
+                    }
+                    val characteristics = attrs["CHARACTERISTICS"]?.lowercase().orEmpty()
+                    val role = when {
+                        attrs["FORCED"]?.equals("YES", ignoreCase = true) == true -> "forced"
+                        mediaType == "CLOSED-CAPTIONS" || characteristics.contains("transcribes-spoken-dialog") -> "caption"
+                        characteristics.contains("describes-video") -> "description"
+                        else -> null
                     }
                     results += DetectedMedia(
                         id = UUID.randomUUID().toString(),
@@ -120,7 +139,10 @@ object MediaManifestParser {
                         groupUrl = manifestUrl,
                         mediaGroupId = attrs["GROUP-ID"],
                         language = attrs["LANGUAGE"],
-                        isDefaultTrack = attrs["DEFAULT"]?.equals("YES", ignoreCase = true) == true,
+                        isDefaultTrack = attrs["DEFAULT"]?.equals("YES", ignoreCase = true) == true ||
+                            attrs["AUTOSELECT"]?.equals("YES", ignoreCase = true) == true,
+                        isMuxed = isMuxed,
+                        role = role,
                         codecs = attrs["CODECS"],
                         channels = attrs["CHANNELS"]?.substringBefore('/')?.trim()?.toIntOrNull()
                     )
@@ -201,6 +223,8 @@ object MediaManifestParser {
             var currentAdaptationContentType: String? = null
             var currentAdaptationCodecs: String? = null
             var currentAdaptationLang: String? = null
+            var currentAdaptationLabel: String? = null
+            var currentAdaptationRole: String? = null
             var currentAdaptationIsMain: Boolean = false
             var currentAdaptationFrameRate: String? = null
             var currentAdaptationChannels: Int? = null
@@ -219,10 +243,18 @@ object MediaManifestParser {
                             currentAdaptationContentType = parser.getAttributeValue(null, "contentType")
                             currentAdaptationCodecs = parser.getAttributeValue(null, "codecs")
                             currentAdaptationLang = parser.getAttributeValue(null, "lang")
+                            currentAdaptationLabel = parser.getAttributeValue(null, "label")
+                            currentAdaptationRole = null
                             currentAdaptationIsMain = false
                             currentAdaptationFrameRate = parser.getAttributeValue(null, "frameRate")
                             currentAdaptationChannels = null
                             inRepresentation = false
+                        }
+                        "Label" -> {
+                            val textVal = runCatching { parser.nextText().trim() }.getOrNull()?.takeIf { it.isNotEmpty() }
+                            if (textVal != null && currentAdaptationLabel == null) {
+                                currentAdaptationLabel = textVal
+                            }
                         }
                         "AudioChannelConfiguration" -> {
                             val count = parser.getAttributeValue(null, "value")?.trim()?.toIntOrNull()
@@ -234,8 +266,17 @@ object MediaManifestParser {
                                 }
                             }
                         }
-                        "Role" -> {
-                            if (parser.getAttributeValue(null, "value") == "main") currentAdaptationIsMain = true
+                        "Role", "Accessibility" -> {
+                            val roleVal = parser.getAttributeValue(null, "value")?.trim()?.lowercase()
+                            when (roleVal) {
+                                "main" -> currentAdaptationIsMain = true
+                                "caption", "captions" -> currentAdaptationRole = "caption"
+                                "forced-subtitle", "forced_subtitle" -> currentAdaptationRole = "forced"
+                                "description" -> currentAdaptationRole = "description"
+                                "commentary" -> currentAdaptationRole = "commentary"
+                                "dub" -> currentAdaptationRole = "dub"
+                                "subtitle" -> if (currentAdaptationRole == null) currentAdaptationRole = "subtitle"
+                            }
                         }
                         "Representation" -> {
                             inRepresentation = true
@@ -247,6 +288,12 @@ object MediaManifestParser {
                             val codecs = parser.getAttributeValue(null, "codecs") ?: currentAdaptationCodecs
                             val kind = when {
                                 mime?.startsWith("video/") == true || currentAdaptationContentType == "video" -> MediaKind.VIDEO
+                                mime?.startsWith("text/") == true ||
+                                    mime == "application/ttml+xml" ||
+                                    mime == "application/x-subrip" ||
+                                    currentAdaptationContentType == "text" ||
+                                    codecsHaveSubtitle(codecs) ||
+                                    currentAdaptationRole in setOf("caption", "forced", "subtitle") -> MediaKind.SUBTITLE
                                 mime?.startsWith("audio/") == true || currentAdaptationContentType == "audio" -> MediaKind.AUDIO
                                 width != null || height != null -> MediaKind.VIDEO
                                 else -> MediaKind.AUDIO
@@ -262,6 +309,7 @@ object MediaManifestParser {
                                 kind = kind,
                                 format = "DASH",
                                 mimeType = mime,
+                                label = currentAdaptationLabel,
                                 width = width,
                                 height = height,
                                 bandwidthBitsPerSec = bandwidth,
@@ -271,6 +319,7 @@ object MediaManifestParser {
                                 groupUrl = manifestUrl,
                                 language = currentAdaptationLang,
                                 isDefaultTrack = currentAdaptationIsMain,
+                                role = currentAdaptationRole,
                                 representationId = repId,
                                 codecs = codecs,
                                 frameRate = MediaCodecNames.parseFrameRate(

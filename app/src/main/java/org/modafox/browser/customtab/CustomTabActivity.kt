@@ -318,6 +318,8 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         }
     }
 
+    override fun isImmersiveFullscreen(): Boolean = isFullscreen
+
     private fun enterFullscreen(callback: CustomViewCallback) {
         fullscreenCallback = callback
         isFullscreen = true

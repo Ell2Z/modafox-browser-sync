@@ -202,7 +202,7 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
     webView.addJavascriptInterface(BlobDownloadBridge(webView), "BlobDownloadBridge")
     webView.addJavascriptInterface(DateTimePickerBridge(this, webView), "DateTimePickerBridge")
     webView.addJavascriptInterface(ColorPickerBridge(this, webView), "ColorPickerBridge")
-    webView.addJavascriptInterface(org.modafox.browser.browser.video.VideoTakeoverBridge(this, webView), "ModaFoxVideoBridge")
+    webView.videoTakeoverListener = { msg -> onVideoTakeoverMessage(webView, msg) }
     webView.selectPromptHandler = { title, options, multiple, onConfirm, onCancel ->
         if (tabManager.activeTab?.webView !== webView) {
             onCancel()

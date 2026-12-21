@@ -2055,6 +2055,12 @@
     <string name="video_player_rotate">Rotate screen</string>
     <string name="video_player_lock">Lock controls</string>
     <string name="video_player_unlock">Unlock controls</string>
+    <string name="video_player_mute">Mute</string>
+    <string name="video_player_unmute">Unmute</string>
+    <string name="video_player_episodes">Playlist</string>
+    <string name="video_player_up_next">Next: %1$s</string>
+    <string name="video_player_switching_next">Next · %1$s</string>
+    <string name="video_player_switching_previous">Previous · %1$s</string>
     <string name="video_player_time" translatable="false">%1$s / %2$s</string>
     <string name="video_player_fit_16_9" translatable="false">16:9</string>
     <string name="video_player_fit_4_3" translatable="false">4:3</string>
@@ -2063,6 +2069,17 @@
     <string name="video_player_subtitles">Subtitles</string>
     <string name="video_player_auto">Auto</string>
     <string name="video_player_off">Off</string>
+    <string name="video_player_subtitle_external_format">%1$s (External)</string>
+    <string name="video_player_load_subtitle">Load file…</string>
+    <string name="video_player_no_subtitles">No subtitles detected</string>
+    <string name="video_player_subtitle_load_error">Couldn\'t load subtitle file</string>
+    <string name="video_player_subtitle_size_small" translatable="false">S</string>
+    <string name="video_player_subtitle_size_medium" translatable="false">M</string>
+    <string name="video_player_subtitle_size_large" translatable="false">L</string>
+    <string name="video_player_subtitle_size_xl" translatable="false">XL</string>
+    <string name="video_player_subtitle_style_box">Box</string>
+    <string name="video_player_subtitle_style_outline">Outline</string>
+    <string name="video_player_subtitle_style_yellow">Yellow</string>
     <string name="video_player_track">Track %1$d</string>
     <string name="video_player_quality_value" translatable="false">%1$dp</string>
     <string name="video_player_bitrate" translatable="false">%1$d kbps</string>

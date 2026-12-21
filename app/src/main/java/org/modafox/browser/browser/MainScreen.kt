@@ -160,7 +160,32 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             modifier = Modifier.align(Alignment.BottomEnd)
         )
         if (state.isFullscreen && state.video.active && !state.video.inPip) {
-            org.modafox.browser.browser.video.VideoPlayerOverlay(state.video, remember { activity.videoPlayerController() })
+            var videoControlsVisible by remember { mutableStateOf(true) }
+            LaunchedEffect(state.video.activeLoadedSubtitleId, state.video.paused, state.video.positionMs, state.video.rate) {
+                val trackId = state.video.activeLoadedSubtitleId ?: return@LaunchedEffect
+                val track = state.video.loadedSubtitles.firstOrNull { it.id == trackId } ?: return@LaunchedEffect
+                val basePos = state.video.positionMs
+                val baseReal = android.os.SystemClock.elapsedRealtime()
+                val speed = state.video.rate.coerceAtLeast(0.1f)
+                state.video.activeCues = org.modafox.browser.browser.video.SubtitleCueEngine.activeCuesAt(track.cues, basePos)
+                if (state.video.paused) return@LaunchedEffect
+                while (true) {
+                    kotlinx.coroutines.delay(120)
+                    val est = basePos + ((android.os.SystemClock.elapsedRealtime() - baseReal) * speed).toLong()
+                    state.video.activeCues = org.modafox.browser.browser.video.SubtitleCueEngine.activeCuesAt(track.cues, est)
+                }
+            }
+            org.modafox.browser.browser.video.VideoSubtitleOverlay(
+                cues = state.video.activeCues,
+                size = state.video.subtitleSize,
+                style = state.video.subtitleStyle,
+                controlsVisible = videoControlsVisible
+            )
+            org.modafox.browser.browser.video.VideoPlayerOverlay(
+                video = state.video,
+                controller = remember { activity.videoPlayerController() },
+                onControlsVisibilityChanged = { videoControlsVisible = it }
+            )
         }
 
         val openTabSwitcher: () -> Unit = {

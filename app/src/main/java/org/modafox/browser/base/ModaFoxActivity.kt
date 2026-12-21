@@ -235,18 +235,25 @@ abstract class ModaFoxActivity : AppCompatActivity() {
     fun trackDialogShown() { openDialogCount++ }
     fun trackDialogDismissed() { if (openDialogCount > 0) openDialogCount-- }
 
+    protected open fun isImmersiveFullscreen(): Boolean = false
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus && openDialogCount == 0) applyStatusBarVisibility()
     }
 
     private fun applyStatusBarVisibility() {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
-        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior =
             WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (isImmersiveFullscreen()) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            window.decorView.requestApplyInsets()
+            return
+        }
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
+        val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
         if (hideStatusBar) {
             controller.hide(WindowInsetsCompat.Type.statusBars())
         } else {

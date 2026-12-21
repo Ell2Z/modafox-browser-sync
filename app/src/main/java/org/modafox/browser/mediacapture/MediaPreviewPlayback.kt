@@ -33,9 +33,13 @@ internal fun buildMediaPreviewSource(media: DetectedMedia, dataSourceFactory: Ok
     }
 }
 
-internal fun buildCombinedMediaPreviewSource(context: Context, video: DetectedMedia, audio: DetectedMedia?): MediaSource {
+internal fun buildCombinedMediaPreviewSource(
+    context: Context,
+    video: DetectedMedia,
+    audio: DetectedMedia?
+): MediaSource {
     val videoSource = buildMediaPreviewSource(video, createMediaPreviewDataSourceFactory(context, video))
-    if (audio == null || audio.url == video.url) return videoSource
+    if (audio == null || audio.isMuxed || audio.url == video.url) return videoSource
     val audioSource = buildMediaPreviewSource(audio, createMediaPreviewDataSourceFactory(context, audio))
     return MergingMediaSource(videoSource, audioSource)
 }

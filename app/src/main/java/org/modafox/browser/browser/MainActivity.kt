@@ -272,6 +272,12 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         callback?.invoke(bitmap)
     }
 
+    internal val videoSubtitlePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) importInBrowserLocalSubtitle(uri)
+    }
+
     private var pendingGeckoAndroidPermCallback: ((Boolean) -> Unit)? = null
     private val pendingAndroidPermQueue = ArrayDeque<Pair<Array<String>, (Boolean) -> Unit>>()
 
@@ -743,6 +749,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         uiState.homepageRefresh++
         uiState.profileRevision++
     }
+
+    override fun isImmersiveFullscreen(): Boolean = uiState.isFullscreen || fullscreenView != null
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)

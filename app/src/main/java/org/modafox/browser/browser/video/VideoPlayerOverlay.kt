@@ -3,6 +3,8 @@ package org.modafox.browser.browser.video
 import android.content.Context
 import android.media.AudioManager
 import android.os.Build
+import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -35,6 +37,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -43,8 +46,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -53,15 +58,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.ClosedCaptionOff
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Headphones
@@ -81,11 +89,13 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -134,12 +144,13 @@ import org.modafox.browser.util.runQuietly
 
 private val SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
 
-private enum class VideoPanel { SPEED, FIT, QUALITY, AUDIO, SUBTITLES }
+private enum class VideoPanel { SPEED, FIT, QUALITY, AUDIO, SUBTITLES, PLAYLIST }
 
 private sealed interface PlayerFeedback {
     data class Skip(val forward: Boolean, val text: String) : PlayerFeedback
     data class Level(val icon: ImageVector, val text: String, val fraction: Float) : PlayerFeedback
     data class Seek(val text: String) : PlayerFeedback
+    data class Switch(val next: Boolean, val text: String) : PlayerFeedback
 }
 
 private fun formatRate(rate: Float): String =
@@ -327,7 +338,19 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
                         Icons.Filled.DragIndicator,
                         contentDescription = null,
                         tint = colors.iconTint.copy(alpha = if (dragging) 0.9f else 0.45f),
-                        modifier = Modifier.padding(start = 2.dp, end = 2.dp).size(16.dp)
+                        modifier = Modifier
+                            .padding(start = 2.dp, end = 2.dp)
+                            .size(16.dp)
+                            .pointerInput(Unit) {
+                                detectTapGestures(
+                                    onDoubleTap = {
+                                        savedFraction = null
+                                        dragPos = null
+                                        VideoPlayerSettings.clearFloatingPosition(activity)
+                                        interactionTick++
+                                    }
+                                )
+                            }
                     )
                     AnimatedVisibility(
                         visible = showDownload,
@@ -452,18 +475,28 @@ private fun MediaDownloadPillButton(
 }
 
 @Composable
-internal fun VideoPlayerOverlay(video: VideoUiState, controller: VideoPlayerController) {
-    VideoPlayerOverlayContent(video, controller)
+internal fun VideoPlayerOverlay(
+    video: VideoUiState,
+    controller: VideoPlayerController,
+    onControlsVisibilityChanged: (Boolean) -> Unit = {}
+) {
+    VideoPlayerOverlayContent(video, controller, onControlsVisibilityChanged)
 }
 
 @Composable
-private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlayerController) {
+private fun VideoPlayerOverlayContent(
+    video: VideoUiState,
+    controller: VideoPlayerController,
+    onControlsVisibilityChanged: (Boolean) -> Unit
+) {
     val colors = LocalModaFoxColors.current
     val context = LocalContext.current
+    val density = LocalDensity.current
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVolume = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     val skip = VideoPlayerSettings.DEFAULT_SKIP_SECONDS
     val hideDelayMs = VideoPlayerSettings.DEFAULT_HIDE_DELAY_MS
+    val edgeExclusionPx = with(density) { 28.dp.toPx() }
     val canPip = controller.canPip
     val canBackground = controller.canBackground
     val canRotate = Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || LocalConfiguration.current.smallestScreenWidthDp < 600
@@ -476,12 +509,63 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     var boosting by remember { mutableStateOf(false) }
     var boostRestore by remember { mutableFloatStateOf(1f) }
+    var lastSkipAt by remember { mutableLongStateOf(0L) }
+    var lastSkipForward by remember { mutableStateOf(true) }
+    var skipAccumSeconds by remember { mutableIntStateOf(0) }
     val title = controller.title
-    val overlayInsets = WindowInsets.displayCutout.union(WindowInsets.navigationBars)
+
+    val topBarInsets = WindowInsets.statusBars
+        .only(WindowInsetsSides.Top)
+        .union(WindowInsets.displayCutout.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+        .union(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+    val bottomBarInsets = WindowInsets.navigationBars
+        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+        .union(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+    val lockInsets = WindowInsets.displayCutout
+        .only(WindowInsetsSides.End)
+        .union(WindowInsets.navigationBars.only(WindowInsetsSides.End))
+    val topChipInsets = WindowInsets.statusBars
+        .only(WindowInsetsSides.Top)
+        .union(WindowInsets.displayCutout.only(WindowInsetsSides.Top))
+    val horizontalSideInsets = WindowInsets.displayCutout
+        .only(WindowInsetsSides.Horizontal)
+        .union(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
 
     LaunchedEffect(Unit) {
         androidx.compose.runtime.withFrameNanos { }
         controlsVisible = true
+    }
+
+    LaunchedEffect(controlsVisible, locked) {
+        onControlsVisibilityChanged(controlsVisible && !locked)
+    }
+
+    LaunchedEffect(video.audioTracks, video.qualities, video.playlistItems) {
+        if ((panel == VideoPanel.AUDIO && video.audioTracks.size <= 1) ||
+            (panel == VideoPanel.QUALITY && video.qualities.size <= 1) ||
+            (panel == VideoPanel.PLAYLIST && video.playlistItems.size <= 1)
+        ) {
+            panel = null
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (boosting) {
+                boosting = false
+                controller.setRate(boostRestore)
+            }
+        }
+    }
+
+    BackHandler(enabled = panel != null || locked) {
+        if (panel != null) {
+            panel = null
+            touchStamp++
+        } else if (locked) {
+            controlsVisible = true
+            touchStamp++
+        }
     }
 
     LaunchedEffect(controlsVisible, video.paused, touchStamp, panel, locked, scrubMs) {
@@ -514,17 +598,32 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             touchStamp++
                         },
                         onDoubleTap = if (locked) null else ({ offset ->
-                            val forward = offset.x > size.width / 2f
-                            controller.skip(if (forward) skip else -skip)
-                            showFeedback(
-                                PlayerFeedback.Skip(
-                                    forward = forward,
-                                    text = context.getString(
-                                        if (forward) R.string.video_player_skip_forward else R.string.video_player_skip_back,
-                                        skip
+                            val frac = if (size.width > 0) offset.x / size.width.toFloat() else 0.5f
+                            if (frac in 0.38f..0.62f) {
+                                controller.setPaused(!video.paused)
+                                touchStamp++
+                            } else {
+                                val forward = frac > 0.5f
+                                val now = SystemClock.elapsedRealtime()
+                                val accumulated = if (now - lastSkipAt <= 850L && lastSkipForward == forward) {
+                                    skipAccumSeconds + skip
+                                } else {
+                                    skip
+                                }
+                                lastSkipAt = now
+                                lastSkipForward = forward
+                                skipAccumSeconds = accumulated
+                                controller.skip(if (forward) skip else -skip)
+                                showFeedback(
+                                    PlayerFeedback.Skip(
+                                        forward = forward,
+                                        text = context.getString(
+                                            if (forward) R.string.video_player_skip_forward else R.string.video_player_skip_back,
+                                            accumulated
+                                        )
                                     )
                                 )
-                            )
+                            }
                         }),
                         onLongPress = if (locked) null else ({
                             if (!video.paused && !boosting) {
@@ -534,10 +633,13 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             }
                         }),
                         onPress = {
-                            tryAwaitRelease()
-                            if (boosting) {
-                                boosting = false
-                                controller.setRate(boostRestore)
+                            try {
+                                tryAwaitRelease()
+                            } finally {
+                                if (boosting) {
+                                    boosting = false
+                                    controller.setRate(boostRestore)
+                                }
                             }
                         }
                     )
@@ -547,14 +649,21 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     var mode = 0
                     var start = Offset.Zero
                     var total = Offset.Zero
+                    var baseline = Offset.Zero
                     var startPosition = 0L
                     var startBrightness = 0f
                     var startVolume = 0
+                    var ignoredEdge = false
                     detectDragGestures(
                         onDragStart = {
                             start = it
                             total = Offset.Zero
+                            baseline = Offset.Zero
                             mode = 0
+                            ignoredEdge = it.x < edgeExclusionPx ||
+                                it.x > size.width - edgeExclusionPx ||
+                                it.y < edgeExclusionPx ||
+                                it.y > size.height - edgeExclusionPx
                         },
                         onDragEnd = {
                             if (mode == 1) scrubMs?.let { controller.seek(it) }
@@ -566,6 +675,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             mode = 0
                         },
                         onDrag = { change, amount ->
+                            if (ignoredEdge) return@detectDragGestures
                             change.consume()
                             total += amount
                             if (mode == 0) {
@@ -574,22 +684,30 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                     start.x < size.width / 2f -> 2
                                     else -> 3
                                 }
+                                baseline = total
                                 startPosition = video.positionMs
                                 startBrightness = controller.brightness()
                                 startVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
                             }
+                            val delta = total - baseline
                             when (mode) {
                                 1 -> {
-                                    val target = (startPosition + (total.x / size.width * 90_000f).toLong()).coerceIn(0L, video.durationMs.coerceAtLeast(0L))
+                                    val duration = video.durationMs.coerceAtLeast(0L)
+                                    val spanMs = duration.coerceIn(30_000L, 180_000L).toFloat()
+                                    val offsetMs = (delta.x / size.width.coerceAtLeast(1) * spanMs).toLong()
+                                    val target = (startPosition + offsetMs).coerceIn(0L, duration)
+                                    val actualDeltaSec = ((target - startPosition) / 1000L)
+                                    val sign = if (actualDeltaSec >= 0) "+" else "-"
                                     scrubMs = target
+                                    val deltaStr = "$sign${formatMediaPreviewClock(abs(actualDeltaSec) * 1000L)}"
                                     showFeedback(
                                         PlayerFeedback.Seek(
-                                            context.getString(R.string.video_player_time, formatMediaPreviewClock(target), formatMediaPreviewClock(video.durationMs))
+                                            "${formatMediaPreviewClock(target)} / ${formatMediaPreviewClock(duration)} ($deltaStr)"
                                         )
                                     )
                                 }
                                 2 -> {
-                                    val value = (startBrightness - total.y / size.height).coerceIn(0.01f, 1f)
+                                    val value = (startBrightness - delta.y / size.height.coerceAtLeast(1)).coerceIn(0.01f, 1f)
                                     controller.setBrightness(value)
                                     showFeedback(
                                         PlayerFeedback.Level(
@@ -600,7 +718,9 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                     )
                                 }
                                 3 -> {
-                                    val value = (startVolume - total.y / size.height * maxVolume * 1.2f).roundToInt().coerceIn(0, maxVolume)
+                                    val value = (startVolume - delta.y / size.height.coerceAtLeast(1) * maxVolume * 1.2f)
+                                        .roundToInt()
+                                        .coerceIn(0, maxVolume)
                                     runQuietly { audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0) }
                                     val icon = if (value == 0) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp
                                     showFeedback(
@@ -636,7 +756,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 1f to Color.Transparent
                             )
                         )
-                        .windowInsetsPadding(overlayInsets)
+                        .windowInsetsPadding(topBarInsets)
                         .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 24.dp)
                 ) {
                     PlayerCircleIconButton(
@@ -655,8 +775,35 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
+                    val subtitleEnabled = video.subtitles.any { it.selected && it.id != VIDEO_TRACK_OFF }
+                    val showSubtitlesButton = video.subtitles.size > 1 || controller.canLoadSubtitle
+                    if (video.playlistItems.size > 1) {
+                        Spacer(Modifier.width(6.dp))
+                        PlayerCircleIconButton(
+                            icon = Icons.AutoMirrored.Filled.PlaylistPlay,
+                            description = stringResource(R.string.video_player_episodes),
+                            active = panel == VideoPanel.PLAYLIST,
+                            size = 40.dp,
+                            iconSize = 22.dp
+                        ) {
+                            touchStamp++
+                            panel = if (panel == VideoPanel.PLAYLIST) null else VideoPanel.PLAYLIST
+                        }
+                    }
+                    if (showSubtitlesButton) {
+                        Spacer(Modifier.width(6.dp))
+                        PlayerCircleIconButton(
+                            icon = if (subtitleEnabled) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionOff,
+                            description = stringResource(R.string.video_player_subtitles),
+                            active = panel == VideoPanel.SUBTITLES || subtitleEnabled,
+                            size = 40.dp,
+                            iconSize = 20.dp
+                        ) {
+                            touchStamp++
+                            panel = if (panel == VideoPanel.SUBTITLES) null else VideoPanel.SUBTITLES
+                        }
+                    }
                     val trackButtons = listOf(
-                        Triple(VideoPanel.SUBTITLES, Icons.Filled.ClosedCaption, R.string.video_player_subtitles) to video.subtitles,
                         Triple(VideoPanel.AUDIO, Icons.Filled.Audiotrack, R.string.video_player_audio) to video.audioTracks,
                         Triple(VideoPanel.QUALITY, Icons.Filled.HighQuality, R.string.video_player_quality) to video.qualities
                     )
@@ -743,7 +890,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 1f to Color.Black.copy(alpha = 0.84f)
                             )
                         )
-                        .windowInsetsPadding(overlayInsets)
+                        .windowInsetsPadding(bottomBarInsets)
                         .padding(start = 14.dp, end = 14.dp, top = 28.dp, bottom = 10.dp)
                 ) {
                     AnimatedVisibility(
@@ -785,10 +932,46 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                         touchStamp++
                                         controller.selectAudio(it)
                                     }
-                                    VideoPanel.SUBTITLES -> TrackChoiceRow(video.subtitles) {
-                                        touchStamp++
-                                        controller.selectSubtitle(it)
-                                    }
+                                    VideoPanel.SUBTITLES -> SubtitlePanelContent(
+                                        video = video,
+                                        canLoadSubtitle = controller.canLoadSubtitle,
+                                        canStyleSubtitles = controller.canStyleSubtitles,
+                                        onSelectSubtitle = {
+                                            touchStamp++
+                                            controller.selectSubtitle(it)
+                                        },
+                                        onLoadLocal = {
+                                            touchStamp++
+                                            panel = null
+                                            controller.loadLocalSubtitle()
+                                        },
+                                        onSelectSize = {
+                                            touchStamp++
+                                            controller.setSubtitleSize(it)
+                                        },
+                                        onSelectStyle = {
+                                            touchStamp++
+                                            controller.setSubtitleStyle(it)
+                                        }
+                                    )
+                                    VideoPanel.PLAYLIST -> ChoiceRow(
+                                        options = video.playlistItems,
+                                        selected = { it.current },
+                                        label = { it.label },
+                                        onSelect = { item ->
+                                            touchStamp++
+                                            panel = null
+                                            if (!item.current) {
+                                                showFeedback(
+                                                    PlayerFeedback.Switch(
+                                                        next = true,
+                                                        text = item.label
+                                                    )
+                                                )
+                                                controller.selectPlaylistItem(item.id)
+                                            }
+                                        }
+                                    )
                                     null -> Unit
                                 }
                             }
@@ -823,6 +1006,9 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 },
                                 onSeekFinished = {
                                     scrubMs?.let { controller.seek(it) }
+                                    scrubMs = null
+                                },
+                                onSeekCancelled = {
                                     scrubMs = null
                                 },
                                 modifier = Modifier.weight(1f)
@@ -874,24 +1060,58 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())
                         ) {
                             PlayerCircleIconButton(
-                                icon = Icons.Filled.SkipPrevious,
-                                description = stringResource(R.string.media_action_previous),
-                                enabled = video.canPrevious,
+                                icon = if (video.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                                description = stringResource(if (video.muted) R.string.video_player_unmute else R.string.video_player_mute),
+                                active = video.muted,
                                 size = 38.dp,
-                                iconSize = 22.dp
+                                iconSize = 20.dp
                             ) {
                                 touchStamp++
-                                controller.playPrevious()
+                                controller.setMuted(!video.muted)
                             }
-                            PlayerCircleIconButton(
-                                icon = Icons.Filled.SkipNext,
-                                description = stringResource(R.string.media_action_next),
-                                enabled = video.canNext,
-                                size = 38.dp,
-                                iconSize = 22.dp
-                            ) {
-                                touchStamp++
-                                controller.playNext()
+                            if (video.canPrevious || video.canNext) {
+                                PlayerCircleIconButton(
+                                    icon = Icons.Filled.SkipPrevious,
+                                    description = stringResource(R.string.media_action_previous),
+                                    enabled = video.canPrevious,
+                                    size = 38.dp,
+                                    iconSize = 22.dp
+                                ) {
+                                    touchStamp++
+                                    val label = video.previousLabel
+                                    showFeedback(
+                                        PlayerFeedback.Switch(
+                                            next = false,
+                                            text = if (!label.isNullOrBlank()) {
+                                                context.getString(R.string.video_player_switching_previous, label)
+                                            } else {
+                                                context.getString(R.string.media_action_previous)
+                                            }
+                                        )
+                                    )
+                                    controller.playPrevious()
+                                }
+                                PlayerCircleIconButton(
+                                    icon = Icons.Filled.SkipNext,
+                                    description = stringResource(R.string.media_action_next),
+                                    enabled = video.canNext,
+                                    size = 38.dp,
+                                    iconSize = 22.dp
+                                ) {
+                                    touchStamp++
+                                    val label = video.nextLabel
+                                    showFeedback(
+                                        PlayerFeedback.Switch(
+                                            next = true,
+                                            text = if (!label.isNullOrBlank()) {
+                                                context.getString(R.string.video_player_switching_next, label)
+                                            } else {
+                                                context.getString(R.string.media_action_next)
+                                            }
+                                        )
+                                    )
+                                    controller.playNext()
+                                }
                             }
                             PlayerControlPill(
                                 label = stringResource(R.string.video_player_speed_value, formatRate(video.rate)),
@@ -977,7 +1197,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
             exit = fadeOut(tween(180)),
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .windowInsetsPadding(overlayInsets)
+                .windowInsetsPadding(lockInsets)
                 .padding(end = 14.dp)
         ) {
             PlayerCircleIconButton(
@@ -995,12 +1215,51 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
         }
 
         AnimatedVisibility(
+            visible = video.ended && video.canNext && !locked,
+            enter = fadeIn(tween(180)) + scaleIn(tween(180), initialScale = 0.92f),
+            exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.94f),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(top = 124.dp)
+        ) {
+            val nextText = video.nextLabel?.let { stringResource(R.string.video_player_up_next, it) }
+                ?: stringResource(R.string.media_action_next)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(colors.primary)
+                    .clickable(role = Role.Button, onClickLabel = nextText) {
+                        touchStamp++
+                        controller.playNext()
+                    }
+                    .padding(horizontal = 18.dp, vertical = 10.dp)
+            ) {
+                Icon(
+                    Icons.Filled.SkipNext,
+                    contentDescription = null,
+                    tint = colors.onPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = nextText,
+                    color = colors.onPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        AnimatedVisibility(
             visible = boosting,
             enter = fadeIn(tween(120)),
             exit = fadeOut(tween(120)),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .windowInsetsPadding(overlayInsets)
+                .windowInsetsPadding(topChipInsets)
                 .padding(top = 56.dp)
         ) {
             OverlayChip(
@@ -1016,7 +1275,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     icon = if (activeFeedback.forward) Icons.Filled.Forward10 else Icons.Filled.Replay10,
                     modifier = Modifier
                         .align(if (activeFeedback.forward) Alignment.CenterEnd else Alignment.CenterStart)
-                        .windowInsetsPadding(overlayInsets)
+                        .windowInsetsPadding(horizontalSideInsets)
                         .padding(horizontal = 84.dp)
                 )
             }
@@ -1027,7 +1286,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     fraction = activeFeedback.fraction,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .windowInsetsPadding(overlayInsets)
+                        .windowInsetsPadding(topChipInsets)
                         .padding(top = if (boosting) 104.dp else 56.dp)
                 )
             }
@@ -1037,6 +1296,16 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(bottom = 112.dp)
+                )
+            }
+            is PlayerFeedback.Switch -> {
+                OverlayChip(
+                    text = activeFeedback.text,
+                    icon = if (activeFeedback.next) Icons.Filled.SkipNext else Icons.Filled.SkipPrevious,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .windowInsetsPadding(topChipInsets)
+                        .padding(top = 56.dp)
                 )
             }
             null -> Unit
@@ -1051,9 +1320,11 @@ private fun VideoSeekBar(
     scrubbing: Boolean,
     onSeekChange: (Float) -> Unit,
     onSeekFinished: () -> Unit,
+    onSeekCancelled: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
+    val density = LocalDensity.current
     var trackWidthPx by remember { mutableIntStateOf(1) }
     var dragging by remember { mutableStateOf(false) }
     val active = scrubbing || dragging
@@ -1064,6 +1335,9 @@ private fun VideoSeekBar(
     val buffered = bufferedProgress.coerceIn(fraction, 1f)
     val latestOnSeekChange by rememberUpdatedState(onSeekChange)
     val latestOnSeekFinished by rememberUpdatedState(onSeekFinished)
+    val latestOnSeekCancelled by rememberUpdatedState(onSeekCancelled)
+    val thumbBoxHalfPx = with(density) { 14.dp.roundToPx() }
+    val edgePadPx = with(density) { 8.dp.roundToPx() }
 
     Box(
         contentAlignment = Alignment.CenterStart,
@@ -1072,7 +1346,8 @@ private fun VideoSeekBar(
             .onSizeChanged { trackWidthPx = it.width.coerceAtLeast(1) }
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
-                    val f = (offset.x / trackWidthPx).coerceIn(0f, 1f)
+                    val usable = (trackWidthPx - edgePadPx * 2).coerceAtLeast(1)
+                    val f = ((offset.x - edgePadPx) / usable).coerceIn(0f, 1f)
                     latestOnSeekChange(f)
                     latestOnSeekFinished()
                 }
@@ -1081,7 +1356,8 @@ private fun VideoSeekBar(
                 detectHorizontalDragGestures(
                     onDragStart = { offset ->
                         dragging = true
-                        latestOnSeekChange((offset.x / trackWidthPx).coerceIn(0f, 1f))
+                        val usable = (trackWidthPx - edgePadPx * 2).coerceAtLeast(1)
+                        latestOnSeekChange(((offset.x - edgePadPx) / usable).coerceIn(0f, 1f))
                     },
                     onDragEnd = {
                         dragging = false
@@ -1089,11 +1365,12 @@ private fun VideoSeekBar(
                     },
                     onDragCancel = {
                         dragging = false
-                        latestOnSeekFinished()
+                        latestOnSeekCancelled()
                     },
                     onHorizontalDrag = { change, _ ->
                         change.consume()
-                        latestOnSeekChange((change.position.x / trackWidthPx).coerceIn(0f, 1f))
+                        val usable = (trackWidthPx - edgePadPx * 2).coerceAtLeast(1)
+                        latestOnSeekChange(((change.position.x - edgePadPx) / usable).coerceIn(0f, 1f))
                     }
                 )
             }
@@ -1101,6 +1378,7 @@ private fun VideoSeekBar(
         Box(
             Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 8.dp)
                 .height(trackHeight)
                 .clip(RoundedCornerShape(50))
                 .background(Color.White.copy(alpha = 0.24f))
@@ -1122,11 +1400,12 @@ private fun VideoSeekBar(
                 )
             }
         }
-        val thumbCenterX = (fraction * trackWidthPx).roundToInt()
+        val usableWidth = (trackWidthPx - edgePadPx * 2).coerceAtLeast(0)
+        val thumbCenterX = edgePadPx + (fraction * usableWidth).roundToInt()
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .offset { IntOffset(thumbCenterX - with(this) { 14.dp.roundToPx() }, 0) }
+                .offset { IntOffset(thumbCenterX - thumbBoxHalfPx, 0) }
                 .size(28.dp)
         ) {
             if (haloSize > 0.dp) {
@@ -1278,6 +1557,145 @@ private fun GestureLevelChip(icon: ImageVector, text: String, fraction: Float, m
                     .fillMaxHeight()
                     .background(colors.primary)
             )
+        }
+    }
+}
+
+@Composable
+private fun SubtitlePanelContent(
+    video: VideoUiState,
+    canLoadSubtitle: Boolean,
+    canStyleSubtitles: Boolean,
+    onSelectSubtitle: (String) -> Unit,
+    onLoadLocal: () -> Unit,
+    onSelectSize: (SubtitleTextSize) -> Unit,
+    onSelectStyle: (SubtitleVisualStyle) -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(vertical = 4.dp)
+        ) {
+            if (video.subtitles.size > 1) {
+                video.subtitles.forEach { option ->
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (option.selected) colors.primary else Color.White.copy(alpha = 0.14f))
+                            .clickable(role = Role.Button) { onSelectSubtitle(option.id) }
+                            .padding(horizontal = 14.dp)
+                    ) {
+                        Text(
+                            option.label,
+                            color = if (option.selected) colors.onPrimary else Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = if (option.selected) FontWeight.Bold else FontWeight.Medium,
+                            style = LocalTextStyle.current.copy(
+                                fontFeatureSettings = "tnum",
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            )
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    stringResource(R.string.video_player_no_subtitles),
+                    color = Color.White.copy(alpha = 0.72f),
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(horizontal = 6.dp)
+                )
+            }
+            if (canLoadSubtitle) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
+                        .clickable(role = Role.Button, onClick = onLoadLocal)
+                        .padding(horizontal = 12.dp)
+                ) {
+                    Icon(
+                        Icons.Filled.FolderOpen,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        stringResource(R.string.video_player_load_subtitle),
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                    )
+                }
+            }
+        }
+        if (canStyleSubtitles) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(top = 2.dp, bottom = 4.dp)
+            ) {
+                SubtitleTextSize.entries.forEach { size ->
+                    val selected = video.subtitleSize == size
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .height(30.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (selected) colors.primary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.10f))
+                            .clickable(role = Role.Button) { onSelectSize(size) }
+                            .padding(horizontal = 12.dp)
+                    ) {
+                        Text(
+                            stringResource(size.label),
+                            color = if (selected) colors.onPrimary else Color.White.copy(alpha = 0.9f),
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                        )
+                    }
+                }
+                Box(
+                    Modifier
+                        .width(1.dp)
+                        .height(18.dp)
+                        .background(Color.White.copy(alpha = 0.22f))
+                )
+                SubtitleVisualStyle.entries.forEach { style ->
+                    val selected = video.subtitleStyle == style
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .height(30.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (selected) colors.primary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.10f))
+                            .clickable(role = Role.Button) { onSelectStyle(style) }
+                            .padding(horizontal = 12.dp)
+                    ) {
+                        Text(
+                            stringResource(style.label),
+                            color = if (selected) colors.onPrimary else Color.White.copy(alpha = 0.9f),
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                        )
+                    }
+                }
+            }
         }
     }
 }

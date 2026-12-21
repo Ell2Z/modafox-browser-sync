@@ -1,6 +1,6 @@
 var mediaScan = (function () {
-  var EXT = "mp4|m4v|webm|mkv|mov|3gp|3g2|flv|avi|wmv|m3u8|mpd|mp3|m4a|aac|ogg|oga|opus|flac|wav|weba|vtt|srt";
-  var SUB_EXT = /\.(vtt|srt)$/i;
+  var EXT = "mp4|m4v|webm|mkv|mov|3gp|3g2|flv|avi|wmv|m3u8|mpd|mp3|m4a|aac|ogg|oga|opus|flac|wav|weba|vtt|srt|ttml|dfxp|ass|ssa";
+  var SUB_EXT = /\.(vtt|srt|ttml|dfxp|ass|ssa)$/i;
   var AUDIO_EXT = /\.(mp3|m4a|aac|oga|opus|flac|wav|weba)$/i;
   var PATH_RE = new RegExp("\\.(" + EXT + ")$", "i");
   var ABS_RE = new RegExp("https?://[^\\s\"'<>()\\[\\]{}|^`\\\\]+?\\.(?:" + EXT + ")(?:[?#][^\\s\"'<>()\\[\\]{}|^`\\\\]*)?(?=[\\s\"'<>()\\[\\]{}|^`\\\\,;]|$)", "gi");

@@ -71,10 +71,18 @@ object MediaCaptureStore {
 
     private fun dedupeKey(media: DetectedMedia): String =
         if (media.groupUrl != null && media.url == media.groupUrl) {
-            "${media.url}#${media.width}x${media.height}#${media.bandwidthBitsPerSec}#${media.mimeType}#${media.representationId}#${media.language}"
+            "${media.kind}#${media.url}#${media.mediaGroupId}#${media.width}x${media.height}#${media.bandwidthBitsPerSec}#${media.mimeType}#${media.representationId}#${media.language}#${media.label}"
         } else {
             media.url
         }
+
+    fun update(tabId: String, media: DetectedMedia) {
+        val state = tabs[tabId] ?: return
+        state.items.update { current ->
+            val idx = current.indexOfFirst { it.id == media.id }
+            if (idx < 0) current else current.mapIndexed { i, item -> if (i == idx) media else item }
+        }
+    }
 
     fun add(tabId: String, media: DetectedMedia): Boolean {
         val state = stateFor(tabId)

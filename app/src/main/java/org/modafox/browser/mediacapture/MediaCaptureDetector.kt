@@ -20,7 +20,7 @@ object MediaCaptureDetector {
 
     private val VIDEO_EXTENSIONS = setOf("mp4", "webm", "mkv", "mov", "m4v", "3gp", "3g2", "avi", "flv", "wmv")
     private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "wma", "weba")
-    private val SUBTITLE_EXTENSIONS = setOf("vtt", "srt")
+    private val SUBTITLE_EXTENSIONS = setOf("vtt", "srt", "ttml", "dfxp", "ass", "ssa")
     private val MANIFEST_EXTENSIONS = setOf("m3u8", "mpd")
     private val SEGMENT_EXTENSIONS = setOf("ts", "m4s", "cmfv", "cmfa")
     private val NON_MEDIA_DESTS = setOf(
@@ -129,20 +129,17 @@ object MediaCaptureDetector {
                 fetchAndParseManifest(tabId, safePageUrl, urlString, ManifestType.DASH, headers)
             ext in VIDEO_EXTENSIONS -> probeUnlessSpam(MediaKind.VIDEO, ext.uppercase())
             ext in AUDIO_EXTENSIONS -> probeUnlessSpam(MediaKind.AUDIO, ext.uppercase())
-            ext in SUBTITLE_EXTENSIONS -> {
-                MediaCaptureStore.add(
-                    tabId,
-                    DetectedMedia(
-                        id = UUID.randomUUID().toString(),
-                        url = urlString,
-                        kind = MediaKind.SUBTITLE,
-                        format = ext.uppercase(),
-                        pageUrl = safePageUrl,
-                        detectedAtMillis = now,
-                        requestHeaders = sanitizeHeaders(headers)
-                    )
-                )
-            }
+            ext in SUBTITLE_EXTENSIONS -> addAndEnrichSubtitle(
+                tabId = tabId,
+                pageUrl = safePageUrl,
+                url = urlString,
+                ext = ext,
+                responseType = responseType,
+                label = null,
+                language = null,
+                headers = headers,
+                now = now
+            )
             kindFromContentType(responseType) != null -> probeUnlessSpam(null, null)
             looksLikeMediaAccept || (dest !in NON_MEDIA_DESTS && !looksLikeNonMediaAccept) ->
                 probeUnlessSpam(null, null)
@@ -178,24 +175,54 @@ object MediaCaptureDetector {
             when {
                 ext == "m3u8" -> fetchAndParseManifest(tabId, safePageUrl, urlString, ManifestType.HLS, headers)
                 ext == "mpd" -> fetchAndParseManifest(tabId, safePageUrl, urlString, ManifestType.DASH, headers)
-                ext in SUBTITLE_EXTENSIONS -> MediaCaptureStore.add(
-                    tabId,
-                    DetectedMedia(
-                        id = UUID.randomUUID().toString(),
-                        url = urlString,
-                        kind = MediaKind.SUBTITLE,
-                        format = ext.uppercase(),
-                        label = label,
-                        language = candidate.language,
-                        pageUrl = safePageUrl,
-                        detectedAtMillis = System.currentTimeMillis(),
-                        requestHeaders = sanitizeHeaders(headers)
-                    )
+                ext in SUBTITLE_EXTENSIONS -> addAndEnrichSubtitle(
+                    tabId = tabId,
+                    pageUrl = safePageUrl,
+                    url = urlString,
+                    ext = ext,
+                    responseType = null,
+                    label = label,
+                    language = candidate.language,
+                    headers = headers,
+                    now = System.currentTimeMillis()
                 )
                 ext in VIDEO_EXTENSIONS -> probeAndRecord(tabId, safePageUrl, urlString, headers, MediaKind.VIDEO, ext.uppercase(), label)
                 ext in AUDIO_EXTENSIONS -> probeAndRecord(tabId, safePageUrl, urlString, headers, MediaKind.AUDIO, ext.uppercase(), label)
                 else -> probeAndRecord(tabId, safePageUrl, urlString, headers, null, null, label, candidate.language)
             }
+        }
+    }
+
+    private fun addAndEnrichSubtitle(
+        tabId: String,
+        pageUrl: String,
+        url: String,
+        ext: String,
+        responseType: String?,
+        label: String?,
+        language: String?,
+        headers: Map<String, String>?,
+        now: Long
+    ) {
+        val guessedLang = language?.takeIf { it.isNotBlank() } ?: MediaLanguageGuess.fromUrl(url)
+        val initial = DetectedMedia(
+            id = UUID.randomUUID().toString(),
+            url = url,
+            kind = MediaKind.SUBTITLE,
+            format = ext.uppercase(),
+            mimeType = subtitleMimeTypeForFormat(ext, responseType),
+            label = label,
+            language = guessedLang,
+            pageUrl = pageUrl,
+            detectedAtMillis = now,
+            requestHeaders = sanitizeHeaders(headers)
+        )
+        val generation = MediaCaptureStore.beginGeneration(tabId)
+        if (!MediaCaptureStore.add(tabId, initial)) return
+        ModaFoxDownloadManager.applicationScope.launch {
+            val enriched = enrichFileMedia(initial, pageUrl)
+            if (MediaCaptureStore.generation(tabId) != generation) return@launch
+            if (enriched != initial) MediaCaptureStore.update(tabId, enriched)
         }
     }
 
@@ -262,9 +289,21 @@ object MediaCaptureDetector {
         return when {
             ct.startsWith("video/") -> MediaKind.VIDEO
             ct.startsWith("audio/") -> MediaKind.AUDIO
-            ct.contains("vtt") || ct == "application/x-subrip" -> MediaKind.SUBTITLE
+            ct.contains("vtt") ||
+                ct == "application/x-subrip" ||
+                ct == "application/ttml+xml" ||
+                ct == "text/x-ssa" ||
+                ct == "text/x-ass" -> MediaKind.SUBTITLE
             else -> null
         }
+    }
+
+    private fun subtitleMimeTypeForFormat(ext: String, contentType: String?): String = when (ext.lowercase()) {
+        "vtt" -> "text/vtt"
+        "srt" -> "application/x-subrip"
+        "ttml", "dfxp" -> "application/ttml+xml"
+        "ass", "ssa" -> "text/x-ssa"
+        else -> contentType?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: "text/vtt"
     }
 
     private fun formatFromContentType(contentType: String?): String? {
@@ -274,6 +313,8 @@ object MediaCaptureDetector {
         return when {
             subtype == "mpeg" || subtype == "mp3" -> if (kind == MediaKind.AUDIO) "MP3" else "MPEG"
             subtype == "vtt" -> "VTT"
+            subtype == "ttml+xml" -> "TTML"
+            subtype == "ssa" || subtype == "ass" -> subtype.uppercase()
             else -> CONTENT_TYPE_FORMATS[subtype] ?: subtype.uppercase()
         }
     }
@@ -335,6 +376,8 @@ object MediaCaptureDetector {
         return String(bytes, start, bytes.size - start, Charsets.ISO_8859_1).contains("<MPD")
     }
 
+    private val SRT_ARROW_REGEX = Regex("""\d{1,2}:\d{2}:\d{2}[.,]\d{3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[.,]\d{3}""")
+
     private fun kindAndFormatFromMagicBytes(bytes: ByteArray): Pair<MediaKind, String>? {
         if (bytes.size >= 4 &&
             bytes[0] == 0x1A.toByte() && bytes[1] == 0x45.toByte() &&
@@ -355,6 +398,18 @@ object MediaCaptureDetector {
                 subtype == "WAVE" -> MediaKind.AUDIO to "WAV"
                 subtype.startsWith("AVI") -> MediaKind.VIDEO to "AVI"
                 else -> null
+            }
+        }
+        val start = textStart(bytes)
+        if (start < bytes.size) {
+            if (asciiAt(bytes, start, 6) == "WEBVTT") return MediaKind.SUBTITLE to "VTT"
+            val sample = String(bytes, start, bytes.size - start, Charsets.ISO_8859_1)
+            when {
+                sample.startsWith("[Script Info]", ignoreCase = true) -> return MediaKind.SUBTITLE to "ASS"
+                sample.startsWith("<") && sample.contains("<tt") &&
+                    (sample.contains("ttml", ignoreCase = true) || sample.contains("w3.org/ns/ttml", ignoreCase = true)) ->
+                    return MediaKind.SUBTITLE to "TTML"
+                SRT_ARROW_REGEX.containsMatchIn(sample) -> return MediaKind.SUBTITLE to "SRT"
             }
         }
         return null
