@@ -52,7 +52,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -478,20 +480,33 @@ private fun MediaDownloadPillButton(
 internal fun VideoPlayerOverlay(
     video: VideoUiState,
     controller: VideoPlayerController,
-    onControlsVisibilityChanged: (Boolean) -> Unit = {}
+    onControlsVisibilityChanged: (Boolean) -> Unit = {},
+    onPanelOpenChanged: (Boolean) -> Unit = {}
 ) {
-    VideoPlayerOverlayContent(video, controller, onControlsVisibilityChanged)
+    VideoPlayerOverlayContent(video, controller, onControlsVisibilityChanged, onPanelOpenChanged)
 }
 
 @Composable
 private fun VideoPlayerOverlayContent(
     video: VideoUiState,
     controller: VideoPlayerController,
-    onControlsVisibilityChanged: (Boolean) -> Unit
+    onControlsVisibilityChanged: (Boolean) -> Unit,
+    onPanelOpenChanged: (Boolean) -> Unit
 ) {
     val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val density = LocalDensity.current
+    val config = LocalConfiguration.current
+    val isLargeScreen = config.smallestScreenWidthDp >= 600 || config.screenWidthDp >= 840
+    val topBtnSize = if (isLargeScreen) 44.dp else 40.dp
+    val bottomBtnSize = if (isLargeScreen) 42.dp else 38.dp
+    val skipBtnSize = if (isLargeScreen) 56.dp else 48.dp
+    val skipIconSize = if (isLargeScreen) 30.dp else 26.dp
+    val playBtnSize = if (isLargeScreen) 76.dp else 64.dp
+    val playIconSize = if (isLargeScreen) 42.dp else 36.dp
+    val centerGap = if (isLargeScreen) 48.dp else 32.dp
+    val barHorizPad = if (isLargeScreen) 24.dp else 14.dp
+    val skipChipPad = if (isLargeScreen) maxOf(84.dp, (config.screenWidthDp * 0.16f).dp) else 84.dp
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVolume = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
     val skip = VideoPlayerSettings.DEFAULT_SKIP_SECONDS
@@ -499,7 +514,7 @@ private fun VideoPlayerOverlayContent(
     val edgeExclusionPx = with(density) { 28.dp.toPx() }
     val canPip = controller.canPip
     val canBackground = controller.canBackground
-    val canRotate = Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || LocalConfiguration.current.smallestScreenWidthDp < 600
+    val canRotate = Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || config.smallestScreenWidthDp < 600
     var controlsVisible by remember { mutableStateOf(false) }
     var locked by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf<VideoPanel?>(null) }
@@ -538,6 +553,10 @@ private fun VideoPlayerOverlayContent(
 
     LaunchedEffect(controlsVisible, locked) {
         onControlsVisibilityChanged(controlsVisible && !locked)
+    }
+
+    LaunchedEffect(controlsVisible, locked, panel) {
+        onPanelOpenChanged(controlsVisible && !locked && panel != null)
     }
 
     LaunchedEffect(video.audioTracks, video.qualities, video.playlistItems) {
@@ -757,19 +776,19 @@ private fun VideoPlayerOverlayContent(
                             )
                         )
                         .windowInsetsPadding(topBarInsets)
-                        .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 24.dp)
+                        .padding(start = barHorizPad, end = barHorizPad, top = if (isLargeScreen) 14.dp else 10.dp, bottom = 24.dp)
                 ) {
                     PlayerCircleIconButton(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
                         description = stringResource(R.string.video_player_exit),
-                        size = 40.dp,
-                        iconSize = 22.dp
+                        size = topBtnSize,
+                        iconSize = if (isLargeScreen) 24.dp else 22.dp
                     ) { controller.exit() }
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(if (isLargeScreen) 14.dp else 10.dp))
                     Text(
                         text = title,
                         color = Color.White,
-                        fontSize = 15.sp,
+                        fontSize = if (isLargeScreen) 17.sp else 15.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -778,26 +797,26 @@ private fun VideoPlayerOverlayContent(
                     val subtitleEnabled = video.subtitles.any { it.selected && it.id != VIDEO_TRACK_OFF }
                     val showSubtitlesButton = video.subtitles.size > 1 || controller.canLoadSubtitle
                     if (video.playlistItems.size > 1) {
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(if (isLargeScreen) 8.dp else 6.dp))
                         PlayerCircleIconButton(
                             icon = Icons.AutoMirrored.Filled.PlaylistPlay,
                             description = stringResource(R.string.video_player_episodes),
                             active = panel == VideoPanel.PLAYLIST,
-                            size = 40.dp,
-                            iconSize = 22.dp
+                            size = topBtnSize,
+                            iconSize = if (isLargeScreen) 24.dp else 22.dp
                         ) {
                             touchStamp++
                             panel = if (panel == VideoPanel.PLAYLIST) null else VideoPanel.PLAYLIST
                         }
                     }
                     if (showSubtitlesButton) {
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(if (isLargeScreen) 8.dp else 6.dp))
                         PlayerCircleIconButton(
                             icon = if (subtitleEnabled) Icons.Filled.ClosedCaption else Icons.Filled.ClosedCaptionOff,
                             description = stringResource(R.string.video_player_subtitles),
                             active = panel == VideoPanel.SUBTITLES || subtitleEnabled,
-                            size = 40.dp,
-                            iconSize = 20.dp
+                            size = topBtnSize,
+                            iconSize = if (isLargeScreen) 22.dp else 20.dp
                         ) {
                             touchStamp++
                             panel = if (panel == VideoPanel.SUBTITLES) null else VideoPanel.SUBTITLES
@@ -809,13 +828,13 @@ private fun VideoPlayerOverlayContent(
                     )
                     trackButtons.forEach { (button, options) ->
                         if (options.size > 1) {
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(if (isLargeScreen) 8.dp else 6.dp))
                             PlayerCircleIconButton(
                                 icon = button.second,
                                 description = stringResource(button.third),
                                 active = panel == button.first,
-                                size = 40.dp,
-                                iconSize = 20.dp
+                                size = topBtnSize,
+                                iconSize = if (isLargeScreen) 22.dp else 20.dp
                             ) {
                                 touchStamp++
                                 panel = if (panel == button.first) null else button.first
@@ -825,15 +844,15 @@ private fun VideoPlayerOverlayContent(
                 }
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(32.dp),
+                    horizontalArrangement = Arrangement.spacedBy(centerGap),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.align(Alignment.Center)
                 ) {
                     PlayerCircleIconButton(
                         icon = Icons.Filled.Replay10,
                         description = stringResource(R.string.video_player_rewind),
-                        size = 48.dp,
-                        iconSize = 26.dp,
+                        size = skipBtnSize,
+                        iconSize = skipIconSize,
                         wellAlpha = 0.42f
                     ) {
                         touchStamp++
@@ -843,7 +862,7 @@ private fun VideoPlayerOverlayContent(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(64.dp)
+                            .size(playBtnSize)
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.56f))
                             .clickable(role = Role.Button, onClickLabel = playPauseLabel) {
@@ -863,15 +882,15 @@ private fun VideoPlayerOverlayContent(
                                 imageVector = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
                                 contentDescription = stringResource(if (paused) R.string.media_action_play else R.string.media_action_pause),
                                 tint = Color.White,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(playIconSize)
                             )
                         }
                     }
                     PlayerCircleIconButton(
                         icon = Icons.Filled.Forward10,
                         description = stringResource(R.string.video_player_forward),
-                        size = 48.dp,
-                        iconSize = 26.dp,
+                        size = skipBtnSize,
+                        iconSize = skipIconSize,
                         wellAlpha = 0.42f
                     ) {
                         touchStamp++
@@ -879,7 +898,8 @@ private fun VideoPlayerOverlayContent(
                     }
                 }
 
-                Column(
+                Box(
+                    contentAlignment = Alignment.BottomCenter,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
@@ -891,8 +911,14 @@ private fun VideoPlayerOverlayContent(
                             )
                         )
                         .windowInsetsPadding(bottomBarInsets)
-                        .padding(start = 14.dp, end = 14.dp, top = 28.dp, bottom = 10.dp)
+                        .padding(start = barHorizPad, end = barHorizPad, top = 28.dp, bottom = if (isLargeScreen) 16.dp else 10.dp)
                 ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 1040.dp)
+                    ) {
                     AnimatedVisibility(
                         visible = panel != null,
                         enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(tween(150)),
@@ -902,7 +928,12 @@ private fun VideoPlayerOverlayContent(
                             color = Color.Black.copy(alpha = 0.72f),
                             shape = RoundedCornerShape(16.dp),
                             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                            modifier = Modifier
+                                .then(
+                                    if (isLargeScreen) Modifier.wrapContentWidth().widthIn(max = 760.dp)
+                                    else Modifier.fillMaxWidth()
+                                )
+                                .padding(bottom = 10.dp)
                         ) {
                             Box(Modifier.padding(horizontal = 10.dp, vertical = 4.dp)) {
                                 when (panel) {
@@ -1063,7 +1094,7 @@ private fun VideoPlayerOverlayContent(
                                 icon = if (video.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
                                 description = stringResource(if (video.muted) R.string.video_player_unmute else R.string.video_player_mute),
                                 active = video.muted,
-                                size = 38.dp,
+                                size = bottomBtnSize,
                                 iconSize = 20.dp
                             ) {
                                 touchStamp++
@@ -1074,7 +1105,7 @@ private fun VideoPlayerOverlayContent(
                                     icon = Icons.Filled.SkipPrevious,
                                     description = stringResource(R.string.media_action_previous),
                                     enabled = video.canPrevious,
-                                    size = 38.dp,
+                                    size = bottomBtnSize,
                                     iconSize = 22.dp
                                 ) {
                                     touchStamp++
@@ -1095,7 +1126,7 @@ private fun VideoPlayerOverlayContent(
                                     icon = Icons.Filled.SkipNext,
                                     description = stringResource(R.string.media_action_next),
                                     enabled = video.canNext,
-                                    size = 38.dp,
+                                    size = bottomBtnSize,
                                     iconSize = 22.dp
                                 ) {
                                     touchStamp++
@@ -1149,8 +1180,8 @@ private fun VideoPlayerOverlayContent(
                                     fillColor = colors.primary.copy(alpha = 0.28f),
                                     iconTint = Color.White,
                                     badgeBorderColor = Color.Black.copy(alpha = 0.85f),
-                                    touchSize = 38.dp,
-                                    wellSize = 38.dp,
+                                    touchSize = bottomBtnSize,
+                                    wellSize = bottomBtnSize,
                                     iconSize = 20.dp,
                                     onClick = {
                                         touchStamp++
@@ -1162,7 +1193,7 @@ private fun VideoPlayerOverlayContent(
                                 PlayerCircleIconButton(
                                     icon = Icons.Filled.PictureInPictureAlt,
                                     description = stringResource(R.string.video_player_popup),
-                                    size = 38.dp,
+                                    size = bottomBtnSize,
                                     iconSize = 20.dp
                                 ) { controller.enterPip() }
                             }
@@ -1170,7 +1201,7 @@ private fun VideoPlayerOverlayContent(
                                 PlayerCircleIconButton(
                                     icon = Icons.Filled.Headphones,
                                     description = stringResource(R.string.video_player_background),
-                                    size = 38.dp,
+                                    size = bottomBtnSize,
                                     iconSize = 20.dp
                                 ) { controller.playInBackground() }
                             }
@@ -1178,7 +1209,7 @@ private fun VideoPlayerOverlayContent(
                                 PlayerCircleIconButton(
                                     icon = Icons.Filled.ScreenRotation,
                                     description = stringResource(R.string.video_player_rotate),
-                                    size = 38.dp,
+                                    size = bottomBtnSize,
                                     iconSize = 20.dp
                                 ) {
                                     touchStamp++
@@ -1186,6 +1217,7 @@ private fun VideoPlayerOverlayContent(
                                 }
                             }
                         }
+                    }
                     }
                 }
             }
@@ -1198,14 +1230,14 @@ private fun VideoPlayerOverlayContent(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .windowInsetsPadding(lockInsets)
-                .padding(end = 14.dp)
+                .padding(end = if (isLargeScreen) 24.dp else 14.dp)
         ) {
             PlayerCircleIconButton(
                 icon = if (locked) Icons.Filled.Lock else Icons.Filled.LockOpen,
                 description = stringResource(if (locked) R.string.video_player_unlock else R.string.video_player_lock),
                 active = locked,
-                size = 42.dp,
-                iconSize = 20.dp,
+                size = if (isLargeScreen) 46.dp else 42.dp,
+                iconSize = if (isLargeScreen) 22.dp else 20.dp,
                 wellAlpha = 0.46f
             ) {
                 locked = !locked
@@ -1220,7 +1252,7 @@ private fun VideoPlayerOverlayContent(
             exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.94f),
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(top = 124.dp)
+                .padding(top = if (isLargeScreen) 144.dp else 124.dp)
         ) {
             val nextText = video.nextLabel?.let { stringResource(R.string.video_player_up_next, it) }
                 ?: stringResource(R.string.media_action_next)
@@ -1276,7 +1308,7 @@ private fun VideoPlayerOverlayContent(
                     modifier = Modifier
                         .align(if (activeFeedback.forward) Alignment.CenterEnd else Alignment.CenterStart)
                         .windowInsetsPadding(horizontalSideInsets)
-                        .padding(horizontal = 84.dp)
+                        .padding(horizontal = skipChipPad)
                 )
             }
             is PlayerFeedback.Level -> {
@@ -1721,7 +1753,6 @@ private fun <T> ChoiceRow(
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
-            .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
             .padding(vertical = 6.dp)
     ) {

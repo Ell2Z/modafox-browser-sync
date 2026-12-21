@@ -22,6 +22,41 @@ internal fun MainActivity.handleKeyboardShortcut(event: KeyEvent): Boolean {
     val alt = event.isAltPressed
     val isRepeat = event.repeatCount > 0
 
+    // Fullscreen video player shortcuts (tablets / Chromebooks / hardware keyboards)
+    if (uiState.isFullscreen && uiState.video.active && !uiState.video.inPip && !ctrl && !alt) {
+        val skip = org.modafox.browser.browser.video.VideoPlayerSettings.DEFAULT_SKIP_SECONDS
+        when {
+            !shift && (event.keyCode == KeyEvent.KEYCODE_SPACE || event.keyCode == KeyEvent.KEYCODE_K) -> {
+                if (!isRepeat) setVideoPaused(!uiState.video.paused)
+                return true
+            }
+            !shift && (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_J) -> {
+                skipVideo(-skip)
+                return true
+            }
+            !shift && (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || event.keyCode == KeyEvent.KEYCODE_L) -> {
+                skipVideo(skip)
+                return true
+            }
+            !shift && event.keyCode == KeyEvent.KEYCODE_M -> {
+                if (!isRepeat) setVideoMuted(!uiState.video.muted)
+                return true
+            }
+            shift && event.keyCode == KeyEvent.KEYCODE_N && uiState.video.canNext -> {
+                if (!isRepeat) videoPlayerController().playNext()
+                return true
+            }
+            shift && event.keyCode == KeyEvent.KEYCODE_P && uiState.video.canPrevious -> {
+                if (!isRepeat) videoPlayerController().playPrevious()
+                return true
+            }
+            !shift && (event.keyCode == KeyEvent.KEYCODE_ESCAPE || event.keyCode == KeyEvent.KEYCODE_F) -> {
+                if (!isRepeat) exitFullscreen()
+                return true
+            }
+        }
+    }
+
     // Global tab, search, and reopen shortcuts
     when {
         ctrl && !alt && !shift && event.keyCode == KeyEvent.KEYCODE_T -> {

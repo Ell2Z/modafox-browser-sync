@@ -1018,6 +1018,44 @@ class VideoPreviewActivity : ModaFoxActivity() {
         }
     }
 
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && !video.inPip) {
+            val noMod = !event.isCtrlPressed && !event.isAltPressed
+            val skip = VideoPlayerSettings.DEFAULT_SKIP_SECONDS
+            when {
+                noMod && !event.isShiftPressed && (event.keyCode == android.view.KeyEvent.KEYCODE_SPACE || event.keyCode == android.view.KeyEvent.KEYCODE_K) -> {
+                    if (event.repeatCount == 0) controller.setPaused(!video.paused)
+                    return true
+                }
+                noMod && !event.isShiftPressed && (event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == android.view.KeyEvent.KEYCODE_J) -> {
+                    controller.skip(-skip)
+                    return true
+                }
+                noMod && !event.isShiftPressed && (event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT || event.keyCode == android.view.KeyEvent.KEYCODE_L) -> {
+                    controller.skip(skip)
+                    return true
+                }
+                noMod && !event.isShiftPressed && event.keyCode == android.view.KeyEvent.KEYCODE_M -> {
+                    if (event.repeatCount == 0) controller.setMuted(!video.muted)
+                    return true
+                }
+                noMod && event.isShiftPressed && event.keyCode == android.view.KeyEvent.KEYCODE_N && video.canNext -> {
+                    if (event.repeatCount == 0) controller.playNext()
+                    return true
+                }
+                noMod && event.isShiftPressed && event.keyCode == android.view.KeyEvent.KEYCODE_P && video.canPrevious -> {
+                    if (event.repeatCount == 0) controller.playPrevious()
+                    return true
+                }
+                noMod && !event.isShiftPressed && (event.keyCode == android.view.KeyEvent.KEYCODE_ESCAPE || event.keyCode == android.view.KeyEvent.KEYCODE_F) -> {
+                    if (event.repeatCount == 0) finish()
+                    return true
+                }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onDestroy() {
         releasePipReceiver()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -1037,6 +1075,7 @@ class VideoPreviewActivity : ModaFoxActivity() {
     private fun PreviewScreen(exo: ExoPlayer) {
         val colors = LocalModaFoxColors.current
         var controlsVisible by remember { mutableStateOf(true) }
+        var panelOpen by remember { mutableStateOf(false) }
         LaunchedEffect(exo) {
             while (true) {
                 val pos = exo.currentPosition.coerceAtLeast(0L)
@@ -1065,7 +1104,8 @@ class VideoPreviewActivity : ModaFoxActivity() {
                     cues = activeOverlayCues,
                     size = video.subtitleSize,
                     style = video.subtitleStyle,
-                    controlsVisible = controlsVisible
+                    controlsVisible = controlsVisible,
+                    panelOpen = panelOpen
                 )
             }
             if (buffering && !hasError) {
@@ -1101,9 +1141,12 @@ class VideoPreviewActivity : ModaFoxActivity() {
                 }
             }
             if (!video.inPip) {
-                VideoPlayerOverlay(video, controller) { visible ->
-                    controlsVisible = visible
-                }
+                VideoPlayerOverlay(
+                    video = video,
+                    controller = controller,
+                    onControlsVisibilityChanged = { visible -> controlsVisible = visible },
+                    onPanelOpenChanged = { open -> panelOpen = open }
+                )
             }
         }
     }

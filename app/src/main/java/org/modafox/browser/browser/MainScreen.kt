@@ -161,6 +161,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         )
         if (state.isFullscreen && state.video.active && !state.video.inPip) {
             var videoControlsVisible by remember { mutableStateOf(true) }
+            var videoPanelOpen by remember { mutableStateOf(false) }
             LaunchedEffect(state.video.activeLoadedSubtitleId, state.video.paused, state.video.positionMs, state.video.rate) {
                 val trackId = state.video.activeLoadedSubtitleId ?: return@LaunchedEffect
                 val track = state.video.loadedSubtitles.firstOrNull { it.id == trackId } ?: return@LaunchedEffect
@@ -179,12 +180,14 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 cues = state.video.activeCues,
                 size = state.video.subtitleSize,
                 style = state.video.subtitleStyle,
-                controlsVisible = videoControlsVisible
+                controlsVisible = videoControlsVisible,
+                panelOpen = videoPanelOpen
             )
             org.modafox.browser.browser.video.VideoPlayerOverlay(
                 video = state.video,
                 controller = remember { activity.videoPlayerController() },
-                onControlsVisibilityChanged = { videoControlsVisible = it }
+                onControlsVisibilityChanged = { videoControlsVisible = it },
+                onPanelOpenChanged = { videoPanelOpen = it }
             )
         }
 

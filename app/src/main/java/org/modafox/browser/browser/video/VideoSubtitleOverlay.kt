@@ -52,6 +52,7 @@ internal fun VideoSubtitleOverlay(
     size: SubtitleTextSize,
     style: SubtitleVisualStyle,
     controlsVisible: Boolean,
+    panelOpen: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (cues.isEmpty()) return
@@ -59,18 +60,31 @@ internal fun VideoSubtitleOverlay(
     val bottomCues = remember(cues) { cues.filterNot { it.top } }
     val config = LocalConfiguration.current
     val density = LocalDensity.current
+    val isLargeScreen = config.smallestScreenWidthDp >= 600 || config.screenWidthDp >= 840
     val baseViewportDp = minOf(config.screenHeightDp, config.screenWidthDp).coerceAtLeast(320)
-    val fontSp = (baseViewportDp * size.fractionalSize * 0.92f).coerceIn(13f, 34f).sp
+    // Damped large-screen scaling keeps S/M/L/XL clearly distinct on 10"-13" tablets without clamping together.
+    val effectiveViewportDp = if (baseViewportDp <= 480) {
+        baseViewportDp.toFloat()
+    } else {
+        480f + (baseViewportDp - 480) * 0.35f
+    }
+    val fontSp = (effectiveViewportDp * size.fractionalSize * 0.92f).coerceIn(13f, 44f).sp
     val lineHeightSp = (fontSp.value * 1.28f).sp
-    val strokeWidthPx = with(density) { (fontSp.value * 0.14f).dp.toPx().coerceIn(2.5f, 6.5f) }
+    val strokeWidthPx = with(density) { (fontSp.value * 0.14f).dp.toPx().coerceIn(2.5f, 7.5f) }
+    val maxLineWidth = if (isLargeScreen) 840.dp else 680.dp
 
+    val targetBottom = when {
+        controlsVisible && panelOpen -> if (isLargeScreen) 232.dp else 212.dp
+        controlsVisible -> if (isLargeScreen) 132.dp else 118.dp
+        else -> if (isLargeScreen) 28.dp else 20.dp
+    }
     val bottomClearance by animateDpAsState(
-        targetValue = if (controlsVisible) 118.dp else 20.dp,
+        targetValue = targetBottom,
         animationSpec = tween(180),
         label = "subtitle_bottom_pad"
     )
     val topClearance by animateDpAsState(
-        targetValue = if (controlsVisible) 68.dp else 18.dp,
+        targetValue = if (controlsVisible) (if (isLargeScreen) 80.dp else 68.dp) else 18.dp,
         animationSpec = tween(180),
         label = "subtitle_top_pad"
     )
@@ -98,6 +112,7 @@ internal fun VideoSubtitleOverlay(
                         fontSp = fontSp,
                         lineHeightSp = lineHeightSp,
                         strokeWidthPx = strokeWidthPx,
+                        maxLineWidth = maxLineWidth,
                         style = style
                     )
                 }
@@ -118,6 +133,7 @@ internal fun VideoSubtitleOverlay(
                         fontSp = fontSp,
                         lineHeightSp = lineHeightSp,
                         strokeWidthPx = strokeWidthPx,
+                        maxLineWidth = maxLineWidth,
                         style = style
                     )
                 }
@@ -132,6 +148,7 @@ private fun SubtitleCuePill(
     fontSp: androidx.compose.ui.unit.TextUnit,
     lineHeightSp: androidx.compose.ui.unit.TextUnit,
     strokeWidthPx: Float,
+    maxLineWidth: androidx.compose.ui.unit.Dp,
     style: SubtitleVisualStyle
 ) {
     val styled = remember(text) { parseBasicCueMarkup(text) }
@@ -153,7 +170,7 @@ private fun SubtitleCuePill(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .widthIn(max = 680.dp)
+                .widthIn(max = maxLineWidth)
                 .clip(RoundedCornerShape(8.dp))
                 .background(Color.Black.copy(alpha = 0.72f))
                 .padding(horizontal = 12.dp, vertical = 5.dp)
@@ -168,7 +185,7 @@ private fun SubtitleCuePill(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .widthIn(max = 680.dp)
+                .widthIn(max = maxLineWidth)
                 .padding(horizontal = 6.dp, vertical = 2.dp)
         ) {
             Text(
