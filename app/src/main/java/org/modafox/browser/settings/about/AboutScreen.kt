@@ -115,8 +115,13 @@ fun AboutScreen(
                 )
             }
             Spacer(Modifier.height(14.dp))
+            val displayAppName = if (org.modafox.browser.BuildConfig.UPDATE_CHANNEL == "beta") {
+                "${stringResource(R.string.app_name)} Dev"
+            } else {
+                stringResource(R.string.app_name)
+            }
             Text(
-                text = stringResource(R.string.app_name),
+                text = displayAppName,
                 color = colors.onSurface,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold
