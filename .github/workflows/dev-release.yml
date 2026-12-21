@@ -21,6 +21,10 @@ on:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+concurrency:
+  group: dev-release
+  cancel-in-progress: false
+
 jobs:
   dev-release:
     name: Build and Publish Dev APKs
@@ -168,6 +172,14 @@ jobs:
               print(f"::error::Tag {tag} already exists. Choose a higher explicit version.")
               sys.exit(1)
 
+          latest_stable_code = calc_version_code(stable_tags[-1][0]) if stable_tags else 0
+          if latest_stable_code > 0 and version_code <= latest_stable_code:
+              print(
+                  f"::error::Derived versionCode ({version_code}) for {tag} must be greater than "
+                  f"latest stable tag {stable_tags[-1][1]} ({latest_stable_code})."
+              )
+              sys.exit(1)
+
           if manifest_code > 0 and version_code <= manifest_code:
               print(
                   f"::error::Derived versionCode ({version_code}) for {tag} must be greater than "
@@ -228,13 +240,18 @@ jobs:
           "/tmp/gradle-dist/gradle-${GRADLE_VERSION}/bin/gradle" wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin
           cp /tmp/gradle-wrapper.properties.bak gradle/wrapper/gradle-wrapper.properties
 
+      - name: Run unit tests
+        run: |
+          ./gradlew testGithubDebugUnitTest
+
       - name: Build GitHub dev release APKs
         run: |
           ./gradlew assembleGithubDev -PversionCode="${{ steps.info.outputs.version_code }}" -PversionName="${{ steps.info.outputs.version }}"
 
-      - name: Rename APKs
+      - name: Rename and verify signed APKs
         id: apks
         run: |
+          shopt -s nullglob
           VERSION="${{ steps.info.outputs.version }}"
           OUT_DIR="app/build/outputs/apk/renamed"
           mkdir -p "$OUT_DIR"
@@ -242,6 +259,10 @@ jobs:
           SRC_DIR="app/build/outputs/apk/github/dev"
           for apk in "$SRC_DIR"/*.apk; do
             fname=$(basename "$apk")
+            if [[ "$fname" == *"unsigned"* ]]; then
+              echo "::error::Unsigned APK detected ($fname). Check BASE_64_SIGNING_KEY and LOCAL_PROPERTIES secrets."
+              exit 1
+            fi
             if [[ "$fname" == *"arm64-v8a"* ]]; then
               ARCH="arm64-v8a"
             elif [[ "$fname" == *"armeabi-v7a"* ]]; then
@@ -251,9 +272,17 @@ jobs:
             elif [[ "$fname" == *"universal"* ]]; then
               ARCH="universal"
             else
-              ARCH="unknown"
+              echo "::error::Unexpected APK filename ($fname)."
+              exit 1
             fi
             cp "$apk" "$OUT_DIR/ModaFox-Dev-${VERSION}-${ARCH}.apk"
+          done
+
+          for required_arch in arm64-v8a armeabi-v7a x86_64 universal; do
+            if [ ! -f "$OUT_DIR/ModaFox-Dev-${VERSION}-${required_arch}.apk" ]; then
+              echo "::error::Missing expected signed APK for ${required_arch}."
+              exit 1
+            fi
           done
 
           echo "apk_dir=$OUT_DIR" >> "$GITHUB_OUTPUT"
