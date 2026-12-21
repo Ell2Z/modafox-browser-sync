@@ -7,10 +7,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -47,12 +53,27 @@ private val ThemeSwatches = listOf(
     ThemeSwatch(ReaderSettings.THEME_DARK, R.string.reader_theme_dark, Color(0xFF121212), Color(0xFFE3E3E3))
 )
 
+internal fun readerThemeBackground(resolvedTheme: String): Color =
+    ThemeSwatches.firstOrNull { it.key == resolvedTheme }?.bg ?: Color(0xFFFFFFFF)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReaderAppearancePanel(settings: ReaderSettings, onChange: (ReaderSettings) -> Unit) {
     val colors = LocalModaFoxColors.current
-    Surface(color = colors.popupBackground) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Surface(color = colors.popupBackground, modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 ThemeSwatches.forEach { swatch ->
                     val selected = settings.theme == swatch.key
@@ -119,6 +140,7 @@ internal fun ReaderAppearancePanel(settings: ReaderSettings, onChange: (ReaderSe
                 ),
                 selected = settings.width
             ) { onChange(settings.copy(width = it)) }
+            }
         }
     }
 }

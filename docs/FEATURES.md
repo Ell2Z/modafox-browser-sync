@@ -11,7 +11,7 @@ Implemented capabilities in ModaFox and upstream features intentionally removed.
 - **OS Search & Share Integrations:** System text-selection "Search with ModaFox" (`ACTION_PROCESS_TEXT`), external web search intents (`ACTION_WEB_SEARCH` / `ACTION_SEARCH`), Digital Assistant launch (`ACTION_ASSIST`), static launcher icon shortcuts (`Search`, `New Incognito Tab`, `Scan QR`), Material You resizable home screen search widgets (Pill and Rounded Square variants with Search, Incognito, Voice Search, and QR Scanner), optional "Open in ModaFox Incognito" system share target (`Privacy & Security` toggle), shareable/saveable QR code generator, and Android 14+ Share Sheet custom actions (`Copy link`, `QR code`).
 - **Homepage:** Responsive layout with Fox-M branding, customizable shortcut grid (folders, drag-reorder, live preview fetch on add/edit), and optional Recently Visited card synced with history.
 - **Error Pages:** Material-themed error illustrations, automatic retry when connectivity returns, crash-loop detection with `SessionState` recovery, and web-search fallback on DNS/connection errors.
-- **Reader Mode (`browser/reader/`):** Mozilla Readability extraction with article header and live typography/theme controls.
+- **Reader Mode (`browser/reader/`):** Mozilla Readability extraction in a full-screen adaptive viewer (`ContentPreviewSheet`, edge-to-edge across phones, foldables, tablets, and landscape windows) with article header and live typography/theme controls.
 - **Bookmarks (`bookmarks/`):** Nested folders, recursive folder search, create/edit/move dialogs, context menus, multi-select batch actions, sorting, and HTML/JSON import/export.
 
 ### Web Platform & Custom Tabs
