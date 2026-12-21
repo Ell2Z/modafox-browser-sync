@@ -680,6 +680,7 @@ object ModaFoxGecko {
             appContext.assets.open("JavaScript/modafox_runtime.js").bufferedReader().use { it.readText() } + "\n" +
                 appContext.assets.open("JavaScript/readability.js").bufferedReader().use { it.readText() } + "\n" +
                 appContext.assets.open("JavaScript/media_scanner.js").bufferedReader().use { it.readText() } + "\n" +
+                appContext.assets.open("JavaScript/image_hit_test.js").bufferedReader().use { it.readText() } + "\n" +
                 appContext.assets.open("JavaScript/video_takeover.js").bufferedReader().use { it.readText() }
             ).also { runtimeJs = it }
 

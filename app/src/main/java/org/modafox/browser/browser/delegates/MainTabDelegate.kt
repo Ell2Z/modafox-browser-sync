@@ -763,7 +763,6 @@ internal fun MainActivity.attachActiveWebView() {
     hasWebBottomNav = false
     animateBottomBarTo(0f, animated = false)
     attachScrollListener(tab.webView)
-    injectScrollTracker(tab.webView)
     syncTabPlayback()
     refreshVideoCandidates(tab.webView)
 }

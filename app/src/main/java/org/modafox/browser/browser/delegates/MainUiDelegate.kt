@@ -612,10 +612,6 @@ internal fun MainActivity.onPageFinished(url: String) {
     uiState.isPageLoading = false
     updateNavigationState()
     tabManager.activeTab?.webView?.let { wv ->
-        injectScrollTracker(wv)
-        injectBottomNavDetector(wv)
-        injectCanvasTouchDetector(wv)
-        wv.evaluateJavascript(loadJsAsset("link_touch_tracker.js"), null)
         ensureVideoTakeover(wv)
     }
     nestedScrollActive = false

@@ -761,6 +761,158 @@ if (isTop) {
       watchHeadIcons();
     }
   }
+
+  // CSP-immune top-level touch/scroll/canvas/bottom-nav helpers.
+  (function () {
+    var lastNested = null;
+    function emitNested(val) {
+      var b = !!val;
+      if (b === lastNested) return;
+      lastNested = b;
+      post({ k: "call", i: "NestedScrollBridge", m: "onNestedScroll", a: [b] }).catch(function () {});
+    }
+    function blocksPull(el) {
+      var root = document.scrollingElement || document.documentElement;
+      while (el && el.nodeType === 1 && el !== root && el !== document.body) {
+        var style = window.getComputedStyle(el);
+        var ta = style.touchAction || "auto";
+        if (ta !== "auto" && ta !== "manipulation" && !/pan-y|pan-down/.test(ta)) return true;
+        var oy = style.overflowY;
+        if ((oy === "auto" || oy === "scroll" || oy === "overlay") && el.scrollHeight > el.clientHeight + 1) {
+          if (el.scrollTop > 0) return true;
+          if (/\b(y|block|both)\b/.test(style.scrollSnapType || "")) return true;
+          var ob = style.overscrollBehaviorY || "";
+          if (ob === "contain" || ob === "none") return true;
+        }
+        el = el.parentElement;
+      }
+      return false;
+    }
+    var canvasActive = false;
+    function isTouchOverCanvas(target, x, y) {
+      if (target && target.tagName === "CANVAS") return true;
+      var canvases = document.getElementsByTagName("canvas");
+      for (var i = 0; i < canvases.length; i++) {
+        var rect = canvases[i].getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0 &&
+            x >= rect.left && x <= rect.right &&
+            y >= rect.top && y <= rect.bottom) {
+          return true;
+        }
+      }
+      return false;
+    }
+    document.addEventListener("touchstart", function (e) {
+      if (!e.touches || !e.touches.length) return;
+      var t = e.target;
+      if (e.touches.length === 1) {
+        emitNested(blocksPull(t && t.nodeType === 1 ? t : t && t.parentElement));
+      }
+      var touch = e.touches[0];
+      if (touch && isTouchOverCanvas(t, touch.clientX, touch.clientY)) {
+        if (!canvasActive) {
+          canvasActive = true;
+          post({ k: "call", i: "CanvasTouchBridge", m: "onCanvasTouch", a: [true] }).catch(function () {});
+        }
+      }
+    }, { capture: true, passive: true });
+    function clearCanvasTouch() {
+      if (!canvasActive) return;
+      canvasActive = false;
+      post({ k: "call", i: "CanvasTouchBridge", m: "onCanvasTouch", a: [false] }).catch(function () {});
+    }
+    document.addEventListener("touchend", clearCanvasTouch, { capture: true, passive: true });
+    document.addEventListener("touchcancel", clearCanvasTouch, { capture: true, passive: true });
+    document.addEventListener("scroll", function (e) {
+      var t = e.target;
+      var isRoot = !t || t === document || t === document.documentElement || t === document.body;
+      var nested = !isRoot && (t.scrollTop > 0 || t.scrollLeft > 0);
+      emitNested(nested);
+    }, { capture: true, passive: true });
+
+    var bottomNavDetected = false;
+    var skipNavTags = {
+      SCRIPT: 1, STYLE: 1, SVG: 1, PATH: 1, NOSCRIPT: 1, LINK: 1, META: 1,
+      TEMPLATE: 1, BR: 1, HR: 1, IMG: 1, PICTURE: 1, SOURCE: 1, VIDEO: 1, AUDIO: 1
+    };
+    function matchesBottomNav(el, minTop, maxHeight, minWidth) {
+      if (!el || el.nodeType !== 1 || skipNavTags[el.tagName]) return false;
+      if (!el.offsetParent && el.tagName !== "BODY" && el.tagName !== "HTML") return false;
+      var s = window.getComputedStyle(el);
+      if (s.position !== "fixed" && s.position !== "sticky") return false;
+      if (s.display === "none" || s.visibility === "hidden") return false;
+      var r = el.getBoundingClientRect();
+      return r.width >= minWidth && r.height > 0 && r.height <= maxHeight && r.top >= minTop;
+    }
+    function checkBottomNav() {
+      if (bottomNavDetected || !document.body) return;
+      var vh = window.innerHeight;
+      var vw = window.innerWidth;
+      if (vh <= 0 || vw <= 0) return;
+      var minTop = vh * 0.55;
+      var maxHeight = vh * 0.25;
+      var minWidth = vw * 0.45;
+      var found = false;
+      try {
+        var fast = document.querySelectorAll('nav,footer,[role="navigation"],[role="tablist"],[role="menubar"],[role="toolbar"],[style*="fixed"],[style*="sticky"]');
+        for (var i = 0; i < fast.length; i++) {
+          if (matchesBottomNav(fast[i], minTop, maxHeight, minWidth)) { found = true; break; }
+        }
+        if (!found) {
+          var queue = [document.body];
+          var visited = 0;
+          while (queue.length && visited < 240) {
+            var cur = queue.shift();
+            var children = cur.children;
+            if (!children) continue;
+            for (var c = 0; c < children.length && visited < 240; c++) {
+              var ch = children[c];
+              if (skipNavTags[ch.tagName]) continue;
+              visited++;
+              if (matchesBottomNav(ch, minTop, maxHeight, minWidth)) { found = true; break; }
+              if (ch.children && ch.children.length) queue.push(ch);
+            }
+            if (found) break;
+          }
+        }
+      } catch (e) {}
+      if (found) {
+        bottomNavDetected = true;
+        post({ k: "call", i: "BottomNavBridge", m: "onBottomNavDetected", a: [true] }).catch(function () {});
+        try { if (navMo) navMo.disconnect(); } catch (e) {}
+      }
+    }
+    var navTimer = 0;
+    var navMo = null;
+    function scheduleNavCheck() {
+      if (bottomNavDetected || navTimer) return;
+      navTimer = setTimeout(function () {
+        navTimer = 0;
+        checkBottomNav();
+      }, 350);
+    }
+    setTimeout(checkBottomNav, 600);
+    setTimeout(checkBottomNav, 2000);
+    function startNavObserver() {
+      var target = document.body || document.documentElement;
+      if (!target || bottomNavDetected) return;
+      try {
+        navMo = new MutationObserver(scheduleNavCheck);
+        navMo.observe(target, { childList: true, subtree: true });
+        setTimeout(function () { try { if (navMo) navMo.disconnect(); } catch (e) {} }, 10000);
+      } catch (e) {}
+    }
+    if (document.body) {
+      startNavObserver();
+    } else {
+      document.addEventListener("DOMContentLoaded", startNavObserver, { once: true });
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && bottomNavDetected) {
+        post({ k: "call", i: "BottomNavBridge", m: "onBottomNavDetected", a: [true] }).catch(function () {});
+      }
+    });
+  })();
 }
 
 CFG.scripts.forEach(function (s) {

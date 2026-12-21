@@ -344,18 +344,6 @@ internal fun MainActivity.attachScrollListener(webView: ModaFoxWebView) {
     webView.dragScrollListener = { delta -> handleDrag(delta) }
 }
 
-internal fun MainActivity.injectScrollTracker(webView: ModaFoxWebView) {
-    webView.evaluateJavascript(loadJsAsset("scroll_tracker.js"), null)
-}
-
-internal fun MainActivity.injectBottomNavDetector(webView: ModaFoxWebView) {
-    webView.evaluateJavascript(loadJsAsset("bottom_nav_detector.js"), null)
-}
-
-internal fun MainActivity.injectCanvasTouchDetector(webView: ModaFoxWebView) {
-    webView.evaluateJavascript(loadJsAsset("canvas_touch_detector.js"), null)
-}
-
 private val TIKTOK_FEED_PATH = Regex("^/?$|^/(foryou|following|friends|explore|live)(/|$)|/(video|photo)/", RegexOption.IGNORE_CASE)
 
 internal fun MainActivity.isShortVideoFeed(): Boolean {

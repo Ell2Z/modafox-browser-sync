@@ -185,7 +185,11 @@
                 if (a) link = a.href || '';
             } catch (err) {}
             try {
-                ModaFoxImageHit.report(image ? image.u : '', image ? image.a : '', link);
+                if (typeof post === 'function') {
+                    post({ k: 'call', i: 'ModaFoxImageHit', m: 'report', a: [image ? image.u : '', image ? image.a : '', link] }).catch(function () {});
+                } else if (typeof ModaFoxImageHit !== 'undefined') {
+                    ModaFoxImageHit.report(image ? image.u : '', image ? image.a : '', link);
+                }
             } catch (err) {}
         }, 0);
     }, true);

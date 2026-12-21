@@ -422,12 +422,12 @@ private fun PreviewWebView(
 }
 
 private fun showPreviewLinkFromWebView(webView: ModaFoxWebView, linkUrl: String, onPreviewLinkLongPress: (PreviewLinkLongPressRequest) -> Unit) {
-    val linkTextJs = "(function() { return (window.__modafoxLastTouchedLinkText || ''); })()"
-    webView.evaluateJavascript(linkTextJs) { raw ->
-        val linkText = raw?.removeSurrounding("\"")
-            ?.replace("\\n", " ")
-            ?.replace("\\t", " ")
-            ?.trim() ?: ""
+    webView.queryLinkText { raw ->
+        val result = raw?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
+        val current = result?.optString("c").orEmpty()
+        val original = result?.optString("h").orEmpty()
+        val sameLink = current.isNotEmpty() && (current == linkUrl || original == linkUrl)
+        val linkText = if (sameLink) result?.optString("t").orEmpty().trim().replace(Regex("\\s+"), " ") else ""
         onPreviewLinkLongPress(PreviewLinkLongPressRequest(linkUrl, linkText))
     }
 }
