@@ -64,6 +64,7 @@ adb logcat --pid=$(adb shell pidof -s org.modafox.browser.debug)
 ```
 
 Useful extras:
+- Dev prerelease build check: `./gradlew assembleGithubDev` (add `-PskipMinify` to skip R8 while debugging).
 - Release build check: `./gradlew assembleGithubRelease` (add `-PskipMinify` to skip R8 while debugging).
 - Reclaim build disk space: `./gradlew clean`.
 

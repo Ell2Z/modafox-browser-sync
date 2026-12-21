@@ -15,9 +15,9 @@ Technical overview of ModaFox (`org.modafox.browser`).
 ### Build Variants (`app/build.gradle.kts`)
 
 - **Flavors (`distribution`):** `github` (`IS_FOSS = false`, includes GitHub update checker) and `foss` (`IS_FOSS = true`, no self-updater).
-- **Build types:** `debug` (`.debug` suffix, debuggable) and `release` (R8 minification + resource shrinking; bypass with `-PskipMinify`).
+- **Build types:** `debug` (`.debug` suffix, debuggable, silent startup update checks skipped), `dev` (`.dev` suffix, `ModaFox Dev` label, non-debuggable, R8 minification + resource shrinking, release keystore signing, `UPDATE_CHANNEL = "beta"`), and `release` (R8 minification + resource shrinking, `UPDATE_CHANNEL = "stable"`; bypass R8 with `-PskipMinify`).
 - **ABI splits:** `arm64-v8a`, `armeabi-v7a`, `x86_64`, plus universal APK. Pass `-PonlyAbi=arm64-v8a` for fast single-ABI dev builds.
-- **Generated resources:** `GenerateShortcutsXmlTask` substitutes `@APPLICATION_ID@` in `src/main/res-templates/xml/shortcuts.xml` per variant so static launcher shortcuts target the concrete package (`org.modafox.browser` or `.debug`).
+- **Generated resources:** `GenerateShortcutsXmlTask` substitutes `@APPLICATION_ID@` in `src/main/res-templates/xml/shortcuts.xml` per variant so static launcher shortcuts target the concrete package (`org.modafox.browser`, `.dev`, or `.debug`).
 - **Baseline profile:** `app/src/main/baseline-prof.txt` covers cold start, UI overlays, DevTools, and library screens (packaged via `ProfileInstaller` in release builds).
 
 ## Runtime Layers
@@ -48,12 +48,12 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | `translation` | On-device GeckoView translations (`ModaFoxTranslations`, `TranslateBar`) |
 | `privacy`, `profiles` | `AppLockActivity`, `DeviceAuthGate`, `IncognitoLockOverlay`, `IncognitoShareTarget`, `BrowsingDataCleaner`, `TrackingParams`, `PrivacyGuard`, incognito helpers, isolated multi-profile support |
 | `bookmarks`, `history`, `shortcuts` | Nested bookmarks with import/export, browsing history, customizable home shortcuts |
-| `customtab`, `setup`, `crash`, `update`, `settings`, `ui` | Android Custom Tabs, onboarding, local crash logs, SHA-256 update checker, modular adaptive list-detail Compose settings, shared theme & components |
+| `customtab`, `setup`, `crash`, `update`, `settings`, `ui` | Android Custom Tabs, onboarding, local crash logs, dual-channel (`Stable`/`Beta`) SHA-256 update checker, modular adaptive list-detail Compose settings, shared theme & components |
 
 ## Runtime & R8 Invariants
 
 - **Built-in WebExtension ID (`modafox@modafox.org`):** Must match across `app/src/main/assets/modafox-ext/manifest.json`, `ModaFoxGecko.kt`, and `ModaFoxExtensions.kt`.
 - **ProGuard / R8 (`app/proguard-rules.pro`):** Keep `@JavascriptInterface` methods, `ListenableWorker` constructors, persisted `org.modafox.browser.**` enum `values()`/`valueOf()`, GeckoView, OkHttp/Okio, and AndroidSVG classes.
-- **Dynamic `FileProvider`:** Always use `${applicationId}.fileprovider` / `$packageName.fileprovider` so debug and release builds coexist.
+- **Dynamic `FileProvider`:** Always use `${applicationId}.fileprovider` / `$packageName.fileprovider` so `release`, `dev`, and `debug` builds coexist.
 - **Intent & Broadcast Actions:** Always prefix custom actions with `org.modafox.browser.`.
 - **Centralized URLs:** Keep repository, update, and legal links in [BrandConfig.kt](../app/src/main/java/org/modafox/browser/BrandConfig.kt).
