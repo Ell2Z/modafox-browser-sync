@@ -954,6 +954,9 @@
     <string name="desktop_mode_add_site">Tambah situs</string>
     <string name="desktop_mode_search_hint">Cari situs tersimpan…</string>
     <string name="desktop_mode_state_on">Mode Desktop Aktif</string>
+    <string name="desktop_mode_state_off">Mode Desktop Nonaktif</string>
+    <string name="desktop_mode_auto_large_screen_title">Mode Desktop di layar besar</string>
+    <string name="desktop_mode_auto_large_screen_desc">Minta situs desktop secara otomatis di tablet dan layar besar</string>
 
     <string name="site_permission_default_behavior">Perilaku default</string>
     <string name="site_permission_ask_first">Tanya dulu</string>

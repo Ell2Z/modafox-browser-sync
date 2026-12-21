@@ -964,6 +964,9 @@
     <string name="desktop_mode_add_site">साइट जोड़ें</string>
     <string name="desktop_mode_search_hint">सेव की गई साइटें खोजें…</string>
     <string name="desktop_mode_state_on">डेस्कटॉप मोड चालू है</string>
+    <string name="desktop_mode_state_off">डेस्कटॉप मोड बंद है</string>
+    <string name="desktop_mode_auto_large_screen_title">बड़ी स्क्रीन पर डेस्कटॉप मोड</string>
+    <string name="desktop_mode_auto_large_screen_desc">टैबलेट और बड़े डिस्प्ले पर स्वचालित रूप से डेस्कटॉप साइटें खोलें</string>
 
     <string name="site_permission_default_behavior">डिफ़ॉल्ट व्यवहार</string>
     <string name="site_permission_ask_first">पहले पूछें</string>

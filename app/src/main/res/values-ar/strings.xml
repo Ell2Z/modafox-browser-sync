@@ -983,6 +983,9 @@
     <string name="desktop_mode_add_site">إضافة موقع</string>
     <string name="desktop_mode_search_hint">ابحث في المواقع المحفوظة…</string>
     <string name="desktop_mode_state_on">وضع سطح المكتب مفعّل</string>
+    <string name="desktop_mode_state_off">وضع سطح المكتب متوقف</string>
+    <string name="desktop_mode_auto_large_screen_title">وضع سطح المكتب على الشاشات الكبيرة</string>
+    <string name="desktop_mode_auto_large_screen_desc">طلب مواقع سطح المكتب تلقائيًا على الأجهزة اللوحية والشاشات الكبيرة</string>
     <string name="site_permission_default_behavior">السلوك الافتراضي</string>
     <string name="site_permission_ask_first">اسأل أولًا</string>
     <string name="site_permission_always_deny">رفض دائمًا</string>

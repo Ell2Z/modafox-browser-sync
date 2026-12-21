@@ -933,6 +933,9 @@
     <string name="desktop_mode_add_site">添加网站</string>
     <string name="desktop_mode_search_hint">搜索已保存的网站…</string>
     <string name="desktop_mode_state_on">桌面版模式已开启</string>
+    <string name="desktop_mode_state_off">桌面版模式已关闭</string>
+    <string name="desktop_mode_auto_large_screen_title">大屏设备自动启用桌面版模式</string>
+    <string name="desktop_mode_auto_large_screen_desc">在平板电脑和大屏设备上自动请求桌面版网站</string>
     <string name="site_permission_default_behavior">默认行为</string>
     <string name="site_permission_ask_first">使用前询问</string>
     <string name="site_permission_always_deny">始终拒绝</string>

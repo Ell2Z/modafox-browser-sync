@@ -375,7 +375,8 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     showHomeButton = state.showHomeButton,
                     isIncognito = overlayIncognito,
                     hasSiteInfo = currentPageUrl.isNotEmpty(),
-                    visibleButtons = state.toolbarLayout.visibleButtons
+                    visibleButtons = state.toolbarLayout.visibleButtons,
+                    hasTabStrip = state.tabStrip != null
                 )
             }
             SearchOverlay(
@@ -661,6 +662,7 @@ private fun TopToolbar(
                 onTabCountClick = onTabCountClick,
                 showHomeButton = state.showHomeButton,
                 onHomeClick = { activity.navGoHome() },
+                hasTabStrip = state.tabStrip != null,
                 onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
                 onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = false) },
                 openTabsSwipeDirection = 1
@@ -994,6 +996,7 @@ private fun BottomToolbar(
                     onTabCountClick = onTabCountClick,
                     showHomeButton = state.showHomeButton,
                     onHomeClick = { activity.navGoHome() },
+                    hasTabStrip = state.tabStrip != null,
                     onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
                     onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
                     openTabsSwipeDirection = -1,

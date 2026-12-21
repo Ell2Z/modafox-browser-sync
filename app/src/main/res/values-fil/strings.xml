@@ -964,6 +964,9 @@
     <string name="desktop_mode_add_site">Magdagdag ng site</string>
     <string name="desktop_mode_search_hint">Maghanap ng naka-save na site…</string>
     <string name="desktop_mode_state_on">Naka-on ang Desktop Mode</string>
+    <string name="desktop_mode_state_off">Naka-off ang Desktop Mode</string>
+    <string name="desktop_mode_auto_large_screen_title">Desktop Mode sa malalaking screen</string>
+    <string name="desktop_mode_auto_large_screen_desc">Awtomatikong humiling ng mga desktop site sa mga tablet at malalaking display</string>
 
     <string name="site_permission_default_behavior">Default na behavior</string>
     <string name="site_permission_ask_first">Magtanong muna</string>

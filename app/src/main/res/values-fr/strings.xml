@@ -943,6 +943,9 @@
     <string name="desktop_mode_add_site">Ajouter un site</string>
     <string name="desktop_mode_search_hint">Rechercher dans les sites enregistrés…</string>
     <string name="desktop_mode_state_on">Mode ordinateur activé</string>
+    <string name="desktop_mode_state_off">Mode ordinateur désactivé</string>
+    <string name="desktop_mode_auto_large_screen_title">Mode ordinateur sur grands écrans</string>
+    <string name="desktop_mode_auto_large_screen_desc">Demander automatiquement les sites ordinateur sur tablettes et grands écrans</string>
     <string name="site_permission_default_behavior">Comportement par défaut</string>
     <string name="site_permission_ask_first">Demander d\'abord</string>
     <string name="site_permission_always_deny">Toujours refuser</string>

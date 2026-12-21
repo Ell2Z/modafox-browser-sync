@@ -943,6 +943,9 @@
     <string name="desktop_mode_add_site">Website hinzufügen</string>
     <string name="desktop_mode_search_hint">Gespeicherte Websites durchsuchen…</string>
     <string name="desktop_mode_state_on">Desktop-Modus an</string>
+    <string name="desktop_mode_state_off">Desktop-Modus aus</string>
+    <string name="desktop_mode_auto_large_screen_title">Desktop-Modus auf großen Bildschirmen</string>
+    <string name="desktop_mode_auto_large_screen_desc">Desktop-Websites auf Tablets und großen Displays automatisch anfordern</string>
     <string name="site_permission_default_behavior">Standardverhalten</string>
     <string name="site_permission_ask_first">Zuerst fragen</string>
     <string name="site_permission_always_deny">Immer ablehnen</string>

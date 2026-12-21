@@ -1,5 +1,7 @@
 package org.modafox.browser.settings.desktopmode
 
+import android.content.Context
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.setContent
@@ -7,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.ModaFoxSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +29,7 @@ import org.modafox.browser.setup.SelectableCard
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
 import org.modafox.browser.settings.sitepermissions.SitePermissionManager
 import org.modafox.browser.ui.rememberMaxContentWidth
-import org.modafox.browser.settings.site.AddSiteDialog
+import org.modafox.browser.settings.site.AddSiteModeDialog
 import org.modafox.browser.settings.site.SiteEntry
 import org.modafox.browser.settings.site.SiteListDeleteConfirmDialog
 import org.modafox.browser.settings.site.SiteListScreen
@@ -40,6 +43,11 @@ class DesktopModeActivity : ModaFoxActivity() {
         const val PREF_DESKTOP_MODE_SAVE_STATE = "desktop_mode_save_state"
         const val VALUE_SAVE_STATE = "save"
         const val VALUE_DO_NOT_SAVE = "do_not_save"
+        const val PREF_DESKTOP_MODE_AUTO_LARGE_SCREEN = "desktop_mode_auto_large_screen"
+
+        fun isAutoLargeScreenEnabled(context: Context, prefs: SharedPreferences): Boolean =
+            context.resources.configuration.smallestScreenWidthDp >= 600 &&
+                prefs.getBoolean(PREF_DESKTOP_MODE_AUTO_LARGE_SCREEN, true)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,6 +73,9 @@ class DesktopModeActivity : ModaFoxActivity() {
                 var saveState by remember {
                     mutableStateOf(prefs.getString(PREF_DESKTOP_MODE_SAVE_STATE, VALUE_SAVE_STATE) ?: VALUE_SAVE_STATE)
                 }
+                var autoLargeScreen by remember {
+                    mutableStateOf(prefs.getBoolean(PREF_DESKTOP_MODE_AUTO_LARGE_SCREEN, true))
+                }
 
                 Box {
                     SiteListScreen(
@@ -73,11 +84,40 @@ class DesktopModeActivity : ModaFoxActivity() {
                         title = stringResource(R.string.site_settings_desktop_mode),
                         searchHint = stringResource(R.string.desktop_mode_search_hint),
                         emptyText = stringResource(R.string.desktop_mode_no_saved_sites),
-                        stateLabel = { _ -> stringResource(R.string.desktop_mode_state_on) to colors.primary },
+                        stateLabel = { state ->
+                            if (state == SitePermissionDatabase.STATE_DENY) {
+                                stringResource(R.string.desktop_mode_state_off) to colors.secondaryText
+                            } else {
+                                stringResource(R.string.desktop_mode_state_on) to colors.primary
+                            }
+                        },
                         onExit = { finish() },
                         onAddClick = { listState.addDialogOpen = true },
                         onDeleteClick = { listState.deleteConfirmOpen = true },
                         header = {
+                            SelectableCard(
+                                selected = false,
+                                onClick = {
+                                    val next = !autoLargeScreen
+                                    prefs.edit().putBoolean(PREF_DESKTOP_MODE_AUTO_LARGE_SCREEN, next).apply()
+                                    autoLargeScreen = next
+                                },
+                                cardBackground = colors.cardBackground, primary = colors.primary,
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                contentPadding = 14.dp, bottomSpacing = 12.dp
+                            ) {
+                                Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                                    Text(
+                                        stringResource(R.string.desktop_mode_auto_large_screen_title),
+                                        color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        stringResource(R.string.desktop_mode_auto_large_screen_desc),
+                                        color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
+                                ModaFoxSwitch(checked = autoLargeScreen)
+                            }
                             listOf(
                                 Triple(VALUE_SAVE_STATE, R.string.desktop_mode_save_state, R.string.desktop_mode_save_state_desc),
                                 Triple(VALUE_DO_NOT_SAVE, R.string.desktop_mode_do_not_save_state, R.string.desktop_mode_do_not_save_state_desc)
@@ -108,12 +148,15 @@ class DesktopModeActivity : ModaFoxActivity() {
                     )
 
                     if (listState.addDialogOpen) {
-                        AddSiteDialog(
+                        AddSiteModeDialog(
                             title = stringResource(R.string.desktop_mode_add_site),
                             hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-                            showStateChoice = false,
-                            onConfirm = { origin, _ ->
-                                SitePermissionManager.setState(this@DesktopModeActivity, origin, type, SitePermissionDatabase.STATE_ALLOW)
+                            options = listOf(
+                                SitePermissionDatabase.STATE_ALLOW to R.string.desktop_mode_state_on,
+                                SitePermissionDatabase.STATE_DENY to R.string.desktop_mode_state_off
+                            ),
+                            onConfirm = { origin, state ->
+                                SitePermissionManager.setState(this@DesktopModeActivity, origin, type, state)
                                 reload()
                                 listState.addDialogOpen = false
                             },

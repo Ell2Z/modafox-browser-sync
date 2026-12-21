@@ -44,11 +44,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.LockOpen
@@ -106,6 +108,8 @@ import org.modafox.browser.R
 import org.modafox.browser.browser.delegates.clipboardHasText
 import org.modafox.browser.browser.delegates.copyCurrentPageLink
 import org.modafox.browser.browser.delegates.handleVoiceSearchTap
+import org.modafox.browser.browser.delegates.navGoBack
+import org.modafox.browser.browser.delegates.navGoForward
 import org.modafox.browser.browser.delegates.navRefreshOrStop
 import org.modafox.browser.browser.delegates.openTranslatePage
 import org.modafox.browser.browser.delegates.pasteAndGo
@@ -134,12 +138,15 @@ internal fun AddressBarRow(
     onSiteInfoClick: () -> Unit = {},
     showHomeButton: Boolean = false,
     onHomeClick: () -> Unit = {},
+    hasTabStrip: Boolean = false,
     openTabsSwipeDirection: Int = 0,
     isBottomBar: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val isWideToolbar = screenWidthDp >= 600
 
     var engineRevision by remember { mutableIntStateOf(0) }
     DisposableEffect(activity.prefs) {
@@ -218,9 +225,17 @@ internal fun AddressBarRow(
     val hasSiteInfo = addressBarText.isNotEmpty()
     val isLoading = activity.uiState.isPageLoading && hasSiteInfo
 
-    val hasNewTabButton = org.modafox.browser.browser.toolbar.ToolbarButton.NEW_TAB in activity.uiState.toolbarLayout.visibleButtons
+    val effectiveButtons = remember(activity.uiState.toolbarLayout.visibleButtons, hasTabStrip) {
+        if (hasTabStrip) {
+            activity.uiState.toolbarLayout.visibleButtons.filterNot { it == org.modafox.browser.browser.toolbar.ToolbarButton.NEW_TAB }
+        } else {
+            activity.uiState.toolbarLayout.visibleButtons
+        }
+    }
+    val hasNewTabButton = org.modafox.browser.browser.toolbar.ToolbarButton.NEW_TAB in effectiveButtons
     val actionWidth = if (hasSiteInfo || hasNewTabButton) 38.dp else 40.dp
-    val actionHeight = 46.dp
+    val actionHeight = if (isWideToolbar) 40.dp else 46.dp
+    val barHeight = if (isWideToolbar) 40.dp else 48.dp
     val pillButtonShape = RoundedCornerShape(50)
 
     Row(
@@ -228,17 +243,75 @@ internal fun AddressBarRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                start = if (showHomeButton) 4.dp else 10.dp,
-                end = 4.dp,
-                top = 6.dp,
-                bottom = 6.dp
+                start = if (isWideToolbar || showHomeButton) 6.dp else 10.dp,
+                end = if (isWideToolbar) 6.dp else 4.dp,
+                top = if (isWideToolbar) 4.dp else 6.dp,
+                bottom = if (isWideToolbar) 5.dp else 6.dp
             )
     ) {
+        if (isWideToolbar) {
+            val canBack = activity.uiState.canGoBack
+            val canForward = activity.uiState.canGoForward
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(width = 36.dp, height = actionHeight)
+                    .clip(pillButtonShape)
+                    .clickable(
+                        enabled = canBack,
+                        onClickLabel = stringResource(R.string.back),
+                        onClick = { activity.navGoBack() }
+                    )
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.back),
+                    tint = iconTint.copy(alpha = if (canBack) 0.9f else 0.32f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(width = 36.dp, height = actionHeight)
+                    .clip(pillButtonShape)
+                    .clickable(
+                        enabled = canForward,
+                        onClickLabel = stringResource(R.string.forward),
+                        onClick = { activity.navGoForward() }
+                    )
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = stringResource(R.string.forward),
+                    tint = iconTint.copy(alpha = if (canForward) 0.9f else 0.32f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(width = 36.dp, height = actionHeight)
+                    .clip(pillButtonShape)
+                    .clickable(
+                        enabled = hasSiteInfo,
+                        onClickLabel = stringResource(R.string.refresh),
+                        onClick = { activity.navRefreshOrStop() }
+                    )
+            ) {
+                Icon(
+                    imageVector = if (isLoading) Icons.Filled.Close else Icons.Outlined.Refresh,
+                    contentDescription = stringResource(R.string.refresh),
+                    tint = iconTint.copy(alpha = if (hasSiteInfo) 0.9f else 0.32f),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
         if (showHomeButton) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(width = 40.dp, height = actionHeight)
+                    .size(width = if (isWideToolbar) 36.dp else 40.dp, height = actionHeight)
                     .clip(pillButtonShape)
                     .clickable(
                         onClickLabel = stringResource(R.string.home),
@@ -249,17 +322,18 @@ internal fun AddressBarRow(
                     imageVector = Icons.Outlined.Home,
                     contentDescription = stringResource(R.string.home),
                     tint = iconTint,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(if (isWideToolbar) 21.dp else 26.dp)
                 )
             }
         }
+        if (isWideToolbar) Spacer(Modifier.width(4.dp))
 
         Surface(
             color = colors.addressBarColor,
             shape = barShape,
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
+                .height(barHeight)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -593,40 +667,60 @@ internal fun AddressBarRow(
                             }
                         }
                     }
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 42.dp)
-                            .clip(pillButtonShape)
-                            .clickable(
-                                onClickLabel = stringResource(R.string.refresh),
-                                onClick = { activity.navRefreshOrStop() }
+                    if (isWideToolbar) {
+                        val bookmarked = activity.uiState.isBookmarked
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(width = 34.dp, height = 36.dp)
+                                .clip(pillButtonShape)
+                                .clickable(
+                                    onClickLabel = stringResource(R.string.content_desc_bookmark),
+                                    onClick = { activity.onMenuToggleBookmark() }
+                                )
+                        ) {
+                            Icon(
+                                imageVector = if (bookmarked) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = stringResource(R.string.content_desc_bookmark),
+                                tint = if (bookmarked) colors.primary else colors.onSurface.copy(alpha = 0.84f),
+                                modifier = Modifier.size(19.dp)
                             )
-                    ) {
-                        Icon(
-                            imageVector = if (isLoading) Icons.Filled.Close else Icons.Outlined.Refresh,
-                            contentDescription = stringResource(R.string.refresh),
-                            tint = colors.onSurface.copy(alpha = 0.84f),
-                            modifier = Modifier.size(20.dp)
-                        )
+                        }
+                    } else {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(width = 36.dp, height = 42.dp)
+                                .clip(pillButtonShape)
+                                .clickable(
+                                    onClickLabel = stringResource(R.string.refresh),
+                                    onClick = { activity.navRefreshOrStop() }
+                                )
+                        ) {
+                            Icon(
+                                imageVector = if (isLoading) Icons.Filled.Close else Icons.Outlined.Refresh,
+                                contentDescription = stringResource(R.string.refresh),
+                                tint = colors.onSurface.copy(alpha = 0.84f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.width(2.dp))
+        Spacer(modifier = Modifier.width(if (isWideToolbar) 4.dp else 2.dp))
 
-        activity.uiState.toolbarLayout.visibleButtons.forEach { button ->
+        effectiveButtons.forEach { button ->
             when (button) {
                 org.modafox.browser.browser.toolbar.ToolbarButton.EXTENSIONS -> {
-                    val screenWidthDp = LocalConfiguration.current.screenWidthDp
                     val pinnedExtensions = visiblePinnedExtensions(isIncognito)
                     val pinnedLimit = maxVisiblePinnedExtensions(
                         screenWidthDp = screenWidthDp,
                         showHomeButton = showHomeButton,
                         isIncognito = isIncognito,
                         hasSiteInfo = hasSiteInfo,
-                        visibleButtons = activity.uiState.toolbarLayout.visibleButtons,
+                        visibleButtons = effectiveButtons,
                         pinnedCount = pinnedExtensions.size,
                         buttonPinned = ModaFoxExtensions.buttonPinned
                     )
@@ -797,7 +891,11 @@ private fun computeRightChromeMetrics(
         val extButtonDp = if (org.modafox.browser.browser.toolbar.ToolbarButton.EXTENSIONS in visibleButtons && buttonPinned) 38 else 0
         return RightChromeMetrics(baseRightDp + extButtonDp, 0)
     }
-    val startChromeDp = if (showHomeButton) 44 else 10
+    val startChromeDp = if (screenWidthDp >= 600) {
+        (if (showHomeButton) 36 else 0) + 108 + 10
+    } else {
+        if (showHomeButton) 44 else 10
+    }
     val minPillDp = 164
     val extBudgetDp = (screenWidthDp - startChromeDp - baseRightDp - minPillDp).coerceAtLeast(0)
     val slotDp = 38
@@ -818,13 +916,14 @@ internal fun addressBarRightChromeDp(
     showHomeButton: Boolean,
     isIncognito: Boolean,
     hasSiteInfo: Boolean,
-    visibleButtons: List<org.modafox.browser.browser.toolbar.ToolbarButton>
+    visibleButtons: List<org.modafox.browser.browser.toolbar.ToolbarButton>,
+    hasTabStrip: Boolean = false
 ): Int = computeRightChromeMetrics(
     screenWidthDp = screenWidthDp,
     showHomeButton = showHomeButton,
     isIncognito = isIncognito,
     hasSiteInfo = hasSiteInfo,
-    visibleButtons = visibleButtons,
+    visibleButtons = if (hasTabStrip) visibleButtons.filterNot { it == org.modafox.browser.browser.toolbar.ToolbarButton.NEW_TAB } else visibleButtons,
     pinnedCount = visiblePinnedExtensions(isIncognito).size,
     buttonPinned = ModaFoxExtensions.buttonPinned
 ).rightChromeDp

@@ -135,13 +135,25 @@ internal fun TabStrip(
         if (!fullyVisible) listState.animateScrollToItem((activeIndex - 1).coerceAtLeast(0))
     }
     BoxWithConstraints(modifier.fillMaxWidth().height(40.dp)) {
+        val isWide = maxWidth >= 600.dp
         val tabCount = items.count { it is TabStripItem.Tab }.coerceAtLeast(1)
-        val tabWidth = ((maxWidth - 44.dp) / tabCount).coerceIn(104.dp, 196.dp)
+        val minTabWidth = if (isWide) 124.dp else 104.dp
+        val maxTabWidth = if (isWide) 232.dp else 196.dp
+        val tabWidth = ((maxWidth - 48.dp) / tabCount).coerceIn(minTabWidth, maxTabWidth)
+        val estimatedContentWidth = items.fold(10.dp) { acc, item ->
+            acc + when (item) {
+                is TabStripItem.GroupChip -> 96.dp
+                is TabStripItem.Tab -> if (item.preview.isPinned) 48.dp else tabWidth
+            }
+        }
+        val overflows = estimatedContentWidth + 44.dp > maxWidth
+        val newTabLabel = stringResource(if (state.isIncognito) R.string.new_incognito_tab else R.string.new_tab)
+
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             LazyRow(
                 state = listState,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                contentPadding = PaddingValues(start = 6.dp),
+                contentPadding = PaddingValues(start = if (isWide) 8.dp else 6.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
@@ -176,13 +188,30 @@ internal fun TabStrip(
                         }
                     }
                 }
+                if (!overflows) {
+                    item(key = "strip-new-tab-inline") {
+                        Spacer(Modifier.width(2.dp))
+                        IconButton(onClick = onNewTab, modifier = Modifier.size(34.dp)) {
+                            Icon(
+                                Icons.Filled.Add,
+                                contentDescription = newTabLabel,
+                                tint = colors.iconTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
             }
-            IconButton(onClick = onNewTab, modifier = Modifier.size(40.dp)) {
-                Icon(
-                    Icons.Filled.Add,
-                    contentDescription = stringResource(if (state.isIncognito) R.string.new_incognito_tab else R.string.new_tab),
-                    tint = colors.iconTint
-                )
+            if (overflows) {
+                Box(Modifier.width(1.dp).height(18.dp).background(colors.divider.copy(alpha = 0.6f)))
+                IconButton(onClick = onNewTab, modifier = Modifier.size(40.dp)) {
+                    Icon(
+                        Icons.Filled.Add,
+                        contentDescription = newTabLabel,
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }

@@ -1134,6 +1134,9 @@
     <string name="desktop_mode_add_site">Add site</string>
     <string name="desktop_mode_search_hint">Search saved sites…</string>
     <string name="desktop_mode_state_on">Desktop Mode On</string>
+    <string name="desktop_mode_state_off">Desktop Mode Off</string>
+    <string name="desktop_mode_auto_large_screen_title">Desktop Mode on large screens</string>
+    <string name="desktop_mode_auto_large_screen_desc">Automatically request desktop sites on tablets and large displays</string>
 
     <string name="site_permission_default_behavior">Default behavior</string>
     <string name="site_permission_ask_first">Ask first</string>

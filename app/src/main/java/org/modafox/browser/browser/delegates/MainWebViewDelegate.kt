@@ -354,27 +354,33 @@ internal fun MainActivity.syncDesktopModeForUrl(url: String, tab: BrowserTab? = 
         if (tabManager.activeTab === tab) isDesktopMode = tab.isDesktopMode
         return false
     }
+    val defaultDesktop = org.modafox.browser.settings.desktopmode.DesktopModeActivity.isAutoLargeScreenEnabled(this, prefs)
     val shouldSaveState = isDesktopModeSaveStateEnabled()
     val domain = registeredDomain(host)
-    val optedOut = tab.isIncognito && domain in desktopModeOptOutDomains
-    val isSaved = shouldSaveState && !optedOut &&
+    val savedState = if (shouldSaveState) {
         org.modafox.browser.settings.sitepermissions.SitePermissionManager.getState(
             this, host, org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_DESKTOP_MODE
-        ) != null
+        )
+    } else null
+    val savedChoice = when (savedState) {
+        org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_ALLOW -> true
+        org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_DENY -> false
+        else -> null
+    }
+    val incognitoOverride = if (tab.isIncognito && shouldSaveState) desktopModeIncognitoOverrides[domain] else null
     val lockedHost = tab.desktopModeHost
+    val sameLockedDomain = lockedHost != null && registeredDomain(lockedHost) == domain
     val enable = when {
-        shouldSaveState && !tab.isIncognito -> isSaved
-        isSaved -> true
-        optedOut -> false
-        !tab.isDesktopMode -> false
-        !shouldSaveState || lockedHost == null -> true
-        else -> registeredDomain(lockedHost) == domain
+        incognitoOverride != null -> incognitoOverride
+        shouldSaveState -> savedChoice ?: defaultDesktop
+        sameLockedDomain -> tab.isDesktopMode
+        else -> defaultDesktop
     }
     val preDesktopHost = tab.preDesktopUrl?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }
     if (preDesktopHost != null && registeredDomain(preDesktopHost) != domain) {
         tab.preDesktopUrl = null
     }
-    tab.desktopModeHost = if (enable) host else null
+    tab.desktopModeHost = if (enable != defaultDesktop) host else null
     if (enable == tab.isDesktopMode) {
         if (tab.webView.settings.desktopMode != enable) tab.webView.settings.desktopMode = enable
         if (tabManager.activeTab === tab) isDesktopMode = enable
@@ -394,7 +400,10 @@ internal fun MainActivity.prepareTabUrlForDesktopMode(tab: BrowserTab, url: Stri
     }
     val desktopUrl = org.modafox.browser.util.stripMobileSubdomain(url)
     if (desktopUrl != url) {
-        tab.desktopModeHost = runCatching { android.net.Uri.parse(desktopUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
+        val defaultDesktop = org.modafox.browser.settings.desktopmode.DesktopModeActivity.isAutoLargeScreenEnabled(this, prefs)
+        tab.desktopModeHost = if (tab.isDesktopMode != defaultDesktop) {
+            runCatching { android.net.Uri.parse(desktopUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
+        } else null
     }
     return desktopUrl
 }

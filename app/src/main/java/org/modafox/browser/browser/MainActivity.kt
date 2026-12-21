@@ -125,7 +125,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         get() = uiState.isDesktopMode
         set(value) { uiState.isDesktopMode = value }
     internal var autoDesktopPendingReload: String? = null
-    internal val desktopModeOptOutDomains = mutableSetOf<String>()
+    internal val desktopModeIncognitoOverrides = mutableMapOf<String, Boolean>()
 
     internal var bottomBarAnimator2: android.animation.ValueAnimator? = null
     internal var hasWebBottomNav: Boolean = false
@@ -1217,24 +1217,31 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         val host = runCatching { android.net.Uri.parse(targetUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
             ?: runCatching { android.net.Uri.parse(currentWebUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
 
-        activeTab.desktopModeHost = if (nextEnabled) host else null
+        val defaultDesktop = org.modafox.browser.settings.desktopmode.DesktopModeActivity.isAutoLargeScreenEnabled(this, prefs)
+        activeTab.desktopModeHost = if (nextEnabled != defaultDesktop) host else null
         autoDesktopPendingReload = null
 
         if (host != null && isDesktopModeSaveStateEnabled()) {
             val domain = org.modafox.browser.util.registeredDomain(host)
             if (activeTab.isIncognito) {
-                if (nextEnabled) desktopModeOptOutDomains.remove(domain) else desktopModeOptOutDomains.add(domain)
-            } else if (nextEnabled) {
-                desktopModeOptOutDomains.remove(domain)
-                org.modafox.browser.settings.sitepermissions.SitePermissionManager.setState(
-                    this, host,
-                    org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_DESKTOP_MODE,
-                    org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_ALLOW
-                )
-            } else {
+                desktopModeIncognitoOverrides[domain] = nextEnabled
+            } else if (nextEnabled == defaultDesktop) {
+                desktopModeIncognitoOverrides.remove(domain)
                 org.modafox.browser.settings.sitepermissions.SitePermissionManager.deleteEntry(
                     this, host,
                     org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_DESKTOP_MODE
+                )
+            } else {
+                desktopModeIncognitoOverrides.remove(domain)
+                val state = if (nextEnabled) {
+                    org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_ALLOW
+                } else {
+                    org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_DENY
+                }
+                org.modafox.browser.settings.sitepermissions.SitePermissionManager.setState(
+                    this, host,
+                    org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_DESKTOP_MODE,
+                    state
                 )
             }
         }

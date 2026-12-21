@@ -970,6 +970,9 @@
     <string name="desktop_mode_add_site">Agregar sitio</string>
     <string name="desktop_mode_search_hint">Buscar sitios guardados…</string>
     <string name="desktop_mode_state_on">Modo escritorio activado</string>
+    <string name="desktop_mode_state_off">Modo escritorio desactivado</string>
+    <string name="desktop_mode_auto_large_screen_title">Modo escritorio en pantallas grandes</string>
+    <string name="desktop_mode_auto_large_screen_desc">Solicitar sitios de escritorio automáticamente en tabletas y pantallas grandes</string>
 
     <string name="site_permission_default_behavior">Comportamiento predeterminado</string>
     <string name="site_permission_ask_first">Preguntar primero</string>

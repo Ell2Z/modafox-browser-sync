@@ -933,6 +933,9 @@
     <string name="desktop_mode_add_site">Thêm trang web</string>
     <string name="desktop_mode_search_hint">Tìm trang web đã lưu…</string>
     <string name="desktop_mode_state_on">Chế độ máy tính: Bật</string>
+    <string name="desktop_mode_state_off">Chế độ máy tính: Tắt</string>
+    <string name="desktop_mode_auto_large_screen_title">Chế độ máy tính trên màn hình lớn</string>
+    <string name="desktop_mode_auto_large_screen_desc">Tự động yêu cầu trang web cho máy tính trên máy tính bảng và màn hình lớn</string>
     <string name="site_permission_default_behavior">Hành vi mặc định</string>
     <string name="site_permission_ask_first">Hỏi trước</string>
     <string name="site_permission_always_deny">Luôn từ chối</string>

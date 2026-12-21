@@ -250,6 +250,9 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
             DesktopModeActivity.VALUE_SAVE_STATE
     }
 
+    private fun defaultDesktopMode(): Boolean =
+        DesktopModeActivity.isAutoLargeScreenEnabled(this, PreferenceManager.getDefaultSharedPreferences(this))
+
     private fun settleDesktopModeForUrl(url: String, reloadIfChanged: Boolean, view: ModaFoxWebView) {
         val host = runCatching { Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotEmpty() && url.startsWith("http") }
             ?: run {
@@ -260,10 +263,17 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
             desktopReloadHost = null
             return
         }
-        val saved = isSaveDesktopStateEnabled() &&
-            SitePermissionManager.getState(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE) != null
-        val changed = saved != isDesktopMode
-        if (changed) isDesktopMode = saved
+        val defaultDesktop = defaultDesktopMode()
+        val savedState = if (isSaveDesktopStateEnabled()) {
+            SitePermissionManager.getState(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE)
+        } else null
+        val targetDesktop = when (savedState) {
+            SitePermissionDatabase.STATE_ALLOW -> true
+            SitePermissionDatabase.STATE_DENY -> false
+            else -> defaultDesktop
+        }
+        val changed = targetDesktop != isDesktopMode
+        if (changed) isDesktopMode = targetDesktop
         view.settings.desktopMode = isDesktopMode
         if (reloadIfChanged && changed) {
             val targetUrl = if (isDesktopMode) {
@@ -303,10 +313,12 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         val host = runCatching { Uri.parse(targetUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() && targetUrl.startsWith("http") }
             ?: runCatching { Uri.parse(currentUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() && currentUrl.startsWith("http") }
         if (host != null && isSaveDesktopStateEnabled()) {
-            if (isDesktopMode) {
-                SitePermissionManager.setState(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE, SitePermissionDatabase.STATE_ALLOW)
-            } else {
+            val defaultDesktop = defaultDesktopMode()
+            if (isDesktopMode == defaultDesktop) {
                 SitePermissionManager.deleteEntry(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE)
+            } else {
+                val state = if (isDesktopMode) SitePermissionDatabase.STATE_ALLOW else SitePermissionDatabase.STATE_DENY
+                SitePermissionManager.setState(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE, state)
             }
         }
         view.settings.desktopMode = isDesktopMode

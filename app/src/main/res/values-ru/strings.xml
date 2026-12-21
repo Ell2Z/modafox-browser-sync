@@ -984,6 +984,9 @@
     <string name="desktop_mode_add_site">Добавить сайт</string>
     <string name="desktop_mode_search_hint">Поиск сохранённых сайтов…</string>
     <string name="desktop_mode_state_on">Режим ПК включён</string>
+    <string name="desktop_mode_state_off">Режим ПК выключен</string>
+    <string name="desktop_mode_auto_large_screen_title">Режим ПК на больших экранах</string>
+    <string name="desktop_mode_auto_large_screen_desc">Автоматически открывать полные версии сайтов на планшетах и больших экранах</string>
 
     <string name="site_permission_default_behavior">Поведение по умолчанию</string>
     <string name="site_permission_ask_first">Спрашивать каждый раз</string>

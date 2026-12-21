@@ -964,6 +964,9 @@
     <string name="desktop_mode_add_site">Adicionar site</string>
     <string name="desktop_mode_search_hint">Pesquisar sites salvos…</string>
     <string name="desktop_mode_state_on">Modo desktop ativado</string>
+    <string name="desktop_mode_state_off">Modo desktop desativado</string>
+    <string name="desktop_mode_auto_large_screen_title">Modo desktop em telas grandes</string>
+    <string name="desktop_mode_auto_large_screen_desc">Solicitar sites para computador automaticamente em tablets e telas grandes</string>
 
     <string name="site_permission_default_behavior">Comportamento padrão</string>
     <string name="site_permission_ask_first">Perguntar antes</string>
