@@ -15,10 +15,16 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.CacheControl
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -28,11 +34,14 @@ import org.modafox.browser.R
 import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.util.formatFileSize
+import java.io.BufferedOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.zip.ZipFile
 import org.modafox.browser.util.runQuietly
 
@@ -49,8 +58,12 @@ object UpdateChecker {
     private const val ARCH_UNIVERSAL = "universal"
 
     private const val SILENT_CHECK_COOLDOWN_MS = 3L * 60L * 60L * 1000L
-    private const val PROGRESS_UI_THROTTLE_BYTES = 65536L
-    private const val SPEED_SAMPLE_INTERVAL_MS = 400L
+    private const val PROGRESS_TICK_MS = 200L
+    private const val PARALLEL_CONNECTIONS = 4
+    private const val PARALLEL_MIN_BYTES = 4L * 1024L * 1024L
+    private const val IO_READ_BUFFER_BYTES = 128 * 1024
+    private const val IO_WRITE_BUFFER_BYTES = 256 * 1024
+    private val KNOWN_ABIS = setOf("arm64-v8a", "armeabi-v7a", "x86_64")
 
     private val checking = AtomicBoolean(false)
     @Volatile private var cachedArchInfo: Pair<String, Boolean>? = null
@@ -74,6 +87,7 @@ object UpdateChecker {
     }
 
     private val client = OkHttpClient.Builder()
+        .dispatcher(Dispatcher().apply { maxRequestsPerHost = 8 })
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .followSslRedirects(false)
@@ -259,6 +273,14 @@ object UpdateChecker {
         arch: String,
         isUniversal: Boolean
     ): Pair<String?, String?> {
+        if (isUniversal) {
+            for (abi in Build.SUPPORTED_ABIS) {
+                if (abi in KNOWN_ABIS) {
+                    val nativeUrl = downloads.optString(abi).takeIf { it.isNotEmpty() }
+                    if (nativeUrl != null) return Pair(abi, nativeUrl)
+                }
+            }
+        }
         val primaryKey = if (isUniversal) ARCH_UNIVERSAL else arch
         val fallbackKey = if (isUniversal) arch else ARCH_UNIVERSAL
         val primaryUrl = downloads.optString(primaryKey).takeIf { it.isNotEmpty() }
@@ -369,67 +391,82 @@ object UpdateChecker {
 
                 withContext(Dispatchers.IO) {
                     apkFile.delete()
-                    val request = Request.Builder().url(downloadUrl).build()
-                    val call = client.newCall(request)
-                    currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
+                    val downloadedBytes = AtomicLong(0L)
+                    val totalBytes = AtomicLong(-1L)
 
-                    call.execute().use { response ->
-                        if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-                        val body = response.body
-                        val contentLength = body.contentLength()
+                    val probe = probeRangeSupport(downloadUrl)
+                    if (probe != null && probe.totalBytes > 0L) {
+                        totalBytes.set(probe.totalBytes)
+                    }
 
-                        withContext(Dispatchers.Main) {
-                            state.download.statusText = activity.getString(R.string.update_download_in_progress)
-                            state.download.isIndeterminate = contentLength <= 0L
+                    withContext(Dispatchers.Main) {
+                        state.download.statusText = activity.getString(R.string.update_download_in_progress)
+                        state.download.isIndeterminate = totalBytes.get() <= 0L
+                    }
+
+                    val progressJob = launch(Dispatchers.Main) {
+                        var lastBytes = 0L
+                        var lastTime = System.currentTimeMillis()
+                        var smoothedBps = 0L
+                        while (isActive) {
+                            delay(PROGRESS_TICK_MS)
+                            val now = System.currentTimeMillis()
+                            val current = downloadedBytes.get()
+                            val total = totalBytes.get()
+                            val elapsed = now - lastTime
+                            if (elapsed > 0L) {
+                                val instantBps = ((current - lastBytes).coerceAtLeast(0L) * 1000L) / elapsed
+                                smoothedBps = if (smoothedBps == 0L) instantBps
+                                else (smoothedBps * 3L + instantBps * 2L) / 5L
+                                lastBytes = current
+                                lastTime = now
+                            }
+                            applyDownloadProgress(activity, state.download, current, total, smoothedBps)
                         }
+                    }
 
-                        val digest = MessageDigest.getInstance("SHA-256")
-                        var downloaded = 0L
-                        var lastUiBytes = 0L
-                        var lastSpeedBytes = 0L
-                        var lastSpeedTime = System.currentTimeMillis()
-                        var speedBps = 0L
-
-                        body.byteStream().use { input ->
-                            apkFile.outputStream().use { output ->
-                                val buffer = ByteArray(65536)
-                                var bytes: Int
-                                while (input.read(buffer).also { bytes = it } != -1) {
-                                    output.write(buffer, 0, bytes)
-                                    digest.update(buffer, 0, bytes)
-                                    downloaded += bytes
-                                    val isLastChunk = contentLength in 1..downloaded
-                                    if (downloaded - lastUiBytes >= PROGRESS_UI_THROTTLE_BYTES || isLastChunk) {
-                                        lastUiBytes = downloaded
-                                        val now = System.currentTimeMillis()
-                                        val elapsed = now - lastSpeedTime
-                                        if (elapsed >= SPEED_SAMPLE_INTERVAL_MS || isLastChunk) {
-                                            val delta = downloaded - lastSpeedBytes
-                                            speedBps = if (elapsed > 0) delta * 1000L / elapsed else speedBps
-                                            lastSpeedBytes = downloaded
-                                            lastSpeedTime = now
-                                        }
-                                        updateDownloadProgress(activity, state.download, downloaded, contentLength, speedBps)
-                                    }
-                                }
+                    try {
+                        var parallelDone = false
+                        if (probe != null && probe.totalBytes >= PARALLEL_MIN_BYTES) {
+                            try {
+                                downloadParallel(probe.resolvedUrl, probe.totalBytes, apkFile, downloadedBytes)
+                                parallelDone = true
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: IOException) {
+                                apkFile.delete()
+                                downloadedBytes.set(0L)
                             }
                         }
+                        if (!parallelDone) {
+                            downloadSingleStream(
+                                url = downloadUrl,
+                                apkFile = apkFile,
+                                downloadedBytes = downloadedBytes,
+                                totalBytes = totalBytes
+                            )
+                        }
+                    } finally {
+                        progressJob.cancel()
+                    }
 
-                        if (contentLength > 0 && downloaded < contentLength) {
-                            throw IOException("Incomplete download ($downloaded / $contentLength)")
-                        }
+                    val finalTotal = totalBytes.get()
+                    val finalDownloaded = downloadedBytes.get()
+                    if (finalTotal > 0L && finalDownloaded < finalTotal) {
+                        throw IOException("Incomplete download ($finalDownloaded / $finalTotal)")
+                    }
 
-                        withContext(Dispatchers.Main) {
-                            state.download.isVerifying = true
-                            state.download.statusText = activity.getString(R.string.update_download_verifying)
-                        }
-                        val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
-                        if (!actualSha256.equals(expectedSha256Valid, ignoreCase = true)) {
-                            throw ChecksumMismatchException()
-                        }
-                        if (!verifyApkPackageAndSignature(activity, apkFile, remoteVersionCode)) {
-                            throw ChecksumMismatchException()
-                        }
+                    withContext(Dispatchers.Main) {
+                        applyDownloadProgress(activity, state.download, finalDownloaded, finalTotal, 0L)
+                        state.download.isVerifying = true
+                        state.download.statusText = activity.getString(R.string.update_download_verifying)
+                    }
+                    val actualSha256 = sha256OfFile(apkFile)
+                    if (!actualSha256.equals(expectedSha256Valid, ignoreCase = true)) {
+                        throw ChecksumMismatchException()
+                    }
+                    if (!verifyApkPackageAndSignature(activity, apkFile, remoteVersionCode)) {
+                        throw ChecksumMismatchException()
                     }
                 }
 
@@ -455,10 +492,126 @@ object UpdateChecker {
         }
     }
 
+    private data class RangeProbe(val resolvedUrl: String, val totalBytes: Long)
+
+    private suspend fun probeRangeSupport(downloadUrl: String): RangeProbe? = runCatching {
+        val request = Request.Builder()
+            .url(downloadUrl)
+            .header("Range", "bytes=0-0")
+            .build()
+        val call = client.newCall(request)
+        currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
+        call.execute().use { response ->
+            val resolvedUrl = response.request.url.toString()
+            if (response.code != 206) return@runCatching null
+            val contentRange = response.header("Content-Range") ?: return@runCatching null
+            val total = contentRange.substringAfter('/', "").trim().toLongOrNull() ?: return@runCatching null
+            if (total <= 0L) return@runCatching null
+            RangeProbe(resolvedUrl = resolvedUrl, totalBytes = total)
+        }
+    }.getOrNull()
+
+    private suspend fun downloadParallel(
+        resolvedUrl: String,
+        totalBytes: Long,
+        apkFile: File,
+        downloadedBytes: AtomicLong
+    ) = coroutineScope {
+        RandomAccessFile(apkFile, "rw").use { it.setLength(totalBytes) }
+        val chunkSize = totalBytes / PARALLEL_CONNECTIONS
+        val jobs = (0 until PARALLEL_CONNECTIONS).map { index ->
+            val start = index * chunkSize
+            val end = if (index == PARALLEL_CONNECTIONS - 1) totalBytes - 1 else (start + chunkSize - 1)
+            async(Dispatchers.IO) {
+                downloadRangeSlice(resolvedUrl, start, end, apkFile, downloadedBytes)
+            }
+        }
+        jobs.awaitAll()
+    }
+
+    private suspend fun downloadRangeSlice(
+        url: String,
+        start: Long,
+        end: Long,
+        apkFile: File,
+        downloadedBytes: AtomicLong
+    ) {
+        val expected = end - start + 1L
+        val request = Request.Builder()
+            .url(url)
+            .header("Range", "bytes=$start-$end")
+            .build()
+        val call = client.newCall(request)
+        currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
+        call.execute().use { response ->
+            if (response.code != 206) throw IOException("Expected HTTP 206, got ${response.code}")
+            var written = 0L
+            response.body.byteStream().use { input ->
+                RandomAccessFile(apkFile, "rw").use { raf ->
+                    raf.seek(start)
+                    val readBuf = ByteArray(IO_READ_BUFFER_BYTES)
+                    val writeBuf = ByteArray(IO_WRITE_BUFFER_BYTES)
+                    var buffered = 0
+                    var bytes: Int
+                    while (input.read(readBuf).also { bytes = it } != -1) {
+                        var offset = 0
+                        var remaining = bytes
+                        while (remaining > 0) {
+                            val space = writeBuf.size - buffered
+                            val copyLen = minOf(space, remaining)
+                            System.arraycopy(readBuf, offset, writeBuf, buffered, copyLen)
+                            buffered += copyLen
+                            offset += copyLen
+                            remaining -= copyLen
+                            if (buffered == writeBuf.size) {
+                                raf.write(writeBuf, 0, buffered)
+                                buffered = 0
+                            }
+                        }
+                        written += bytes
+                        downloadedBytes.addAndGet(bytes.toLong())
+                    }
+                    if (buffered > 0) raf.write(writeBuf, 0, buffered)
+                }
+            }
+            if (written != expected) {
+                throw IOException("Incomplete range slice ($written / $expected)")
+            }
+        }
+    }
+
+    private suspend fun downloadSingleStream(
+        url: String,
+        apkFile: File,
+        downloadedBytes: AtomicLong,
+        totalBytes: AtomicLong
+    ) {
+        val request = Request.Builder().url(url).build()
+        val call = client.newCall(request)
+        currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
+        call.execute().use { response ->
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+            val body = response.body
+            val contentLength = body.contentLength()
+            if (contentLength > 0L) totalBytes.set(contentLength)
+            body.byteStream().use { input ->
+                BufferedOutputStream(apkFile.outputStream(), IO_WRITE_BUFFER_BYTES).use { output ->
+                    val buffer = ByteArray(IO_READ_BUFFER_BYTES)
+                    var bytes: Int
+                    while (input.read(buffer).also { bytes = it } != -1) {
+                        output.write(buffer, 0, bytes)
+                        downloadedBytes.addAndGet(bytes.toLong())
+                    }
+                    output.flush()
+                }
+            }
+        }
+    }
+
     private fun sha256OfFile(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
-            val buffer = ByteArray(65536)
+            val buffer = ByteArray(IO_READ_BUFFER_BYTES)
             var bytes: Int
             while (input.read(buffer).also { bytes = it } != -1) {
                 digest.update(buffer, 0, bytes)
@@ -467,14 +620,15 @@ object UpdateChecker {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private suspend fun updateDownloadProgress(
+    private fun applyDownloadProgress(
         activity: Activity,
         progress: DownloadProgressState,
         downloaded: Long,
         contentLength: Long,
         speedBps: Long
-    ) = withContext(Dispatchers.Main) {
-        if (contentLength > 0) {
+    ) {
+        if (contentLength > 0L) {
+            progress.isIndeterminate = false
             val pct = (downloaded * 100 / contentLength).toInt().coerceIn(0, 100)
             progress.progressFraction = pct / 100f
             progress.percentage = pct
@@ -484,7 +638,7 @@ object UpdateChecker {
                 R.string.update_download_progress_size_unknown, formatFileSize(downloaded)
             )
         }
-        progress.speedText = if (speedBps > 0) activity.getString(R.string.download_speed_only, formatFileSize(speedBps)) else ""
+        progress.speedText = if (speedBps > 0L) activity.getString(R.string.download_speed_only, formatFileSize(speedBps)) else ""
     }
 
     private fun tryInstallApk(
