@@ -433,9 +433,6 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onShareCurrentPage = {
                     activity.onMenuShare()
                 },
-                onQrCurrentPage = {
-                    activity.onMenuQrCode()
-                },
                 pendingFillText = state.pendingQrSearchText,
                 onConsumePendingFillText = { state.pendingQrSearchText = null },
                 selectAllTick = state.searchOverlaySelectAllTick,

@@ -44,7 +44,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -232,7 +231,6 @@ internal fun SearchOverlay(
     onOpenCurrentPage: () -> Unit = {},
     onCopyCurrentPage: () -> Unit = {},
     onShareCurrentPage: () -> Unit = {},
-    onQrCurrentPage: () -> Unit = {},
     pendingFillText: String? = null,
     onConsumePendingFillText: () -> Unit = {},
     selectAllTick: Int = 0,
@@ -695,7 +693,6 @@ internal fun SearchOverlay(
                         },
                         onCopy = onCopyCurrentPage,
                         onShare = onShareCurrentPage,
-                        onQrCode = onQrCurrentPage,
                         modifier = Modifier.animateItem()
                     )
                 }
@@ -935,7 +932,6 @@ private fun CurrentPageCard(
     onEdit: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
-    onQrCode: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
@@ -1000,14 +996,6 @@ private fun CurrentPageCard(
                 )
             }
 
-            IconButton(onClick = onQrCode) {
-                Icon(
-                    imageVector = Icons.Filled.QrCode2,
-                    contentDescription = stringResource(R.string.qr_code_title),
-                    tint = colors.secondaryText,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
             IconButton(onClick = onShare) {
                 Icon(
                     imageVector = Icons.Filled.Share,
