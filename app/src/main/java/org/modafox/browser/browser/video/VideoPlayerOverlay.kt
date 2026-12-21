@@ -26,6 +26,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -86,6 +87,7 @@ import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
@@ -110,6 +112,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -153,6 +156,7 @@ private sealed interface PlayerFeedback {
     data class Level(val icon: ImageVector, val text: String, val fraction: Float) : PlayerFeedback
     data class Seek(val text: String) : PlayerFeedback
     data class Switch(val next: Boolean, val text: String) : PlayerFeedback
+    data class Fit(val text: String) : PlayerFeedback
 }
 
 private fun formatRate(rate: Float): String =
@@ -523,7 +527,9 @@ private fun VideoPlayerOverlayContent(
     var touchStamp by remember { mutableIntStateOf(0) }
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     var boosting by remember { mutableStateOf(false) }
+    var boostRate by remember { mutableFloatStateOf(2f) }
     var boostRestore by remember { mutableFloatStateOf(1f) }
+    var isPinching by remember { mutableStateOf(false) }
     var lastSkipAt by remember { mutableLongStateOf(0L) }
     var lastSkipForward by remember { mutableStateOf(true) }
     var skipAccumSeconds by remember { mutableIntStateOf(0) }
@@ -610,6 +616,36 @@ private fun VideoPlayerOverlayContent(
             Modifier
                 .fillMaxSize()
                 .pointerInput(locked) {
+                    if (locked) return@pointerInput
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        var zoomAccum = 1f
+                        var applied = false
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val pressed = event.changes.count { it.pressed }
+                            if (pressed >= 2) {
+                                isPinching = true
+                                val zoom = event.calculateZoom()
+                                if (zoom != 1f) {
+                                    zoomAccum *= zoom
+                                    if (!applied && zoomAccum > 1.18f) {
+                                        applied = true
+                                        if (video.fit != VideoFit.ZOOM) controller.setFit(VideoFit.ZOOM)
+                                        showFeedback(PlayerFeedback.Fit(context.getString(VideoFit.ZOOM.label)))
+                                    } else if (!applied && zoomAccum < 0.84f) {
+                                        applied = true
+                                        if (video.fit != VideoFit.FIT) controller.setFit(VideoFit.FIT)
+                                        showFeedback(PlayerFeedback.Fit(context.getString(VideoFit.FIT.label)))
+                                    }
+                                }
+                                event.changes.forEach { it.consume() }
+                            }
+                        } while (event.changes.any { it.pressed })
+                        isPinching = false
+                    }
+                }
+                .pointerInput(locked) {
                     detectTapGestures(
                         onTap = {
                             controlsVisible = !controlsVisible
@@ -645,10 +681,18 @@ private fun VideoPlayerOverlayContent(
                             }
                         }),
                         onLongPress = if (locked) null else ({
-                            if (!video.paused && !boosting) {
-                                boostRestore = video.rate
-                                boosting = true
-                                controller.setRate(2f)
+                            if (!video.paused && !boosting && !isPinching) {
+                                val target = when {
+                                    video.rate < 2f -> 2f
+                                    video.rate < 3f -> 3f
+                                    else -> null
+                                }
+                                if (target != null) {
+                                    boostRestore = video.rate
+                                    boostRate = target
+                                    boosting = true
+                                    controller.setRate(target)
+                                }
                             }
                         }),
                         onPress = {
@@ -679,13 +723,14 @@ private fun VideoPlayerOverlayContent(
                             total = Offset.Zero
                             baseline = Offset.Zero
                             mode = 0
-                            ignoredEdge = it.x < edgeExclusionPx ||
+                            ignoredEdge = isPinching ||
+                                it.x < edgeExclusionPx ||
                                 it.x > size.width - edgeExclusionPx ||
                                 it.y < edgeExclusionPx ||
                                 it.y > size.height - edgeExclusionPx
                         },
                         onDragEnd = {
-                            if (mode == 1) scrubMs?.let { controller.seek(it) }
+                            if (mode == 1 && !isPinching) scrubMs?.let { controller.seek(it) }
                             scrubMs = null
                             mode = 0
                         },
@@ -694,7 +739,11 @@ private fun VideoPlayerOverlayContent(
                             mode = 0
                         },
                         onDrag = { change, amount ->
-                            if (ignoredEdge) return@detectDragGestures
+                            if (ignoredEdge || isPinching) {
+                                scrubMs = null
+                                mode = 0
+                                return@detectDragGestures
+                            }
                             change.consume()
                             total += amount
                             if (mode == 0) {
@@ -883,6 +932,14 @@ private fun VideoPlayerOverlayContent(
                                 contentDescription = stringResource(if (paused) R.string.media_action_play else R.string.media_action_pause),
                                 tint = Color.White,
                                 modifier = Modifier.size(playIconSize)
+                            )
+                        }
+                        if (video.buffering && !video.paused && !video.ended) {
+                            CircularProgressIndicator(
+                                color = colors.primary,
+                                trackColor = Color.White.copy(alpha = 0.22f),
+                                strokeWidth = 3.dp,
+                                modifier = Modifier.size(playBtnSize - 4.dp)
                             )
                         }
                     }
@@ -1286,6 +1343,28 @@ private fun VideoPlayerOverlayContent(
         }
 
         AnimatedVisibility(
+            visible = video.buffering && !video.paused && !video.ended && (!controlsVisible || locked),
+            enter = fadeIn(tween(160)),
+            exit = fadeOut(tween(140)),
+            modifier = Modifier.align(Alignment.Center)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(playBtnSize)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.56f))
+            ) {
+                CircularProgressIndicator(
+                    color = colors.primary,
+                    trackColor = Color.White.copy(alpha = 0.22f),
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(if (isLargeScreen) 38.dp else 34.dp)
+                )
+            }
+        }
+
+        AnimatedVisibility(
             visible = boosting,
             enter = fadeIn(tween(120)),
             exit = fadeOut(tween(120)),
@@ -1295,7 +1374,7 @@ private fun VideoPlayerOverlayContent(
                 .padding(top = 56.dp)
         ) {
             OverlayChip(
-                text = stringResource(R.string.video_player_speed_value, formatRate(2f)),
+                text = stringResource(R.string.video_player_speed_value, formatRate(boostRate)),
                 icon = Icons.Filled.FastForward
             )
         }
@@ -1338,6 +1417,16 @@ private fun VideoPlayerOverlayContent(
                         .align(Alignment.TopCenter)
                         .windowInsetsPadding(topChipInsets)
                         .padding(top = 56.dp)
+                )
+            }
+            is PlayerFeedback.Fit -> {
+                OverlayChip(
+                    text = activeFeedback.text,
+                    icon = Icons.Filled.AspectRatio,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .windowInsetsPadding(topChipInsets)
+                        .padding(top = if (boosting) 104.dp else 56.dp)
                 )
             }
             null -> Unit

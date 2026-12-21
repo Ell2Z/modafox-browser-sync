@@ -115,6 +115,7 @@ internal class VideoUiState {
     var floatingWakeTick by mutableIntStateOf(0)
     var active by mutableStateOf(false)
     var paused by mutableStateOf(true)
+    var buffering by mutableStateOf(false)
     var ended by mutableStateOf(false)
     var muted by mutableStateOf(false)
     var positionMs by mutableLongStateOf(0L)
@@ -136,7 +137,7 @@ internal class VideoUiState {
     var pageSubtitles: List<VideoTrackOption> = emptyList()
     var captureSubtitles: List<VideoTrackOption> = emptyList()
     var loadedSubtitles: List<LoadedSubtitleTrack> = emptyList()
-    var activeLoadedSubtitleId: String? = null
+    var activeLoadedSubtitleId by mutableStateOf<String?>(null)
     var activeVideoSrc: String = ""
     var canPrevious by mutableStateOf(false)
     var canNext by mutableStateOf(false)
@@ -156,6 +157,7 @@ internal class VideoUiState {
     fun reset() {
         active = false
         paused = true
+        buffering = false
         ended = false
         muted = false
         positionMs = 0L

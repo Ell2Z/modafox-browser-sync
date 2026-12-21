@@ -172,8 +172,12 @@ private fun MainActivity.onVideoCues(webView: ModaFoxWebView, json: String?) {
     val cues = ArrayList<LiveSubtitleCue>(arr.length())
     for (i in 0 until arr.length()) {
         val obj = arr.optJSONObject(i) ?: continue
-        val text = obj.optString("t").trim()
-        if (text.isNotEmpty()) cues += LiveSubtitleCue(text = text, top = obj.optBoolean("top", false))
+        val raw = obj.optString("t")
+        val text = SubtitleCueEngine.sanitizeLiveCueText(raw)
+        if (text.isNotEmpty()) {
+            val isTop = obj.optBoolean("top", false) || SubtitleCueEngine.hasAssTopAlignment(raw)
+            cues += LiveSubtitleCue(text = text, top = isTop)
+        }
     }
     video.activeCues = cues
 }
@@ -187,6 +191,7 @@ internal fun MainActivity.onVideoState(webView: ModaFoxWebView, json: String?) {
     // Trust the active <video> element's own paused/ended state instead of overriding with tab-wide MediaSession
     // (which is wrong for muted/no-audio videos or pages with background <audio>).
     video.paused = o.optBoolean("p", true)
+    video.buffering = !video.paused && !o.optBoolean("ed", false) && o.optBoolean("buf", false)
     video.ended = o.optBoolean("ed", false)
     video.muted = o.optBoolean("m", false)
     video.positionMs = (o.optDouble("t", 0.0) * 1000).toLong().coerceAtLeast(0L)
@@ -290,6 +295,7 @@ internal fun MainActivity.onVideoPlaybackChanged() {
 internal fun MainActivity.onVideoDetached(webView: ModaFoxWebView) {
     if (!isActiveWebView(webView)) return
     uiState.video.active = false
+    uiState.video.buffering = false
     uiState.video.activeCues = emptyList()
     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     syncVideoPipParams(uiState.video, autoEnter = false)

@@ -162,16 +162,23 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         if (state.isFullscreen && state.video.active && !state.video.inPip) {
             var videoControlsVisible by remember { mutableStateOf(true) }
             var videoPanelOpen by remember { mutableStateOf(false) }
-            LaunchedEffect(state.video.activeLoadedSubtitleId, state.video.paused, state.video.positionMs, state.video.rate) {
+            LaunchedEffect(
+                state.video.activeLoadedSubtitleId,
+                state.video.paused,
+                state.video.buffering,
+                state.video.ended,
+                state.video.positionMs,
+                state.video.rate
+            ) {
                 val trackId = state.video.activeLoadedSubtitleId ?: return@LaunchedEffect
                 val track = state.video.loadedSubtitles.firstOrNull { it.id == trackId } ?: return@LaunchedEffect
                 val basePos = state.video.positionMs
                 val baseReal = android.os.SystemClock.elapsedRealtime()
                 val speed = state.video.rate.coerceAtLeast(0.1f)
                 state.video.activeCues = org.modafox.browser.browser.video.SubtitleCueEngine.activeCuesAt(track.cues, basePos)
-                if (state.video.paused) return@LaunchedEffect
+                if (state.video.paused || state.video.buffering || state.video.ended) return@LaunchedEffect
                 while (true) {
-                    kotlinx.coroutines.delay(120)
+                    kotlinx.coroutines.delay(100)
                     val est = basePos + ((android.os.SystemClock.elapsedRealtime() - baseReal) * speed).toLong()
                     state.video.activeCues = org.modafox.browser.browser.video.SubtitleCueEngine.activeCuesAt(track.cues, est)
                 }

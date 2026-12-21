@@ -16,6 +16,8 @@ var videoTakeover = (function () {
   var lastSpaKey = isTop ? (location.origin + location.pathname + location.search) : "";
   var seenVideos = [];
   var hideDomCaptions = false;
+  var userSubMode = "auto";
+  var isWaiting = false;
   var managedTextTrack = null;
   var activeCueTrack = null;
   var ttBound = null;
@@ -109,7 +111,8 @@ var videoTakeover = (function () {
   var CAPTION_SELECTORS =
     ".ytp-caption-window-container,.vjs-text-track-display,.jw-captions,.jw-text-track-display,.jw-text-track-container," +
     ".plyr__captions,.art-subtitle,.shaka-text-container,.dplayer-subtitle,.mejs__captions-layer,.fp-captions," +
-    ".bmpui-ui-subtitle-overlay,.libassjs-canvas-parent,.video-subtitles,.subtitle-container,.caption-container," +
+    ".bmpui-ui-subtitle-overlay,.libassjs-canvas-parent,.libassjs-canvas,.jassub-canvas,.subtitles-octopus," +
+    ".subtitles-octopus-canvas,.assjs-container,.ass-renderer,.video-subtitles,.subtitle-container,.caption-container," +
     ".captions-container,media-captions,[data-media-captions],.vds-captions";
   var CAPTION_GENERIC_SELECTORS =
     "[class*='subtitle' i],[class*='caption' i],[id*='subtitle' i],[id*='caption' i],[class*='sub-text' i],[class*='cc-text' i]";
@@ -233,8 +236,31 @@ var videoTakeover = (function () {
     return true;
   }
 
+  function isOverlaySubtitleCanvas(el, vRect) {
+    if (!el || el.tagName !== "CANVAS" || !vRect || vRect.width < 120 || vRect.height < 80) return false;
+    if (!isCaptionCandidate(el, true)) return false;
+    try {
+      var cr = el.getBoundingClientRect();
+      if (cr.width < vRect.width * 0.55 || cr.height < vRect.height * 0.35) return false;
+      var overlapW = Math.min(cr.right, vRect.right) - Math.max(cr.left, vRect.left);
+      var overlapH = Math.min(cr.bottom, vRect.bottom) - Math.max(cr.top, vRect.top);
+      if (overlapW < vRect.width * 0.5 || overlapH < vRect.height * 0.3) return false;
+      var cs = window.getComputedStyle(el);
+      if (cs && cs.display === "none") return false;
+      var peNone = cs && cs.pointerEvents === "none";
+      var positioned = cs && (cs.position === "absolute" || cs.position === "fixed");
+      return peNone || positioned;
+    } catch (e) {
+      return false;
+    }
+  }
+
   function findCaptionNodes(root) {
     var raw = [];
+    var vRect = null;
+    if (act) {
+      try { vRect = act.getBoundingClientRect(); } catch (e) {}
+    }
     function add(el, exact) {
       if (raw.indexOf(el) >= 0) return;
       if (!isCaptionCandidate(el, exact)) return;
@@ -247,6 +273,12 @@ var videoTakeover = (function () {
         for (var i = 0; i < exactList.length; i++) add(exactList[i], true);
         var genList = node.querySelectorAll(CAPTION_GENERIC_SELECTORS);
         for (var j = 0; j < genList.length; j++) add(genList[j], false);
+        if (vRect) {
+          var canvases = node.querySelectorAll("canvas");
+          for (var c = 0; c < canvases.length; c++) {
+            if (isOverlaySubtitleCanvas(canvases[c], vRect)) add(canvases[c], true);
+          }
+        }
       } catch (e) {}
       var ownSr = shadowOf(node);
       if (ownSr) walk(ownSr);
@@ -1295,6 +1327,7 @@ var videoTakeover = (function () {
 
   function applySubtitleTrack(v, eng, id) {
     if (id === "off" || id === "ext") {
+      userSubMode = id;
       managedTextTrack = null;
       unbindCueTrack();
       sendCues([]);
@@ -1315,6 +1348,7 @@ var videoTakeover = (function () {
       return;
     }
     if (id.indexOf("nt:") === 0) {
+      userSubMode = "native";
       var idx = parseInt(id.slice(3), 10);
       var picked = null;
       try {
@@ -1336,6 +1370,7 @@ var videoTakeover = (function () {
       return;
     }
     // Engine-managed subtitle tracks
+    userSubMode = "engine";
     managedTextTrack = null;
     unbindCueTrack();
     sendCues([]);
@@ -1362,28 +1397,41 @@ var videoTakeover = (function () {
     // After engine enables track, check if it populated a native textTrack we can forward cleanly
     setTimeout(function () {
       if (act !== v) return;
-      try {
-        for (var ti = 0; ti < v.textTracks.length; ti++) {
-          var tr = v.textTracks[ti];
-          if ((tr.kind === "subtitles" || tr.kind === "captions") && (tr.mode === "showing" || tr.mode === "hidden")) {
-            if (tr.cues && tr.cues.length > 0) {
-              tr.mode = "hidden";
-              managedTextTrack = tr;
-              applyDomCapHidden(true);
-              bindCueTrack(tr);
-              break;
-            }
-          }
-        }
-      } catch (e) {}
+      adoptShowingNativeTrack(v, true);
       push();
     }, 350);
   }
 
-  function onTracksChange() { push(); }
+  function adoptShowingNativeTrack(v, requireCues) {
+    if (!v || !v.textTracks) return false;
+    if (userSubMode === "off" || userSubMode === "ext") return false;
+    try {
+      for (var i = 0; i < v.textTracks.length; i++) {
+        var t = v.textTracks[i];
+        if (t.kind && t.kind !== "subtitles" && t.kind !== "captions") continue;
+        if (t.mode === "showing" || (requireCues && t.mode === "hidden")) {
+          if (requireCues && (!t.cues || t.cues.length === 0)) continue;
+          t.mode = "hidden";
+          managedTextTrack = t;
+          applyDomCapHidden(true);
+          bindCueTrack(t);
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function onTracksChange() {
+    if (act && !managedTextTrack && (userSubMode === "auto" || userSubMode === "engine")) {
+      adoptShowingNativeTrack(act, userSubMode === "engine");
+    }
+    push();
+  }
 
   function bindTracks(v) {
     unbindTracks();
+    userSubMode = "auto";
     try {
       if (v && v.textTracks && v.textTracks.addEventListener) {
         v.textTracks.addEventListener("addtrack", onTracksChange);
@@ -1401,20 +1449,7 @@ var videoTakeover = (function () {
       }
     } catch (e) {}
     // If a native textTrack is already showing on attach, forward its cues to our unified renderer
-    try {
-      if (v && v.textTracks) {
-        for (var i = 0; i < v.textTracks.length; i++) {
-          var t = v.textTracks[i];
-          if ((t.kind === "subtitles" || t.kind === "captions") && t.mode === "showing") {
-            t.mode = "hidden";
-            managedTextTrack = t;
-            applyDomCapHidden(true);
-            bindCueTrack(t);
-            break;
-          }
-        }
-      }
-    } catch (e) {}
+    adoptShowingNativeTrack(v, false);
   }
 
   function unbindTracks() {
@@ -2116,6 +2151,7 @@ var videoTakeover = (function () {
       var rawSrc = v.currentSrc || v.src || "";
       if (rawSrc && /^https?:/i.test(rawSrc)) src = rawSrc;
     } catch (e) {}
+    var buf = !v.paused && !v.ended && (isWaiting || (v.readyState < 3 && (v.networkState === 2 || v.seeking)));
     emit("state", {
       s: JSON.stringify({
         tt: tt,
@@ -2126,6 +2162,7 @@ var videoTakeover = (function () {
         hasDomCap: capNodes.length > 0,
         src: src,
         p: resyncingAudio ? false : !!(v.paused || v.ended),
+        buf: buf,
         ed: !!v.ended,
         m: !!v.muted,
         t: v.currentTime || 0,
@@ -2155,6 +2192,7 @@ var videoTakeover = (function () {
     lastAct = v;
     saved = { controls: v.controls };
     v.controls = false;
+    isWaiting = !v.paused && !v.ended && v.readyState < 3;
     want = v.paused ? "pause" : "play";
     protectUntil = Date.now() + 1500;
     v.setAttribute("data-modafox-vt", fit);
@@ -2171,6 +2209,8 @@ var videoTakeover = (function () {
     if (!act) return;
     var v = act;
     act = null;
+    isWaiting = false;
+    userSubMode = "auto";
     lastNavSent = "";
     clearInterval(timer);
     clearTimeout(resumeTimer);
@@ -2350,24 +2390,32 @@ var videoTakeover = (function () {
     push();
   }
 
-  ["play", "playing", "pause", "ended", "loadedmetadata", "loadeddata", "canplay", "emptied", "volumechange"].forEach(function (n) {
+  ["play", "playing", "pause", "ended", "waiting", "stalled", "loadedmetadata", "loadeddata", "canplay", "canplaythrough", "emptied", "volumechange"].forEach(function (n) {
     document.addEventListener(n, function (e) {
       if (e.target && e.target.tagName === "VIDEO") rememberVideo(e.target);
       if (!enabled) return;
       if (act && e.target === act) {
         if (n === "playing") {
           want = "play";
+          isWaiting = false;
           if (resyncingAudio && resyncAwaitingPlay) {
             clearTimeout(audioResyncDoneTimer);
             resyncingAudio = false;
             resyncAwaitingPlay = false;
           }
+        } else if (n === "canplay" || n === "canplaythrough") {
+          isWaiting = false;
+        } else if (n === "waiting" || n === "stalled") {
+          isWaiting = !act.paused && !act.ended;
         } else if (n === "play") {
           want = "play";
+          isWaiting = !act.ended && act.readyState < 3;
         } else if (n === "ended") {
           cancelAudioResync();
           want = "pause";
+          isWaiting = false;
         } else if (n === "pause") {
+          isWaiting = false;
           if (resyncingAudio) return;
           // Only protect against browser/site involuntary auto-pause right after fullscreen/PiP transition.
           if (want === "play" && Date.now() < protectUntil && !act.ended) {
@@ -2398,10 +2446,14 @@ var videoTakeover = (function () {
     } catch (err) {}
   }, { capture: true, passive: true });
 
-  ["seeked", "ratechange", "durationchange"].forEach(function (n) {
+  ["seeking", "seeked", "ratechange", "durationchange"].forEach(function (n) {
     document.addEventListener(n, function (e) {
       if (!enabled) return;
-      if (act && e.target === act) push();
+      if (act && e.target === act) {
+        if (n === "seeking") isWaiting = !act.paused && !act.ended;
+        else if (n === "seeked") isWaiting = !act.paused && !act.ended && act.readyState < 3;
+        push();
+      }
       else if (cand && e.target === cand && n === "seeked") emit("poke", { id: candId });
     }, true);
   });

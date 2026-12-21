@@ -41,10 +41,14 @@ internal object SubtitleCueEngine {
         RegexOption.MULTILINE
     )
     private val VTT_LINE_TOP = Regex("""\bline:([0-2](?:\.\d+)?%?|[0-1]?\d%)\b""", RegexOption.IGNORE_CASE)
-    private val ASS_TOP_ALIGN = Regex("""\\an[789]\b|\\a[567]\b""")
+    private val ASS_TOP_ALIGN = Regex("""\\an[789](?!\d)|\\a[567](?!\d)""")
+    private val ASS_EXPLICIT_ALIGN = Regex("""\\an([1-9])(?!\d)|\\a(\d+)""")
     private val ASS_TAG_BLOCK = Regex("""\{[^}]*\}""")
+    private val ASS_DIGITS_P = Regex("""^p(\d+)$""")
+    private val ASS_DIGITS_B = Regex("""^b(\d+)$""")
     private val VTT_TIMESTAMP_TAG = Regex("""<\d{1,2}:\d{2}(?::\d{2})?\.\d{3}>""")
     private val HTML_NON_STYLE_TAG = Regex("""<(?!/?(?:i|b|u)\b)[^>]*>""", RegexOption.IGNORE_CASE)
+    private val HTML_NUMERIC_ENTITY = Regex("""&#(x?[0-9a-fA-F]+);""")
     private val TTML_CLOCK = Regex("""^(\d+):(\d{2}):(\d{2})(?:[.,](\d+)|:(\d+))?$""")
     private val TTML_OFFSET = Regex("""^([\d.]+)\s*(h|m|s|ms|f|t)$""", RegexOption.IGNORE_CASE)
     private val WINDOWS_1252: Charset = runCatching { Charset.forName("windows-1252") }.getOrDefault(Charsets.ISO_8859_1)
@@ -200,11 +204,23 @@ internal object SubtitleCueEngine {
         return out
     }
 
+    fun sanitizeLiveCueText(raw: String): String =
+        cleanCueText(raw.replace("\r\n", "\n").replace('\r', '\n'))
+
+    fun hasAssTopAlignment(raw: String): Boolean =
+        ASS_TOP_ALIGN.containsMatchIn(raw)
+
     private fun parseAss(text: String): List<SubtitleCue> {
         val out = ArrayList<SubtitleCue>()
-        var inEvents = false
+        var section = ""
+        var styleNameCol = 0
+        var styleAlignCol = -1
+        var styleFieldCount = 0
+        val styleTopAlign = HashMap<String, Boolean>()
+
         var startCol = 1
         var endCol = 2
+        var styleCol = 3
         var textCol = 9
         var fieldCount = 10
 
@@ -212,15 +228,35 @@ internal object SubtitleCueEngine {
             val line = rawLine.trim()
             if (line.isEmpty() || line.startsWith(";")) continue
             if (line.startsWith("[")) {
-                inEvents = line.equals("[Events]", ignoreCase = true)
+                section = line.lowercase(Locale.ROOT)
                 continue
             }
-            if (!inEvents) continue
+            if (section == "[v4+ styles]" || section == "[v4 styles]") {
+                if (line.startsWith("Format:", ignoreCase = true)) {
+                    val cols = line.substringAfter(':').split(',').map { it.trim().lowercase(Locale.ROOT) }
+                    styleFieldCount = cols.size
+                    cols.indexOf("name").takeIf { it >= 0 }?.let { styleNameCol = it }
+                    cols.indexOf("alignment").takeIf { it >= 0 }?.let { styleAlignCol = it }
+                } else if (line.startsWith("Style:", ignoreCase = true) && styleAlignCol >= 0) {
+                    val fields = splitLimited(line.substringAfter(':'), ',', maxOf(styleFieldCount, styleAlignCol + 1))
+                    if (fields.size > maxOf(styleNameCol, styleAlignCol)) {
+                        val name = fields[styleNameCol].trim().lowercase(Locale.ROOT)
+                        val align = fields[styleAlignCol].trim().toIntOrNull()
+                        if (name.isNotEmpty() && align != null) {
+                            val isTop = if (section == "[v4+ styles]") align in 7..9 else align in 5..7
+                            styleTopAlign[name] = isTop
+                        }
+                    }
+                }
+                continue
+            }
+            if (section != "[events]") continue
             if (line.startsWith("Format:", ignoreCase = true)) {
                 val cols = line.substringAfter(':').split(',').map { it.trim().lowercase(Locale.ROOT) }
                 fieldCount = cols.size
                 cols.indexOf("start").takeIf { it >= 0 }?.let { startCol = it }
                 cols.indexOf("end").takeIf { it >= 0 }?.let { endCol = it }
+                cols.indexOf("style").takeIf { it >= 0 }?.let { styleCol = it }
                 cols.indexOf("text").takeIf { it >= 0 }?.let { textCol = it }
                 continue
             }
@@ -230,8 +266,17 @@ internal object SubtitleCueEngine {
             if (fields.size <= maxOf(startCol, endCol, textCol)) continue
             val startMs = parseAssClockMs(fields[startCol].trim()) ?: continue
             val endMs = parseAssClockMs(fields[endCol].trim()) ?: continue
+            val styleName = fields.getOrNull(styleCol)?.trim()?.lowercase(Locale.ROOT).orEmpty()
             val rawText = fields[textCol]
-            val isTop = ASS_TOP_ALIGN.containsMatchIn(rawText)
+            val explicitAlign = ASS_EXPLICIT_ALIGN.find(rawText)
+            val isTop = when {
+                explicitAlign != null -> {
+                    val an = explicitAlign.groupValues[1].toIntOrNull()
+                    val a = explicitAlign.groupValues[2].toIntOrNull()
+                    (an != null && an in 7..9) || (a != null && a in 5..7)
+                }
+                else -> styleTopAlign[styleName] == true
+            }
             val cleaned = cleanAssText(rawText)
             if (cleaned.isNotEmpty()) {
                 out += SubtitleCue(startMs, endMs, cleaned, isTop)
@@ -311,23 +356,93 @@ internal object SubtitleCueEngine {
     }
 
     private fun cleanAssText(raw: String): String {
-        val withBreaks = raw.replace("\\N", "\n").replace("\\n", "\n").replace("\\h", " ")
-        val stripped = ASS_TAG_BLOCK.replace(withBreaks, "")
-        return stripped
+        val out = StringBuilder(raw.length)
+        var drawingLevel = 0
+        var italic = false
+        var bold = false
+        var underline = false
+        var cursor = 0
+
+        fun emitSegment(segment: String) {
+            if (drawingLevel > 0 || segment.isEmpty()) return
+            val normalized = segment.replace("\\N", "\n").replace("\\n", "\n").replace("\\h", " ")
+            if (normalized.isEmpty()) return
+            if (italic) out.append("<i>")
+            if (bold) out.append("<b>")
+            if (underline) out.append("<u>")
+            out.append(normalized)
+            if (underline) out.append("</u>")
+            if (bold) out.append("</b>")
+            if (italic) out.append("</i>")
+        }
+
+        for (match in ASS_TAG_BLOCK.findAll(raw)) {
+            if (match.range.first > cursor) {
+                emitSegment(raw.substring(cursor, match.range.first))
+            }
+            val block = raw.substring(match.range.first + 1, match.range.last)
+            for (rawTag in block.split('\\')) {
+                val tag = rawTag.trim()
+                if (tag.isEmpty()) continue
+                val pMatch = ASS_DIGITS_P.matchEntire(tag)
+                if (pMatch != null) {
+                    drawingLevel = pMatch.groupValues[1].toIntOrNull() ?: 0
+                    continue
+                }
+                when {
+                    tag == "i1" -> italic = true
+                    tag == "i0" -> italic = false
+                    tag == "u1" -> underline = true
+                    tag == "u0" -> underline = false
+                    tag == "r" || (tag.startsWith("r") && !tag.startsWith("rnd")) -> {
+                        italic = false
+                        bold = false
+                        underline = false
+                    }
+                    else -> {
+                        val bMatch = ASS_DIGITS_B.matchEntire(tag)
+                        if (bMatch != null) {
+                            val w = bMatch.groupValues[1].toIntOrNull() ?: 0
+                            bold = w == 1 || w >= 500
+                        }
+                    }
+                }
+            }
+            cursor = match.range.last + 1
+        }
+        if (cursor < raw.length) {
+            emitSegment(raw.substring(cursor))
+        }
+        return out.toString()
             .split('\n')
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .joinToString("\n")
     }
 
-    private fun decodeHtmlEntities(text: String): String = text
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&apos;", "'")
-        .replace("&#39;", "'")
-        .replace("&nbsp;", " ")
+    private fun decodeHtmlEntities(text: String): String {
+        val named = text
+            .replace("&amp;", "&")
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&quot;", "\"")
+            .replace("&apos;", "'")
+            .replace("&nbsp;", " ")
+        if ("&#" !in named) return named
+        return HTML_NUMERIC_ENTITY.replace(named) { m ->
+            val raw = m.groupValues[1]
+            val code = if (raw.startsWith("x", ignoreCase = true)) {
+                raw.substring(1).toIntOrNull(16)
+            } else {
+                raw.toIntOrNull(10)
+            }
+            if (code != null && code in 0x20..0x10FFFF && Character.isValidCodePoint(code)) {
+                String(Character.toChars(code))
+            } else {
+                m.value
+            }
+        }
+    }
 
     private fun parseClockMs(hours: String, minutes: String, seconds: String, fraction: String): Long {
         val h = hours.toLongOrNull() ?: 0L

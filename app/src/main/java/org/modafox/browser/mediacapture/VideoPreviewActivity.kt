@@ -24,9 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -206,7 +204,7 @@ class VideoPreviewActivity : ModaFoxActivity() {
     private var appliedInitialOrientation = false
     private var exoTextCues by mutableStateOf<List<LiveSubtitleCue>>(emptyList())
     private var hasBitmapCues by mutableStateOf(false)
-    private var buffering by mutableStateOf(false)
+    private var buffering = false
     private var hasError by mutableStateOf(false)
 
     private val subtitlePickerLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -867,17 +865,20 @@ class VideoPreviewActivity : ModaFoxActivity() {
             if (state == Player.STATE_READY) hasError = false
             video.ended = state == Player.STATE_ENDED
             if (state == Player.STATE_ENDED) video.paused = true
+            video.buffering = buffering && !hasError && !video.paused && !video.ended
             syncPlayback()
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             video.paused = !playWhenReady || player?.playbackState == Player.STATE_ENDED
+            video.buffering = buffering && !hasError && !video.paused && !video.ended
             syncPlayback()
         }
 
         override fun onPlayerError(error: PlaybackException) {
             hasError = true
             video.paused = true
+            video.buffering = false
             syncPlayback()
         }
 
@@ -1107,22 +1108,6 @@ class VideoPreviewActivity : ModaFoxActivity() {
                     controlsVisible = controlsVisible,
                     panelOpen = panelOpen
                 )
-            }
-            if (buffering && !hasError) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.56f))
-                ) {
-                    CircularProgressIndicator(
-                        color = colors.primary,
-                        trackColor = Color.White.copy(alpha = 0.22f),
-                        modifier = Modifier.size(34.dp)
-                    )
-                }
             }
             if (hasError) {
                 Surface(

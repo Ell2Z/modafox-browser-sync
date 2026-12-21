@@ -65,15 +65,32 @@ class SubtitleCueEngineTest {
         val ass = """
             [Script Info]
             ScriptType: v4.00+
+            [V4+ Styles]
+            Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+            Style: Default,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,10,10,10,1
+            Style: TopSign,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,8,10,10,10,1
             [Events]
             Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             Dialogue: 0,0:00:05.50,0:00:08.00,Default,,0,0,0,,{\an8}Sign text\NLine 2, with comma
+            Dialogue: 0,0:00:09.00,0:00:11.00,TopSign,,0,0,0,,{\i1}Opening lyrics{\i0}
+            Dialogue: 0,0:00:12.00,0:00:14.00,Default,,0,0,0,,{\p1}m 0 0 l 100 0 100 100 0 100{\p0}
+            Dialogue: 0,0:00:15.00,0:00:17.00,Default,,0,0,0,,{\p1}m 0 0 l 50 50{\p0}{\b1}Visible{\r} normal
         """.trimIndent()
         val assCues = SubtitleCueEngine.parseCues(ass, SubtitleFormat.ASS)
-        assertEquals(1, assCues.size)
+        assertEquals(3, assCues.size)
         assertEquals(5500L, assCues[0].startMs)
         assertEquals(8000L, assCues[0].endMs)
         assertTrue(assCues[0].top)
         assertEquals("Sign text\nLine 2, with comma", assCues[0].text)
+        assertTrue(assCues[1].top)
+        assertEquals("<i>Opening lyrics</i>", assCues[1].text)
+        assertFalse(assCues[2].top)
+        assertEquals("<b>Visible</b> normal", assCues[2].text)
+    }
+
+    @Test
+    fun sanitizeLiveCueTextStripsVttTagsAndDecodesEntities() {
+        val raw = "<v Narrator><c.white>It&apos;s &#39;fine&#x21;&#39;</c></v> <00:01:23.456><i>whisper</i>"
+        assertEquals("It's 'fine!' <i>whisper</i>", SubtitleCueEngine.sanitizeLiveCueText(raw))
     }
 }
