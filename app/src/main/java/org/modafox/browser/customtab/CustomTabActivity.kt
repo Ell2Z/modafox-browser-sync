@@ -315,10 +315,10 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         if (host != null && isSaveDesktopStateEnabled()) {
             val defaultDesktop = defaultDesktopMode()
             if (isDesktopMode == defaultDesktop) {
-                SitePermissionManager.deleteEntry(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE)
+                SitePermissionManager.deleteEntryAsync(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE)
             } else {
                 val state = if (isDesktopMode) SitePermissionDatabase.STATE_ALLOW else SitePermissionDatabase.STATE_DENY
-                SitePermissionManager.setState(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE, state)
+                SitePermissionManager.setStateAsync(this, host, SitePermissionDatabase.TYPE_DESKTOP_MODE, state)
             }
         }
         view.settings.desktopMode = isDesktopMode

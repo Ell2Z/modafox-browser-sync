@@ -408,6 +408,43 @@ internal fun MainActivity.prepareTabUrlForDesktopMode(tab: BrowserTab, url: Stri
     return desktopUrl
 }
 
+internal fun MainActivity.syncActiveTabDesktopModeOnResume(tab: BrowserTab) {
+    if (tab.pendingUrl != null || tab.webView.isSuspended) return
+    val currentUrl = tab.webView.url ?: tab.url
+    if (currentUrl.isEmpty() || org.modafox.browser.browser.home.isModaFoxHomeUrl(currentUrl) ||
+        (!currentUrl.startsWith("http://") && !currentUrl.startsWith("https://"))
+    ) {
+        syncDesktopModeForUrl(currentUrl, tab)
+        return
+    }
+    val savedPreDesktopUrl = tab.preDesktopUrl
+    val changed = syncDesktopModeForUrl(currentUrl, tab)
+    if (!changed) return
+    val targetUrl = when {
+        tab.isDesktopMode -> {
+            if (savedPreDesktopUrl == null || !org.modafox.browser.util.matchesPreDesktopUrl(savedPreDesktopUrl, currentUrl)) {
+                tab.preDesktopUrl = currentUrl
+            }
+            org.modafox.browser.util.stripMobileSubdomain(currentUrl)
+        }
+        savedPreDesktopUrl != null && org.modafox.browser.util.matchesPreDesktopUrl(savedPreDesktopUrl, currentUrl) -> {
+            tab.preDesktopUrl = null
+            savedPreDesktopUrl
+        }
+        else -> {
+            tab.preDesktopUrl = null
+            currentUrl
+        }
+    }
+    if (targetUrl != currentUrl) {
+        autoDesktopPendingReload = targetUrl
+        tab.webView.webViewClient?.suppressInitialOpenInApp(targetUrl)
+        tab.webView.loadUrl(targetUrl, bypassCache = true)
+    } else {
+        tab.webView.reload(bypassCache = true)
+    }
+}
+
 internal fun MainActivity.reloadTabWithDesktopSync(tab: BrowserTab, bypassCache: Boolean = true) {
     val wv = tab.webView
     val currentUrl = wv.url.orEmpty()

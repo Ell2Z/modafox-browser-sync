@@ -5,8 +5,11 @@ import android.content.SharedPreferences
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +52,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isTertiaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -277,8 +285,16 @@ private fun TabStripTab(
     val colors = LocalModaFoxColors.current
     val favicon = rememberTabFavicon(preview)
     var menuExpanded by remember { mutableStateOf(false) }
+    val currentOnClose by rememberUpdatedState(onClose)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
     val shape = RoundedCornerShape(10.dp)
     val title = preview.title.ifBlank { stringResource(R.string.new_tab) }
+    val tabBackground = when {
+        active -> colors.surfaceVariant
+        isHovered -> colors.surfaceVariant.copy(alpha = 0.55f)
+        else -> Color.Transparent
+    }
     Box(Modifier.width(if (preview.isPinned) 48.dp else width).fillMaxHeight().padding(vertical = 3.dp)) {
         if (showDivider) {
             Box(Modifier.align(Alignment.CenterStart).width(1.dp).height(16.dp).background(colors.divider))
@@ -288,8 +304,32 @@ private fun TabStripTab(
                 .fillMaxSize()
                 .padding(horizontal = 2.dp)
                 .clip(shape)
-                .background(if (active) colors.surfaceVariant else Color.Transparent)
-                .combinedClickable(onClick = onSelect, onLongClick = { menuExpanded = true })
+                .background(tabBackground)
+                .pointerInput(preview.id) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            if (event.type == PointerEventType.Press) {
+                                when {
+                                    event.buttons.isTertiaryPressed -> {
+                                        event.changes.forEach { it.consume() }
+                                        currentOnClose()
+                                    }
+                                    event.buttons.isSecondaryPressed -> {
+                                        event.changes.forEach { it.consume() }
+                                        menuExpanded = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = onSelect,
+                    onLongClick = { menuExpanded = true }
+                )
                 .semantics {
                     contentDescription = title
                     selected = active

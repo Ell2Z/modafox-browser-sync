@@ -735,7 +735,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
         closeInactiveTabs()
         suspendInactiveTabs()
-        tabManager.activeTab?.let { syncDesktopModeForUrl(it.webView.url ?: it.url, it) }
+        tabManager.activeTab?.let { syncActiveTabDesktopModeOnResume(it) }
         updateTabCount()
         if (::swipeRefreshView.isInitialized) updateSwipeRefreshColors(uiState.isIncognito)
         bottomBarAnimator2?.cancel()
@@ -1227,7 +1227,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 desktopModeIncognitoOverrides[domain] = nextEnabled
             } else if (nextEnabled == defaultDesktop) {
                 desktopModeIncognitoOverrides.remove(domain)
-                org.modafox.browser.settings.sitepermissions.SitePermissionManager.deleteEntry(
+                org.modafox.browser.settings.sitepermissions.SitePermissionManager.deleteEntryAsync(
                     this, host,
                     org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_DESKTOP_MODE
                 )
@@ -1238,7 +1238,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 } else {
                     org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_DENY
                 }
-                org.modafox.browser.settings.sitepermissions.SitePermissionManager.setState(
+                org.modafox.browser.settings.sitepermissions.SitePermissionManager.setStateAsync(
                     this, host,
                     org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_DESKTOP_MODE,
                     state

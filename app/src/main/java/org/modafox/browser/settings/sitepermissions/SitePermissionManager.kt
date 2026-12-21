@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import org.modafox.browser.profiles.ActiveProfile
 import org.modafox.browser.util.registeredDomain
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 object SitePermissionManager {
 
@@ -13,6 +14,7 @@ object SitePermissionManager {
 
     @Volatile private var db: SitePermissionDatabase? = null
     private val stateCache = ConcurrentHashMap<String, String>()
+    private val writeExecutor = Executors.newSingleThreadExecutor()
 
     private fun db(context: Context): SitePermissionDatabase {
         return db ?: synchronized(this) {
@@ -62,6 +64,29 @@ object SitePermissionManager {
             SQLiteDatabase.CONFLICT_REPLACE
         )
         stateCache[cacheKey(profileId, type, key)] = state
+    }
+
+    fun setStateAsync(context: Context, origin: String, type: String, state: String) {
+        val appContext = context.applicationContext
+        val key = normalizeOrigin(origin)
+        val profileId = pid(appContext)
+        val now = System.currentTimeMillis()
+        stateCache[cacheKey(profileId, type, key)] = state
+        writeExecutor.execute {
+            val values = ContentValues().apply {
+                put(SitePermissionDatabase.COL_ORIGIN, key)
+                put(SitePermissionDatabase.COL_TYPE, type)
+                put(SitePermissionDatabase.COL_STATE, state)
+                put(SitePermissionDatabase.COL_UPDATED, now)
+                put(SitePermissionDatabase.COL_PROFILE_ID, profileId)
+            }
+            db(appContext).writableDatabase.insertWithOnConflict(
+                SitePermissionDatabase.TABLE,
+                null,
+                values,
+                SQLiteDatabase.CONFLICT_REPLACE
+            )
+        }
     }
 
     fun getAllByType(context: Context, type: String): List<Triple<String, String, Long>> {
@@ -140,6 +165,20 @@ object SitePermissionManager {
             "${SitePermissionDatabase.COL_ORIGIN} IN (?, ?) AND ${SitePermissionDatabase.COL_TYPE} = ? AND $IN_PROFILE",
             arrayOf(key, origin, type, profileId)
         )
-        stateCache.remove(cacheKey(profileId, type, key))
+        stateCache[cacheKey(profileId, type, key)] = MISSING
+    }
+
+    fun deleteEntryAsync(context: Context, origin: String, type: String) {
+        val appContext = context.applicationContext
+        val key = normalizeOrigin(origin)
+        val profileId = pid(appContext)
+        stateCache[cacheKey(profileId, type, key)] = MISSING
+        writeExecutor.execute {
+            db(appContext).writableDatabase.delete(
+                SitePermissionDatabase.TABLE,
+                "${SitePermissionDatabase.COL_ORIGIN} IN (?, ?) AND ${SitePermissionDatabase.COL_TYPE} = ? AND $IN_PROFILE",
+                arrayOf(key, origin, type, profileId)
+            )
+        }
     }
 }
