@@ -135,6 +135,8 @@ internal object ParallelDownloader {
     private const val RANGE_STALL_MS = 15_000L
     private const val STALL_RETRY_MS = 250L
     private const val SPEED_WINDOW_MS = 1000L
+    private const val IDLE_SPEED_RESET_MS = 3000L
+    private const val MIN_STALL_CHECK_LIMIT_BPS = 64L * 1024L
     private const val MAX_WHOLE_FILE_ANSWERS = 3
 
     private sealed interface RangeResult {
@@ -268,8 +270,16 @@ internal object ParallelDownloader {
             }
         }
 
-        fun speedLimited(): Boolean =
-            speedLimiter.currentLimit() > 0L || ModaFoxDownloadManager.globalSpeedLimiter.currentLimit() > 0L
+        fun effectiveRangeStallMs(): Long? {
+            val effectiveLimit = listOf(
+                speedLimiter.currentLimit(),
+                ModaFoxDownloadManager.globalSpeedLimiter.currentLimit()
+            ).filter { it > 0L }.minOrNull() ?: return RANGE_STALL_MS
+            if (effectiveLimit < MIN_STALL_CHECK_LIMIT_BPS) return null
+            val workers = activeWorkers.get().coerceAtLeast(1)
+            val expectedWaitMs = (workers * 16_384L * 1000L) / effectiveLimit
+            return maxOf(RANGE_STALL_MS, expectedWaitMs + 10_000L)
+        }
 
         fun servesPlaceholder(response: Response): Boolean =
             DownloadFilenameResolver.looksLikePlaceholder(
@@ -523,6 +533,7 @@ internal object ParallelDownloader {
                 var lastNotifyBytes = previousTotal.get()
                 var lastSpeedBytes = previousTotal.get()
                 var lastSpeedTime = System.currentTimeMillis()
+                var idleSpeedPublished = false
                 var lastCheckpoint = System.currentTimeMillis()
                 var lastRampUp = System.currentTimeMillis()
                 var lastRefusalRetry = System.currentTimeMillis()
@@ -550,12 +561,20 @@ internal object ParallelDownloader {
                         )
                         if (total - lastNotifyBytes >= 65536L) {
                             lastNotifyBytes = total
+                            idleSpeedPublished = false
                             val elapsed = now - lastSpeedTime
                             if (elapsed >= SPEED_WINDOW_MS) {
                                 item = item.copy(speedBytesPerSec = (total - lastSpeedBytes) * 1000L / elapsed)
                                 lastSpeedBytes = total
                                 lastSpeedTime = now
                             }
+                            DownloadNotificationHelper.showProgressNotificationThrottled(context, item)
+                            ModaFoxDownloadManager.publish(item)
+                        } else if (!idleSpeedPublished && now - lastProgressAt.get() >= IDLE_SPEED_RESET_MS) {
+                            idleSpeedPublished = true
+                            lastSpeedBytes = total
+                            lastSpeedTime = now
+                            item = item.copy(speedBytesPerSec = 0L)
                             DownloadNotificationHelper.showProgressNotificationThrottled(context, item)
                             ModaFoxDownloadManager.publish(item)
                         }
@@ -570,15 +589,16 @@ internal object ParallelDownloader {
                                 fatal.compareAndSet(null, e.message ?: context.getString(R.string.download_error_unknown))
                             }
                         }
-                        if (!speedLimited() && rateLimitUntil.get() <= now) {
+                        val stallThresholdMs = effectiveRangeStallMs()
+                        if (stallThresholdMs != null && rateLimitUntil.get() <= now) {
                             current.forEach { range ->
                                 val last = range.lastDataAt
                                 val call = range.call
-                                if (last > 0L && call != null && now - last >= RANGE_STALL_MS) {
+                                if (last > 0L && call != null && now - last >= stallThresholdMs) {
                                     range.lastDataAt = 0L
                                     range.stalled = true
                                     DownloadLog.w(id, "RANGE") {
-                                        "Range ${range.start}-${range.end} received no data for ${RANGE_STALL_MS / 1000}s at byte ${range.position}; reconnecting"
+                                        "Range ${range.start}-${range.end} received no data for ${stallThresholdMs / 1000}s at byte ${range.position}; reconnecting"
                                     }
                                     call.cancel()
                                 }
