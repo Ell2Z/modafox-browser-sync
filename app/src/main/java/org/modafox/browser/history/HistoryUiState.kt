@@ -22,6 +22,7 @@ class HistoryUiState {
     var sortMenuOpen by mutableStateOf(false)
     var historyActionsMenuOpen by mutableStateOf(false)
     var selectionOptionsMenuOpen by mutableStateOf(false)
+    var selectionItemOptionsMenuOpen by mutableStateOf(false)
 
     var deleteConfirm by mutableStateOf<ConfirmDialogConfig?>(null)
     var clearAllConfirm by mutableStateOf<ConfirmDialogConfig?>(null)

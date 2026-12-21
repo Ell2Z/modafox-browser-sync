@@ -76,12 +76,30 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         const val ACTION_SHOW_QR_CODE = "org.modafox.browser.ACTION_SHOW_QR_CODE"
         const val EXTRA_QR_URL = "extra_qr_url"
         const val EXTRA_QR_TITLE = "extra_qr_title"
+        const val ACTION_OPEN_URLS = "org.modafox.browser.ACTION_OPEN_URLS"
+        const val EXTRA_OPEN_URLS = "extra_open_urls"
+        const val EXTRA_OPEN_TARGET = "extra_open_target"
+        const val OPEN_TARGET_CURRENT = "current"
+        const val OPEN_TARGET_NEW_TAB = "new_tab"
+        const val OPEN_TARGET_INCOGNITO = "incognito"
         private const val SHARE_ACTION_COPY_REQUEST_CODE = 4101
         private const val SHARE_ACTION_QR_REQUEST_CODE = 4102
         const val EXTRA_INTERNAL_TOKEN = "org.modafox.browser.EXTRA_INTERNAL_TOKEN"
         internal val INTERNAL_LAUNCH_TOKEN: String = java.util.UUID.randomUUID().toString()
         internal fun isTrustedInternalIntent(intent: android.content.Intent?): Boolean =
             intent?.getStringExtra(EXTRA_INTERNAL_TOKEN) == INTERNAL_LAUNCH_TOKEN
+
+        fun createOpenUrlsIntent(
+            context: android.content.Context,
+            urls: List<String>,
+            target: String = OPEN_TARGET_CURRENT
+        ): android.content.Intent = android.content.Intent(context, MainActivity::class.java).apply {
+            action = ACTION_OPEN_URLS
+            addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(EXTRA_INTERNAL_TOKEN, INTERNAL_LAUNCH_TOKEN)
+            putStringArrayListExtra(EXTRA_OPEN_URLS, ArrayList(urls))
+            putExtra(EXTRA_OPEN_TARGET, target)
+        }
     }
 
     data class RefreshLinkSession(
@@ -490,11 +508,22 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             }
         }
         val trustedInternal = isTrustedInternalIntent(intent)
+        val isOpenUrls = trustedInternal && intent.action == ACTION_OPEN_URLS
         val isWebNotifClick = trustedInternal && intent.action == org.modafox.browser.browser.webview.GeckoWebNotifications.ACTION_CLICK
         val isRefreshLinkMode = trustedInternal && intent.getBooleanExtra(EXTRA_REFRESH_LINK_MODE, false)
         val shortcutId = if (trustedInternal) intent.getStringExtra(EXTRA_SHORTCUT_ID) else null
         applyShortcutFrameless(shortcutId)
-        if (isWebNotifClick) {
+        if (isOpenUrls) {
+            val urls = extractOpenUrls(intent)
+            val target = intent.getStringExtra(EXTRA_OPEN_TARGET) ?: OPEN_TARGET_CURRENT
+            setIntent(android.content.Intent())
+            val restored = restoreTabs()
+            if (urls.isNotEmpty()) {
+                openUrlsFromLibrary(urls, target)
+            } else if (!restored) {
+                openNewTab(isIncognito = false, url = getHomepageUrl(false))
+            }
+        } else if (isWebNotifClick) {
             val notifKey = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_KEY)
             val notifUrl = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_URL)
             setIntent(android.content.Intent())
@@ -614,6 +643,13 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         super.onNewIntent(intent)
         flushDeferredTabRestore()
         val trustedInternal = isTrustedInternalIntent(intent)
+        if (trustedInternal && intent.action == ACTION_OPEN_URLS) {
+            val urls = extractOpenUrls(intent)
+            val target = intent.getStringExtra(EXTRA_OPEN_TARGET) ?: OPEN_TARGET_CURRENT
+            setIntent(android.content.Intent())
+            if (urls.isNotEmpty()) openUrlsFromLibrary(urls, target)
+            return
+        }
         if (trustedInternal && intent.action == ACTION_SHOW_QR_CODE) {
             val qrUrl = intent.getStringExtra(EXTRA_QR_URL)?.takeIf { it.isNotBlank() }
             val qrTitle = intent.getStringExtra(EXTRA_QR_TITLE).orEmpty()
@@ -1623,6 +1659,46 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
     internal fun clearPendingLockedIncognitoTask() {
         pendingLockedIncognitoTask = null
+    }
+
+    private fun extractOpenUrls(intent: android.content.Intent): List<String> =
+        intent.getStringArrayListExtra(EXTRA_OPEN_URLS)
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            .orEmpty()
+
+    private fun openUrlsFromLibrary(urls: List<String>, target: String) {
+        when (target) {
+            OPEN_TARGET_INCOGNITO -> {
+                runAfterIncognitoUnlock {
+                    clearTransientBrowserUi()
+                    if (uiState.isShortcutFrameless) exitShortcutFramelessToNormal()
+                    openNewTab(isIncognito = true, url = urls.first(), skipInitialAppPrompt = true)
+                    urls.drop(1).forEach { nextUrl ->
+                        openNewTabInBackground(url = nextUrl, isIncognitoOverride = true, discarded = true)
+                    }
+                }
+            }
+            OPEN_TARGET_NEW_TAB -> {
+                clearTransientBrowserUi()
+                if (uiState.isShortcutFrameless) exitShortcutFramelessToNormal()
+                openNewTab(isIncognito = false, url = urls.first(), skipInitialAppPrompt = true)
+                urls.drop(1).forEach { nextUrl ->
+                    openNewTabInBackground(url = nextUrl, isIncognitoOverride = false, discarded = true)
+                }
+            }
+            else -> {
+                clearTransientBrowserUi()
+                val active = tabManager.activeTab
+                if (active != null && !tabManager.isGhostTab(active) && !uiState.isShortcutFrameless) {
+                    active.webView.webViewClient?.suppressInitialOpenInApp(urls.first())
+                    loadUrl(urls.first())
+                } else {
+                    if (uiState.isShortcutFrameless) exitShortcutFramelessToNormal()
+                    openNewTab(isIncognito = false, url = urls.first(), skipInitialAppPrompt = true)
+                }
+            }
+        }
     }
 
     private fun openIncognitoOrDirectTab(isIncognito: Boolean, url: String) {

@@ -12,7 +12,7 @@ Implemented capabilities in ModaFox and upstream features intentionally removed.
 - **Homepage:** Responsive layout with Fox-M branding, customizable shortcut grid (folders, drag-reorder, live preview fetch on add/edit), and optional Recently Visited card synced with history.
 - **Error Pages:** Material-themed error illustrations, automatic retry when connectivity returns, crash-loop detection with `SessionState` recovery, and web-search fallback on DNS/connection errors.
 - **Reader Mode (`browser/reader/`):** Mozilla Readability extraction in a full-screen adaptive viewer (`ContentPreviewSheet`, edge-to-edge across phones, foldables, tablets, and landscape windows) with article header and live typography/theme controls.
-- **Bookmarks (`bookmarks/`):** Nested folders, recursive folder search, create/edit/move dialogs, context menus, multi-select batch actions, sorting, and HTML/JSON import/export.
+- **Bookmarks & History (`bookmarks/`, `history/`):** Nested bookmark folders, recursive search, tap to open in current tab, `⋮` and multi-select actions for **Open in new tab(s)**, **Open in incognito (tabs)**, and folder **Open all in new tabs**, create/edit/move dialogs, sorting, and HTML/JSON bookmark import/export.
 
 ### Web Platform & Custom Tabs
 - **Auth & Autofill:** Android 14+ Credential Manager WebAuthn passkeys and system Autofill (`ModaFoxAutofill`).

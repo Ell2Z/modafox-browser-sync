@@ -813,6 +813,9 @@
     <string name="link_open_new_tab_background">Ouvrir un nouvel onglet en arrière-plan</string>
     <string name="link_open_in_new_tab_in_group">Ouvrir dans un nouvel onglet du groupe</string>
     <string name="link_open_incognito">Ouvrir en navigation privée</string>
+    <string name="open_in_new_tabs">Ouvrir dans de nouveaux onglets</string>
+    <string name="open_in_incognito_tabs">Ouvrir dans des onglets privés</string>
+    <string name="bookmarks_open_all_in_new_tabs">Tout ouvrir dans de nouveaux onglets</string>
     <string name="link_open_in_normal_tab">Ouvrir dans un onglet normal</string>
     <string name="link_preview_page">Aperçu de la page</string>
     <string name="preview_link_open_in_current_tab">Ouvrir dans l\'onglet actuel</string>

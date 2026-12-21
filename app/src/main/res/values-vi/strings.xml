@@ -807,6 +807,9 @@
     <string name="link_open_new_tab_background">Mở thẻ mới ở nền</string>
     <string name="link_open_in_new_tab_in_group">Mở trong thẻ mới trong nhóm</string>
     <string name="link_open_incognito">Mở ở chế độ ẩn danh</string>
+    <string name="open_in_new_tabs">Mở trong các thẻ mới</string>
+    <string name="open_in_incognito_tabs">Mở trong các thẻ ẩn danh</string>
+    <string name="bookmarks_open_all_in_new_tabs">Mở tất cả trong các thẻ mới</string>
     <string name="link_open_in_normal_tab">Mở trong thẻ thường</string>
     <string name="link_preview_page">Xem trước trang</string>
     <string name="preview_link_open_in_current_tab">Mở trong thẻ hiện tại</string>

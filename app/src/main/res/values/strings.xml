@@ -1000,6 +1000,9 @@
     <string name="link_open_new_tab_background">Open new tab in background</string>
     <string name="link_open_in_new_tab_in_group">Open in new tab in group</string>
     <string name="link_open_incognito">Open in incognito</string>
+    <string name="open_in_new_tabs">Open in new tabs</string>
+    <string name="open_in_incognito_tabs">Open in incognito tabs</string>
+    <string name="bookmarks_open_all_in_new_tabs">Open all in new tabs</string>
     <string name="link_open_in_normal_tab">Open in normal tab</string>
     <string name="link_preview_page">Preview page</string>
     <string name="preview_link_open_in_current_tab">Open in current tab</string>

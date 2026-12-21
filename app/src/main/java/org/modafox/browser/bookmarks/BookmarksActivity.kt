@@ -59,6 +59,10 @@ class BookmarksActivity : ModaFoxActivity() {
                     hideSystemNavigation = hideSystemNavigation,
                     onExit = { finish() },
                     onOpenItem = { item -> openBookmark(item) },
+                    onOpenInNewTab = { item -> openUrls(listOf(item.url), org.modafox.browser.browser.MainActivity.OPEN_TARGET_NEW_TAB) },
+                    onOpenInIncognito = { item -> openUrls(listOf(item.url), org.modafox.browser.browser.MainActivity.OPEN_TARGET_INCOGNITO) },
+                    onOpenUrlsInNewTabs = { urls -> openUrls(urls, org.modafox.browser.browser.MainActivity.OPEN_TARGET_NEW_TAB) },
+                    onOpenUrlsInIncognitoTabs = { urls -> openUrls(urls, org.modafox.browser.browser.MainActivity.OPEN_TARGET_INCOGNITO) },
                     onDeleteSelectedClick = { showDeleteConfirm() },
                     onDeleteBookmark = { item -> deleteSingleBookmark(item) },
                     onDeleteFolder = { folder -> showDeleteSingleFolderConfirm(folder) },
@@ -91,9 +95,13 @@ class BookmarksActivity : ModaFoxActivity() {
     }
 
     private fun openBookmark(item: Bookmark) {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(item.url))
-        intent.setPackage(packageName)
-        startActivity(intent)
+        openUrls(listOf(item.url), org.modafox.browser.browser.MainActivity.OPEN_TARGET_CURRENT)
+    }
+
+    private fun openUrls(urls: List<String>, target: String) {
+        val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (clean.isEmpty()) return
+        startActivity(org.modafox.browser.browser.MainActivity.createOpenUrlsIntent(this, clean, target))
         finish()
     }
 

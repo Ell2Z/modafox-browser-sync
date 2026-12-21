@@ -807,6 +807,9 @@
     <string name="link_open_new_tab_background">在后台打开新标签页</string>
     <string name="link_open_in_new_tab_in_group">在分组的新标签页中打开</string>
     <string name="link_open_incognito">在无痕标签页中打开</string>
+    <string name="open_in_new_tabs">在新标签页中打开全部</string>
+    <string name="open_in_incognito_tabs">在无痕标签页中打开全部</string>
+    <string name="bookmarks_open_all_in_new_tabs">在新标签页中全部打开</string>
     <string name="link_open_in_normal_tab">在普通标签页中打开</string>
     <string name="link_preview_page">预览网页</string>
     <string name="preview_link_open_in_current_tab">在当前标签页中打开</string>

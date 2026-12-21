@@ -2,6 +2,7 @@ package org.modafox.browser.bookmarks
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -18,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.modafox.browser.R
+import org.modafox.browser.ui.IncognitoIcon
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.ListSortOrder
 import org.modafox.browser.ui.listscreen.PopupShape
@@ -89,6 +91,9 @@ fun BookmarksMoreMenu(
 fun BookmarksSelectionItemOptionsMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
+    openUrlCount: Int,
+    onOpenInNewTabs: () -> Unit,
+    onOpenInIncognitoTabs: () -> Unit,
     onMoveTo: () -> Unit,
     showRename: Boolean,
     onRename: () -> Unit,
@@ -104,6 +109,23 @@ fun BookmarksSelectionItemOptionsMenu(
         shape = PopupShape,
         containerColor = colors.popupBackground
     ) {
+        if (openUrlCount > 0) {
+            ListMenuItem(
+                Icons.AutoMirrored.Filled.OpenInNew,
+                stringResource(if (openUrlCount > 1) R.string.open_in_new_tabs else R.string.link_open_in_new_tab),
+                checked = false
+            ) {
+                onDismiss(); onOpenInNewTabs()
+            }
+            ListMenuItem(
+                IncognitoIcon,
+                stringResource(if (openUrlCount > 1) R.string.open_in_incognito_tabs else R.string.link_open_incognito),
+                checked = false
+            ) {
+                onDismiss(); onOpenInIncognitoTabs()
+            }
+            HorizontalDivider(color = colors.divider)
+        }
         ListMenuItem(Icons.AutoMirrored.Filled.DriveFileMove, stringResource(R.string.bookmarks_move_to), checked = false) {
             onDismiss(); onMoveTo()
         }
@@ -132,6 +154,8 @@ fun BookmarksSelectionItemOptionsMenu(
 fun BookmarkItemContextMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
+    onOpenInNewTab: () -> Unit,
+    onOpenInIncognito: () -> Unit,
     onEdit: () -> Unit,
     onCopyLink: () -> Unit,
     onShare: () -> Unit,
@@ -145,6 +169,13 @@ fun BookmarkItemContextMenu(
         shape = PopupShape,
         containerColor = colors.popupBackground
     ) {
+        ListMenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.link_open_in_new_tab), checked = false) {
+            onDismiss(); onOpenInNewTab()
+        }
+        ListMenuItem(IncognitoIcon, stringResource(R.string.link_open_incognito), checked = false) {
+            onDismiss(); onOpenInIncognito()
+        }
+        HorizontalDivider(color = colors.divider)
         ListMenuItem(Icons.Filled.Edit, stringResource(R.string.bookmarks_edit_bookmark), checked = false) {
             onDismiss(); onEdit()
         }
@@ -168,6 +199,8 @@ fun BookmarkItemContextMenu(
 fun FolderItemContextMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
+    showOpenAll: Boolean,
+    onOpenAllInNewTabs: () -> Unit,
     onRename: () -> Unit,
     onMoveTo: () -> Unit,
     onDelete: () -> Unit
@@ -179,6 +212,12 @@ fun FolderItemContextMenu(
         shape = PopupShape,
         containerColor = colors.popupBackground
     ) {
+        if (showOpenAll) {
+            ListMenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.bookmarks_open_all_in_new_tabs), checked = false) {
+                onDismiss(); onOpenAllInNewTabs()
+            }
+            HorizontalDivider(color = colors.divider)
+        }
         ListMenuItem(Icons.Filled.Edit, stringResource(R.string.bookmarks_rename_folder), checked = false) {
             onDismiss(); onRename()
         }

@@ -842,6 +842,9 @@
     <string name="link_open_new_tab_background">Открыть новую вкладку в фоне</string>
     <string name="link_open_in_new_tab_in_group">Открыть в новой вкладке в группе</string>
     <string name="link_open_incognito">Открыть в инкогнито</string>
+    <string name="open_in_new_tabs">Открыть в новых вкладках</string>
+    <string name="open_in_incognito_tabs">Открыть во вкладках инкогнито</string>
+    <string name="bookmarks_open_all_in_new_tabs">Открыть все в новых вкладках</string>
     <string name="link_open_in_normal_tab">Открыть в обычной вкладке</string>
     <string name="link_preview_page">Просмотреть страницу</string>
     <string name="preview_link_open_in_current_tab">Открыть в текущей вкладке</string>

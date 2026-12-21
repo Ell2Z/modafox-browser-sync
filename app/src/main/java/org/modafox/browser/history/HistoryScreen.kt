@@ -1,4 +1,5 @@
 package org.modafox.browser.history
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Close
@@ -47,7 +48,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,7 +66,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material3.HorizontalDivider
 import org.modafox.browser.ui.AdaptiveWidthContainer
+import org.modafox.browser.ui.IncognitoIcon
 import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.listscreen.ModaFoxSearchField
 import org.modafox.browser.ui.listscreen.ListFastScroller
@@ -110,6 +116,10 @@ fun HistoryScreen(
     maxContentWidth: Dp?,
     onExit: () -> Unit,
     onOpenItem: (HistoryItem) -> Unit,
+    onOpenInNewTab: (HistoryItem) -> Unit,
+    onOpenInIncognito: (HistoryItem) -> Unit,
+    onOpenSelectedInNewTabs: (List<HistoryItem>) -> Unit,
+    onOpenSelectedInIncognitoTabs: (List<HistoryItem>) -> Unit,
     onDeleteItem: (HistoryItem) -> Unit,
     onDeleteSelectedClick: () -> Unit,
     onClearAllClick: () -> Unit,
@@ -118,6 +128,10 @@ fun HistoryScreen(
     val colors = LocalModaFoxColors.current
     val displayed = remember(state.items, state.searchQuery, state.sortKey, state.sortOrder) {
         filterAndSortHistory(state.items, state.searchQuery, state.sortKey, state.sortOrder)
+    }
+    val selectedItems = remember(state.items, state.selectedKeys) {
+        if (state.selectedKeys.isEmpty()) emptyList()
+        else state.items.filter { it.query in state.selectedKeys }
     }
     val entries = remember(displayed, state.sortKey) { buildHistoryEntries(displayed, state.sortKey) }
     val listState = rememberLazyListState()
@@ -139,6 +153,17 @@ fun HistoryScreen(
                 onBack = ::handleBack,
                 onSelectAll = { state.selectAll(displayed) },
                 onInvertSelection = { state.invertSelection(displayed) },
+                selectedCount = selectedItems.size,
+                onOpenSelectedInNewTabs = {
+                    val itemsToOpen = selectedItems
+                    state.exitSelectionMode()
+                    onOpenSelectedInNewTabs(itemsToOpen)
+                },
+                onOpenSelectedInIncognitoTabs = {
+                    val itemsToOpen = selectedItems
+                    state.exitSelectionMode()
+                    onOpenSelectedInIncognitoTabs(itemsToOpen)
+                },
                 onClearAllClick = onClearAllClick,
                 onDeleteBrowsingDataClick = onDeleteBrowsingDataClick
             )
@@ -179,6 +204,8 @@ fun HistoryScreen(
                                                     state.selectedKeys = state.selectedKeys + entry.item.query
                                                 }
                                             },
+                                            onOpenInNewTab = { onOpenInNewTab(entry.item) },
+                                            onOpenInIncognito = { onOpenInIncognito(entry.item) },
                                             onDelete = { onDeleteItem(entry.item) },
                                             modifier = Modifier.animateItem()
                                         )
@@ -222,6 +249,9 @@ private fun HistoryToolbar(
     onBack: () -> Unit,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
+    selectedCount: Int,
+    onOpenSelectedInNewTabs: () -> Unit,
+    onOpenSelectedInIncognitoTabs: () -> Unit,
     onClearAllClick: () -> Unit,
     onDeleteBrowsingDataClick: () -> Unit
 ) {
@@ -301,6 +331,36 @@ private fun HistoryToolbar(
                         onDeselectAll = { state.deselectAll() }
                     )
                 }
+                if (selectedCount > 0) {
+                    Box {
+                        IconButton(onClick = { state.selectionItemOptionsMenuOpen = true }) {
+                            Icon(androidx.compose.material.icons.Icons.Filled.MoreVert, contentDescription = stringResource(R.string.history_more_options), tint = colors.primary)
+                        }
+                        DropdownMenu(
+                            expanded = state.selectionItemOptionsMenuOpen,
+                            onDismissRequest = { state.selectionItemOptionsMenuOpen = false },
+                            shape = PopupShape,
+                            containerColor = colors.popupBackground
+                        ) {
+                            ListMenuItem(
+                                Icons.AutoMirrored.Filled.OpenInNew,
+                                stringResource(if (selectedCount > 1) R.string.open_in_new_tabs else R.string.link_open_in_new_tab),
+                                checked = false
+                            ) {
+                                state.selectionItemOptionsMenuOpen = false
+                                onOpenSelectedInNewTabs()
+                            }
+                            ListMenuItem(
+                                IncognitoIcon,
+                                stringResource(if (selectedCount > 1) R.string.open_in_incognito_tabs else R.string.link_open_incognito),
+                                checked = false
+                            ) {
+                                state.selectionItemOptionsMenuOpen = false
+                                onOpenSelectedInIncognitoTabs()
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -358,11 +418,14 @@ private fun HistoryRow(
     isInSelectionMode: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    onOpenInNewTab: () -> Unit,
+    onOpenInIncognito: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
     val context = LocalContext.current
+    var menuOpen by remember(item.query) { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val isUrl = isHistoryUrl(item)
     val readableUrl = remember(item.query) { readableHistoryUrl(item.query) }
@@ -433,13 +496,35 @@ private fun HistoryRow(
         if (isInSelectionMode) {
             Spacer(Modifier.width(12.dp))
         } else {
-            IconButton(onClick = onDelete) {
-                Icon(
-                    androidx.compose.material.icons.Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.history_delete_desc),
-                    tint = colors.secondaryText,
-                    modifier = Modifier.size(20.dp)
-                )
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(
+                        androidx.compose.material.icons.Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.history_more_options),
+                        tint = colors.secondaryText,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuOpen,
+                    onDismissRequest = { menuOpen = false },
+                    shape = PopupShape,
+                    containerColor = colors.popupBackground
+                ) {
+                    ListMenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.link_open_in_new_tab), checked = false) {
+                        menuOpen = false
+                        onOpenInNewTab()
+                    }
+                    ListMenuItem(IncognitoIcon, stringResource(R.string.link_open_incognito), checked = false) {
+                        menuOpen = false
+                        onOpenInIncognito()
+                    }
+                    HorizontalDivider(color = colors.divider)
+                    ListMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, stringResource(R.string.action_delete), checked = false) {
+                        menuOpen = false
+                        onDelete()
+                    }
+                }
             }
         }
     }

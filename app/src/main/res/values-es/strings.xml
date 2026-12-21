@@ -836,6 +836,9 @@
     <string name="link_open_new_tab_background">Abrir nueva pestaña en segundo plano</string>
     <string name="link_open_in_new_tab_in_group">Abrir en una pestaña nueva del grupo</string>
     <string name="link_open_incognito">Abrir en incógnito</string>
+    <string name="open_in_new_tabs">Abrir en nuevas pestañas</string>
+    <string name="open_in_incognito_tabs">Abrir en pestañas de incógnito</string>
+    <string name="bookmarks_open_all_in_new_tabs">Abrir todo en nuevas pestañas</string>
     <string name="link_open_in_normal_tab">Abrir en una pestaña normal</string>
     <string name="link_preview_page">Vista previa de la página</string>
     <string name="preview_link_open_in_current_tab">Abrir en la pestaña actual</string>

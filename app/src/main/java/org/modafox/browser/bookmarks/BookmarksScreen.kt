@@ -128,6 +128,10 @@ fun BookmarksScreen(
     hideSystemNavigation: Boolean,
     onExit: () -> Unit,
     onOpenItem: (Bookmark) -> Unit,
+    onOpenInNewTab: (Bookmark) -> Unit,
+    onOpenInIncognito: (Bookmark) -> Unit,
+    onOpenUrlsInNewTabs: (List<String>) -> Unit,
+    onOpenUrlsInIncognitoTabs: (List<String>) -> Unit,
     onDeleteSelectedClick: () -> Unit,
     onDeleteBookmark: (Bookmark) -> Unit,
     onDeleteFolder: (BookmarkFolder) -> Unit,
@@ -245,6 +249,21 @@ fun BookmarksScreen(
     val singleSelectedFolder = state.singleSelectedFolder
     val singleSelectedBookmark = state.singleSelectedBookmark
 
+    fun folderBookmarkUrls(folderId: Long): List<String> {
+        val scopeIds = setOf(folderId) + collectDescendantIds(state.allFolders, setOf(folderId))
+        return state.allBookmarks.filter { it.folderId in scopeIds }.map { it.url }
+    }
+
+    val selectedBookmarkUrls = remember(state.selectedKeys, state.allBookmarks, state.allFolders) {
+        val directUrls = state.selectedKeys.filterIsInstance<BookmarkEntryKey.Item>().map { it.url }
+        val selectedFolderIds = state.selectedFolderIds
+        val scopeFolderIds = if (selectedFolderIds.isEmpty()) emptySet()
+        else selectedFolderIds + collectDescendantIds(state.allFolders, selectedFolderIds)
+        val folderUrls = if (scopeFolderIds.isEmpty()) emptyList()
+        else state.allBookmarks.filter { it.folderId in scopeFolderIds }.map { it.url }
+        (directUrls + folderUrls).distinct()
+    }
+
     val listState = rememberLazyListState()
     val fastScrollerInteractive = !state.isSearchMode && state.sortKey == BookmarksSortKey.TITLE
     val showDeleteFab = state.isInSelectionMode && state.selectedKeys.isNotEmpty()
@@ -278,6 +297,17 @@ fun BookmarksScreen(
                 onBack = ::handleBack,
                 onSelectAll = { state.selectAll(displayedFolders, displayedBookmarks) },
                 onInvertSelection = { state.invertSelection(displayedFolders, displayedBookmarks) },
+                openUrlCount = selectedBookmarkUrls.size,
+                onOpenInNewTabsClick = {
+                    val urls = selectedBookmarkUrls
+                    state.exitSelectionMode()
+                    onOpenUrlsInNewTabs(urls)
+                },
+                onOpenInIncognitoTabsClick = {
+                    val urls = selectedBookmarkUrls
+                    state.exitSelectionMode()
+                    onOpenUrlsInIncognitoTabs(urls)
+                },
                 onMoveToClick = { openMoveDialog() },
                 showRename = singleSelectedFolder != null,
                 onRenameClick = { state.renameFolderTarget = singleSelectedFolder },
@@ -322,6 +352,9 @@ fun BookmarksScreen(
                                         )
                                         is BookmarksEntry.FolderItem -> {
                                             val key = BookmarkEntryKey.Folder(entry.folder.id)
+                                            val folderUrls = remember(entry.folder.id, state.allBookmarks, state.allFolders) {
+                                                folderBookmarkUrls(entry.folder.id)
+                                            }
                                             FolderRow(
                                                 folder = entry.folder,
                                                 itemCount = folderItemCounts[entry.folder.id] ?: 0,
@@ -329,6 +362,8 @@ fun BookmarksScreen(
                                                 shape = groupShape(entry.isFirst, entry.isLast),
                                                 isSelected = key in state.selectedKeys,
                                                 isInSelectionMode = state.isInSelectionMode,
+                                                showOpenAll = folderUrls.isNotEmpty(),
+                                                onOpenAllInNewTabs = { onOpenUrlsInNewTabs(folderUrls) },
                                                 onClick = {
                                                     if (state.isInSelectionMode) {
                                                         state.toggleSelection(key)
@@ -365,6 +400,8 @@ fun BookmarksScreen(
                                                     if (!state.isInSelectionMode) state.enterSelectionWith(key)
                                                     else if (key !in state.selectedKeys) state.selectedKeys = state.selectedKeys + key
                                                 },
+                                                onOpenInNewTab = { onOpenInNewTab(entry.bookmark) },
+                                                onOpenInIncognito = { onOpenInIncognito(entry.bookmark) },
                                                 onEdit = { state.editBookmarkTarget = entry.bookmark },
                                                 onCopyLink = { onCopyLink(entry.bookmark) },
                                                 onShare = { onShareBookmark(entry.bookmark) },
@@ -593,6 +630,9 @@ private fun BookmarksToolbar(
     onBack: () -> Unit,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
+    openUrlCount: Int,
+    onOpenInNewTabsClick: () -> Unit,
+    onOpenInIncognitoTabsClick: () -> Unit,
     onMoveToClick: () -> Unit,
     showRename: Boolean,
     onRenameClick: () -> Unit,
@@ -690,6 +730,9 @@ private fun BookmarksToolbar(
                     BookmarksSelectionItemOptionsMenu(
                         expanded = state.selectionItemOptionsMenuOpen,
                         onDismiss = { state.selectionItemOptionsMenuOpen = false },
+                        openUrlCount = openUrlCount,
+                        onOpenInNewTabs = onOpenInNewTabsClick,
+                        onOpenInIncognitoTabs = onOpenInIncognitoTabsClick,
                         onMoveTo = onMoveToClick,
                         showRename = showRename,
                         onRename = onRenameClick,
@@ -712,6 +755,8 @@ private fun FolderRow(
     shape: Shape,
     isSelected: Boolean,
     isInSelectionMode: Boolean,
+    showOpenAll: Boolean,
+    onOpenAllInNewTabs: () -> Unit,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onRename: () -> Unit,
@@ -786,6 +831,8 @@ private fun FolderRow(
                 FolderItemContextMenu(
                     expanded = menuOpen,
                     onDismiss = { menuOpen = false },
+                    showOpenAll = showOpenAll,
+                    onOpenAllInNewTabs = onOpenAllInNewTabs,
                     onRename = onRename,
                     onMoveTo = onMoveTo,
                     onDelete = onDelete
@@ -804,6 +851,8 @@ private fun BookmarkRow(
     isInSelectionMode: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    onOpenInNewTab: () -> Unit,
+    onOpenInIncognito: () -> Unit,
     onEdit: () -> Unit,
     onCopyLink: () -> Unit,
     onShare: () -> Unit,
@@ -903,6 +952,8 @@ private fun BookmarkRow(
                 BookmarkItemContextMenu(
                     expanded = menuOpen,
                     onDismiss = { menuOpen = false },
+                    onOpenInNewTab = onOpenInNewTab,
+                    onOpenInIncognito = onOpenInIncognito,
                     onEdit = onEdit,
                     onCopyLink = onCopyLink,
                     onShare = onShare,

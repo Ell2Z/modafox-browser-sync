@@ -837,6 +837,9 @@
     <string name="link_open_new_tab_background">فتح علامة تبويب جديدة في الخلفية</string>
     <string name="link_open_in_new_tab_in_group">فتح في علامة تبويب جديدة ضمن المجموعة</string>
     <string name="link_open_incognito">فتح في التصفح المتخفي</string>
+    <string name="open_in_new_tabs">فتح في علامات تبويب جديدة</string>
+    <string name="open_in_incognito_tabs">فتح في علامات تبويب متخفية</string>
+    <string name="bookmarks_open_all_in_new_tabs">فتح الكل في علامات تبويب جديدة</string>
     <string name="link_open_in_normal_tab">فتح في علامة تبويب عادية</string>
     <string name="link_preview_page">معاينة الصفحة</string>
     <string name="preview_link_open_in_current_tab">فتح في علامة التبويب الحالية</string>

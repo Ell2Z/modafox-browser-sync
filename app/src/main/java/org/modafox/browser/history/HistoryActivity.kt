@@ -64,6 +64,10 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
                     maxContentWidth = maxContentWidth,
                     onExit = { finish() },
                     onOpenItem = { item -> openHistoryItem(item) },
+                    onOpenInNewTab = { item -> openHistoryItems(listOf(item), org.modafox.browser.browser.MainActivity.OPEN_TARGET_NEW_TAB) },
+                    onOpenInIncognito = { item -> openHistoryItems(listOf(item), org.modafox.browser.browser.MainActivity.OPEN_TARGET_INCOGNITO) },
+                    onOpenSelectedInNewTabs = { items -> openHistoryItems(items, org.modafox.browser.browser.MainActivity.OPEN_TARGET_NEW_TAB) },
+                    onOpenSelectedInIncognitoTabs = { items -> openHistoryItems(items, org.modafox.browser.browser.MainActivity.OPEN_TARGET_INCOGNITO) },
                     onDeleteItem = { item -> deleteItem(item) },
                     onDeleteSelectedClick = { showDeleteConfirm() },
                     onClearAllClick = { showClearAllConfirm() },
@@ -92,15 +96,21 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
         }
     }
 
-    private fun openHistoryItem(item: HistoryItem) {
-        val url = if (item.query.startsWith("http")) {
+    private fun resolveHistoryUrl(item: HistoryItem): String =
+        if (item.query.startsWith("http")) {
             item.query
         } else {
             org.modafox.browser.browser.searchQueryUrlFor(prefs, org.modafox.browser.browser.searchEngineFor(prefs), Uri.encode(item.query))
         }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        intent.setPackage(packageName)
-        startActivity(intent)
+
+    private fun openHistoryItem(item: HistoryItem) {
+        openHistoryItems(listOf(item), org.modafox.browser.browser.MainActivity.OPEN_TARGET_CURRENT)
+    }
+
+    private fun openHistoryItems(items: List<HistoryItem>, target: String) {
+        val urls = items.map(::resolveHistoryUrl).filter { it.isNotBlank() }.distinct()
+        if (urls.isEmpty()) return
+        startActivity(org.modafox.browser.browser.MainActivity.createOpenUrlsIntent(this, urls, target))
         finish()
     }
 

@@ -830,6 +830,9 @@
     <string name="link_open_new_tab_background">Buksan ang bagong tab sa background</string>
     <string name="link_open_in_new_tab_in_group">Buksan sa bagong tab sa grupo</string>
     <string name="link_open_incognito">Buksan sa incognito</string>
+    <string name="open_in_new_tabs">Buksan sa mga bagong tab</string>
+    <string name="open_in_incognito_tabs">Buksan sa mga incognito tab</string>
+    <string name="bookmarks_open_all_in_new_tabs">Buksan lahat sa mga bagong tab</string>
     <string name="link_open_in_normal_tab">Buksan sa normal na tab</string>
     <string name="link_preview_page">I-preview ang pahina</string>
     <string name="preview_link_open_in_current_tab">Buksan sa kasalukuyang tab</string>
