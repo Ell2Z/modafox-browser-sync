@@ -668,7 +668,6 @@
     <string name="setup_addon_ublock">Bloque les pubs, les traqueurs et les sites malveillants tout en gardant les pages rapides</string>
     <string name="setup_addon_google_search_fixer">Corrige la mise en page de Google Search pour retrouver l\'expérience moderne de Chrome mobile</string>
     <string name="setup_addon_darkreader">Applique un thème sombre agréable à tous les sites web</string>
-    <string name="setup_addon_bitwarden">Gestionnaire de mots de passe open source qui remplit vos identifiants</string>
     <string name="setup_addon_sponsorblock">Passe les segments sponsorisés et les intros des vidéos YouTube</string>
     <string name="setup_addon_cookies">Supprime les bandeaux de consentement aux cookies sur la plupart des sites</string>
     <string name="setup_addon_twp">Traduit les pages web complètes en temps réel avec Google ou Yandex</string>

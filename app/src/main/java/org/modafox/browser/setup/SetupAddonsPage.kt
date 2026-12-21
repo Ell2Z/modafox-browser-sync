@@ -9,7 +9,6 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Cookie
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.FastForward
-import androidx.compose.material.icons.outlined.Password
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.runtime.Composable
@@ -46,7 +45,6 @@ internal val SetupAddons = listOf(
     SetupAddon("addon@darkreader.org", "darkreader", R.string.setup_addon_darkreader_name, R.string.setup_addon_darkreader, Icons.Outlined.DarkMode, true),
     SetupAddon("sponsorBlocker@ajay.app", "sponsorblock", R.string.setup_addon_sponsorblock_name, R.string.setup_addon_sponsorblock, Icons.Outlined.FastForward, true),
     SetupAddon("{58c32ac4-0d6c-4d6f-ae2c-96aaf8ffcb66}", "google-search-fixer", R.string.setup_addon_google_search_fixer_name, R.string.setup_addon_google_search_fixer, Icons.Outlined.Search, false),
-    SetupAddon("{446900e4-71c2-419f-a6a7-df9c091e268b}", "bitwarden-password-manager", R.string.setup_addon_bitwarden_name, R.string.setup_addon_bitwarden, Icons.Outlined.Password, false),
     SetupAddon("idcac-pub@guus.ninja", "istilldontcareaboutcookies", R.string.setup_addon_cookies_name, R.string.setup_addon_cookies, Icons.Outlined.Cookie, false),
     SetupAddon("{036a55b4-5e72-4d05-a06c-cba2dfcc134a}", "traduzir-paginas-web", R.string.setup_addon_twp_name, R.string.setup_addon_twp, Icons.Outlined.Translate, false),
     SetupAddon("{aecec67f-0d10-4fa7-b7c7-609a2db280cf}", "violentmonkey", R.string.setup_addon_violentmonkey_name, R.string.setup_addon_violentmonkey, Icons.Outlined.Code, false)

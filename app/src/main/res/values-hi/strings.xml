@@ -679,7 +679,6 @@
     <string name="setup_addon_ublock">पेज को तेज़ रखते हुए विज्ञापन, ट्रैकर और मैलवेयर साइटें ब्लॉक करता है</string>
     <string name="setup_addon_google_search_fixer">आधुनिक मोबाइल Chrome जैसा अनुभव देने के लिए Google Search लेआउट को ठीक करता है</string>
     <string name="setup_addon_darkreader">हर वेबसाइट को आंखों के लिए आरामदायक डार्क थीम देता है</string>
-    <string name="setup_addon_bitwarden">ओपन-सोर्स पासवर्ड मैनेजर, जो आपकी लॉगिन जानकारी भर देता है</string>
     <string name="setup_addon_sponsorblock">YouTube वीडियो में स्पॉन्सर वाले हिस्से और इंट्रो छोड़ देता है</string>
     <string name="setup_addon_cookies">ज़्यादातर वेबसाइटों पर कुकी सहमति वाले पॉप-अप हटा देता है</string>
     <string name="setup_addon_twp">Google या Yandex की मदद से पूरे वेब पेज का रीयल-टाइम में अनुवाद करता है</string>

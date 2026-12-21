@@ -668,7 +668,6 @@
     <string name="setup_addon_ublock">Blockiert Werbung, Tracker und Malware-Seiten und hält Seiten dabei schnell</string>
     <string name="setup_addon_google_search_fixer">Passt das Google-Suche-Layout an die moderne mobile Chrome-Ansicht an</string>
     <string name="setup_addon_darkreader">Gibt jeder Website ein augenschonendes dunkles Design</string>
-    <string name="setup_addon_bitwarden">Open-Source-Passwortmanager, der deine Anmeldedaten ausfüllt</string>
     <string name="setup_addon_sponsorblock">Überspringt Sponsorenabschnitte und Intros in YouTube-Videos</string>
     <string name="setup_addon_cookies">Entfernt Cookie-Banner auf den meisten Websites</string>
     <string name="setup_addon_twp">Übersetzt ganze Webseiten in Echtzeit mit Google oder Yandex</string>

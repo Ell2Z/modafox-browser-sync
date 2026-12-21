@@ -683,7 +683,6 @@
     <string name="setup_addon_ublock">Bloquea anuncios, rastreadores y sitios con malware sin ralentizar las páginas</string>
     <string name="setup_addon_google_search_fixer">Corrige el diseño de la Búsqueda de Google para igualar la experiencia moderna de Chrome móvil</string>
     <string name="setup_addon_darkreader">Pone un tema oscuro agradable a cualquier sitio web</string>
-    <string name="setup_addon_bitwarden">Gestor de contraseñas de código abierto que rellena tus inicios de sesión</string>
     <string name="setup_addon_sponsorblock">Se salta los patrocinios y las intros de los vídeos de YouTube</string>
     <string name="setup_addon_cookies">Elimina los avisos de cookies en la mayoría de los sitios</string>
     <string name="setup_addon_twp">Traduce páginas web completas en tiempo real con Google o Yandex</string>

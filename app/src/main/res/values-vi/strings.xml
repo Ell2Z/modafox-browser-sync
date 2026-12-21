@@ -664,7 +664,6 @@
     <string name="setup_addon_ublock">Chặn quảng cáo, trình theo dõi và trang độc hại mà vẫn giữ trang tải nhanh</string>
     <string name="setup_addon_google_search_fixer">Khắc phục giao diện Google Tìm kiếm để hiển thị hiện đại như trên Chrome di động</string>
     <string name="setup_addon_darkreader">Mang giao diện tối dễ chịu cho mọi trang web</string>
-    <string name="setup_addon_bitwarden">Trình quản lý mật khẩu mã nguồn mở, tự điền thông tin đăng nhập</string>
     <string name="setup_addon_sponsorblock">Bỏ qua đoạn quảng cáo tài trợ và phần mở đầu trong video YouTube</string>
     <string name="setup_addon_cookies">Loại bỏ cửa sổ xin chấp nhận cookie trên hầu hết các trang web</string>
     <string name="setup_addon_twp">Dịch toàn bộ trang web theo thời gian thực bằng Google hoặc Yandex</string>

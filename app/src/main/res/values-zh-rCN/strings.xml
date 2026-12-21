@@ -664,7 +664,6 @@
     <string name="setup_addon_ublock">拦截广告、跟踪器和恶意网站，同时保持网页加载飞快</string>
     <string name="setup_addon_google_search_fixer">修复 Google 搜索页面布局，提供与现代移动版 Chrome 一致的搜索体验</string>
     <string name="setup_addon_darkreader">为每个网站加上舒适的深色主题</string>
-    <string name="setup_addon_bitwarden">开源密码管理器，自动填写您的登录信息</string>
     <string name="setup_addon_sponsorblock">自动跳过 YouTube 视频中的赞助片段和片头</string>
     <string name="setup_addon_cookies">去除大多数网站上的 Cookie 同意弹窗</string>
     <string name="setup_addon_twp">使用 Google 或 Yandex 实时翻译整个网页</string>

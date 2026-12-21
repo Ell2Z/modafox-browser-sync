@@ -675,7 +675,6 @@
     <string name="setup_addon_ublock">Memblokir iklan, pelacak, dan situs malware sambil menjaga halaman tetap cepat</string>
     <string name="setup_addon_google_search_fixer">Memperbaiki tata letak Google Search agar sesuai dengan tampilan Chrome seluler modern</string>
     <string name="setup_addon_darkreader">Memberi setiap situs web tema gelap yang nyaman di mata</string>
-    <string name="setup_addon_bitwarden">Pengelola kata sandi sumber terbuka yang mengisi info login Anda</string>
     <string name="setup_addon_sponsorblock">Melewati segmen sponsor dan intro di video YouTube</string>
     <string name="setup_addon_cookies">Menyingkirkan pop-up persetujuan cookie di sebagian besar situs web</string>
     <string name="setup_addon_twp">Menerjemahkan seluruh halaman web secara real time dengan Google atau Yandex</string>

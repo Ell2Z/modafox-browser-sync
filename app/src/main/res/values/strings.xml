@@ -830,7 +830,6 @@
     <string name="setup_addon_ublock">Blocks ads, trackers and malware sites while keeping pages fast</string>
     <string name="setup_addon_google_search_fixer">Fixes Google Search layout to match the modern mobile Chrome experience</string>
     <string name="setup_addon_darkreader">Gives every website a comfortable dark theme</string>
-    <string name="setup_addon_bitwarden">Open-source password manager that fills in your logins</string>
     <string name="setup_addon_sponsorblock">Skips sponsor segments and intros in YouTube videos</string>
     <string name="setup_addon_cookies">Gets rid of cookie consent pop-ups on most websites</string>
     <string name="setup_addon_twp">Translates full web pages in real time with Google or Yandex</string>
@@ -838,7 +837,6 @@
     <string name="setup_addon_ublock_name" translatable="false">uBlock Origin</string>
     <string name="setup_addon_google_search_fixer_name" translatable="false">Google Search Fixer</string>
     <string name="setup_addon_darkreader_name" translatable="false">Dark Reader</string>
-    <string name="setup_addon_bitwarden_name" translatable="false">Bitwarden</string>
     <string name="setup_addon_sponsorblock_name" translatable="false">SponsorBlock</string>
     <string name="setup_addon_cookies_name" translatable="false">I still don\'t care about cookies</string>
     <string name="setup_addon_twp_name" translatable="false">TWP - Translate Web Pages</string>

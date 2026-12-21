@@ -68,7 +68,9 @@ fun SetupScreen(activity: SetupActivity, state: SetupUiState) {
         snapshotFlow { pagerState.currentPage }
             .distinctUntilChanged()
             .collect { page ->
-                state.index = page.coerceIn(0, steps.lastIndex)
+                val clamped = page.coerceIn(0, steps.lastIndex)
+                state.index = clamped
+                if (clamped > 0) state.consentChecked = true
             }
     }
 
@@ -142,7 +144,6 @@ fun SetupScreen(activity: SetupActivity, state: SetupUiState) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(pagerHeight),
-                    userScrollEnabled = pagerState.currentPage != 0,
                     contentPadding = PaddingValues(horizontal = horizontalPad),
                     pageSize = PageSize.Fill,
                     beyondViewportPageCount = 1,

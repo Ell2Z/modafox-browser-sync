@@ -684,7 +684,6 @@
     <string name="setup_addon_ublock">يحظر الإعلانات وأدوات التتبع والمواقع الضارة مع الحفاظ على سرعة الصفحات</string>
     <string name="setup_addon_google_search_fixer">يُصلح تخطيط بحث Google ليطابق تجربة Chrome الحديثة على الهاتف</string>
     <string name="setup_addon_darkreader">يمنح كل موقع مظهرًا داكنًا مريحًا للعين</string>
-    <string name="setup_addon_bitwarden">مدير كلمات مرور مفتوح المصدر يملأ بيانات تسجيل الدخول عنك</string>
     <string name="setup_addon_sponsorblock">يتخطى المقاطع الدعائية والمقدمات في فيديوهات YouTube</string>
     <string name="setup_addon_cookies">يتخلص من نوافذ الموافقة على ملفات تعريف الارتباط في معظم المواقع</string>
     <string name="setup_addon_twp">يترجم صفحات الويب بالكامل فورًا عبر Google أو Yandex</string>

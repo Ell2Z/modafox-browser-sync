@@ -687,7 +687,6 @@
     <string name="setup_addon_ublock">Блокирует рекламу, трекеры и вредоносные сайты, не замедляя страницы</string>
     <string name="setup_addon_google_search_fixer">Исправляет интерфейс Google Поиска, возвращая современный мобильный вид как в Chrome</string>
     <string name="setup_addon_darkreader">Делает любой сайт тёмным и комфортным для глаз</string>
-    <string name="setup_addon_bitwarden">Менеджер паролей с открытым кодом, который сам заполняет логины</string>
     <string name="setup_addon_sponsorblock">Пропускает спонсорские вставки и заставки в роликах YouTube</string>
     <string name="setup_addon_cookies">Убирает баннеры согласия на cookie на большинстве сайтов</string>
     <string name="setup_addon_twp">Переводит веб-страницы целиком в реальном времени через Google или Yandex</string>
