@@ -775,7 +775,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         main.removeCallbacks(deepBackgroundTrim)
         org.modafox.browser.browser.webview.ModaFoxGecko.setActivityDelegate(geckoActivityDelegate)
         tabManager.activeTab?.webView?.onResume()
-        if (!isFinishing && !BuildConfig.IS_FOSS && prefs.getBoolean("setup_complete", false)) {
+        if (!isFinishing && !BuildConfig.IS_FOSS && !BuildConfig.DEBUG && prefs.getBoolean("setup_complete", false)) {
             window.decorView.post {
                 if (!isFinishing && !isDestroyed) {
                     UpdateChecker.check(this, silent = true)

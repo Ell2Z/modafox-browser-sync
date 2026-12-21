@@ -20,4 +20,5 @@ object BrandConfig {
     const val CHANGELOG_RAW_URL = "$RAW_BASE_URL/CHANGELOG.md"
 
     const val UPDATE_STABLE_URL = "$RAW_BASE_URL/Update/Stable.json"
+    const val UPDATE_BETA_URL = "$RAW_BASE_URL/Update/Beta.json"
 }

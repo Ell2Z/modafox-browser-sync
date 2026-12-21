@@ -1,0 +1,471 @@
+name: Build & Release Dev
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Dev prerelease bump (ignored when explicit version is provided)'
+        type: choice
+        required: true
+        default: 'beta'
+        options:
+          - 'beta'
+          - 'minor'
+          - 'major'
+      version:
+        description: 'Optional explicit beta version override (e.g. 1.6.1-beta1)'
+        type: string
+        required: false
+        default: ''
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  dev-release:
+    name: Build and Publish Dev APKs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve dev version, versionCode, and changelog base
+        id: info
+        env:
+          GITHUB_REF: ${{ github.ref }}
+          INPUT_BUMP: ${{ inputs.bump }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, re, subprocess, sys
+
+          SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-beta\.?(\d+))?$")
+          MANIFEST = "Update/Beta.json"
+
+          def parse_semver(raw: str):
+              s = raw.strip()
+              if s.startswith("dev-v"):
+                  s = s[5:]
+              elif s.startswith("v"):
+                  s = s[1:]
+              m = SEMVER_RE.match(s)
+              if not m:
+                  raise ValueError(f"Version '{raw}' must match X.Y.Z or X.Y.Z-betaN")
+              major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))
+              beta = int(m.group(4)) if m.group(4) is not None else None
+              if not (0 <= major <= 2100 and 0 <= minor <= 99 and 0 <= patch <= 99):
+                  raise ValueError(f"Version components out of supported bounds: {raw}")
+              if beta is not None and not (0 <= beta <= 98):
+                  raise ValueError(f"Beta number must be between 1 and 98: {raw}")
+              return (major, minor, patch, beta)
+
+          def format_version(major: int, minor: int, patch: int, beta: int) -> str:
+              return f"{major}.{minor}.{patch}-beta{beta}"
+
+          def semver_sort_key(parsed):
+              major, minor, patch, beta = parsed
+              return (major, minor, patch, 99 if beta is None else beta)
+
+          def calc_version_code(parsed) -> int:
+              major, minor, patch, beta = parsed
+              offset = 99 if beta is None else beta
+              return major * 1_000_000 + minor * 10_000 + patch * 100 + offset
+
+          def list_tags(prefix: str):
+              raw = subprocess.check_output(["git", "tag", "--list", f"{prefix}*"], text=True)
+              parsed_tags = []
+              for line in raw.splitlines():
+                  t = line.strip()
+                  if not t:
+                      continue
+                  try:
+                      parsed_tags.append((parse_semver(t), t))
+                  except ValueError:
+                      continue
+              parsed_tags.sort(key=lambda item: semver_sort_key(item[0]))
+              return parsed_tags
+
+          github_ref = os.environ["GITHUB_REF"]
+          if github_ref != "refs/heads/main":
+              print(f"::error::Dev prereleases must run from 'main' (got {github_ref}).")
+              sys.exit(1)
+
+          stable_tags = [(p, t) for p, t in list_tags("v") if p[3] is None]
+          dev_tags = [(p, t) for p, t in list_tags("dev-v") if p[3] is not None and p[3] >= 1]
+
+          manifest_code = 0
+          manifest_parsed = None
+          if os.path.exists(MANIFEST):
+              with open(MANIFEST, "r", encoding="utf-8") as fh:
+                  data = json.load(fh)
+              manifest_code = int(data.get("versionCode", 0))
+              if manifest_code > 0:
+                  try:
+                      mp = parse_semver(str(data.get("version", "")))
+                      if mp[3] is not None and mp[3] >= 1:
+                          manifest_parsed = mp
+                  except ValueError:
+                      manifest_parsed = None
+
+          candidates = []
+          if stable_tags:
+              candidates.append(stable_tags[-1][0])
+          if dev_tags:
+              candidates.append(dev_tags[-1][0])
+          if manifest_parsed is not None:
+              candidates.append(manifest_parsed)
+          if not candidates:
+              gradle_text = open("app/build.gradle.kts", "r", encoding="utf-8").read()
+              m_name = re.search(r'versionName\s*=\s*(?:ciVersionName\s*\?:\s*)?"([^"]+)"', gradle_text)
+              candidates.append(parse_semver(m_name.group(1)) if m_name else (1, 0, 0, None))
+          base = max(candidates, key=semver_sort_key)
+
+          explicit = os.environ.get("INPUT_VERSION", "").strip()
+          if explicit:
+              try:
+                  parsed = parse_semver(explicit)
+              except ValueError as exc:
+                  print(f"::error::{exc}")
+                  sys.exit(1)
+              if parsed[3] is None or parsed[3] < 1:
+                  print(f"::error::Explicit dev version must include -betaN (1..98), e.g. 1.6.1-beta1 (got '{explicit}').")
+                  sys.exit(1)
+          else:
+              bump = os.environ.get("INPUT_BUMP", "beta").strip().split()[0]
+              major, minor, patch, beta = base
+              if bump == "beta":
+                  if beta is not None:
+                      parsed = (major, minor, patch, beta + 1)
+                  else:
+                      parsed = (major, minor, patch + 1, 1)
+              elif bump == "minor":
+                  parsed = (major, minor + 1, 0, 1)
+              elif bump == "major":
+                  parsed = (major + 1, 0, 0, 1)
+              else:
+                  print(f"::error::Unsupported bump option: {bump}")
+                  sys.exit(1)
+
+              if parsed[3] > 98 or parsed[1] > 99 or parsed[2] > 99:
+                  print(f"::error::Derived dev version out of bounds from base {base}: {parsed}. Use an explicit version.")
+                  sys.exit(1)
+
+          version = format_version(*parsed)
+          tag = f"dev-v{version}"
+          version_code = calc_version_code(parsed)
+
+          check_tag = subprocess.run(
+              ["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"],
+              stdout=subprocess.DEVNULL,
+              stderr=subprocess.DEVNULL,
+          )
+          if check_tag.returncode == 0:
+              print(f"::error::Tag {tag} already exists. Choose a higher explicit version.")
+              sys.exit(1)
+
+          if manifest_code > 0 and version_code <= manifest_code:
+              print(
+                  f"::error::Derived versionCode ({version_code}) for {tag} must be greater than "
+                  f"current {MANIFEST} versionCode ({manifest_code})."
+              )
+              sys.exit(1)
+
+          prev_candidates = [item for item in (stable_tags + dev_tags) if semver_sort_key(item[0]) < semver_sort_key(parsed)]
+          prev_candidates.sort(key=lambda item: semver_sort_key(item[0]))
+          prev_tag = prev_candidates[-1][1] if prev_candidates else ""
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"tag={tag}\n")
+              out.write(f"version={version}\n")
+              out.write(f"version_code={version_code}\n")
+              out.write(f"prev_tag={prev_tag}\n")
+              out.write(f"manifest={MANIFEST}\n")
+          print(f"Resolved {tag}: version={version}, versionCode={version_code}, prev_tag={prev_tag or '<none>'}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write(f"### Dev Prerelease {tag}\n\n")
+              summary.write(f"- **Previous tag:** {prev_tag or 'none'}\n")
+              summary.write(f"- **New version:** {version} (`versionCode`: `{version_code}`, channel: `beta`, package: `org.modafox.browser.dev`)\n")
+          PYEOF
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Restore signing keystore
+        run: |
+          printf '%s' "${{ secrets.BASE_64_SIGNING_KEY }}" | tr -d '\n' | base64 -d > app/release_keystore.jks
+
+      - name: Create local.properties
+        run: |
+          printf '%s\n' "${{ secrets.LOCAL_PROPERTIES }}" > local.properties
+
+      - name: Grant Gradle wrapper execute permission
+        run: |
+          chmod +x gradlew
+
+      - name: Cache Gradle Wrapper JAR
+        id: cache-wrapper-jar
+        uses: actions/cache@v6
+        with:
+          path: gradle/wrapper/gradle-wrapper.jar
+          key: gradle-wrapper-jar-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Provision Gradle wrapper JAR if missing
+        if: steps.cache-wrapper-jar.outputs.cache-hit != 'true'
+        run: |
+          GRADLE_VERSION=$(grep -oP '(?<=gradle-)[0-9]+\.[0-9]+(\.[0-9]+)?(?=-bin\.zip)' gradle/wrapper/gradle-wrapper.properties)
+          cp gradle/wrapper/gradle-wrapper.properties /tmp/gradle-wrapper.properties.bak
+          curl -fL -o /tmp/gradle-bin.zip "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip"
+          unzip -q /tmp/gradle-bin.zip -d /tmp/gradle-dist
+          "/tmp/gradle-dist/gradle-${GRADLE_VERSION}/bin/gradle" wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin
+          cp /tmp/gradle-wrapper.properties.bak gradle/wrapper/gradle-wrapper.properties
+
+      - name: Build GitHub dev release APKs
+        run: |
+          ./gradlew assembleGithubDev -PversionCode="${{ steps.info.outputs.version_code }}" -PversionName="${{ steps.info.outputs.version }}"
+
+      - name: Rename APKs
+        id: apks
+        run: |
+          VERSION="${{ steps.info.outputs.version }}"
+          OUT_DIR="app/build/outputs/apk/renamed"
+          mkdir -p "$OUT_DIR"
+
+          SRC_DIR="app/build/outputs/apk/github/dev"
+          for apk in "$SRC_DIR"/*.apk; do
+            fname=$(basename "$apk")
+            if [[ "$fname" == *"arm64-v8a"* ]]; then
+              ARCH="arm64-v8a"
+            elif [[ "$fname" == *"armeabi-v7a"* ]]; then
+              ARCH="armeabi-v7a"
+            elif [[ "$fname" == *"x86_64"* ]]; then
+              ARCH="x86_64"
+            elif [[ "$fname" == *"universal"* ]]; then
+              ARCH="universal"
+            else
+              ARCH="unknown"
+            fi
+            cp "$apk" "$OUT_DIR/ModaFox-Dev-${VERSION}-${ARCH}.apk"
+          done
+
+          echo "apk_dir=$OUT_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Generate dev release notes and update Beta manifest
+        env:
+          CB_VERSION: ${{ steps.info.outputs.version }}
+          CB_TAG: ${{ steps.info.outputs.tag }}
+          CB_PREV_TAG: ${{ steps.info.outputs.prev_tag }}
+          CB_MANIFEST: ${{ steps.info.outputs.manifest }}
+          CB_BASE_URL: "https://github.com/${{ github.repository }}/releases/download/${{ steps.info.outputs.tag }}"
+          VERSION_CODE: ${{ steps.info.outputs.version_code }}
+          APK_DIR: ${{ steps.apks.outputs.apk_dir }}
+        run: |
+          python3 - <<'PYEOF'
+          import glob, hashlib, json, os, re, subprocess
+
+          CONVENTIONAL_RE = re.compile(r"^([a-zA-Z]+)(?:\(([^)]+)\))?(!)?:\s*(.+)$")
+          IGNORED_TYPES = {"chore", "docs", "ci", "style", "test", "build"}
+          SECTION_ORDER = [
+              ("feat", "Features"),
+              ("fix", "Bug Fixes"),
+              ("perf", "Performance"),
+          ]
+
+          def format_desc(desc: str) -> str:
+              desc = desc.strip()
+              if desc and desc[0].islower():
+                  return desc[0].upper() + desc[1:]
+              return desc
+
+          def generate_changelog_body(prev_tag: str) -> str:
+              rev_range = f"{prev_tag}..HEAD" if prev_tag else "HEAD~20..HEAD"
+              res = subprocess.run(
+                  ["git", "log", rev_range, "--no-merges", "--pretty=format:%s%x00%b%x1e"],
+                  text=True,
+                  capture_output=True,
+              )
+              raw_log = res.stdout if res.returncode == 0 else ""
+
+              buckets = {"feat": [], "fix": [], "perf": []}
+              fallback = []
+              seen = set()
+
+              for record in raw_log.split("\x1e"):
+                  record = record.strip()
+                  if not record:
+                      continue
+                  subject, _, body = record.partition("\x00")
+                  subject = subject.strip()
+                  if not subject or "[skip ci]" in subject or "[ci skip]" in subject:
+                      continue
+                  if subject.startswith("update manifest to "):
+                      continue
+
+                  m = CONVENTIONAL_RE.match(subject)
+                  if m:
+                      ctype = m.group(1).lower()
+                      scope = m.group(2).strip() if m.group(2) else None
+                      breaking = bool(m.group(3)) or ("BREAKING CHANGE:" in body)
+                      desc = format_desc(m.group(4))
+                      if ctype in IGNORED_TYPES:
+                          continue
+                      prefix = "**Breaking:** " if breaking else ""
+                      bullet = f"- **{scope}:** {prefix}{desc}" if scope else f"- {prefix}{desc}"
+                      if bullet in seen:
+                          continue
+                      seen.add(bullet)
+                      if ctype in buckets:
+                          buckets[ctype].append(bullet)
+                      else:
+                          fallback.append(bullet)
+                  else:
+                      bullet = f"- {format_desc(subject)}"
+                      if bullet not in seen:
+                          seen.add(bullet)
+                          fallback.append(bullet)
+
+              sections = []
+              for key, title in SECTION_ORDER:
+                  if buckets[key]:
+                      sections.append(f"### {title}\n\n" + "\n".join(buckets[key]))
+              if not sections:
+                  if fallback:
+                      sections.append("### Changes\n\n" + "\n".join(fallback))
+                  else:
+                      sections.append("### Changes\n\n- Maintenance and stability improvements.")
+              return "\n\n".join(sections)
+
+          def sha256_of(path):
+              digest = hashlib.sha256()
+              with open(path, "rb") as fh:
+                  for chunk in iter(lambda: fh.read(1 << 20), b""):
+                      digest.update(chunk)
+              return digest.hexdigest()
+
+          version = os.environ["CB_VERSION"]
+          version_code = int(os.environ["VERSION_CODE"])
+          tag = os.environ["CB_TAG"]
+          prev_tag = os.environ["CB_PREV_TAG"]
+          manifest = os.environ["CB_MANIFEST"]
+          base_url = os.environ["CB_BASE_URL"]
+          apk_dir = os.environ["APK_DIR"]
+
+          changelog_text = generate_changelog_body(prev_tag)
+
+          archs = ["arm64-v8a", "armeabi-v7a", "x86_64", "universal"]
+          downloads = {}
+          sha256_map = {}
+          for arch in archs:
+              apk_name = f"ModaFox-Dev-{version}-{arch}.apk"
+              apk_path = os.path.join(apk_dir, apk_name)
+              if os.path.exists(apk_path):
+                  downloads[arch] = f"{base_url}/{apk_name}"
+                  sha256_map[arch] = sha256_of(apk_path)
+
+          data = {
+              "version": version,
+              "versionCode": version_code,
+              "changelog": changelog_text,
+              "downloads": downloads,
+              "sha256": sha256_map,
+          }
+          with open(manifest, "w", encoding="utf-8") as fh:
+              json.dump(data, fh, indent=2, ensure_ascii=False)
+              fh.write("\n")
+
+          apk_paths = sorted(glob.glob(os.path.join(apk_dir, "*.apk")))
+          checksum_lines = [f"{sha256_of(p)}  {os.path.basename(p)}" for p in apk_paths]
+          checksum_file = os.path.join(apk_dir, "SHA256SUMS.txt")
+          with open(checksum_file, "w", encoding="utf-8", newline="\n") as fh:
+              fh.write("\n".join(checksum_lines) + "\n")
+
+          notes_header = (
+              "> **Dev Prerelease** (`org.modafox.browser.dev`) — installs side-by-side with Stable "
+              "and updates via the Beta channel (`Update/Beta.json`).\n\n"
+          )
+          with open("release_notes.md", "w", encoding="utf-8") as fh:
+              fh.write(notes_header + changelog_text + "\n")
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write(f"## ModaFox Dev v{version} (`{tag}`)\n\n")
+                  fh.write(f"- **Package:** `org.modafox.browser.dev`\n")
+                  fh.write(f"- **Version:** `{version}` (`versionCode`: `{version_code}`)\n")
+                  fh.write(f"- **Previous tag:** `{prev_tag or 'none'}`\n\n")
+                  fh.write("### Release Notes\n\n")
+                  fh.write(f"{changelog_text}\n\n")
+                  fh.write("### SHA256SUMS.txt\n\n```text\n")
+                  fh.write("\n".join(checksum_lines) + "\n```\n")
+          PYEOF
+
+      - name: Commit Beta manifest and push dev tag
+        env:
+          GIT_USERNAME: ${{ secrets.GIT_USERNAME }}
+          GIT_EMAIL: ${{ secrets.GIT_EMAIL }}
+          PUSH_TOKEN: ${{ secrets.PERSONAL_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          TAG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MANIFEST: ${{ steps.info.outputs.manifest }}
+          TAG: ${{ steps.info.outputs.tag }}
+          VERSION: ${{ steps.info.outputs.version }}
+        run: |
+          cp "$MANIFEST" /tmp/updated_beta_manifest.json
+          git checkout -- "$MANIFEST"
+          git fetch origin main
+          git checkout -B main origin/main
+
+          cp /tmp/updated_beta_manifest.json "$MANIFEST"
+          rm -f /tmp/updated_beta_manifest.json
+
+          git config user.name "${GIT_USERNAME:-github-actions[bot]}"
+          git config user.email "${GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
+          git add "$MANIFEST"
+          if git diff --cached --quiet; then
+            echo "No Beta manifest changes to commit."
+          else
+            git commit -m "chore(dev): update beta manifest to v${VERSION} [skip ci]"
+            git -c http.https://github.com/.extraheader= push "https://x-access-token:${PUSH_TOKEN}@github.com/${{ github.repository }}.git" main
+          fi
+
+          COMMIT_SHA=$(git rev-parse HEAD)
+          TAGGER_NAME="${GIT_USERNAME:-github-actions[bot]}"
+          TAGGER_EMAIL="${GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
+          TAG_SHA=$(
+            COMMIT_SHA="$COMMIT_SHA" TAGGER_NAME="$TAGGER_NAME" TAGGER_EMAIL="$TAGGER_EMAIL" python3 -c 'import json, os; tag = os.environ["TAG"]; print(json.dumps({"tag": tag, "message": "Dev prerelease " + tag, "object": os.environ["COMMIT_SHA"], "type": "commit", "tagger": {"name": os.environ["TAGGER_NAME"], "email": os.environ["TAGGER_EMAIL"]}}))' | GH_TOKEN="$TAG_TOKEN" gh api -X POST "repos/${{ github.repository }}/git/tags" --input - --jq '.sha'
+          )
+          GH_TOKEN="$TAG_TOKEN" gh api -X POST "repos/${{ github.repository }}/git/refs" \
+            -f ref="refs/tags/${TAG}" \
+            -f sha="$TAG_SHA" >/dev/null
+          echo "Created annotated tag ${TAG} at ${COMMIT_SHA}"
+
+      - name: Delete draft release for tag if exists
+        run: |
+          DRAFT_ID=$(gh api repos/${{ github.repository }}/releases \
+            --jq ".[] | select(.tag_name == \"${{ steps.info.outputs.tag }}\" and .draft == true) | .id")
+          if [ -n "$DRAFT_ID" ]; then
+            gh api -X DELETE repos/${{ github.repository }}/releases/$DRAFT_ID
+            echo "Deleted draft release $DRAFT_ID"
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create GitHub Pre-release and upload Dev APKs
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.info.outputs.tag }}
+          name: "ModaFox Dev v${{ steps.info.outputs.version }}"
+          prerelease: true
+          body_path: release_notes.md
+          files: |
+            ${{ steps.apks.outputs.apk_dir }}/*.apk
+            ${{ steps.apks.outputs.apk_dir }}/SHA256SUMS.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

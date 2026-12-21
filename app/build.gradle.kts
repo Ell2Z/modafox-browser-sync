@@ -72,6 +72,21 @@ android {
             isMinifyEnabled = !skipMinify
             isShrinkResources = !skipMinify
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"stable\"")
+            manifestPlaceholders["appLabel"] = "@string/app_name"
+            if (hasSigningConfig) {
+                signingConfig = signingConfigs["release"]
+            }
+        }
+        create("dev") {
+            applicationIdSuffix = ".dev"
+            isDebuggable = false
+            isMinifyEnabled = !skipMinify
+            isShrinkResources = !skipMinify
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            matchingFallbacks += listOf("release")
+            buildConfigField("String", "UPDATE_CHANNEL", "\"beta\"")
+            manifestPlaceholders["appLabel"] = "ModaFox Dev"
             if (hasSigningConfig) {
                 signingConfig = signingConfigs["release"]
             }
@@ -79,6 +94,8 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
+            buildConfigField("String", "UPDATE_CHANNEL", "\"stable\"")
+            manifestPlaceholders["appLabel"] = "@string/app_name"
         }
     }
 

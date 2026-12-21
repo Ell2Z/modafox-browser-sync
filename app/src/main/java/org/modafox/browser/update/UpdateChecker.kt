@@ -23,6 +23,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import org.modafox.browser.BrandConfig
+import org.modafox.browser.BuildConfig
 import org.modafox.browser.R
 import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
@@ -37,7 +38,8 @@ import org.modafox.browser.util.runQuietly
 
 object UpdateChecker {
 
-    private const val STABLE_URL = BrandConfig.UPDATE_STABLE_URL
+    private val MANIFEST_URL: String
+        get() = if (BuildConfig.UPDATE_CHANNEL == "beta") BrandConfig.UPDATE_BETA_URL else BrandConfig.UPDATE_STABLE_URL
 
     private const val PREFS_NAME = "update_prefs"
     private const val KEY_SKIPPED_VERSION_CODE = "skipped_version_code"
@@ -176,7 +178,7 @@ object UpdateChecker {
 
         val job = scopeFor(activity).launch {
             try {
-                val json = withContext(Dispatchers.IO) { fetchJson(STABLE_URL) }
+                val json = withContext(Dispatchers.IO) { fetchJson(MANIFEST_URL) }
 
                 updatePrefs.edit().putLong(KEY_LAST_CHECKED_AT, System.currentTimeMillis()).apply()
 
