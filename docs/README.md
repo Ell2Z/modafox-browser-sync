@@ -6,6 +6,7 @@
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Stack, build flavors, runtime layers, package map, and R8 invariants. |
 | [FEATURES.md](FEATURES.md) | Implemented features and intentionally removed upstream components. |
+| [NOTES.md](NOTES.md) | Device tweaks (WayDroid video fix), passkey/password manager notes, and extension limitations. |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Local SDK setup, Wireless ADB workflow, CI/CD, and GeckoView updates. |
 | [index.html](index.html) | GitHub Pages site (`https://abidhasansojib.github.io/modafox-browser/`). |
 

@@ -30,7 +30,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
    - Bridges privileged Gecko APIs (`geckoViewAddons`, `nativeMessaging`, `webRequestBlocking`, `cookies`, `browsingData`, `tabs`, and the `modafoxAddons` experiment API) to Kotlin.
 3. **Injected JS Runtime (`app/src/main/assets/JavaScript/`):**
    - Loaded via `JsAssetLoader` and coordinated by `modafox_runtime.js`.
-   - Powers Readability (`readability.js`), media detection and video controls (`media_scanner.js`, `video_takeover.js`, `background_playback.js`), on-demand DevTools (`devtools_agent.js`), hit-testing, scroll/touch tracking, and input/notification bridges.
+   - Runs Readability (`readability.js`), media detection and video controls (`media_scanner.js`, `video_takeover.js`), image hit-testing (`image_hit_test.js`), and scroll/canvas/bottom-nav/link-touch tracking inside the CSP-immune built-in WebExtension content script; loads DevTools (`devtools_agent.js`) on demand, plus page-world bridges (`background_playback.js`, `web_notification_bridge.js`, input pickers, and fullscreen popup guard).
 4. **Compose UI & OS Integrations (`browser/`, `ui/`, feature packages):**
    - Material 3 screens driven by immutable UI state models, hardware keyboard shortcut dispatch (`MainKeyboardDelegate`), home screen search widgets (`ModaFoxSearchWidgetProvider` — Pill & Rounded Square), Android 14+ share sheet receiver (`ShareActionReceiver`), and optional incognito share target (`IncognitoShareTarget`).
    - `BrandConfig.kt` centralizes repository, update, issue, and legal URLs.
@@ -41,7 +41,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | --- | --- |
 | `app`, `base`, `util` | `ModaFoxApplication`, shared Activity/lifecycle helpers, utilities |
 | `browser` | `MainActivity`, `MainScreen`, `MainUiState`, address bar, `SearchOverlay`, search engines/suggestions/keyword shortcuts (`SearchShortcutStore`, `SearchShortcutIcon`), `ShareActionReceiver`, plus subpackages (`cookiescontrol`, `delegates`, `devtools`, `dialogs`, `find`, `home`, `localfile`, `menu`, `qr`, `reader`, `sheets`, `siteinfo`, `suggestions`, `toolbar`, `video`, `webview`, `widget`) |
-| `tabs` | Tab lifecycle & persistence (`TabManager`, `TabDatabase`, `TabSessionManager`), inactive suspension (`InactiveTabsPolicy`), tab groups, switcher UI, thumbnails, recently closed |
+| `tabs` | Tab lifecycle & persistence (`TabManager`, `TabDatabase`, `TabSessionManager`), inactive suspension (`InactiveTabsPolicy`), desktop `TabStrip`, tab groups, switcher UI, thumbnails, recently closed |
 | `extensions` | AMO & `.xpi` installs, isolated extension process + crash recovery, `ExtensionDelegates` (`DownloadDelegate`, `BrowsingDataDelegate`), `DebuggerDelegate`, `ExtensionHost` popup/options session parity, `ExtensionUpdateWorker`, per-profile & unsigned state persistence |
 | `downloads` | Multi-part `ParallelDownloader`, `ModaFoxDownloadManager`, auto-tuning, background workers/services, unified `DownloadsScreen`, scheduler, limiters, `mega/` |
 | `mediacapture`, `media` | Stream detection, HLS/DASH parsing, Media3 muxing, previews, `MediaPlaybackService` background playback |

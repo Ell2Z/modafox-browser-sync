@@ -54,7 +54,7 @@ Requires **JDK 17** and Android SDK (`compileSdk 37.2`, `minSdk 26`).
 ./gradlew installGithubDebug -PonlyAbi=arm64-v8a
 ```
 
-Docs: [Website](https://abidhasansojib.github.io/modafox-browser/) · [Architecture](docs/ARCHITECTURE.md) · [Features](docs/FEATURES.md) · [Development](docs/DEVELOPMENT.md) · [Changelog](CHANGELOG.md)
+Docs: [Website](https://abidhasansojib.github.io/modafox-browser/) · [Architecture](docs/ARCHITECTURE.md) · [Features](docs/FEATURES.md) · [Notes & Limitations](docs/NOTES.md) · [Development](docs/DEVELOPMENT.md) · [Changelog](CHANGELOG.md)
 
 ## License & Attribution
 
