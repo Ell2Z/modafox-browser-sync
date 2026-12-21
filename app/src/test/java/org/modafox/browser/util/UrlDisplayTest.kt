@@ -31,12 +31,15 @@ class UrlDisplayTest {
         assertEquals("https://youtube.com/watch?v=1", stripMobileSubdomain("https://m.youtube.com/watch?v=1"))
         assertEquals("https://twitter.com/home#top", stripMobileSubdomain("https://mobile.twitter.com/home#top"))
         assertEquals("https://en.wikipedia.org/wiki/Firefox", stripMobileSubdomain("https://en.m.wikipedia.org/wiki/Firefox"))
+        assertEquals("https://bbc.co.uk/news", stripMobileSubdomain("https://m.bbc.co.uk/news"))
         assertEquals("http://example.com:8080/a", stripMobileSubdomain("http://m.example.com:8080/a"))
     }
 
     @Test
     fun stripMobileSubdomain_preservesNonMobileAndShortHosts() {
         assertEquals("https://m.com/", stripMobileSubdomain("https://m.com/"))
+        assertEquals("https://mobile.co.uk/", stripMobileSubdomain("https://mobile.co.uk/"))
+        assertEquals("https://m.com.br/login", stripMobileSubdomain("https://m.com.br/login"))
         assertEquals("https://www.youtube.com/", stripMobileSubdomain("https://www.youtube.com/"))
         assertEquals("https://mail.google.com/", stripMobileSubdomain("https://mail.google.com/"))
         assertEquals("about:blank", stripMobileSubdomain("about:blank"))

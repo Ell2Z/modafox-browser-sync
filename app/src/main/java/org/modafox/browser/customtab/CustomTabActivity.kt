@@ -259,7 +259,8 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                 view.settings.desktopMode = isDesktopMode
                 return
             }
-        if (desktopReloadHost == host) {
+        val pendingHost = desktopReloadHost
+        if (pendingHost != null && org.modafox.browser.util.registeredDomain(pendingHost) == org.modafox.browser.util.registeredDomain(host)) {
             desktopReloadHost = null
             return
         }

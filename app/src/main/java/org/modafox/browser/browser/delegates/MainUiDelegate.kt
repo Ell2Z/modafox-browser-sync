@@ -595,7 +595,10 @@ internal fun MainActivity.onPageStarted(url: String) {
                     }
                 }
                 if (activeTab.isDesktopMode && targetUrl != url) {
-                    activeTab.desktopModeHost = runCatching { android.net.Uri.parse(targetUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
+                    val defaultDesktop = org.modafox.browser.settings.desktopmode.DesktopModeActivity.isAutoLargeScreenEnabled(this, prefs)
+                    activeTab.desktopModeHost = if (activeTab.isDesktopMode != defaultDesktop) {
+                        runCatching { android.net.Uri.parse(targetUrl).host }.getOrNull()?.takeIf { it.isNotEmpty() }
+                    } else null
                 }
                 autoDesktopPendingReload = targetUrl
                 wv.stopLoading()

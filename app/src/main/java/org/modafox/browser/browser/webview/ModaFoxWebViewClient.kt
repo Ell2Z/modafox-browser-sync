@@ -177,7 +177,7 @@ class ModaFoxWebViewClient(
 
     private fun rememberOpenInApp(context: android.content.Context, host: String?, state: String) {
         if (isIncognito() || host.isNullOrEmpty()) return
-        SitePermissionManager.setState(context, host, SitePermissionDatabase.TYPE_OPEN_IN_APP, state)
+        SitePermissionManager.setStateAsync(context, host, SitePermissionDatabase.TYPE_OPEN_IN_APP, state)
     }
 
     private fun launchOrPromptExternalApp(

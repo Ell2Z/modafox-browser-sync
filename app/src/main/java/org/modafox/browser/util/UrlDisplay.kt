@@ -14,6 +14,17 @@ fun stripUrlForDisplay(url: String): String {
 }
 
 private val LANG_SUBDOMAIN_REGEX = Regex("^[a-zA-Z]{2,3}$")
+private val SECOND_LEVEL_PUBLIC_SUFFIXES = setOf(
+    "co", "com", "org", "net", "gov", "edu", "ac", "mil", "ne", "or", "go", "gr", "lg", "sch", "nic", "gen", "web"
+)
+
+private fun isBareTwoLabelPublicSuffix(host: String): Boolean {
+    val parts = host.split('.')
+    return parts.size == 2 && parts[1].length == 2 && parts[0].lowercase() in SECOND_LEVEL_PUBLIC_SUFFIXES
+}
+
+private fun safeTopPrivateDomain(host: String): String? =
+    runCatching { "https://$host".toHttpUrlOrNull()?.topPrivateDomain() }.getOrNull()
 
 /**
  * Strips common mobile host prefixes when switching a page to Desktop Mode:
@@ -50,13 +61,23 @@ fun stripMobileSubdomain(url: String): String {
 private fun stripMobileHostPrefix(host: String): String? {
     val labels = host.split('.')
     if (labels.size < 3) return null
-    return when {
+    val candidate = when {
         labels[0].equals("m", ignoreCase = true) || labels[0].equals("mobile", ignoreCase = true) ->
             labels.drop(1).joinToString(".")
         labels.size >= 4 && labels[1].equals("m", ignoreCase = true) && LANG_SUBDOMAIN_REGEX.matches(labels[0]) ->
             (listOf(labels[0]) + labels.drop(2)).joinToString(".")
-        else -> null
+        else -> return null
     }
+    val originalDomain = safeTopPrivateDomain(host)
+    if (originalDomain != null) {
+        val candidateDomain = safeTopPrivateDomain(candidate)
+        if (candidateDomain == null || !candidateDomain.equals(originalDomain, ignoreCase = true)) {
+            return null
+        }
+    } else if (isBareTwoLabelPublicSuffix(candidate)) {
+        return null
+    }
+    return candidate
 }
 
 private fun canonicalDesktopMobileHost(host: String): String {
