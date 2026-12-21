@@ -2,6 +2,7 @@ package org.modafox.browser.browser.sheets
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -281,6 +282,14 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
             containerColor = Color.Transparent,
             dragHandle = {}
         ) {
+            BackHandler {
+                val wv = webViewRef
+                if (request.isPage && wv?.canGoBack() == true) {
+                    wv.goBack()
+                } else {
+                    onDismiss()
+                }
+            }
             ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
             previewBody(true)
         }

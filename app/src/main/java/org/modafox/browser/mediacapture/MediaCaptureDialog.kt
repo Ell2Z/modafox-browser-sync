@@ -3,6 +3,7 @@ package org.modafox.browser.mediacapture
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -211,6 +212,15 @@ fun MediaCaptureDialog(
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
+        BackHandler(enabled = settingsOpen || selectionMode) {
+            when {
+                settingsOpen -> settingsOpen = false
+                selectionMode -> {
+                    selectionMode = false
+                    selected.clear()
+                }
+            }
+        }
         ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         Column(
             Modifier

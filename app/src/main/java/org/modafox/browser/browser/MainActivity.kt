@@ -981,7 +981,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     private fun setupBackPressedDispatcher() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (fullscreenView != null) {
+                if (uiState.isFullscreen || fullscreenView != null) {
                     exitFullscreen()
                     return
                 }
