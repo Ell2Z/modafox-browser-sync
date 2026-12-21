@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -119,6 +120,7 @@ internal data class TabMenuToast(
     val token: Long,
     val message: String,
     val isIncognito: Boolean = false,
+    val icon: ImageVector? = null,
     val actionLabel: String? = null,
     val onAction: (() -> Unit)? = null,
     val secondaryActionLabel: String? = null,
@@ -918,7 +920,7 @@ internal fun TabMenuToastHost(
                                 .background(accent.copy(alpha = 0.14f))
                         ) {
                             Icon(
-                                imageVector = if (isIncognitoAccent) IncognitoIcon else Icons.Rounded.Tab,
+                                imageVector = current.icon ?: if (isIncognitoAccent) IncognitoIcon else Icons.Rounded.Tab,
                                 contentDescription = null,
                                 tint = accent,
                                 modifier = Modifier.size(17.dp)

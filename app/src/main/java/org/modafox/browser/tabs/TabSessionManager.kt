@@ -231,14 +231,18 @@ object TabSessionManager {
         db(appContext).writableDatabase.delete(TabDatabase.CLOSED_TABLE, null, null)
     }
 
-    fun clearClosedForProfile(context: Context, profileId: String) {
+    fun clearClosedForProfile(context: Context, profileId: String): List<ClosedTab> {
         val appContext = context.applicationContext
-        runOnWriterUnit {
-            db(appContext).writableDatabase.delete(
-                TabDatabase.CLOSED_TABLE,
-                "${TabDatabase.COL_PROFILE_ID} = ?",
-                arrayOf(profileId)
-            )
+        return runOnWriter(emptyList()) {
+            val existing = queryClosed(appContext, "${TabDatabase.COL_PROFILE_ID} = ?", arrayOf(profileId))
+            if (existing.isNotEmpty()) {
+                db(appContext).writableDatabase.delete(
+                    TabDatabase.CLOSED_TABLE,
+                    "${TabDatabase.COL_PROFILE_ID} = ?",
+                    arrayOf(profileId)
+                )
+            }
+            existing
         }
     }
 

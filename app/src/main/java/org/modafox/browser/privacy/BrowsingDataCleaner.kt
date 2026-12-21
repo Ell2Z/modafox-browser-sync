@@ -72,6 +72,8 @@ object BrowsingDataCleaner {
 
     @Volatile private var dismissUndoPending: Boolean = false
 
+    @Volatile private var deletedSnackbarPending: Boolean = false
+
     private val nonGeckoCacheDirs = setOf(
         "extensions", "favicons", "modafox_blobs", "apk_bundle_thumbs", "image_cache",
         "home_icons", "uploads", "updates"
@@ -79,6 +81,16 @@ object BrowsingDataCleaner {
 
     fun markDataCleared() {
         dismissUndoPending = true
+    }
+
+    fun markDeletedSnackbarPending() {
+        deletedSnackbarPending = true
+    }
+
+    fun consumeDeletedSnackbarPending(): Boolean {
+        val pending = deletedSnackbarPending
+        deletedSnackbarPending = false
+        return pending
     }
 
     fun consumeDismissUndoRequest(): Boolean {

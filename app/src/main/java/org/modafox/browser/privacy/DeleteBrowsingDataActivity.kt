@@ -1,7 +1,6 @@
 package org.modafox.browser.privacy
 
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +78,7 @@ class DeleteBrowsingDataActivity : ModaFoxActivity() {
         isDeleting = true
         lifecycleScope.launch {
             BrowsingDataCleaner.delete(this@DeleteBrowsingDataActivity, range, toDelete)
-            Toast.makeText(this@DeleteBrowsingDataActivity, getString(R.string.delete_data_done), Toast.LENGTH_SHORT).show()
+            BrowsingDataCleaner.markDeletedSnackbarPending()
             finish()
         }
     }

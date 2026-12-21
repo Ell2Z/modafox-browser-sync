@@ -40,6 +40,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -245,6 +246,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
 
     fun showToast(
         message: String,
+        icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
         actionLabel: String? = null,
         onAction: (() -> Unit)? = null,
         secondaryActionLabel: String? = null,
@@ -264,6 +266,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             token = System.nanoTime(),
             message = message,
             isIncognito = selectedIncognito,
+            icon = icon,
             actionLabel = actionLabel,
             onAction = onAction,
             secondaryActionLabel = secondaryActionLabel,
@@ -278,8 +281,17 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         if (activeToast?.token == current.token) activeToast = null
     }
 
-    LaunchedEffect(activity.uiState.tabMenuToastDismissTick) {
-        if (activity.uiState.tabMenuToastDismissTick > 0) activeToast = null
+    LaunchedEffect(activity.uiState.tabMenuToastDismissTick, activity.uiState.tabMenuPendingToastMessage) {
+        val pendingMessage = activity.uiState.tabMenuPendingToastMessage
+        if (pendingMessage != null) {
+            activity.uiState.tabMenuPendingToastMessage = null
+            showToast(
+                message = pendingMessage,
+                icon = Icons.Rounded.DeleteSweep
+            )
+        } else if (activity.uiState.tabMenuToastDismissTick > 0) {
+            activeToast = null
+        }
     }
 
     DisposableEffect(Unit) {

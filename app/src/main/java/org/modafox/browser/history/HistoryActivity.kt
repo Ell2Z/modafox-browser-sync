@@ -10,6 +10,10 @@ import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.SnackbarHostState
 import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.privacy.BrowsingDataCleaner
@@ -88,6 +92,17 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
         loadHistory()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (BrowsingDataCleaner.consumeDeletedSnackbarPending()) {
+            showModaFoxSnackbar(
+                message = getString(R.string.delete_data_done),
+                timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS,
+                icon = Icons.Rounded.DeleteSweep
+            )
+        }
+    }
+
     private fun loadHistory() {
         lifecycleScope.launch {
             val items = withContext(Dispatchers.IO) { SearchHistoryManager.getAll(this@HistoryActivity) }
@@ -132,23 +147,31 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
             showModaFoxSnackbar(
                 message = getString(R.string.history_items_deleted),
                 actionLabel = getString(R.string.action_undo),
-                timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS
+                timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS,
+                icon = Icons.Rounded.History,
+                actionIcon = Icons.AutoMirrored.Filled.Undo
             ) { restoreItem(item, removedClosed) }
         }
     }
 
-    private fun restoreItem(item: HistoryItem, removedClosed: List<ClosedTab>) {
+    private fun restoreItems(items: List<HistoryItem>, removedClosed: List<ClosedTab>) {
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
-                SearchHistoryManager.restore(this@HistoryActivity, item)
+                SearchHistoryManager.restoreAll(this@HistoryActivity, items)
                 if (removedClosed.isNotEmpty()) {
                     TabSessionManager.addClosed(this@HistoryActivity, removedClosed)
                 }
             }
-            if (uiState.items.none { it.query == item.query }) {
-                uiState.items = (uiState.items + item).sortedByDescending { it.timestamp }
+            val existingQueries = uiState.items.mapTo(HashSet()) { it.query }
+            val toAdd = items.filter { it.query !in existingQueries }
+            if (toAdd.isNotEmpty()) {
+                uiState.items = (uiState.items + toAdd).sortedByDescending { it.timestamp }
             }
         }
+    }
+
+    private fun restoreItem(item: HistoryItem, removedClosed: List<ClosedTab>) {
+        restoreItems(listOf(item), removedClosed)
     }
 
     private fun showDeleteConfirm() {
@@ -165,8 +188,12 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
 
     private fun deleteSelected() {
         val toDelete = uiState.selectedKeys
+        val removedItems = uiState.items.filter { it.query in toDelete }
+        if (removedItems.isEmpty()) return
+        uiState.items = uiState.items.filterNot { it.query in toDelete }
+        uiState.exitSelectionMode()
         lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
+            val removedClosed = withContext(Dispatchers.IO) {
                 for (query in toDelete) SearchHistoryManager.delete(this@HistoryActivity, query)
                 TabSessionManager.deleteClosedMatching(
                     this@HistoryActivity,
@@ -174,9 +201,13 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
                     ActiveProfile.id(this@HistoryActivity)
                 )
             }
-            uiState.items = uiState.items.filterNot { it.query in toDelete }
-            uiState.exitSelectionMode()
-            showModaFoxSnackbar(getString(R.string.history_items_deleted))
+            showModaFoxSnackbar(
+                message = getString(R.string.history_items_deleted),
+                actionLabel = getString(R.string.action_undo),
+                timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS,
+                icon = Icons.Rounded.History,
+                actionIcon = Icons.AutoMirrored.Filled.Undo
+            ) { restoreItems(removedItems, removedClosed) }
         }
     }
 
@@ -192,8 +223,12 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
     }
 
     private fun clearAllHistory() {
+        val snapshotItems = uiState.items
+        if (snapshotItems.isEmpty()) return
+        uiState.items = emptyList()
+        uiState.exitSelectionMode()
         lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
+            val removedClosed = withContext(Dispatchers.IO) {
                 SearchHistoryManager.clear(this@HistoryActivity)
                 TabSessionManager.clearClosedForProfile(
                     this@HistoryActivity,
@@ -201,9 +236,13 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
                 )
             }
             BrowsingDataCleaner.markDataCleared()
-            uiState.items = emptyList()
-            uiState.exitSelectionMode()
-            showModaFoxSnackbar(getString(R.string.history_all_cleared))
+            showModaFoxSnackbar(
+                message = getString(R.string.history_all_cleared),
+                actionLabel = getString(R.string.action_undo),
+                timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS,
+                icon = Icons.Rounded.History,
+                actionIcon = Icons.AutoMirrored.Filled.Undo
+            ) { restoreItems(snapshotItems, removedClosed) }
         }
     }
 }

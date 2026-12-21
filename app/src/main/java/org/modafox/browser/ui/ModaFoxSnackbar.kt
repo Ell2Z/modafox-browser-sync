@@ -12,15 +12,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -38,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -69,10 +76,22 @@ private fun Any.recommendedSnackbarTimeout(timeoutMs: Long): Long {
     ).toLong()
 }
 
+class ModaFoxRichSnackbarVisuals(
+    override val message: String,
+    override val actionLabel: String?,
+    val icon: ImageVector? = null,
+    val actionIcon: ImageVector? = null,
+    override val duration: SnackbarDuration = SnackbarDuration.Indefinite
+) : SnackbarVisuals {
+    override val withDismissAction: Boolean = false
+}
+
 fun <T> T.showModaFoxSnackbar(
     message: String,
     actionLabel: String? = null,
     timeoutMs: Long? = null,
+    icon: ImageVector? = null,
+    actionIcon: ImageVector? = null,
     onAction: (() -> Unit)? = null
 ) where T : SnackbarHostActivity, T : LifecycleOwner {
     lifecycleScope.launch {
@@ -84,11 +103,24 @@ fun <T> T.showModaFoxSnackbar(
                 snackbarHostState.currentSnackbarData?.dismiss()
             }
         }
-        val result = snackbarHostState.showSnackbar(
-            message = message,
-            actionLabel = actionLabel,
-            duration = if (timeoutMs != null) SnackbarDuration.Indefinite else SnackbarDuration.Long
-        )
+        val duration = if (timeoutMs != null) SnackbarDuration.Indefinite else SnackbarDuration.Long
+        val result = if (icon != null || actionIcon != null) {
+            snackbarHostState.showSnackbar(
+                ModaFoxRichSnackbarVisuals(
+                    message = message,
+                    actionLabel = actionLabel,
+                    icon = icon,
+                    actionIcon = actionIcon,
+                    duration = duration
+                )
+            )
+        } else {
+            snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = actionLabel,
+                duration = duration
+            )
+        }
         timeout?.cancel()
         if (result == SnackbarResult.ActionPerformed) onAction?.invoke()
     }
@@ -211,20 +243,23 @@ fun ModaFoxSnackbarHost(hostState: SnackbarHostState, bottomOffset: Dp? = null) 
                     Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomOffset)
                 } else {
                     Modifier
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp)
+                        .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp)
                 }
             ),
         contentAlignment = Alignment.BottomCenter
     ) {
         SnackbarHost(hostState, modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) { data ->
             val visuals = data.visuals
+            val leadingIcon = (visuals as? ModaFoxRichSnackbarVisuals)?.icon
+            val actionIcon = (visuals as? ModaFoxRichSnackbarVisuals)?.actionIcon
             SwipeToDismissSnackbar(onDismiss = { data.dismiss() }) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = colors.popupBackground,
                     contentColor = colors.popupText,
-                    shadowElevation = 6.dp,
+                    shadowElevation = 8.dp,
+                    tonalElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -232,9 +267,31 @@ fun ModaFoxSnackbarHost(hostState: SnackbarHostState, bottomOffset: Dp? = null) 
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)
+                            .padding(
+                                start = if (leadingIcon != null) 12.dp else 16.dp,
+                                end = 10.dp,
+                                top = 8.dp,
+                                bottom = 8.dp
+                            )
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        if (leadingIcon != null) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.primary.copy(alpha = 0.14f))
+                            ) {
+                                Icon(
+                                    imageVector = leadingIcon,
+                                    contentDescription = null,
+                                    tint = colors.primary,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
                             Text(
                                 text = visuals.message,
                                 color = colors.popupText,
@@ -264,7 +321,7 @@ fun ModaFoxSnackbarHost(hostState: SnackbarHostState, bottomOffset: Dp? = null) 
                             }
                         } else {
                             visuals.actionLabel?.let { label ->
-                                SnackbarActionPill(label, colors.primary) { data.performAction() }
+                                SnackbarActionPill(label, colors.primary, leadingIcon = actionIcon) { data.performAction() }
                             }
                         }
                     }
@@ -278,15 +335,26 @@ fun ModaFoxSnackbarHost(hostState: SnackbarHostState, bottomOffset: Dp? = null) 
 private fun SnackbarActionPill(
     label: String,
     accent: androidx.compose.ui.graphics.Color,
+    leadingIcon: ImageVector? = null,
     onClick: () -> Unit
 ) {
-    Box(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
             .clip(CircleShape)
             .background(accent.copy(alpha = 0.14f))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp)
     ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(15.dp)
+            )
+        }
         Text(label, color = accent, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }

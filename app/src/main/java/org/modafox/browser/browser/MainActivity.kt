@@ -28,6 +28,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import kotlin.math.abs
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -51,6 +53,8 @@ import org.modafox.browser.browser.delegates.DownloadFolderPickerHost
 import org.modafox.browser.browser.delegates.launchDownloadDialogFolderPicker
 import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.SnackbarHostActivity
+import org.modafox.browser.ui.UNDO_SNACKBAR_TIMEOUT_MS
+import org.modafox.browser.ui.showModaFoxSnackbar
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.ThemeMode
 import org.modafox.browser.update.UpdateChecker
@@ -768,6 +772,18 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 }
                 .map { it.id }
             if (ids.isNotEmpty()) closeTabsSilently(ids)
+        }
+        if (org.modafox.browser.privacy.BrowsingDataCleaner.consumeDeletedSnackbarPending()) {
+            val msg = getString(R.string.delete_data_done)
+            if (uiState.tabSwitcherOpen) {
+                uiState.tabMenuPendingToastMessage = msg
+            } else {
+                showModaFoxSnackbar(
+                    message = msg,
+                    timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS,
+                    icon = Icons.Rounded.DeleteSweep
+                )
+            }
         }
         closeInactiveTabs()
         suspendInactiveTabs()

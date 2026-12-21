@@ -1,6 +1,8 @@
 package org.modafox.browser.settings
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.rounded.DeleteSweep
 
 import android.content.Intent
 import android.os.Bundle
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -59,7 +62,11 @@ import org.modafox.browser.settings.main.MainSettingsEntry
 import org.modafox.browser.settings.main.MainSettingsScreen
 import org.modafox.browser.settings.search.SettingsSearchResults
 import org.modafox.browser.settings.search.SettingsSearchToolbar
+import org.modafox.browser.ui.ModaFoxSnackbarHost
 import org.modafox.browser.ui.OverlayHostActivity
+import org.modafox.browser.ui.SnackbarHostActivity
+import org.modafox.browser.ui.UNDO_SNACKBAR_TIMEOUT_MS
+import org.modafox.browser.ui.showModaFoxSnackbar
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
@@ -80,8 +87,9 @@ internal const val DEST_SUGGESTIONS = "suggestions"
 internal const val DEST_SEARCH_SHORTCUTS = "search_shortcuts"
 internal const val DEST_ABOUT = "about"
 
-class SettingsActivity : ModaFoxActivity(), OverlayHostActivity {
+class SettingsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity {
 
+    override val snackbarHostState = SnackbarHostState()
     override var overlayContent by mutableStateOf<(@Composable () -> Unit)?>(null)
 
     var pendingRestart = false
@@ -116,7 +124,19 @@ class SettingsActivity : ModaFoxActivity(), OverlayHostActivity {
             ModaFoxComposeTheme(theme = theme) {
                 SettingsNavHost(activity = this, initialDestination = initialDestination)
                 overlayContent?.invoke()
+                ModaFoxSnackbarHost(hostState = snackbarHostState)
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (org.modafox.browser.privacy.BrowsingDataCleaner.consumeDeletedSnackbarPending()) {
+            showModaFoxSnackbar(
+                message = getString(R.string.delete_data_done),
+                timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS,
+                icon = Icons.Rounded.DeleteSweep
+            )
         }
     }
 

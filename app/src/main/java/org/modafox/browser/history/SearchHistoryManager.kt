@@ -83,6 +83,38 @@ object SearchHistoryManager {
         if (rowId != -1L) bumpRevision()
     }
 
+    fun restoreAll(context: Context, items: List<HistoryItem>) {
+        if (items.isEmpty()) return
+        val writable = db(context).writableDatabase
+        val profileId = pid(context)
+        val fallbackTs = System.currentTimeMillis()
+        var restored = false
+        writable.beginTransaction()
+        try {
+            items.forEach { item ->
+                val values = ContentValues().apply {
+                    put(SearchHistoryDatabase.COL_QUERY, item.query)
+                    put(SearchHistoryDatabase.COL_TITLE, item.title)
+                    put(SearchHistoryDatabase.COL_TIMESTAMP, item.timestamp.takeIf { it > 0L } ?: fallbackTs)
+                    put(SearchHistoryDatabase.COL_PROFILE_ID, profileId)
+                }
+                if (writable.insertWithOnConflict(
+                        SearchHistoryDatabase.TABLE,
+                        null,
+                        values,
+                        SQLiteDatabase.CONFLICT_REPLACE
+                    ) != -1L
+                ) {
+                    restored = true
+                }
+            }
+            writable.setTransactionSuccessful()
+        } finally {
+            writable.endTransaction()
+        }
+        if (restored) bumpRevision()
+    }
+
     fun getAll(context: Context): List<HistoryItem> = query(context, null)
 
     fun getRecent(context: Context): List<HistoryItem> = query(context, RECENT_LIMIT)
