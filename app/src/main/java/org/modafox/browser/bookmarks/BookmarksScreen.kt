@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
@@ -251,16 +252,23 @@ fun BookmarksScreen(
 
     fun folderBookmarkUrls(folderId: Long): List<String> {
         val scopeIds = setOf(folderId) + collectDescendantIds(state.allFolders, setOf(folderId))
-        return state.allBookmarks.filter { it.folderId in scopeIds }.map { it.url }
+        return state.allBookmarks
+            .filter { it.folderId in scopeIds && !isBookmarkletUrl(it.url) }
+            .map { it.url }
     }
 
     val selectedBookmarkUrls = remember(state.selectedKeys, state.allBookmarks, state.allFolders) {
-        val directUrls = state.selectedKeys.filterIsInstance<BookmarkEntryKey.Item>().map { it.url }
+        val directUrls = state.selectedKeys
+            .filterIsInstance<BookmarkEntryKey.Item>()
+            .map { it.url }
+            .filterNot(::isBookmarkletUrl)
         val selectedFolderIds = state.selectedFolderIds
         val scopeFolderIds = if (selectedFolderIds.isEmpty()) emptySet()
         else selectedFolderIds + collectDescendantIds(state.allFolders, selectedFolderIds)
         val folderUrls = if (scopeFolderIds.isEmpty()) emptyList()
-        else state.allBookmarks.filter { it.folderId in scopeFolderIds }.map { it.url }
+        else state.allBookmarks
+            .filter { it.folderId in scopeFolderIds && !isBookmarkletUrl(it.url) }
+            .map { it.url }
         (directUrls + folderUrls).distinct()
     }
 
@@ -886,7 +894,8 @@ private fun BookmarkRow(
             .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val favicon = rememberModaFoxFavicon(item.url, item.faviconUrl)
+        val isBookmarklet = remember(item.url) { isBookmarkletUrl(item.url) }
+        val favicon = if (isBookmarklet) null else rememberModaFoxFavicon(item.url, item.faviconUrl)
         Box(
             Modifier
                 .size(40.dp)
@@ -900,6 +909,12 @@ private fun BookmarkRow(
                     contentDescription = null,
                     tint = colors.onPrimary,
                     modifier = Modifier.size(22.dp)
+                )
+                isBookmarklet -> Icon(
+                    Icons.Filled.Code,
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.size(20.dp)
                 )
                 favicon != null -> {
                     val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
@@ -952,6 +967,7 @@ private fun BookmarkRow(
                 BookmarkItemContextMenu(
                     expanded = menuOpen,
                     onDismiss = { menuOpen = false },
+                    showOpenInTabs = !isBookmarklet,
                     onOpenInNewTab = onOpenInNewTab,
                     onOpenInIncognito = onOpenInIncognito,
                     onEdit = onEdit,

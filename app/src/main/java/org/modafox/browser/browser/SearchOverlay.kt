@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.History
@@ -1272,24 +1273,26 @@ private fun SuggestionRow(
     val isUrl = item.type != SuggestionType.FIND_IN_PAGE && (item.query.startsWith("http://") || item.query.startsWith("https://"))
     val isTab = item.type == SuggestionType.TAB
     val readableUrl = remember(item.query) { readableUrl(item.query) }
-    val hasTitle = isUrl && item.displayText != item.query
+    val isBookmarklet = item.type == SuggestionType.BOOKMARK && org.modafox.browser.bookmarks.isBookmarkletUrl(item.query)
+    val hasTitle = (isUrl || isBookmarklet) && item.displayText != item.query
     val titleText = if (isUrl && !hasTitle) readableUrl else item.displayText
     val addressText = when {
         !hasTitle -> null
+        isBookmarklet -> readableUrl
         isUrl -> domainOf(item.query).ifEmpty { readableUrl }
         else -> readableUrl
     }
     val switchLabel = stringResource(R.string.suggestion_switch_to_tab)
     val subtitle = if (isTab) listOfNotNull(switchLabel, addressText).joinToString(" · ") else addressText
-    val isSearchTerm = !isUrl && (item.type == SuggestionType.SUGGESTION || item.type == SuggestionType.HISTORY)
-    val favicon = if (isUrl) rememberModaFoxFavicon(item.query, isIncognito = isIncognito) else null
+    val isSearchTerm = !isUrl && !isBookmarklet && (item.type == SuggestionType.SUGGESTION || item.type == SuggestionType.HISTORY)
+    val favicon = if (isUrl && !isBookmarklet) rememberModaFoxFavicon(item.query, isIncognito = isIncognito) else null
     val suggestionUrlDesc = stringResource(R.string.suggestion_url_desc)
     val removeLabel = stringResource(R.string.history_delete_desc)
     val fillLabel = stringResource(R.string.suggestion_fill_desc)
     var menuOpen by remember { mutableStateOf(false) }
     val canRemove = item.type == SuggestionType.HISTORY
     val isFind = item.type == SuggestionType.FIND_IN_PAGE
-    val canFill = !isTab && !isFind
+    val canFill = !isTab && !isFind && !isBookmarklet
 
     var swipeOffset by remember { mutableFloatStateOf(0f) }
     var rowWidth by remember { mutableIntStateOf(0) }
@@ -1358,6 +1361,7 @@ private fun SuggestionRow(
                     val fallbackIcon = when {
                         isFind -> Icons.Filled.FindInPage
                         isTab -> Icons.Filled.Tab
+                        isBookmarklet -> Icons.Filled.Code
                         item.type == SuggestionType.BOOKMARK -> Icons.Filled.Bookmark
                         item.type == SuggestionType.HISTORY && !isUrl -> Icons.Filled.History
                         isUrl -> Icons.Filled.Public

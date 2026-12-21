@@ -153,7 +153,8 @@ private fun BookmarkUrlDialog(
                 value = url,
                 onValueChange = { url = it },
                 label = { Text(stringResource(R.string.bookmarks_bookmark_url_hint)) },
-                singleLine = true,
+                singleLine = false,
+                maxLines = 4,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
             )

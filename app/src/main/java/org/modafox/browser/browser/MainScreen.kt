@@ -399,6 +399,8 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                         activity.onSuggestionFindChosen(item.query)
                     } else if (tabId != null) {
                         activity.onSuggestionTabChosen(tabId)
+                    } else if (item.type == SuggestionType.BOOKMARK && org.modafox.browser.bookmarks.isBookmarkletUrl(item.query)) {
+                        activity.onBookmarkletSuggestionChosen(item.query)
                     } else {
                         activity.onSuggestionChosen(item.query)
                     }

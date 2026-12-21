@@ -124,8 +124,15 @@ class BookmarksActivity : ModaFoxActivity() {
         }
     }
 
-    private fun normalizeBookmarkUrl(url: String): String =
-        if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
+    private fun normalizeBookmarkUrl(url: String): String {
+        val trimmed = url.trim()
+        return when {
+            trimmed.startsWith("http://", ignoreCase = true) ||
+                trimmed.startsWith("https://", ignoreCase = true) ||
+                isBookmarkletUrl(trimmed) -> trimmed
+            else -> "https://$trimmed"
+        }
+    }
 
     private fun addBookmark(title: String, url: String) {
         val folderId = uiState.currentFolderId

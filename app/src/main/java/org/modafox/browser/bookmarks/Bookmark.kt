@@ -9,3 +9,6 @@ data class Bookmark(
     val addedAt: Long = 0L,
     val folderId: Long? = null
 )
+
+fun isBookmarkletUrl(url: String): Boolean =
+    url.trimStart().startsWith("javascript:", ignoreCase = true)

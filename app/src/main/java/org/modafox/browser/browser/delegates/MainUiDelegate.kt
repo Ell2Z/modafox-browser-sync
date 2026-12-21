@@ -296,6 +296,11 @@ internal fun MainActivity.onSuggestionTabChosen(tabId: String) {
     focusTabById(tabId)
 }
 
+internal fun MainActivity.onBookmarkletSuggestionChosen(scriptUrl: String) {
+    closeSearchOverlay()
+    runBookmarkletOnActiveTab(scriptUrl)
+}
+
 internal fun MainActivity.onSearchSubmitted(
     input: String,
     engine: String? = null,

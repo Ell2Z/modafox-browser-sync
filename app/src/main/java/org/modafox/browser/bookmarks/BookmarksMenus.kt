@@ -154,6 +154,7 @@ fun BookmarksSelectionItemOptionsMenu(
 fun BookmarkItemContextMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
+    showOpenInTabs: Boolean = true,
     onOpenInNewTab: () -> Unit,
     onOpenInIncognito: () -> Unit,
     onEdit: () -> Unit,
@@ -169,13 +170,15 @@ fun BookmarkItemContextMenu(
         shape = PopupShape,
         containerColor = colors.popupBackground
     ) {
-        ListMenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.link_open_in_new_tab), checked = false) {
-            onDismiss(); onOpenInNewTab()
+        if (showOpenInTabs) {
+            ListMenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.link_open_in_new_tab), checked = false) {
+                onDismiss(); onOpenInNewTab()
+            }
+            ListMenuItem(IncognitoIcon, stringResource(R.string.link_open_incognito), checked = false) {
+                onDismiss(); onOpenInIncognito()
+            }
+            HorizontalDivider(color = colors.divider)
         }
-        ListMenuItem(IncognitoIcon, stringResource(R.string.link_open_incognito), checked = false) {
-            onDismiss(); onOpenInIncognito()
-        }
-        HorizontalDivider(color = colors.divider)
         ListMenuItem(Icons.Filled.Edit, stringResource(R.string.bookmarks_edit_bookmark), checked = false) {
             onDismiss(); onEdit()
         }

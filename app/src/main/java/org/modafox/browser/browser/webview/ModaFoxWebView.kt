@@ -597,6 +597,13 @@ class ModaFoxWebView(
         if (!destroyed) doLoad(url, bypassCache)
     }
 
+    fun runBookmarklet(url: String) {
+        val scriptUrl = url.trim()
+        if (destroyed || !session.isOpen || homeShown || isModaFoxHomeUrl(currentUrl)) return
+        if (!scriptUrl.startsWith("javascript:", ignoreCase = true)) return
+        session.loadUri(scriptUrl)
+    }
+
     fun serializedSessionState(): String? {
         if (isPrivate || destroyed || homeShown || localDocumentDisplayUrl != null || isModaFoxHomeUrl(currentUrl)) return null
         val serialized = runCatching { lastSessionState?.toString() }.getOrNull() ?: return null

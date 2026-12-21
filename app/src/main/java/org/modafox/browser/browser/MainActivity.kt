@@ -1683,35 +1683,50 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             ?.filter { it.isNotEmpty() }
             .orEmpty()
 
+    internal fun runBookmarkletOnActiveTab(url: String) {
+        val active = tabManager.activeTab ?: return
+        if (tabManager.isGhostTab(active)) return
+        active.webView.runBookmarklet(url)
+    }
+
     private fun openUrlsFromLibrary(urls: List<String>, target: String) {
         when (target) {
             OPEN_TARGET_INCOGNITO -> {
+                val webUrls = urls.filterNot { org.modafox.browser.bookmarks.isBookmarkletUrl(it) }
+                if (webUrls.isEmpty()) return
                 runAfterIncognitoUnlock {
                     clearTransientBrowserUi()
                     if (uiState.isShortcutFrameless) exitShortcutFramelessToNormal()
-                    openNewTab(isIncognito = true, url = urls.first(), skipInitialAppPrompt = true)
-                    urls.drop(1).forEach { nextUrl ->
+                    openNewTab(isIncognito = true, url = webUrls.first(), skipInitialAppPrompt = true)
+                    webUrls.drop(1).forEach { nextUrl ->
                         openNewTabInBackground(url = nextUrl, isIncognitoOverride = true, discarded = true)
                     }
                 }
             }
             OPEN_TARGET_NEW_TAB -> {
+                val webUrls = urls.filterNot { org.modafox.browser.bookmarks.isBookmarkletUrl(it) }
+                if (webUrls.isEmpty()) return
                 clearTransientBrowserUi()
                 if (uiState.isShortcutFrameless) exitShortcutFramelessToNormal()
-                openNewTab(isIncognito = false, url = urls.first(), skipInitialAppPrompt = true)
-                urls.drop(1).forEach { nextUrl ->
+                openNewTab(isIncognito = false, url = webUrls.first(), skipInitialAppPrompt = true)
+                webUrls.drop(1).forEach { nextUrl ->
                     openNewTabInBackground(url = nextUrl, isIncognitoOverride = false, discarded = true)
                 }
             }
             else -> {
                 clearTransientBrowserUi()
+                val firstUrl = urls.first()
+                if (org.modafox.browser.bookmarks.isBookmarkletUrl(firstUrl)) {
+                    runBookmarkletOnActiveTab(firstUrl)
+                    return
+                }
                 val active = tabManager.activeTab
                 if (active != null && !tabManager.isGhostTab(active) && !uiState.isShortcutFrameless) {
-                    active.webView.webViewClient?.suppressInitialOpenInApp(urls.first())
-                    loadUrl(urls.first())
+                    active.webView.webViewClient?.suppressInitialOpenInApp(firstUrl)
+                    loadUrl(firstUrl)
                 } else {
                     if (uiState.isShortcutFrameless) exitShortcutFramelessToNormal()
-                    openNewTab(isIncognito = false, url = urls.first(), skipInitialAppPrompt = true)
+                    openNewTab(isIncognito = false, url = firstUrl, skipInitialAppPrompt = true)
                 }
             }
         }
