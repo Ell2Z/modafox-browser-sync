@@ -359,6 +359,8 @@
     <string name="create_shortcut_unsupported">यह लॉन्चर शॉर्टकट की सुविधा नहीं देता</string>
     <string name="menu_downloads">डाउनलोड</string>
     <string name="menu_bookmarks">बुकमार्क</string>
+    <string name="menu_bookmark_page">पेज बुकमार्क करें</string>
+    <string name="menu_remove_bookmark">बुकमार्क हटाएँ</string>
     <string name="menu_history">हिस्ट्री</string>
     <string name="reader_mode">रीडर मोड</string>
     <string name="reader_mode_unavailable">इस पेज पर रीडर मोड उपलब्ध नहीं है</string>

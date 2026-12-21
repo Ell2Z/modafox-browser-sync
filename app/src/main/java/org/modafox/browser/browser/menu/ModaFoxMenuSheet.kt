@@ -97,6 +97,7 @@ private val LibraryItems = setOf(
 )
 
 private val PrimaryToolOrder = listOf(
+    CustomizableMenuItem.BOOKMARK_PAGE,
     CustomizableMenuItem.FIND_IN_PAGE,
     CustomizableMenuItem.DESKTOP_MODE,
     CustomizableMenuItem.TRANSLATE,

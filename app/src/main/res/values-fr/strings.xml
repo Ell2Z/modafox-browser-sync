@@ -359,6 +359,8 @@
     <string name="create_shortcut_unsupported">Ce lanceur ne prend pas en charge les raccourcis</string>
     <string name="menu_downloads">Téléchargements</string>
     <string name="menu_bookmarks">Favoris</string>
+    <string name="menu_bookmark_page">Ajouter la page aux favoris</string>
+    <string name="menu_remove_bookmark">Supprimer le favori</string>
     <string name="menu_history">Historique</string>
     <string name="reader_mode">Mode lecture</string>
     <string name="reader_mode_unavailable">Le mode lecture n\'est pas disponible sur cette page</string>

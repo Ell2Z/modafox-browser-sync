@@ -375,6 +375,8 @@
     <string name="create_shortcut_unsupported">هذه الواجهة لا تدعم الاختصارات</string>
     <string name="menu_downloads">التنزيلات</string>
     <string name="menu_bookmarks">الإشارات المرجعية</string>
+    <string name="menu_bookmark_page">إضافة الصفحة إلى الإشارات المرجعية</string>
+    <string name="menu_remove_bookmark">إزالة الإشارة المرجعية</string>
     <string name="menu_history">السجل</string>
     <string name="reader_mode">وضع القراءة</string>
     <string name="reader_mode_unavailable">وضع القراءة غير متاح في هذه الصفحة</string>

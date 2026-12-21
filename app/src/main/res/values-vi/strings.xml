@@ -355,6 +355,8 @@
     <string name="create_shortcut_unsupported">Trình khởi chạy này không hỗ trợ lối tắt</string>
     <string name="menu_downloads">Tải xuống</string>
     <string name="menu_bookmarks">Dấu trang</string>
+    <string name="menu_bookmark_page">Đánh dấu trang</string>
+    <string name="menu_remove_bookmark">Xóa dấu trang</string>
     <string name="menu_history">Lịch sử</string>
     <string name="reader_mode">Chế độ đọc</string>
     <string name="reader_mode_unavailable">Chế độ đọc không khả dụng trên trang này</string>

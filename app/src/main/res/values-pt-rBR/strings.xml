@@ -359,6 +359,8 @@
     <string name="create_shortcut_unsupported">Este launcher não é compatível com atalhos</string>
     <string name="menu_downloads">Downloads</string>
     <string name="menu_bookmarks">Favoritos</string>
+    <string name="menu_bookmark_page">Adicionar página aos favoritos</string>
+    <string name="menu_remove_bookmark">Remover favorito</string>
     <string name="menu_history">Histórico</string>
     <string name="reader_mode">Modo de leitura</string>
     <string name="reader_mode_unavailable">O modo de leitura não está disponível nesta página</string>

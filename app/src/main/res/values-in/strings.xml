@@ -355,6 +355,8 @@
     <string name="create_shortcut_unsupported">Peluncur ini tidak mendukung pintasan</string>
     <string name="menu_downloads">Download</string>
     <string name="menu_bookmarks">Bookmark</string>
+    <string name="menu_bookmark_page">Simpan ke bookmark</string>
+    <string name="menu_remove_bookmark">Hapus bookmark</string>
     <string name="menu_history">Histori</string>
     <string name="reader_mode">Mode Baca</string>
     <string name="reader_mode_unavailable">Mode baca tidak tersedia di halaman ini</string>

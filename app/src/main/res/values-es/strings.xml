@@ -363,6 +363,8 @@
     <string name="create_shortcut_unsupported">Este launcher no admite accesos directos</string>
     <string name="menu_downloads">Descargas</string>
     <string name="menu_bookmarks">Marcadores</string>
+    <string name="menu_bookmark_page">Añadir página a marcadores</string>
+    <string name="menu_remove_bookmark">Eliminar marcador</string>
     <string name="menu_history">Historial</string>
     <string name="reader_mode">Modo lectura</string>
     <string name="reader_mode_unavailable">El modo lectura no está disponible en esta página</string>

@@ -43,6 +43,7 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     BOOKMARKS("bookmarks", MenuSection.GRID),
     HISTORY("history", MenuSection.GRID),
     READER_MODE("reader_mode", MenuSection.LIST),
+    BOOKMARK_PAGE("bookmark_page", MenuSection.LIST),
     FIND_IN_PAGE("find_in_page", MenuSection.LIST),
     TRANSLATE("translate", MenuSection.TOGGLES),
     DESKTOP_MODE("desktop_mode", MenuSection.TOGGLES),
@@ -140,6 +141,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.BOOKMARKS -> Icons.Filled.BookmarkBorder
     CustomizableMenuItem.HISTORY -> Icons.Filled.History
     CustomizableMenuItem.READER_MODE -> Icons.AutoMirrored.Filled.ChromeReaderMode
+    CustomizableMenuItem.BOOKMARK_PAGE -> Icons.Filled.BookmarkBorder
     CustomizableMenuItem.FIND_IN_PAGE -> Icons.Filled.FindInPage
     CustomizableMenuItem.TRANSLATE -> Icons.Filled.Translate
     CustomizableMenuItem.DESKTOP_MODE -> Icons.Filled.DesktopWindows
@@ -162,6 +164,7 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.BOOKMARKS -> R.string.menu_bookmarks
     CustomizableMenuItem.HISTORY -> R.string.menu_history
     CustomizableMenuItem.READER_MODE -> R.string.reader_mode
+    CustomizableMenuItem.BOOKMARK_PAGE -> R.string.menu_bookmark_page
     CustomizableMenuItem.FIND_IN_PAGE -> R.string.menu_find_in_page
     CustomizableMenuItem.TRANSLATE -> R.string.translation_menu_translate
     CustomizableMenuItem.DESKTOP_MODE -> R.string.desktop_mode

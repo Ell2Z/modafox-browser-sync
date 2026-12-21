@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -380,11 +381,12 @@ internal class MenuEntryUi(
     val enabled: Boolean = true,
     val checked: Boolean? = null,
     val expanded: Boolean? = null,
+    val highlighted: Boolean = false,
     val badge: String? = null,
     val onClick: () -> Unit,
     val onLongClick: (() -> Unit)? = null
 ) {
-    val active: Boolean get() = checked == true || expanded == true
+    val active: Boolean get() = checked == true || expanded == true || highlighted
 }
 
 @Composable
@@ -444,6 +446,23 @@ private fun menuEntryFor(
         CustomizableMenuItem.BOOKMARKS -> MenuEntryUi(item, item.icon(), label, onClick = actions.onBookmarks)
         CustomizableMenuItem.HISTORY -> MenuEntryUi(item, item.icon(), label, onClick = actions.onHistory)
         CustomizableMenuItem.READER_MODE -> MenuEntryUi(item, item.icon(), label, onClick = actions.onReaderMode)
+        CustomizableMenuItem.BOOKMARK_PAGE -> {
+            val navBarHasBookmark = snapshot.showNavRow &&
+                snapshot.layout.showNavBar &&
+                MenuNavSlot.BOOKMARK in snapshot.layout.navSlots
+            if (navBarHasBookmark) null
+            else {
+                val bookmarked = snapshot.isWebPage && snapshot.page.isBookmarked
+                MenuEntryUi(
+                    item = item,
+                    icon = if (bookmarked) Icons.Filled.Bookmark else item.icon(),
+                    label = stringResource(if (bookmarked) R.string.menu_remove_bookmark else item.titleRes()),
+                    enabled = snapshot.isWebPage,
+                    highlighted = bookmarked,
+                    onClick = actions.onToggleBookmark
+                )
+            }
+        }
         CustomizableMenuItem.FIND_IN_PAGE -> MenuEntryUi(item, item.icon(), label, enabled = snapshot.isWebPage, onClick = actions.onFindInPage)
         CustomizableMenuItem.TRANSLATE -> MenuEntryUi(
             item, item.icon(), label,

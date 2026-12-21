@@ -422,6 +422,8 @@
     <string name="create_shortcut_unsupported">This launcher doesn\'t support shortcuts</string>
     <string name="menu_downloads">Downloads</string>
     <string name="menu_bookmarks">Bookmarks</string>
+    <string name="menu_bookmark_page">Bookmark page</string>
+    <string name="menu_remove_bookmark">Remove bookmark</string>
     <string name="menu_history">History</string>
     <string name="reader_mode">Reader Mode</string>
     <string name="reader_mode_unavailable">Reader mode isn\'t available on this page</string>

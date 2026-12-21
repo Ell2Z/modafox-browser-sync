@@ -367,6 +367,8 @@
     <string name="create_shortcut_unsupported">Этот лаунчер не поддерживает ярлыки</string>
     <string name="menu_downloads">Загрузки</string>
     <string name="menu_bookmarks">Закладки</string>
+    <string name="menu_bookmark_page">Добавить страницу в закладки</string>
+    <string name="menu_remove_bookmark">Удалить закладку</string>
     <string name="menu_history">История</string>
     <string name="reader_mode">Режим чтения</string>
     <string name="reader_mode_unavailable">Режим чтения недоступен на этой странице</string>

@@ -359,6 +359,8 @@
     <string name="create_shortcut_unsupported">Dieser Launcher unterstützt keine Verknüpfungen</string>
     <string name="menu_downloads">Downloads</string>
     <string name="menu_bookmarks">Lesezeichen</string>
+    <string name="menu_bookmark_page">Seite als Lesezeichen speichern</string>
+    <string name="menu_remove_bookmark">Lesezeichen entfernen</string>
     <string name="menu_history">Verlauf</string>
     <string name="reader_mode">Lesemodus</string>
     <string name="reader_mode_unavailable">Der Lesemodus ist auf dieser Seite nicht verfügbar</string>

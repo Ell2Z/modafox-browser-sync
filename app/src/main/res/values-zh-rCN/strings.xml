@@ -355,6 +355,8 @@
     <string name="create_shortcut_unsupported">当前桌面启动器不支持添加快捷方式</string>
     <string name="menu_downloads">下载</string>
     <string name="menu_bookmarks">书签</string>
+    <string name="menu_bookmark_page">添加到书签</string>
+    <string name="menu_remove_bookmark">移除书签</string>
     <string name="menu_history">历史记录</string>
     <string name="reader_mode">阅读模式</string>
     <string name="reader_mode_unavailable">此页面不支持阅读模式</string>
