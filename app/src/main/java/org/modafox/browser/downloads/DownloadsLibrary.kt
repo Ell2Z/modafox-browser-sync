@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -506,7 +505,6 @@ internal fun FilterChipPill(
             .height(34.dp)
             .clip(shape)
             .background(if (selected) colors.primary else colors.cardBackground)
-            .then(if (selected) Modifier else Modifier.border(1.dp, colors.divider, shape))
             .clickable(onClick = onClick)
             .padding(horizontal = 13.dp),
         verticalAlignment = Alignment.CenterVertically
