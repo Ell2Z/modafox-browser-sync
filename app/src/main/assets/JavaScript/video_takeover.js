@@ -359,8 +359,12 @@ var videoTakeover = (function () {
     var i, p, cs;
     for (i = 0; i < found.length; i++) {
       try {
-        cs = window.getComputedStyle(found[i]);
-        if (cs && cs.position === "static") fixNext.push(found[i]);
+        if (capFixNodes.indexOf(found[i]) >= 0) {
+          fixNext.push(found[i]);
+        } else {
+          cs = window.getComputedStyle(found[i]);
+          if (cs && cs.position === "static") fixNext.push(found[i]);
+        }
         // Walk all ancestors including root up to documentElement, crossing shadow roots.
         p = found[i].parentElement;
         if (!p && found[i].getRootNode) {
@@ -368,7 +372,9 @@ var videoTakeover = (function () {
           if (frn && frn.host) p = frn.host;
         }
         while (p && p !== document.documentElement) {
-          if (ancNext.indexOf(p) < 0 && needsStackingReset(window.getComputedStyle(p))) ancNext.push(p);
+          if (ancNext.indexOf(p) < 0 && (capAncNodes.indexOf(p) >= 0 || needsStackingReset(window.getComputedStyle(p)))) {
+            ancNext.push(p);
+          }
           if (p.parentElement) {
             p = p.parentElement;
           } else if (p.getRootNode && p.getRootNode().host) {

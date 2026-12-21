@@ -162,6 +162,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         if (state.isFullscreen && state.video.active && !state.video.inPip) {
             var videoControlsVisible by remember { mutableStateOf(true) }
             var videoPanelOpen by remember { mutableStateOf(false) }
+            val lastInterpolatedSubPos = remember(state.video.activeLoadedSubtitleId) { longArrayOf(-1L) }
             LaunchedEffect(
                 state.video.activeLoadedSubtitleId,
                 state.video.paused,
@@ -172,14 +173,20 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             ) {
                 val trackId = state.video.activeLoadedSubtitleId ?: return@LaunchedEffect
                 val track = state.video.loadedSubtitles.firstOrNull { it.id == trackId } ?: return@LaunchedEffect
-                val basePos = state.video.positionMs
+                val reportedPos = state.video.positionMs
+                val playing = !state.video.paused && !state.video.buffering && !state.video.ended
+                val prev = lastInterpolatedSubPos[0]
+                // Avoid tiny backward jumps caused by 500ms JS->Kotlin IPC latency during normal forward playback.
+                val basePos = if (playing && prev >= 0L && reportedPos in (prev - 350L)..prev) prev else reportedPos
                 val baseReal = android.os.SystemClock.elapsedRealtime()
                 val speed = state.video.rate.coerceAtLeast(0.1f)
+                lastInterpolatedSubPos[0] = basePos
                 state.video.activeCues = org.modafox.browser.browser.video.SubtitleCueEngine.activeCuesAt(track.cues, basePos)
-                if (state.video.paused || state.video.buffering || state.video.ended) return@LaunchedEffect
+                if (!playing) return@LaunchedEffect
                 while (true) {
                     kotlinx.coroutines.delay(100)
                     val est = basePos + ((android.os.SystemClock.elapsedRealtime() - baseReal) * speed).toLong()
+                    lastInterpolatedSubPos[0] = est
                     state.video.activeCues = org.modafox.browser.browser.video.SubtitleCueEngine.activeCuesAt(track.cues, est)
                 }
             }
