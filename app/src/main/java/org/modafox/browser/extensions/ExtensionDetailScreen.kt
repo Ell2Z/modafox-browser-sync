@@ -302,15 +302,17 @@ fun ExtensionDetailScreen(
 
                         SectionTitle(stringResource(R.string.ext_section_settings))
                         SettingsSection(colors.cardBackground, bottomSpacing = 14.dp) {
-                            ActionRow(
-                                icon = org.modafox.browser.ui.IncognitoIcon,
-                                title = stringResource(R.string.ext_detail_private),
-                                summary = stringResource(R.string.ext_detail_private_summary),
-                                onClick = { ModaFoxExtensions.setAllowedInPrivate(info, !info.allowedInPrivate) },
-                                enabled = !busy,
-                                trailing = { ModaFoxSwitch(checked = info.allowedInPrivate) }
-                            )
-                            RowDivider(colors.divider)
+                            if (info.supportsPrivateBrowsing) {
+                                ActionRow(
+                                    icon = org.modafox.browser.ui.IncognitoIcon,
+                                    title = stringResource(R.string.ext_detail_private),
+                                    summary = stringResource(R.string.ext_detail_private_summary),
+                                    onClick = { ModaFoxExtensions.setAllowedInPrivate(info, !info.allowedInPrivate) },
+                                    enabled = !busy,
+                                    trailing = { ModaFoxSwitch(checked = info.allowedInPrivate) }
+                                )
+                                RowDivider(colors.divider)
+                            }
                             val pinned = info.id in ModaFoxExtensions.pinnedIds
                             val pinLimit = ModaFoxExtensions.pinnedLimit(LocalConfiguration.current.screenWidthDp)
                             ActionRow(

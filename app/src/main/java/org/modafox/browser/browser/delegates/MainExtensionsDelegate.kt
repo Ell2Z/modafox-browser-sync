@@ -3,12 +3,21 @@ package org.modafox.browser.browser.delegates
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.extensions.ModaFoxExtensions
 
+private fun isAllowedExtensionTabUrl(url: String): Boolean {
+    val lower = url.trim().lowercase()
+    return lower.startsWith("http://") ||
+        lower.startsWith("https://") ||
+        lower.startsWith("moz-extension://") ||
+        lower == "about:blank"
+}
+
 internal fun MainActivity.setupExtensions() {
     ModaFoxExtensions.tabOpenerOwner = this
     ModaFoxExtensions.tabOpener = { req ->
         runCatching {
             val openerId = tabManager.activeTab?.id
-            val resolvedUrl = if (req.url == "about:blank") getHomepageUrl(req.isPrivate) else req.url
+            val resolvedUrl = req.url?.takeIf { it.isNotBlank() && isAllowedExtensionTabUrl(it) }
+                ?: getHomepageUrl(req.isPrivate)
             val profileId = if (req.isPrivate) {
                 org.modafox.browser.profiles.WebProfiles.DEFAULT_ID
             } else {
@@ -25,8 +34,12 @@ internal fun MainActivity.setupExtensions() {
                 openNewTabInBackground(
                     url = resolvedUrl,
                     openerTabId = openerId,
-                    isIncognitoOverride = req.isPrivate
+                    isIncognitoOverride = req.isPrivate,
+                    discarded = req.discarded
                 )
+            }
+            if (req.openInReaderMode && resolvedUrl.startsWith("http", ignoreCase = true)) {
+                tab.pendingReaderMode = true
             }
             if (req.pinned && !tab.isPinned) {
                 tabManager.setPinned(listOf(tab.id), true)
@@ -65,8 +78,11 @@ internal fun MainActivity.setupExtensions() {
         if (tab == null) {
             false
         } else {
-            details.url?.takeIf { it.isNotBlank() }?.let { newUrl ->
-                tab.webView.loadUrl(newUrl)
+            details.url?.takeIf { it.isNotBlank() && isAllowedExtensionTabUrl(it) }?.let { newUrl ->
+                val resolved = prepareTabUrlForDesktopMode(tab, newUrl)
+                tab.url = resolved
+                tab.pendingUrl = null
+                tab.webView.loadUrl(resolved)
             }
             details.muted?.let { wantMuted ->
                 if (tab.webView.audioState.muted != wantMuted) tab.webView.setAudioMuted(wantMuted)
@@ -77,7 +93,8 @@ internal fun MainActivity.setupExtensions() {
                     onTabGroupsChanged()
                 }
             }
-            if (details.active == true && tabManager.activeTab?.id != tab.id) {
+            val shouldFocus = details.active == true || (details.active == null && details.highlighted == true)
+            if (shouldFocus && tabManager.activeTab?.id != tab.id) {
                 focusTabById(tab.id)
             }
             true

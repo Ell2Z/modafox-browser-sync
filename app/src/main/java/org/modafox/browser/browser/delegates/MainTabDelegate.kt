@@ -353,6 +353,17 @@ private fun MainActivity.buildSilentTab(
         isFullscreenActive = { uiState.isFullscreen },
         onPopupWindowRequest = { popup ->
             showPopupAlertDialog(popup, tab.isIncognito, tab.id)
+        },
+        onCloseWindowRequest = {
+            if ((tab.webView.url ?: tab.url).startsWith("moz-extension://", true)) {
+                org.modafox.browser.browser.webview.ModaFoxGecko.main.post {
+                    if (tabManager.activeTab?.id == tab.id) closePopupTabToOpener(tab)
+                    else {
+                        val idx = tabManager.tabs.indexOfFirst { it.id == tab.id }
+                        if (idx >= 0) onTabClosed(idx)
+                    }
+                }
+            }
         }
     )
     if (shouldDefer) {
@@ -386,7 +397,8 @@ internal fun MainActivity.openNewTabSilent(
 internal fun MainActivity.openNewTabInBackground(
     url: String,
     openerTabId: String? = null,
-    isIncognitoOverride: Boolean? = null
+    isIncognitoOverride: Boolean? = null,
+    discarded: Boolean = false
 ): BrowserTab {
     val sourceTab = openerTabId?.let { id -> tabManager.tabs.firstOrNull { it.id == id } } ?: tabManager.activeTab
     val isIncognito = isIncognitoOverride ?: (sourceTab?.isIncognito == true)
@@ -429,11 +441,26 @@ internal fun MainActivity.openNewTabInBackground(
         isFullscreenActive = { uiState.isFullscreen },
         onPopupWindowRequest = { popup ->
             showPopupAlertDialog(popup, tab.isIncognito, tab.id)
+        },
+        onCloseWindowRequest = {
+            if ((tab.webView.url ?: tab.url).startsWith("moz-extension://", true)) {
+                org.modafox.browser.browser.webview.ModaFoxGecko.main.post {
+                    if (tabManager.activeTab?.id == tab.id) closePopupTabToOpener(tab)
+                    else {
+                        val idx = tabManager.tabs.indexOfFirst { it.id == tab.id }
+                        if (idx >= 0) onTabClosed(idx)
+                    }
+                }
+            }
         }
     )
     val resolvedUrl = prepareTabUrlForDesktopMode(tab, url)
     tab.url = resolvedUrl
-    webView.loadUrl(resolvedUrl)
+    if (discarded) {
+        tab.pendingUrl = resolvedUrl
+    } else {
+        webView.loadUrl(resolvedUrl)
+    }
     webView.onPause()
     trimBackgroundTabs()
     updateTabCount()
@@ -549,9 +576,14 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
             showPopupAlertDialog(popup, isIncognito, tab.id)
         },
         onCloseWindowRequest = {
-            if (adoptSession != null) {
+            val isExtensionTab = (tab.webView.url ?: tab.url).startsWith("moz-extension://", true)
+            if (adoptSession != null || isExtensionTab) {
                 org.modafox.browser.browser.webview.ModaFoxGecko.main.post {
                     if (tabManager.activeTab?.id == tab.id) closePopupTabToOpener(tab)
+                    else if (isExtensionTab) {
+                        val idx = tabManager.tabs.indexOfFirst { it.id == tab.id }
+                        if (idx >= 0) onTabClosed(idx)
+                    }
                 }
             }
         }

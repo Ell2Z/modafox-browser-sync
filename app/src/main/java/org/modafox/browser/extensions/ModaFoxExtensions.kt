@@ -38,6 +38,7 @@ import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.Image
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebExtension.InstallException.ErrorCodes
@@ -49,7 +50,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import org.modafox.browser.util.runQuietly
 
 data class ExtensionNewTabRequest(
-    val url: String,
+    val url: String?,
     val active: Boolean = true,
     val isPrivate: Boolean = false,
     val pinned: Boolean = false,
@@ -515,9 +516,15 @@ object ModaFoxExtensions {
             val entry = zip.getEntry("manifest.json") ?: return@runCatching null
             if (entry.size > 512 * 1024) return@runCatching null
             val raw = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { reader ->
-                val buf = CharArray(512 * 1024)
-                val n = reader.read(buf)
-                if (n <= 0) "" else String(buf, 0, n)
+                val buf = CharArray(512 * 1024 + 1)
+                var total = 0
+                while (total < buf.size) {
+                    val read = reader.read(buf, total, buf.size - total)
+                    if (read < 0) break
+                    total += read
+                }
+                if (total <= 0 || total >= buf.size) return@runCatching null
+                String(buf, 0, total)
             }
             val json = org.json.JSONObject(raw)
             // Hard-reject privileged WebExtension experiment / GeckoView internal manifest keys.
@@ -528,17 +535,22 @@ object ModaFoxExtensions {
             val id = gecko?.optString("id").orEmpty().trim()
             if (id.equals(BUILT_IN_ID, ignoreCase = true)) return@runCatching null
             val perms = ArrayList<String>()
+            val allRequested = ArrayList<String>()
             val blockedPerms = setOf("geckoViewAddons", "mozillaAddons", "nativeMessagingFromContent")
-            fun collectArray(arr: org.json.JSONArray?) {
+            fun collectArray(arr: org.json.JSONArray?, includeInSummary: Boolean) {
                 if (arr == null) return
                 for (i in 0 until arr.length()) {
                     val p = arr.optString(i).trim()
-                    if (p.isNotEmpty()) perms.add(p)
+                    if (p.isNotEmpty()) {
+                        allRequested.add(p)
+                        if (includeInSummary) perms.add(p)
+                    }
                 }
             }
-            collectArray(json.optJSONArray("permissions"))
-            collectArray(json.optJSONArray("host_permissions"))
-            if (perms.any { it in blockedPerms }) return@runCatching null
+            collectArray(json.optJSONArray("permissions"), includeInSummary = true)
+            collectArray(json.optJSONArray("host_permissions"), includeInSummary = true)
+            collectArray(json.optJSONArray("optional_permissions"), includeInSummary = false)
+            if (allRequested.any { it in blockedPerms }) return@runCatching null
             UnsignedManifestInfo(
                 name = json.optString("name").trim(),
                 version = json.optString("version").trim(),
@@ -837,14 +849,23 @@ object ModaFoxExtensions {
         performUninstall(info)
     }
 
+    private fun clearExtensionCaches(id: String) {
+        defaultActions.remove(id)
+        defaultPageActions.remove(id)
+        actionIcons.remove(id)
+        sessionActions.values.forEach { it.remove(id) }
+        sessionPageActions.values.forEach { it.remove(id) }
+        sessionActionIcons.values.forEach { it.remove(id) }
+        actionVersion++
+    }
+
     private fun performUninstall(info: ExtensionInfo) {
         val c = controller ?: return
         setBusy(info.id, true)
         c.uninstall(info.raw).accept(
             {
                 setBusy(info.id, false)
-                defaultActions.remove(info.id)
-                defaultPageActions.remove(info.id)
+                clearExtensionCaches(info.id)
                 forgetUnsigned(info.id)
                 ProfileExtensions.forgetExtension(appContext, info.id)
                 toastOnce("removed:${info.id}", R.string.ext_toast_removed, info.name)
@@ -923,6 +944,7 @@ object ModaFoxExtensions {
     }
 
     fun setAllowedInPrivate(info: ExtensionInfo, allowed: Boolean) {
+        if (!info.supportsPrivateBrowsing) return
         performSetAllowedInPrivate(info, allowed)
     }
 
@@ -1265,8 +1287,7 @@ object ModaFoxExtensions {
         override fun onUninstalled(extension: WebExtension) {
             if (isBuiltIn(extension)) return
             pendingUpdatePrompts.remove(extension.id)
-            defaultActions.remove(extension.id)
-            defaultPageActions.remove(extension.id)
+            clearExtensionCaches(extension.id)
             setPinned(extension.id, false)
             refresh()
         }
@@ -1389,7 +1410,7 @@ object ModaFoxExtensions {
     private val tabDelegate = object : WebExtension.TabDelegate {
         override fun onNewTab(source: WebExtension, createDetails: WebExtension.CreateTabDetails): GeckoResult<GeckoSession>? {
             val opener = tabOpener ?: return null
-            val url = createDetails.url?.takeIf { it.isNotBlank() } ?: "about:blank"
+            val url = createDetails.url?.takeIf { it.isNotBlank() }
             val isPrivate = createDetails.cookieStoreId?.startsWith("firefox-private") == true
             if (isPrivate && !source.metaData.allowedInPrivateBrowsing) return null
             val active = createDetails.active != false
@@ -1438,8 +1459,19 @@ object ModaFoxExtensions {
 
     private fun openSession(extension: WebExtension, fullScreen: Boolean): GeckoResult<GeckoSession> {
         closePopup()
-        val session = GeckoSession()
+        val isPrivateContext = extension.metaData.allowedInPrivateBrowsing &&
+            activeSession?.settings?.usePrivateMode == true
+        val session = GeckoSession(
+            GeckoSessionSettings.Builder()
+                .allowJavascript(true)
+                .build()
+        )
         session.contentDelegate = object : GeckoSession.ContentDelegate {
+            override fun onTitleChange(session: GeckoSession, title: String?) {
+                val clean = title?.trim()?.takeIf { it.isNotEmpty() } ?: return
+                popup?.takeIf { it.session === session }?.title = clean
+            }
+
             override fun onCloseRequest(session: GeckoSession) {
                 closePopup()
             }
@@ -1458,13 +1490,13 @@ object ModaFoxExtensions {
             override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
                 val target = uri.ifBlank { "about:blank" }
                 val opener = tabOpener
-                val linked = opener?.invoke(ExtensionNewTabRequest(url = target, active = true, isPrivate = false))
+                val linked = opener?.invoke(ExtensionNewTabRequest(url = target, active = true, isPrivate = isPrivateContext))
                 if (linked != null) {
                     bringMainActivityToFrontIfNeeded()
                     closePopup()
                     return GeckoResult.fromValue(linked)
                 }
-                openInTab(target)
+                openInTab(target, isPrivate = isPrivateContext)
                 closePopup()
                 return null
             }
@@ -1477,8 +1509,10 @@ object ModaFoxExtensions {
                     return GeckoResult.fromValue(AllowOrDeny.ALLOW)
                 }
                 val target = request.uri
-                if (target.startsWith("http://", true) || target.startsWith("https://", true)) {
-                    openInTab(target)
+                if (request.hasUserGesture && !request.isRedirect &&
+                    (target.startsWith("http://", true) || target.startsWith("https://", true))
+                ) {
+                    openInTab(target, isPrivate = isPrivateContext)
                     closePopup()
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
                 }
@@ -1924,10 +1958,10 @@ object ModaFoxExtensions {
         }
     }
 
-    fun openInTab(url: String, context: Context? = null) {
+    fun openInTab(url: String, context: Context? = null, isPrivate: Boolean = false) {
         val current = (appContext as? ModaFoxApplication)?.currentActivity
         val opener = tabOpener
-        if (opener != null && current is MainActivity && opener(ExtensionNewTabRequest(url = url, active = true, isPrivate = false)) != null) {
+        if (opener != null && current is MainActivity && opener(ExtensionNewTabRequest(url = url, active = true, isPrivate = isPrivate)) != null) {
             return
         }
         val host = context ?: current ?: appContext

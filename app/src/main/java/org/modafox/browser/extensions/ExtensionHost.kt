@@ -313,8 +313,11 @@ private fun ExtensionPromptDialog(prompt: ExtensionPrompt, hideStatusBar: Boolea
                 onCancel = deny,
                 positiveLabel = stringResource(positiveRes),
                 onPositive = {
-                    if (prompt is ExtensionPrompt.Install) ModaFoxExtensions.answerInstall(prompt, true, allowPrivate)
-                    else ModaFoxExtensions.answer(prompt, true)
+                    if (prompt is ExtensionPrompt.Install) {
+                        ModaFoxExtensions.answerInstall(prompt, true, allowPrivate && prompt.supportsPrivateBrowsing)
+                    } else {
+                        ModaFoxExtensions.answer(prompt, true)
+                    }
                 },
                 cancelLabel = if (prompt is ExtensionPrompt.Optional) stringResource(R.string.ext_prompt_deny) else stringResource(R.string.action_cancel)
             )
@@ -359,7 +362,7 @@ private fun ExtensionPromptDialog(prompt: ExtensionPrompt, hideStatusBar: Boolea
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                 )
             }
-            if (prompt is ExtensionPrompt.Install) {
+            if (prompt is ExtensionPrompt.Install && prompt.supportsPrivateBrowsing) {
                 Row(
                     Modifier
                         .fillMaxWidth()

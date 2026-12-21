@@ -22,7 +22,10 @@ sealed class ExtensionPrompt(
         origins: List<String>,
         dataCollection: List<String>,
         val result: GeckoResult<WebExtension.PermissionPromptResponse>
-    ) : ExtensionPrompt(extension, permissions, origins, dataCollection)
+    ) : ExtensionPrompt(extension, permissions, origins, dataCollection) {
+        val supportsPrivateBrowsing: Boolean
+            get() = !extension.metaData.incognito.equals("not_allowed", ignoreCase = true)
+    }
 
     class Update(
         extension: WebExtension,
@@ -59,10 +62,11 @@ class UnsignedInstallRequest(
 
 class ExtensionPopup(
     val extensionId: String,
-    val title: String,
+    initialTitle: String,
     val session: GeckoSession,
     val fullScreen: Boolean
 ) {
+    var title by mutableStateOf(initialTitle)
     var canGoBack by mutableStateOf(false)
 }
 

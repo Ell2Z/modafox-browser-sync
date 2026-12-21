@@ -627,6 +627,10 @@ internal fun MainActivity.onPageFinished(url: String) {
             org.modafox.browser.tabs.TabThumbnailCache.evict(this, tab.id)
         } else {
             org.modafox.browser.tabs.TabThumbnailCache.capture(tab.id, tab.webView, tab.isIncognito)
+            if (tab.pendingReaderMode && url.startsWith("http")) {
+                tab.pendingReaderMode = false
+                onMenuReaderMode()
+            }
         }
     }
 

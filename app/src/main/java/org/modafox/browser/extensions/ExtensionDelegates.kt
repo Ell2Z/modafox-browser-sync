@@ -357,7 +357,8 @@ internal object ExtensionDownloadBridge {
         if (anonymous) {
             dispatch("")
         } else {
-            ModaFoxGecko.cookiesAsync(req.uri, null) { cookies -> dispatch(cookies) }
+            val storeId = ModaFoxGecko.cookieStoreFor(org.modafox.browser.profiles.ActiveProfile.id(appContext))
+            ModaFoxGecko.cookiesAsync(req.uri, storeId) { cookies -> dispatch(cookies) }
         }
     }
 }

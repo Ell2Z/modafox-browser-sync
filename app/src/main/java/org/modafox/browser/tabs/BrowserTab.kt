@@ -21,6 +21,7 @@ data class BrowserTab(
     var isDesktopMode: Boolean = false,
     var desktopModeHost: String? = null,
     var preDesktopUrl: String? = null,
+    var pendingReaderMode: Boolean = false,
     val webView: ModaFoxWebView
 ) {
     var lastActiveAt: Long = System.currentTimeMillis()
