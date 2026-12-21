@@ -40,7 +40,7 @@ Implemented capabilities in ModaFox and upstream features intentionally removed.
 
 ### Download Manager (`downloads/`)
 - Unified Queue + Library list (`DownloadsScreen`) with category filters, List/Compact/Grid view modes (dropdown switcher + pinch-to-step), grouped Material 3 cards, Material 3 add-download and manual-download sheets, auto-detected external downloader handoff, and direct APK installer launch.
-- Multi-part `ParallelDownloader` with automatic splitting/threading (`DownloadAutoTuner`), background disk writes (`DownloadFileWriter`), range probing, and non-resumable stall recovery.
+- Multi-part `ParallelDownloader` (up to 128 dynamic parts and 20 auto-tuned parallel connections via `DownloadAutoTuner`), background disk writes (`DownloadFileWriter`), range probing, and stall recovery.
 - Consolidated Pause/Resume/Cancel/Retry notifications with live `% · ETA` progress subtext, automatic duplicate filename numbering, non-destructive redownload for completed/failed items (keeps original and saves a numbered copy), speed and per-host limiters, scheduler, custom SAF folders, Android 14+ transfer progress, and MEGA link support.
 
 ### Media Capture & Playback (`mediacapture/`, `media/`, `browser/video/`)
@@ -52,7 +52,7 @@ Implemented capabilities in ModaFox and upstream features intentionally removed.
 ### Privacy, Profiles, Theming & Updates
 - **Privacy & Profiles:** Enhanced Tracking Protection, Total Cookie Protection, tracking parameter stripping, fingerprinting protection, Global Privacy Control, WebRTC protection, DNS-over-HTTPS, biometric/device-credential App Lock (`Off`, `Lock entire app`, or `Lock Incognito tabs only`), screenshot blocking, incognito keyboard, and isolated multi-profile support.
 - **Theming & UI:** Material You dynamic color, curated accents, surface intensity options, pure Compose HSV custom color picker, customizable toolbar/menu/shortcuts (bottom-sheet menu defaults nav row off, conditionally showing a top **Bookmark page** / **Remove bookmark** row whenever the nav row doesn't include Bookmark, with Media capture under `More`), adaptive list-detail Settings (`NavigableListDetailPaneScaffold` for tablets and foldables), a "Star on GitHub" row in About, and onboarding flow.
-- **Updates (`github` flavor):** Stable (`org.modafox.browser`) checks `Update/Stable.json` and the side-by-side Dev prerelease (`org.modafox.browser.dev`, `ModaFox Dev`, `dev` buildType) checks `Update/Beta.json` via `BrandConfig.kt` on startup (3h cooldown; silent checks skipped in `debug`) and from About via a modal update dialog, with cache bypass, HTTP validation, SHA-256 APK verification, and install-permission handling.
+- **Updates (`github` flavor):** Stable (`org.modafox.browser`) checks `Update/Stable.json` and the side-by-side Dev prerelease (`org.modafox.browser.dev`, `ModaFox Dev`, `dev` buildType) checks `Update/Beta.json` via `BrandConfig.kt` on startup (3h cooldown; silent checks skipped in `debug`) and from About via a modal update dialog, with cache bypass, HTTP validation, parallel 4-part range downloads (with single-stream fallback), native-ABI preference for universal installs, SHA-256 APK verification, and install-permission handling.
 
 ---
 
