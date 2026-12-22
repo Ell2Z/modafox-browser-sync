@@ -2,6 +2,45 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.7.0
+
+### Features
+
+- **backup:** Add zero-dependency SAF backup and restore
+- **i18n:** Add full Turkish (tr) language support
+- **bookmarks:** Add native GeckoView bookmarklet support
+- **menu:** Add conditional Bookmark page row when menu nav bar is off
+- **bookmarks:** Add open in new tab and incognito actions to bookmarks and history
+- **ui:** Optimize large-screen toolbar, tab strip, and auto desktop mode
+- **release:** Add side-by-side dev prerelease channel
+
+### Bug Fixes
+
+- **settings:** Add IME inset padding to settings screen scaffold
+- **backup:** Redesign restore preview sheet and fix favorites and extension restore
+- **video:** Prevent fullscreen subtitle blinking on caption refresh
+- **video:** Harden streaming subtitles, add buffering indicator and pinch-to-zoom
+- **downloads:** Reset idle parallel speed and keep stall recovery under speed limits
+- **navigation:** Handle back gesture in media capture, link preview, and fullscreen
+- **downloads:** Remove border from category filter chips
+- **navigation:** Fix back gesture handling across downloads, site lists, translate bar, and library screens
+- **setup:** Remove Bitwarden recommendation and enable welcome swipe
+- **ui:** Show ModaFox Dev title in About screen for dev builds
+- **ui:** Unify snackbar styling, dynamic positioning, and history undo
+- **browser:** Sync back/forward state on subpages and add tab history menus
+- **ui:** Remove redundant QR button from search overlay current-page card
+- **browser:** Harden mobile-subdomain stripping, async open-in-app write, and desktop host sync
+- **extensions:** Improve WebExtension tabs, popup, download, and manifest handling
+- **ui:** Polish desktop mode sync, async writes, and tab strip pointer input
+- **video:** Polish tablet and large-screen video player layout and keyboard controls
+- **video:** Overhaul video player tracks, subtitles, playlists, and fullscreen UI
+- **reader:** Render reader mode full-screen across all displays
+
+### Performance
+
+- **update:** Use non-blocking parallel range downloads and native ABI updates
+- **browser:** Move page helpers and image hit-testing into CSP-immune runtime
+
 # v1.6.0
 
 ### Features
