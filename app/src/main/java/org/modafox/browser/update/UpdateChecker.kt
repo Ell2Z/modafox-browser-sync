@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.LifecycleOwner
@@ -597,9 +598,12 @@ object UpdateChecker {
 
                 val actualSha256 = sha256OfFile(partFile)
                 if (!actualSha256.equals(expectedSha256Valid, ignoreCase = true)) {
+                    Log.w("UpdateChecker", "APK SHA-256 mismatch: expected=$expectedSha256Valid actual=$actualSha256")
                     throw ChecksumMismatchException()
                 }
+                Log.i("UpdateChecker", "APK SHA-256 verified ($actualSha256)")
                 if (!verifyApkPackageAndSignature(appCtx, partFile, remoteVersionCode)) {
+                    Log.w("UpdateChecker", "APK package/signature mismatch for ${appCtx.packageName}")
                     throw ChecksumMismatchException()
                 }
 

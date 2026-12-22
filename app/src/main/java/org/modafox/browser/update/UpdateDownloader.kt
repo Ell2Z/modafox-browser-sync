@@ -2,7 +2,6 @@ package org.modafox.browser.update
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.net.Uri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -76,9 +75,9 @@ internal object UpdateDownloader {
     }
 
     fun isAllowedUpdateUrl(url: String?): Boolean {
-        if (url.isNullOrBlank() || !url.startsWith("https://", ignoreCase = true)) return false
-        val host = runCatching { Uri.parse(url).host }.getOrNull()
-        return isAllowedUpdateHost(host)
+        if (url.isNullOrBlank()) return false
+        val parsed = url.toHttpUrlOrNull() ?: return false
+        return parsed.isHttps && isAllowedUpdateHost(parsed.host)
     }
 
     val client: OkHttpClient = OkHttpClient.Builder()
@@ -139,16 +138,19 @@ internal object UpdateDownloader {
     }
 
     suspend fun downloadToPartFile(
-        appContext: Context,
+        appContext: Context?,
         prefs: SharedPreferences,
         downloadUrl: String,
         versionCode: Long,
         partFile: File,
         downloadedBytes: AtomicLong,
         sessionBytes: AtomicLong,
-        totalBytes: AtomicLong
+        totalBytes: AtomicLong,
+        rangedHttpClient: OkHttpClient = rangedClient,
+        singleHttpClient: OkHttpClient = client,
+        urlAllowed: (String?) -> Boolean = ::isAllowedUpdateUrl
     ) {
-        val probe = probeRangeSupport(downloadUrl)
+        val probe = probeRangeSupport(downloadUrl, rangedHttpClient, urlAllowed)
         if (probe != null && probe.totalBytes > 0L) {
             totalBytes.set(probe.totalBytes)
         }
@@ -162,7 +164,9 @@ internal object UpdateDownloader {
                 versionCode = versionCode,
                 partFile = partFile,
                 downloadedBytes = downloadedBytes,
-                sessionBytes = sessionBytes
+                sessionBytes = sessionBytes,
+                rangedHttpClient = rangedHttpClient,
+                urlAllowed = urlAllowed
             )
             if (!useSingle) return
             // Server refused ranges; clean partial state and fall back to a single stream.
@@ -177,24 +181,29 @@ internal object UpdateDownloader {
             partFile = partFile,
             downloadedBytes = downloadedBytes,
             sessionBytes = sessionBytes,
-            totalBytes = totalBytes
+            totalBytes = totalBytes,
+            singleHttpClient = singleHttpClient
         )
     }
 
-    private suspend fun probeRangeSupport(downloadUrl: String): RangeProbe? = runCatching {
+    private suspend fun probeRangeSupport(
+        downloadUrl: String,
+        rangedHttpClient: OkHttpClient,
+        urlAllowed: (String?) -> Boolean
+    ): RangeProbe? = runCatching {
         val request = Request.Builder()
             .url(downloadUrl)
             .header("Accept", "*/*")
             .header("Accept-Encoding", "identity")
             .header("Range", "bytes=0-0")
             .build()
-        val call = rangedClient.newCall(request)
+        val call = rangedHttpClient.newCall(request)
         currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
         withContext(DownloadDispatchers.network) {
             runInterruptible {
                 call.execute().use { response ->
                     val resolvedUrl = response.request.url.toString()
-                    if (response.code != 206 || !isAllowedUpdateUrl(resolvedUrl)) return@runInterruptible null
+                    if (response.code != 206 || !urlAllowed(resolvedUrl)) return@runInterruptible null
                     val rangeInfo = ContentRangeInfo.parse(response.header("Content-Range")) ?: return@runInterruptible null
                     val total = rangeInfo.total ?: return@runInterruptible null
                     if (total <= 0L) return@runInterruptible null
@@ -212,14 +221,16 @@ internal object UpdateDownloader {
      * preserving the `.part` file and saved range progress for instant retry/resume.
      */
     private suspend fun downloadParallel(
-        appContext: Context,
+        appContext: Context?,
         prefs: SharedPreferences,
         originalUrl: String,
         probe: RangeProbe,
         versionCode: Long,
         partFile: File,
         downloadedBytes: AtomicLong,
-        sessionBytes: AtomicLong
+        sessionBytes: AtomicLong,
+        rangedHttpClient: OkHttpClient,
+        urlAllowed: (String?) -> Boolean
     ): Boolean {
         val totalBytes = probe.totalBytes
         val host = probe.resolvedUrl.toHttpUrlOrNull()?.host.orEmpty()
@@ -384,7 +395,7 @@ internal object UpdateDownloader {
             val prev = lastUrlRefreshAt.get()
             if (now - prev < URL_REFRESH_COOLDOWN_MS) return true
             if (!lastUrlRefreshAt.compareAndSet(prev, now)) return true
-            val refreshed = probeRangeSupport(originalUrl) ?: return false
+            val refreshed = probeRangeSupport(originalUrl, rangedHttpClient, urlAllowed) ?: return false
             if (refreshed.totalBytes != totalBytes) return false
             activeUrl.set(refreshed.resolvedUrl)
             return true
@@ -403,7 +414,7 @@ internal object UpdateDownloader {
                     if (probe.validator != null) header("If-Range", probe.validator)
                 }
                 .build()
-            val call = rangedClient.newCall(request)
+            val call = rangedHttpClient.newCall(request)
             range.call = call
             return try {
                 if (stopped.get()) return SliceResult.Stopped
@@ -616,13 +627,14 @@ internal object UpdateDownloader {
         partFile: File,
         downloadedBytes: AtomicLong,
         sessionBytes: AtomicLong,
-        totalBytes: AtomicLong
+        totalBytes: AtomicLong,
+        singleHttpClient: OkHttpClient
     ) {
         val request = Request.Builder()
             .url(url)
             .header("Accept-Encoding", "identity")
             .build()
-        val call = client.newCall(request)
+        val call = singleHttpClient.newCall(request)
         currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
         withContext(DownloadDispatchers.network) {
             runInterruptible {
