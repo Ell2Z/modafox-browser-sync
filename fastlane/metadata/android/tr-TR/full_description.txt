@@ -1,0 +1,52 @@
+ModaFox, Mozilla GeckoView motoruyla güçlendirilmiş, yerleşik Firefox eklenti desteği, çok parçalı indirme yöneticisi ve akış medya yakalama özelliklerine sahip açık kaynaklı bir Android tarayıcısıdır.
+
+ModaFox, GeckoView ve Mozilla telemetrisini devre dışı bırakır, hiçbir sunucu veya analiz aracı kullanmaz ve tarama verilerinizi cihazınızda tutar.
+
+<b>GECKO MOTORU</b>
+• Firefox motoru GeckoView ile güçlendirilmiştir
+• GeckoView ve Mozilla telemetrisi tamamen kapatılmıştır
+
+<b>EKLENTİLER</b>
+• Firefox eklentilerini doğrudan tarayıcı içinden yükleyin
+• Mozilla Eklentileri'ne göz atın veya yerel .xpi dosyalarını açın
+• Çökme kurtarmalı izole eklenti süreci ve arka plan güncellemeleri
+• Eklenti başına gizli sekme izni ve seçenek sayfaları
+
+<b>MEDYA YAKALAMA VE OYNATMA</b>
+• Web sayfalarındaki video, ses, altyazı, HLS ve DASH akışlarını algılar
+• Resim İçinde Resim ve hareket kontrollerine sahip yerleşik Media3 oynatıcı
+• Medya bildirim kontrolleriyle arka planda oynatma
+
+<b>İNDİRME YÖNETİCİSİ</b>
+• Duraklatma ve devam ettirme destekli çok parçalı paralel indirmeler
+• Kuyruk, hız limitleri, zamanlayıcı, özel klasörler ve MEGA bağlantı desteği
+
+<b>ARAYÜZ VE ÖZELLEŞTİRME</b>
+ModaFox %100 Jetpack Compose ve Material 3 ile geliştirilmiştir.
+• Dinamik Material You renkleri, vurgu ön ayarları ve HSV renk seçici
+• Özelleştirilebilir yüzey yoğunluğuna sahip Açık ve Koyu temalar
+• Sekme kaydırma ve sekme gruplarıyla üst veya alt adres çubuğu
+• Bellek tasarrufu için otomatik sekme uyutma
+• Tablet ve büyük ekranlar için uyarlanabilir araç çubuğu, masaüstü sekme şeridi ve otomatik masaüstü modu
+
+<b>GİZLİLİK VE GÜVENLİK</b>
+• Gelişmiş İzleme Koruması ve Tam Çerez Koruması
+• İzleme parametresi temizleme, parmak izi koruması, GPC ve WebRTC koruması
+• HTTPS üzerinden güvenli DNS (Cloudflare, Google, Quad9 veya özel)
+• Biyometrik Uygulama Kilidi (tüm uygulama veya yalnızca Gizli sekmeler), ekran görüntüsü engelleme ve gizli klavye
+• Otomatik pano temizleme ve çıkışta tarama verilerini silme
+• Yer imleri, favoriler, ayarlar, sekmeler, geçmiş, profiller ve eklentiler için şifreli yerel Yedekleme ve Geri Yükleme (.modafox AES-256)
+
+<b>PROFİLLER, WİDGET'LAR VE KISAYOLLAR</b>
+• Ayrı çerezler, oturumlar ve site verileriyle izole çoklu profil
+• Material You ana ekran arama widget'ları, anahtar kelime kısayolları (@w, @gh, @yt) ve başlatıcı kısayolları
+• Çerçevesiz modla ana ekrana web sitesi kısayolları sabitleyin
+
+<b>TARAYICI VE GELİŞTİRİCİ ARAÇLARI</b>
+• Çoklu sekme, sekme grupları, Gizli mod, Okuma Modu ve Masaüstü Modu
+• Yerleşik QR tarayıcı/oluşturucu ve cihaz içi sayfa çevirisi
+• Yerel dosya görüntüleyici (HTML, PDF, Markdown, SVG, JSON)
+• Yerleşik Web Denetçisi (Konsol, Öğeler, Ağ, Depolama) ve Uzaktan USB Hata Ayıklama (about:debugging)
+• Yerel yer imi betikleri (bookmarklets), sayfada bul, donanım klavye kısayolları ve varsayılan Brave Search
+
+Android 8.0 (API 26) veya üzeri gerektirir.

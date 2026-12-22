@@ -27,6 +27,7 @@ Construído 100% com Jetpack Compose e Material 3.
 • Temas claro e escuro com intensidade de superfície ajustável
 • Barra de endereço no topo ou embaixo, deslize entre abas e grupos
 • Suspensão automática de abas para economizar memória
+• Barra adaptativa para tablets e telas grandes, barra de abas desktop e modo desktop automático
 
 <b>PRIVACIDADE E SEGURANÇA</b>
 • Proteção aprimorada contra rastreamento e Proteção total de cookies
@@ -34,6 +35,7 @@ Construído 100% com Jetpack Compose e Material 3.
 • DNS seguro sobre HTTPS (Cloudflare, Google, Quad9 ou personalizado)
 • Bloqueio biométrico (app inteiro ou somente abas anônimas), bloqueio de capturas e teclado anônimo
 • Limpeza automática da área de transferência e ao sair
+• Backup e restauração local criptografada (.modafox AES-256) para favoritos, atalhos, configurações, abas, histórico e extensões
 
 <b>PERFIS, WIDGETS E ATALHOS</b>
 • Perfis múltiplos isolados com cookies, logins e dados separados
@@ -45,6 +47,6 @@ Construído 100% com Jetpack Compose e Material 3.
 • Leitor e gerador de QR code integrado e tradução de páginas no dispositivo
 • Visualizador de arquivos locais (HTML, PDF, Markdown, SVG, JSON)
 • Inspetor Web integrado (Console, Elementos, Rede, Armazenamento) e depuração USB remota (about:debugging)
-• Localizar na página, atalhos de teclado físico e Brave Search como padrão
+• Bookmarklets nativos, localizar na página, atalhos de teclado físico e Brave Search como padrão
 
 Requer Android 8.0 (API 26) ou superior.

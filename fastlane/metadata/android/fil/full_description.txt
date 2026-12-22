@@ -27,6 +27,7 @@ Binuo gamit ang 100% Jetpack Compose at Material 3.
 • Light at Dark themes na may naa-adjust na surface intensity
 • Taas o ibabang address bar na may tab-swipe at tab groups
 • Awtomatikong pag-suspend ng mga tab para makatipid sa memorya
+• Adaptive na toolbar at desktop tab strip para sa tablet at malalaking screen na may auto desktop mode
 
 <b>PRIVACY AT SEGURIDAD</b>
 • Enhanced Tracking Protection at Total Cookie Protection
@@ -34,6 +35,7 @@ Binuo gamit ang 100% Jetpack Compose at Material 3.
 • Secure DNS over HTTPS (Cloudflare, Google, Quad9, o custom)
 • Biometric App Lock (buong app o Incognito tabs lang), screenshot blocking, at incognito keyboard
 • Auto-clear clipboard at burahin ang data paglabas
+• Naka-encrypt na lokal na Backup at Restore (.modafox AES-256) para sa bookmarks, favorites, settings, tabs, history, at add-ons
 
 <b>MGA PROFILE, WIDGET AT SHORTCUT</b>
 • Hiwalay na multi-profile browsing na may sariling cookies, login, at site data
@@ -45,6 +47,6 @@ Binuo gamit ang 100% Jetpack Compose at Material 3.
 • Built-in na QR scanner & generator at on-device page translation
 • Local file viewer (HTML, PDF, Markdown, SVG, JSON)
 • Built-in Web Inspector (Console, Elements, Network, Storage) at Remote USB Debugging (about:debugging)
-• Find in page, hardware keyboard shortcuts, at Brave Search na may custom engines
+• Native bookmarklets, find in page, hardware keyboard shortcuts, at Brave Search na may custom engines
 
 Kailangan ng Android 8.0 (API 26) o mas bago.

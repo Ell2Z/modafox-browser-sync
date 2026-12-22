@@ -27,6 +27,7 @@ Komplett mit Jetpack Compose und Material 3 entwickelt.
 • Helle und dunkle Designs mit anpassbarer Oberflächenintensität
 • Adressleiste oben oder unten, Tab-Wischgesten und Tab-Gruppen
 • Automatischer Tab-Ruhezustand zum Speichern von RAM
+• Adaptive Tablet- und Großbildschirm-Oberfläche mit Desktop-Tableiste und automatischem Desktop-Modus
 
 <b>DATENSCHUTZ & SICHERHEIT</b>
 • Verbesserter Schutz vor Aktivitätenverfolgung und vollständiger Cookie-Schutz
@@ -34,6 +35,7 @@ Komplett mit Jetpack Compose und Material 3 entwickelt.
 • Sicheres DNS über HTTPS (Cloudflare, Google, Quad9 oder benutzerdefiniert)
 • Biometrische App-Sperre (ganze App oder nur Inkognito-Tabs), Screenshot-Schutz und Inkognito-Tastatur
 • Automatisches Zwischenablage-Löschen und Datenlöschung beim Beenden
+• Verschlüsseltes lokales Backup & Wiederherstellen (.modafox AES-256) für Lesezeichen, Favoriten, Einstellungen, Tabs, Verlauf und Add-ons
 
 <b>PROFILE, WIDGETS & KURZBEFEHLE</b>
 • Isolierte Browser-Profile mit getrennten Cookies, Logins und Websitedaten
@@ -45,6 +47,6 @@ Komplett mit Jetpack Compose und Material 3 entwickelt.
 • Integrierter QR-Scanner & -Generator sowie Offline-Seitenübersetzung
 • Lokaler Dateibetrachter (HTML, PDF, Markdown, SVG, JSON)
 • Web-Inspektor (Konsole, Elemente, Netzwerk, Speicher) und Remote-USB-Debugging (about:debugging)
-• Auf Seite suchen, Tastaturkürzel und Brave Search als Standard
+• Native Bookmarklets, auf Seite suchen, Tastaturkürzel und Brave Search als Standard
 
 Erfordert Android 8.0 (API 26) oder höher.

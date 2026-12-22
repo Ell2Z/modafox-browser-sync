@@ -1,0 +1,6 @@
+• Zero-dependency Backup & Restore (.modafox) with optional AES-256 encryption, selective preview, and Merge/Replace restore
+• Full Turkish (Türkçe) language support
+• Native bookmarklets, tab history menus, and open-in-new-tab/incognito actions
+• Large-screen toolbar, desktop tab strip, and auto desktop mode
+• Overhauled video player with hardened streaming subtitles, buffering indicator, and pinch-to-zoom
+• Faster parallel in-app updates, unified snackbars, and improved back-gesture handling

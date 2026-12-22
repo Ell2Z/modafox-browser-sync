@@ -27,6 +27,7 @@ ModaFox is built with 100% Jetpack Compose and Material 3.
 • Light and Dark themes with customizable surface intensity
 • Top or bottom address bar with horizontal tab-swipe and tab groups
 • Automatic tab suspension to save memory
+• Adaptive tablet and large-screen toolbar, desktop tab strip, and auto desktop mode
 
 <b>PRIVACY & SECURITY</b>
 • Enhanced Tracking Protection and Total Cookie Protection
@@ -34,6 +35,7 @@ ModaFox is built with 100% Jetpack Compose and Material 3.
 • Secure DNS over HTTPS (Cloudflare, Google, Quad9, or custom)
 • Biometric or device-credential App Lock (full app or Incognito tabs only), screenshot blocking, and incognito keyboard
 • Auto-clear clipboard and clear browsing data on exit
+• Encrypted local Backup & Restore (.modafox AES-256-GCM) for bookmarks, favorites, settings, tabs, history, profiles, and add-ons
 
 <b>PROFILES, WIDGETS & SHORTCUTS</b>
 • Isolated multi-profile browsing with separate cookies, logins, and site data
@@ -45,6 +47,6 @@ ModaFox is built with 100% Jetpack Compose and Material 3.
 • Incognito mode, Reader Mode, Desktop Mode, and built-in QR scanner & generator
 • On-device page translation powered by GeckoView and local file viewer (HTML, PDF, Markdown, SVG, JSON)
 • Built-in Web Inspector (Console, Elements, Network, Storage) and Remote USB Debugging (about:debugging)
-• Find in page, hardware keyboard shortcuts, and Brave Search default with custom search engines
+• Native bookmarklets, find in page, hardware keyboard shortcuts, and Brave Search default with custom search engines
 
 Requires Android 8.0 (API 26) or higher.

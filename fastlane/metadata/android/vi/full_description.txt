@@ -27,6 +27,7 @@ Xây dựng 100% bằng Jetpack Compose và Material 3.
 • Giao diện Sáng/Tối tùy chỉnh độ tương phản bề mặt
 • Thanh địa chỉ trên/dưới, vuốt chuyển thẻ và nhóm thẻ
 • Tự động ngủ thẻ để tiết kiệm bộ nhớ
+• Thanh công cụ và dải thẻ máy tính thích ứng cho máy tính bảng, màn hình lớn cùng chế độ máy tính tự động
 
 <b>QUYỀN RIÊNG TƯ & BẢO MẬT</b>
 • Chống theo dõi nâng cao và bảo vệ cookie toàn diện
@@ -34,6 +35,7 @@ Xây dựng 100% bằng Jetpack Compose và Material 3.
 • DNS bảo mật qua HTTPS (Cloudflare, Google, Quad9 hoặc tùy chỉnh)
 • Khóa sinh trắc học (toàn ứng dụng hoặc chỉ thẻ Ẩn danh), chặn chụp màn hình và bàn phím ẩn danh
 • Tự xóa bộ nhớ tạm và dọn dữ liệu khi thoát
+• Sao lưu & Khôi phục cục bộ có mã hóa (.modafox AES-256) cho dấu trang, mục yêu thích, cài đặt, thẻ, lịch sử và tiện ích
 
 <b>HỒ SƠ, TIỆN ÍCH & PHÍM TẮT</b>
 • Đa hồ sơ tách biệt hoàn toàn cookie, đăng nhập và dữ liệu trang
@@ -45,6 +47,6 @@ Xây dựng 100% bằng Jetpack Compose và Material 3.
 • Trình quét & tạo mã QR tích hợp cùng dịch trang trực tiếp trên thiết bị
 • Trình xem tệp cục bộ (HTML, PDF, Markdown, SVG, JSON)
 • Trình kiểm tra Web tích hợp (Console, Elements, Network, Storage) và gỡ lỗi USB từ xa (about:debugging)
-• Tìm trong trang, phím tắt bàn phím cứng và Brave Search mặc định
+• Bookmarklet gốc, tìm trong trang, phím tắt bàn phím cứng và Brave Search mặc định
 
 Yêu cầu Android 8.0 (API 26) trở lên.

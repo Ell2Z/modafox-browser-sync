@@ -1,0 +1,1 @@
+Eklenti, medya yakalama ve indirme yöneticili zengin GeckoView tarayıcı.

@@ -27,6 +27,7 @@ Construido al 100 % con Jetpack Compose y Material 3.
 • Temas claro y oscuro con intensidad de superficie ajustable
 • Barra de direcciones superior o inferior, deslizamiento entre pestañas y grupos
 • Suspensión automática de pestañas para ahorrar memoria
+• Barra adaptable para tablets y pantallas grandes, barra de pestañas de escritorio y modo escritorio automático
 
 <b>PRIVACIDAD Y SEGURIDAD</b>
 • Protección contra rastreo mejorada y Protección total de cookies
@@ -34,6 +35,7 @@ Construido al 100 % con Jetpack Compose y Material 3.
 • DNS seguro sobre HTTPS (Cloudflare, Google, Quad9 o personalizado)
 • Bloqueo biométrico (toda la app o solo pestañas de incógnito), bloqueo de capturas y teclado incógnito
 • Borrado automático del portapapeles y limpieza al salir
+• Copia de seguridad y restauración local cifrada (.modafox AES-256) para marcadores, favoritos, ajustes, pestañas, historial y extensiones
 
 <b>PERFILES, WIDGETS Y ATAJOS</b>
 • Perfiles múltiples aislados con cookies, sesiones y datos independientes
@@ -45,6 +47,6 @@ Construido al 100 % con Jetpack Compose y Material 3.
 • Escáner y generador de códigos QR integrados y traducción de páginas en el dispositivo
 • Visor de archivos locales (HTML, PDF, Markdown, SVG, JSON)
 • Inspector web integrado (Consola, Elementos, Red, Almacenamiento) y depuración USB remota (about:debugging)
-• Buscar en página, atajos de teclado físico y Brave Search por defecto
+• Bookmarklets nativos, buscar en página, atajos de teclado físico y Brave Search por defecto
 
 Requiere Android 8.0 (API 26) o superior.
