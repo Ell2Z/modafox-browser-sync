@@ -1,0 +1,118 @@
+name: Bug Report
+description: Report a crash, broken site, UI glitch, or unexpected behavior in ModaFox.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve ModaFox! Please fill out all required fields so the issue can be reproduced quickly.
+        For security vulnerabilities, use [Private Vulnerability Reporting](https://github.com/abidhasansojib/modafox-browser/security/advisories/new) instead.
+
+  - type: input
+    id: modafox-version
+    attributes:
+      label: ModaFox Version
+      description: Found in Settings -> About (or your APK filename).
+      placeholder: "e.g. 1.5.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: build-channel
+    attributes:
+      label: Build Channel
+      options:
+        - Stable (org.modafox.browser)
+        - ModaFox Dev / Prerelease (org.modafox.browser.dev)
+        - Self-built / Debug
+    validations:
+      required: true
+
+  - type: input
+    id: android-version
+    attributes:
+      label: Android Version & OS
+      description: Include Android version and custom ROM / OEM skin if applicable.
+      placeholder: "e.g. Android 15 (One UI 7), Android 14 (GrapheneOS)"
+    validations:
+      required: true
+
+  - type: input
+    id: device-model
+    attributes:
+      label: Device Model
+      placeholder: "e.g. Pixel 8, Samsung Galaxy S24, Redmi Note 13"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - Web browsing / GeckoView
+        - Tabs & Tab Groups
+        - Firefox Add-ons / Extensions
+        - Downloads & Media Capture
+        - Privacy / Profiles / App Lock
+        - UI / Theme / Address Bar
+        - Crash / Startup
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Briefly describe the bug and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Provide clear, numbered steps (include the website URL if site-specific).
+      placeholder: |
+        1. Open ModaFox and go to ...
+        2. Tap ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: extensions-settings
+    attributes:
+      label: Installed Add-ons / Relevant Settings (optional)
+      description: List active Firefox add-ons or non-default settings if relevant (e.g., uBlock Origin, Dark Reader, DoH, bottom address bar).
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or Screen Recording (optional)
+      description: Drag and drop screenshots or a short screen recording here if helpful.
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Crash Log / Logcat (optional)
+      description: Paste relevant crash logs or `adb logcat` output (remove any personal data or cookies).
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-submission Checklist
+      options:
+        - label: I searched existing issues to make sure this is not a duplicate.
+          required: true
+        - label: I verified this issue still happens on the latest Stable or Dev release.
+          required: true

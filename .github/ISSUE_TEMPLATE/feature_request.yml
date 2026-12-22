@@ -1,0 +1,43 @@
+name: Feature Request
+description: Suggest a new feature or improvement for ModaFox.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before suggesting a feature, please search existing issues and check [docs/FEATURES.md](https://github.com/abidhasansojib/modafox-browser/blob/main/docs/FEATURES.md) (including intentionally removed upstream features).
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What problem does this solve, or what workflow are you trying to improve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe how you expect the feature to work in ModaFox.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered (optional)
+      description: Have you tried a Firefox add-on or workaround? Why didn't it fit?
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-submission Checklist
+      options:
+        - label: I searched existing issues to make sure this has not already been requested.
+          required: true
+        - label: I checked docs/FEATURES.md to make sure this is not already implemented or intentionally removed.
+          required: true

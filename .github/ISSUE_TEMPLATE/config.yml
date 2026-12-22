@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & General Discussions
+    url: https://github.com/abidhasansojib/modafox-browser/discussions
+    about: Ask questions, share tips, or discuss ideas before opening an issue.
+  - name: Security Vulnerability
+    url: https://github.com/abidhasansojib/modafox-browser/security/advisories/new
+    about: Report security vulnerabilities privately instead of opening a public issue.
+  - name: Known Limitations & Docs
+    url: https://github.com/abidhasansojib/modafox-browser/blob/main/docs/NOTES.md
+    about: Check documented limitations, GeckoView notes, and feature docs before reporting.
