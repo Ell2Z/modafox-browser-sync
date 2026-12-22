@@ -120,6 +120,8 @@ var videoTakeover = (function () {
     /(btn|button|ctrl|control|menu|setting|toggle|icon|picker|panel|popup|modal|list|dropdown|tooltip|header|footer|toolbar|slider|progress|seek|bar|switch|option|item|title|label|badge|trigger|action)/i;
   var CAPTION_BAD_ANCESTOR_RE =
     /(control[-_]?bar|player[-_]?controls|chrome[-_]?(bottom|top)|toolbar|settings[-_]?menu|context[-_]?menu|tooltip|popover)/i;
+  var CANVAS_EXCLUDE_RE =
+    /(cinematic|ambient|glow|blur|backdrop|background|poster|thumb|thumbnail|preview|storyboard|scrub|waveform|visualiz|spectrum|equalizer|particle|confetti|sparkle|shader|webgl|watermark|miniplayer|reflect)/i;
   var CAPTION_SKIP_TAGS = { BUTTON: 1, INPUT: 1, SELECT: 1, OPTION: 1, TEXTAREA: 1, LABEL: 1, A: 1, SVG: 1, IMG: 1, PATH: 1, USE: 1 };
   var CAPTION_SKIP_ROLES = { button: 1, menuitem: 1, menuitemcheckbox: 1, menuitemradio: 1, option: 1, listbox: 1, menu: 1, dialog: 1, tablist: 1, tab: 1, switch: 1, checkbox: 1, toolbar: 1 };
 
@@ -240,16 +242,55 @@ var videoTakeover = (function () {
     if (!el || el.tagName !== "CANVAS" || !vRect || vRect.width < 120 || vRect.height < 80) return false;
     if (!isCaptionCandidate(el, true)) return false;
     try {
+      // Reject non-subtitle effect/backdrop canvases (e.g. YouTube Ambient Mode #cinematics)
+      // and any canvas/wrapper styled with blur, backdrop-filter, or negative z-index.
+      var cur = el;
+      for (var d = 0; d < 5 && cur && cur !== document.body && cur !== document.documentElement; d++) {
+        var cCls = typeof cur.className === "string" ? cur.className : (cur.className && cur.className.baseVal ? cur.className.baseVal : "");
+        var cIdent = (cCls + " " + (cur.id || "") + " " + ((cur.getAttribute && cur.getAttribute("aria-label")) || "")).trim();
+        if (cIdent && CANVAS_EXCLUDE_RE.test(cIdent)) return false;
+        var cStyle = window.getComputedStyle(cur);
+        if (cStyle) {
+          if (cStyle.display === "none") return false;
+          if (cStyle.filter && /blur\s*\(/i.test(cStyle.filter)) return false;
+          if (cStyle.backdropFilter && cStyle.backdropFilter !== "none") return false;
+          var cz = parseInt(cStyle.zIndex, 10);
+          if (!isNaN(cz) && cz < 0) return false;
+        }
+        cur = cur.parentElement;
+      }
+
       var cr = el.getBoundingClientRect();
       if (cr.width < vRect.width * 0.55 || cr.height < vRect.height * 0.35) return false;
       var overlapW = Math.min(cr.right, vRect.right) - Math.max(cr.left, vRect.left);
       var overlapH = Math.min(cr.bottom, vRect.bottom) - Math.max(cr.top, vRect.top);
       if (overlapW < vRect.width * 0.5 || overlapH < vRect.height * 0.3) return false;
+
+      // Real subtitle canvases (ASS/JASSUB/libass) render readable text at crisp pixel resolution,
+      // whereas ambient glow / backdrop canvases stretch tiny low-res buffers (e.g. 32x18 or 64x36).
+      var bufW = el.width || 0;
+      var bufH = el.height || 0;
+      if (bufW < 200 || bufH < 100) return false;
+      if (bufW < cr.width * 0.35 || bufH < cr.height * 0.35) return false;
+
       var cs = window.getComputedStyle(el);
-      if (cs && cs.display === "none") return false;
       var peNone = cs && cs.pointerEvents === "none";
       var positioned = cs && (cs.position === "absolute" || cs.position === "fixed");
-      return peNone || positioned;
+      if (!peNone && !positioned) return false;
+
+      // Subtitle overlays paint in front of the video, not behind it in DOM/stacking order.
+      if (act && act.compareDocumentPosition) {
+        var pos = act.compareDocumentPosition(el);
+        var isBeforeVideo = !!(pos & 2); // Node.DOCUMENT_POSITION_PRECEDING
+        if (isBeforeVideo) {
+          var elZ = cs ? parseInt(cs.zIndex, 10) : NaN;
+          var actCs = window.getComputedStyle(act);
+          var actZ = actCs ? parseInt(actCs.zIndex, 10) : NaN;
+          if (isNaN(elZ) || elZ <= (isNaN(actZ) ? 0 : actZ)) return false;
+        }
+      }
+
+      return true;
     } catch (e) {
       return false;
     }
