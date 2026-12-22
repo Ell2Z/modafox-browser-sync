@@ -17,15 +17,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -82,7 +86,7 @@ fun SettingsScreenScaffold(
                         Modifier
                             .then(if (maxContentWidth != null) Modifier.widthIn(max = maxContentWidth) else Modifier.fillMaxWidth())
                             .verticalScroll(rememberScrollState())
-                            .navigationBarsPadding()
+                            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
                         content = content
                     )
@@ -91,7 +95,7 @@ fun SettingsScreenScaffold(
                         Modifier
                             .then(if (maxContentWidth != null) Modifier.widthIn(max = maxContentWidth) else Modifier.fillMaxWidth())
                             .fillMaxHeight()
-                            .navigationBarsPadding()
+                            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
                     ) {
                         Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)) { header() }
                         Column(
