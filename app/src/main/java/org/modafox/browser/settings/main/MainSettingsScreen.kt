@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Accessibility
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Info
@@ -38,7 +39,7 @@ import org.modafox.browser.settings.common.SettingsSectionLabel
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 enum class MainSettingsEntry {
-    GENERAL, SEARCH, TABS_NAV, APPEARANCE, ACCESSIBILITY, PRIVACY, SITE_SETTINGS, DOWNLOADS, EXTENSIONS, ABOUT
+    GENERAL, SEARCH, TABS_NAV, APPEARANCE, ACCESSIBILITY, PRIVACY, SITE_SETTINGS, DOWNLOADS, EXTENSIONS, BACKUP, ABOUT
 }
 
 private class MainSettingsItem(
@@ -63,6 +64,7 @@ fun MainSettingsScreen(
     onSiteSettingsClick: () -> Unit,
     onDownloadsClick: () -> Unit,
     onExtensionsClick: () -> Unit,
+    onBackupClick: () -> Unit,
     onAboutClick: () -> Unit
 ) {
     val groups = listOf(
@@ -106,6 +108,10 @@ fun MainSettingsScreen(
             MainSettingsItem(
                 MainSettingsEntry.EXTENSIONS, Icons.Filled.Extension,
                 stringResource(R.string.ext_title), stringResource(R.string.ext_settings_summary), onExtensionsClick
+            ),
+            MainSettingsItem(
+                MainSettingsEntry.BACKUP, Icons.Filled.Backup,
+                stringResource(R.string.backup_title), stringResource(R.string.backup_summary), onBackupClick
             )
         ),
         stringResource(R.string.settings_group_app) to listOf(

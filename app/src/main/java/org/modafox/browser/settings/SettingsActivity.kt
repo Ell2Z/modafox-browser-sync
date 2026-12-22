@@ -80,6 +80,7 @@ internal const val DEST_ACCESSIBILITY = "accessibility"
 internal const val DEST_DOWNLOADS = "downloads"
 internal const val DEST_DOWNLOAD_ENGINE = "download_engine"
 internal const val DEST_EXTENSIONS = "extensions"
+internal const val DEST_BACKUP = "backup"
 internal const val DEST_TRANSLATIONS = "translations"
 internal const val DEST_FIND_IN_PAGE = "find_in_page"
 internal const val DEST_HOMEPAGE = "homepage"
@@ -307,6 +308,7 @@ private fun SettingsListPane(
                     onSiteSettingsClick = { onNavigate(DEST_SITE_SETTINGS, null) },
                     onDownloadsClick = { onNavigate(DEST_DOWNLOADS, null) },
                     onExtensionsClick = { org.modafox.browser.extensions.ExtensionsActivity.launch(activity) },
+                    onBackupClick = { onNavigate(DEST_BACKUP, null) },
                     onAboutClick = { onNavigate(DEST_ABOUT, null) }
                 )
             }
@@ -349,6 +351,7 @@ private fun SettingsDetailPane(
                     DEST_HOMEPAGE -> org.modafox.browser.settings.browser.HomepageSettingsPane(activity)
                     DEST_SUGGESTIONS -> org.modafox.browser.settings.browser.SuggestionsSettingsPane(activity)
                     DEST_SEARCH_SHORTCUTS -> org.modafox.browser.settings.browser.SearchShortcutsPane(activity)
+                    DEST_BACKUP -> org.modafox.browser.backup.BackupSettingsPane(activity)
                     DEST_ABOUT -> AboutPane(activity)
                 }
             }
@@ -365,6 +368,7 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
     DEST_PRIVACY -> MainSettingsEntry.PRIVACY
     DEST_SITE_SETTINGS -> MainSettingsEntry.SITE_SETTINGS
     DEST_DOWNLOADS, DEST_DOWNLOAD_ENGINE -> MainSettingsEntry.DOWNLOADS
+    DEST_BACKUP -> MainSettingsEntry.BACKUP
     DEST_ABOUT -> MainSettingsEntry.ABOUT
     else -> null
 }
@@ -384,6 +388,7 @@ private fun destinationTitleRes(destination: String): Int = when (destination) {
     DEST_HOMEPAGE -> R.string.homepage_title
     DEST_SUGGESTIONS -> R.string.pref_category_suggestions
     DEST_SEARCH_SHORTCUTS -> R.string.search_shortcuts_title
+    DEST_BACKUP -> R.string.backup_title
     DEST_ABOUT -> R.string.about
     else -> R.string.settings
 }

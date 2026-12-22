@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.DeveloperMode
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Workspaces
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Delete
@@ -82,6 +83,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.FileCopy
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Fullscreen
@@ -147,6 +149,7 @@ import org.modafox.browser.R
 import org.modafox.browser.browser.webview.ModaFoxAutofill
 import org.modafox.browser.settings.DEST_ABOUT
 import org.modafox.browser.settings.DEST_ACCESSIBILITY
+import org.modafox.browser.settings.DEST_BACKUP
 import org.modafox.browser.settings.DEST_BROWSER
 import org.modafox.browser.settings.DEST_DOWNLOADS
 import org.modafox.browser.settings.DEST_DOWNLOAD_ENGINE
@@ -252,6 +255,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     category(DEST_DOWNLOADS, R.string.download_settings_title, R.string.download_settings_summary, Icons.Filled.Download)
     category(DEST_DOWNLOAD_ENGINE, R.string.download_engine_title, R.string.download_engine_summary, Icons.Filled.Tune)
     category(DEST_EXTENSIONS, R.string.ext_title, R.string.ext_settings_summary, Icons.Filled.Extension)
+    category(DEST_BACKUP, R.string.backup_title, R.string.backup_summary, Icons.Filled.Backup)
     category(DEST_ABOUT, R.string.about, null, Icons.Filled.Info)
 
     page(DEST_APPEARANCE, R.string.pref_category_appearance, Icons.Filled.Palette) {
@@ -425,6 +429,12 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         }
         item(R.string.history_title, R.string.history_summary, R.string.privacy_section_history, icon = Icons.Filled.History)
         item(R.string.delete_data_title, R.string.delete_data_settings_summary, R.string.privacy_section_history, icon = Icons.Filled.DeleteSweep)
+    }
+
+    page(DEST_BACKUP, R.string.backup_title, Icons.Filled.Backup) {
+        item(R.string.backup_export_button, R.string.backup_summary, R.string.backup_section_export, icon = Icons.Filled.Backup)
+        item(R.string.backup_encrypt_title, R.string.backup_encrypt_summary, R.string.backup_section_export, icon = Icons.Filled.Lock)
+        item(R.string.backup_choose_file_button, R.string.backup_restore_description, R.string.backup_section_restore, icon = Icons.Filled.FileOpen)
     }
 
     page(DEST_SITE_SETTINGS, R.string.site_settings, Icons.Filled.WebAsset) {

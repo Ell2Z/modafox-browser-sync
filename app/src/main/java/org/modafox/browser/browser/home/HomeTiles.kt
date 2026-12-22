@@ -209,6 +209,11 @@ internal object HomeTileStore {
         caches.remove(cacheKey(profileId))
     }
 
+    @Synchronized
+    fun invalidateAll() {
+        caches.clear()
+    }
+
     fun saveAsync(
         context: Context,
         tiles: List<HomeTile>,
