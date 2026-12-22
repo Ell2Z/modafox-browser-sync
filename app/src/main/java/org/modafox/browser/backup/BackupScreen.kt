@@ -12,15 +12,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Bookmarks
@@ -37,12 +42,18 @@ import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,12 +67,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
@@ -82,9 +94,12 @@ import org.modafox.browser.settings.common.settingsSearchHighlight
 import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.ModaFoxOutlinedPasswordField
-import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.ModaFoxSheetWindowInsets
 import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.rememberModaFoxBottomSheetState
+import org.modafox.browser.ui.rememberSheetFlingConnection
 import org.modafox.browser.ui.showModaFoxSnackbar
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import java.text.DateFormat
@@ -461,7 +476,7 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .settingsSearchHighlight(exportTitle, colors.primary)
                 ) {
                     if (busy) {
@@ -499,7 +514,7 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                     border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.65f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .settingsSearchHighlight(restoreTitle, colors.primary)
                 ) {
                     Icon(Icons.Filled.FileOpen, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
@@ -595,167 +610,25 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
     }
 
     restorePreview?.let { preview ->
-        val c = preview.counts
-        val hasAnyItems = (c.bookmarks > 0 || c.bookmarkFolders > 0) ||
-            c.favorites > 0 ||
-            c.hasSettings ||
-            c.profilesAndPermissionsTotal > 0 ||
-            c.tabs > 0 ||
-            c.history > 0 ||
-            preview.extensions.isNotEmpty()
-        val dateText = remember(preview.createdAtMillis) {
-            if (preview.createdAtMillis > 0L) {
-                DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(preview.createdAtMillis))
-            } else {
-                ""
-            }
-        }
-        ModaFoxDialog(
-            title = stringResource(R.string.backup_preview_title),
+        RestorePreviewSheet(
+            preview = preview,
+            selection = restoreSelection,
+            mode = restoreMode,
+            busy = busy,
             hideStatusBar = hideStatusBar,
             hideSystemNavigation = hideSystemNavigation,
+            onSelectionChange = { restoreSelection = it },
+            onModeChange = { restoreMode = it },
             onDismiss = { restorePreview = null },
-            footer = {
-                ModaFoxDialogActionFooter(
-                    onCancel = { restorePreview = null },
-                    positiveLabel = stringResource(R.string.backup_restore_confirm_button),
-                    positiveEnabled = hasAnyItems && restoreSelection.hasAny && !busy,
-                    onPositive = { executeRestore(preview, restoreSelection, restoreMode) }
-                )
-            }
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
-                val meta = buildString {
-                    if (preview.appVersion.isNotBlank()) append("ModaFox v${preview.appVersion}")
-                    if (dateText.isNotBlank()) {
-                        if (isNotEmpty()) append(" · ")
-                        append(dateText)
-                    }
-                }
-                if (meta.isNotEmpty() || preview.encrypted) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
-                    ) {
-                        if (meta.isNotEmpty()) {
-                            Text(meta, color = colors.secondaryText, fontSize = 12.5.sp)
-                        }
-                        if (preview.encrypted) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(colors.primary.copy(alpha = 0.14f))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Icon(
-                                    Icons.Filled.Lock,
-                                    contentDescription = null,
-                                    tint = colors.primary,
-                                    modifier = Modifier.size(11.dp)
-                                )
-                                Spacer(Modifier.width(3.dp))
-                                Text(
-                                    stringResource(R.string.backup_encrypted_badge),
-                                    color = colors.primary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (!hasAnyItems) {
-                    Text(
-                        stringResource(R.string.backup_empty_preview),
-                        color = colors.secondaryText,
-                        fontSize = 13.5.sp,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp)
-                    )
-                } else {
-                    if (c.bookmarks > 0 || c.bookmarkFolders > 0) {
-                        PreviewCheckItem(
-                            title = stringResource(R.string.backup_item_bookmarks),
-                            count = c.bookmarks,
-                            checked = restoreSelection.bookmarks
-                        ) { restoreSelection = restoreSelection.copy(bookmarks = it) }
-                    }
-                    if (c.favorites > 0) {
-                        PreviewCheckItem(
-                            title = stringResource(R.string.backup_item_favorites),
-                            count = c.favorites,
-                            checked = restoreSelection.favorites
-                        ) { restoreSelection = restoreSelection.copy(favorites = it) }
-                    }
-                    if (c.hasSettings) {
-                        PreviewCheckItem(
-                            title = stringResource(R.string.backup_item_settings),
-                            count = null,
-                            checked = restoreSelection.settings
-                        ) { restoreSelection = restoreSelection.copy(settings = it) }
-                    }
-                    if (c.profilesAndPermissionsTotal > 0) {
-                        PreviewCheckItem(
-                            title = stringResource(R.string.backup_item_profiles_permissions),
-                            count = c.profilesAndPermissionsTotal,
-                            checked = restoreSelection.profilesAndPermissions
-                        ) { restoreSelection = restoreSelection.copy(profilesAndPermissions = it) }
-                    }
-                    if (c.tabs > 0) {
-                        PreviewCheckItem(
-                            title = stringResource(R.string.backup_item_tabs),
-                            count = c.tabs,
-                            checked = restoreSelection.tabs
-                        ) { restoreSelection = restoreSelection.copy(tabs = it) }
-                    }
-                    if (c.history > 0) {
-                        PreviewCheckItem(
-                            title = stringResource(R.string.backup_item_history),
-                            count = c.history,
-                            checked = restoreSelection.history
-                        ) { restoreSelection = restoreSelection.copy(history = it) }
-                    }
-                    if (preview.extensions.isNotEmpty()) {
-                        PreviewCheckItem(
-                            title = stringResource(R.string.backup_item_extensions),
-                            count = preview.extensions.size,
-                            checked = restoreSelection.extensions
-                        ) { restoreSelection = restoreSelection.copy(extensions = it) }
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-                    RowDivider(colors.divider)
-                    Spacer(Modifier.height(10.dp))
-
-                    Text(
-                        stringResource(R.string.backup_restore_mode_label),
-                        color = colors.secondaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
-                    )
-                    RestoreModeOption(
-                        title = stringResource(R.string.backup_mode_merge_title),
-                        summary = stringResource(R.string.backup_mode_merge_summary),
-                        selected = restoreMode == BackupRestoreMode.MERGE,
-                        destructive = false
-                    ) { restoreMode = BackupRestoreMode.MERGE }
-                    Spacer(Modifier.height(4.dp))
-                    RestoreModeOption(
-                        title = stringResource(R.string.backup_mode_replace_title),
-                        summary = stringResource(R.string.backup_mode_replace_summary),
-                        selected = restoreMode == BackupRestoreMode.REPLACE,
-                        destructive = true
-                    ) { restoreMode = BackupRestoreMode.REPLACE }
-                }
-            }
-        }
+            onConfirm = { executeRestore(preview, restoreSelection, restoreMode) }
+        )
     }
 
     restoreResult?.let { result ->
-        val installsActive = reinstallingExtensions || (reinstallTriggered && installsInFlight > 0)
+        val installedExtIds = ModaFoxExtensions.extensions.mapTo(HashSet()) { it.id }
+        val remainingMissingExtensions = result.missingExtensions.filter { it.id !in installedExtIds }
+        val extensionPromptPending = ModaFoxExtensions.prompt != null || ModaFoxExtensions.unsignedRequest != null
+        val installsActive = reinstallingExtensions || (reinstallTriggered && (installsInFlight > 0 || extensionPromptPending))
         val summaryLines = buildList {
             if (result.bookmarksRestored > 0) {
                 add("${stringResource(R.string.backup_item_bookmarks)}: ${result.bookmarksRestored}")
@@ -847,7 +720,7 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                         )
                     }
                 }
-                if (result.missingExtensions.isNotEmpty()) {
+                if (remainingMissingExtensions.isNotEmpty()) {
                     Surface(
                         color = colors.surfaceVariant.copy(alpha = 0.6f),
                         shape = RoundedCornerShape(12.dp),
@@ -860,14 +733,14 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                             Text(
                                 stringResource(
                                     R.string.backup_missing_extensions_title,
-                                    result.missingExtensions.size
+                                    remainingMissingExtensions.size
                                 ),
                                 color = colors.onSurface,
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                result.missingExtensions.joinToString(", ") { it.name },
+                                remainingMissingExtensions.joinToString(", ") { it.name },
                                 color = colors.secondaryText,
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp
@@ -876,8 +749,9 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                                 onClick = {
                                     reinstallingExtensions = true
                                     reinstallTriggered = true
+                                    val toInstall = remainingMissingExtensions
                                     scope.launch {
-                                        val started = BackupImporter.reinstallMissingExtensions(result.missingExtensions)
+                                        val started = BackupImporter.reinstallMissingExtensions(activity, toInstall)
                                         reinstallingExtensions = false
                                         if (started == 0) reinstallTriggered = false
                                         activity.showModaFoxSnackbar(
@@ -959,11 +833,399 @@ private fun BackupCheckRow(
     }
 }
 
+private data class PreviewCategoryEntry(
+    val icon: ImageVector,
+    val title: String,
+    val count: Int?,
+    val checked: Boolean,
+    val onCheckedChange: (Boolean) -> Unit
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PreviewCheckItem(
+private fun RestorePreviewSheet(
+    preview: BackupPreview,
+    selection: BackupSelection,
+    mode: BackupRestoreMode,
+    busy: Boolean,
+    hideStatusBar: Boolean,
+    hideSystemNavigation: Boolean,
+    onSelectionChange: (BackupSelection) -> Unit,
+    onModeChange: (BackupRestoreMode) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
+    val sheetFling = rememberSheetFlingConnection(sheetState)
+    val c = preview.counts
+    val hasBookmarks = c.bookmarks > 0 || c.bookmarkFolders > 0
+    val hasFavorites = c.favorites > 0
+    val hasSettings = c.hasSettings
+    val hasProfiles = c.profilesAndPermissionsTotal > 0
+    val hasTabs = c.tabs > 0
+    val hasHistory = c.history > 0
+    val hasExtensions = preview.extensions.isNotEmpty()
+
+    val entries = buildList {
+        if (hasBookmarks) {
+            add(
+                PreviewCategoryEntry(
+                    icon = Icons.Filled.Bookmarks,
+                    title = stringResource(R.string.backup_item_bookmarks),
+                    count = c.bookmarks,
+                    checked = selection.bookmarks,
+                    onCheckedChange = { onSelectionChange(selection.copy(bookmarks = it)) }
+                )
+            )
+        }
+        if (hasFavorites) {
+            add(
+                PreviewCategoryEntry(
+                    icon = Icons.Filled.Star,
+                    title = stringResource(R.string.backup_item_favorites),
+                    count = c.favorites,
+                    checked = selection.favorites,
+                    onCheckedChange = { onSelectionChange(selection.copy(favorites = it)) }
+                )
+            )
+        }
+        if (hasSettings) {
+            add(
+                PreviewCategoryEntry(
+                    icon = Icons.Filled.Tune,
+                    title = stringResource(R.string.backup_item_settings),
+                    count = null,
+                    checked = selection.settings,
+                    onCheckedChange = { onSelectionChange(selection.copy(settings = it)) }
+                )
+            )
+        }
+        if (hasProfiles) {
+            add(
+                PreviewCategoryEntry(
+                    icon = Icons.Filled.ManageAccounts,
+                    title = stringResource(R.string.backup_item_profiles_permissions),
+                    count = c.profilesAndPermissionsTotal,
+                    checked = selection.profilesAndPermissions,
+                    onCheckedChange = { onSelectionChange(selection.copy(profilesAndPermissions = it)) }
+                )
+            )
+        }
+        if (hasTabs) {
+            add(
+                PreviewCategoryEntry(
+                    icon = Icons.Filled.Tab,
+                    title = stringResource(R.string.backup_item_tabs),
+                    count = c.tabs,
+                    checked = selection.tabs,
+                    onCheckedChange = { onSelectionChange(selection.copy(tabs = it)) }
+                )
+            )
+        }
+        if (hasHistory) {
+            add(
+                PreviewCategoryEntry(
+                    icon = Icons.Filled.History,
+                    title = stringResource(R.string.backup_item_history),
+                    count = c.history,
+                    checked = selection.history,
+                    onCheckedChange = { onSelectionChange(selection.copy(history = it)) }
+                )
+            )
+        }
+        if (hasExtensions) {
+            add(
+                PreviewCategoryEntry(
+                    icon = Icons.Filled.Extension,
+                    title = stringResource(R.string.backup_item_extensions),
+                    count = preview.extensions.size,
+                    checked = selection.extensions,
+                    onCheckedChange = { onSelectionChange(selection.copy(extensions = it)) }
+                )
+            )
+        }
+    }
+
+    val hasAnyItems = entries.isNotEmpty()
+    val hasSelectedAvailable = entries.any { it.checked }
+    val allAvailableSelected = hasAnyItems && entries.all { it.checked }
+    val isReplaceMode = mode == BackupRestoreMode.REPLACE
+
+    val dateText = remember(preview.createdAtMillis) {
+        if (preview.createdAtMillis > 0L) {
+            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(preview.createdAtMillis))
+        } else {
+            ""
+        }
+    }
+    val meta = remember(preview.appVersion, dateText) {
+        buildString {
+            if (preview.appVersion.isNotBlank()) append("ModaFox v${preview.appVersion}")
+            if (dateText.isNotBlank()) {
+                if (isNotEmpty()) append(" · ")
+                append(dateText)
+            }
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        contentWindowInsets = { ModaFoxSheetWindowInsets },
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = colors.background,
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(color = colors.secondaryText.copy(alpha = 0.45f))
+        }
+    ) {
+        ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Header: title + non-wrapping Encrypted pill, with full-width metadata & select toggle underneath
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.backup_preview_title),
+                        color = colors.onSurface,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (preview.encrypted) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(colors.primary.copy(alpha = 0.14f))
+                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Lock,
+                                contentDescription = null,
+                                tint = colors.primary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.backup_encrypted_badge),
+                                color = colors.primary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+
+                if (meta.isNotEmpty() || entries.size > 1) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                    ) {
+                        Text(
+                            text = meta,
+                            color = colors.secondaryText,
+                            fontSize = 13.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (entries.size > 1) {
+                            TextButton(
+                                enabled = !busy,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.defaultMinSize(minHeight = 36.dp),
+                                onClick = {
+                                    val target = !allAvailableSelected
+                                    onSelectionChange(
+                                        BackupSelection(
+                                            bookmarks = hasBookmarks && target,
+                                            favorites = hasFavorites && target,
+                                            settings = hasSettings && target,
+                                            profilesAndPermissions = hasProfiles && target,
+                                            tabs = hasTabs && target,
+                                            history = hasHistory && target,
+                                            extensions = hasExtensions && target
+                                        )
+                                    )
+                                }
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (allAvailableSelected) R.string.backup_deselect_all else R.string.backup_select_all
+                                    ),
+                                    color = colors.primary,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Scrollable middle: categorized data card + Merge/Replace mode cards
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .nestedScroll(sheetFling)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+            ) {
+                if (!hasAnyItems) {
+                    Surface(
+                        color = colors.cardBackground,
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.Info,
+                                contentDescription = null,
+                                tint = colors.secondaryText,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = stringResource(R.string.backup_empty_preview),
+                                color = colors.secondaryText,
+                                fontSize = 13.5.sp,
+                                lineHeight = 19.sp
+                            )
+                        }
+                    }
+                } else {
+                    Surface(
+                        color = colors.cardBackground,
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            entries.forEachIndexed { index, entry ->
+                                if (index > 0) RowDivider(colors.divider)
+                                PreviewCheckRow(
+                                    icon = entry.icon,
+                                    title = entry.title,
+                                    count = entry.count,
+                                    checked = entry.checked,
+                                    enabled = !busy,
+                                    onCheckedChange = entry.onCheckedChange
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.backup_restore_mode_label),
+                        color = colors.secondaryText,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                    )
+                    RestoreModeOption(
+                        title = stringResource(R.string.backup_mode_merge_title),
+                        summary = stringResource(R.string.backup_mode_merge_summary),
+                        selected = mode == BackupRestoreMode.MERGE,
+                        destructive = false,
+                        onClick = { onModeChange(BackupRestoreMode.MERGE) }
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    RestoreModeOption(
+                        title = stringResource(R.string.backup_mode_replace_title),
+                        summary = stringResource(R.string.backup_mode_replace_summary),
+                        selected = mode == BackupRestoreMode.REPLACE,
+                        destructive = true,
+                        onClick = { onModeChange(BackupRestoreMode.REPLACE) }
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+
+            // Pinned action footer so Restore / Cancel stay visible regardless of scroll
+            RowDivider(colors.divider)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    enabled = !busy,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, colors.divider),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_cancel),
+                        color = colors.onSurface,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Button(
+                    onClick = onConfirm,
+                    enabled = hasAnyItems && hasSelectedAvailable && !busy,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isReplaceMode) colors.colorError else colors.primary,
+                        contentColor = if (isReplaceMode) MaterialTheme.colorScheme.onError else colors.onPrimary
+                    ),
+                    modifier = Modifier
+                        .weight(1.4f)
+                        .heightIn(min = 48.dp)
+                ) {
+                    Icon(
+                        Icons.Filled.Restore,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.backup_restore_confirm_button),
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewCheckRow(
+    icon: ImageVector,
     title: String,
     count: Int?,
     checked: Boolean,
+    enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
     val colors = LocalModaFoxColors.current
@@ -971,20 +1233,48 @@ private fun PreviewCheckItem(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 4.dp, vertical = 2.dp)
+            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
-        ModaFoxCheckbox(checked = checked, onCheckedChange = onCheckedChange)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(colors.primary.copy(alpha = 0.12f))
+        ) {
+            Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(12.dp))
         Text(
-            title,
+            text = title,
             color = colors.onSurface,
-            fontSize = 14.sp,
+            fontSize = 14.5.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
         if (count != null) {
-            Text(count.toString(), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(end = 6.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .padding(start = 8.dp, end = 4.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(colors.surfaceVariant)
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = count.toString(),
+                    color = colors.secondaryText,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
         }
+        ModaFoxCheckbox(checked = checked, onCheckedChange = { if (enabled) onCheckedChange(it) })
     }
 }
 
@@ -998,35 +1288,46 @@ private fun RestoreModeOption(
 ) {
     val colors = LocalModaFoxColors.current
     val highlightDestructive = destructive && selected
-    val bgColor = if (highlightDestructive) colors.colorError.copy(alpha = 0.10f) else Color.Transparent
-    val borderMod = if (highlightDestructive) {
-        Modifier.border(1.dp, colors.colorError.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-    } else {
-        Modifier
+    val bgColor = when {
+        highlightDestructive -> colors.colorError.copy(alpha = 0.10f)
+        selected -> colors.primary.copy(alpha = 0.10f)
+        else -> colors.cardBackground
+    }
+    val borderColor = when {
+        highlightDestructive -> colors.colorError.copy(alpha = 0.55f)
+        selected -> colors.primary.copy(alpha = 0.50f)
+        else -> colors.divider
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(bgColor)
-            .then(borderMod)
+            .border(1.dp, borderColor, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 7.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        ModaFoxRadioButton(selected = selected)
-        Column(Modifier.weight(1f).padding(start = 6.dp)) {
+        RadioButton(
+            selected = selected,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = if (highlightDestructive) colors.colorError else colors.primary,
+                unselectedColor = colors.secondaryText
+            )
+        )
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text(
-                title,
+                text = title,
                 color = if (highlightDestructive) colors.colorError else colors.onSurface,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.SemiBold
             )
             Text(
-                summary,
-                color = if (highlightDestructive) colors.colorError.copy(alpha = 0.85f) else colors.secondaryText,
-                fontSize = 12.sp,
-                lineHeight = 16.sp
+                text = summary,
+                color = if (highlightDestructive) colors.colorError.copy(alpha = 0.88f) else colors.secondaryText,
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp
             )
         }
     }

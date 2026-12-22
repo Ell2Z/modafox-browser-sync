@@ -36,8 +36,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -161,6 +164,8 @@ internal object HomeTileStore {
     private val writer = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private val caches = HashMap<String, List<HomeTile>>()
+    private val _revision = MutableStateFlow(0)
+    val revision: StateFlow<Int> = _revision.asStateFlow()
 
     private fun cacheKey(profileId: String?): String = if (isDefaultHomepageProfile(profileId)) DEFAULT_KEY else profileId.orEmpty()
 
@@ -171,7 +176,11 @@ internal object HomeTileStore {
 
     private fun iconFile(context: Context, id: String): File = File(homepageImageDir(context), "$ICON_PREFIX$id.png")
 
-    private const val PREF_ACTIONS_MIGRATED = "homepage_action_tiles_migrated_v1"
+    internal const val PREF_ACTIONS_MIGRATED = "homepage_action_tiles_migrated_v1"
+
+    fun flushPendingWrites() {
+        runQuietly { writer.submit {}.get() }
+    }
 
     @Synchronized
     fun peekCached(profileId: String? = null): List<HomeTile>? = caches[cacheKey(profileId)]
@@ -212,6 +221,7 @@ internal object HomeTileStore {
     @Synchronized
     fun invalidateAll() {
         caches.clear()
+        _revision.value += 1
     }
 
     fun saveAsync(

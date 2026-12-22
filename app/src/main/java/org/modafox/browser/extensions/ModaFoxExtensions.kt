@@ -474,9 +474,10 @@ object ModaFoxExtensions {
     fun install(
         uri: String,
         method: String? = WebExtensionController.INSTALLATION_METHOD_MANAGER,
-        tempFileToClean: java.io.File? = null
-    ) {
-        val c = controller ?: return
+        tempFileToClean: java.io.File? = null,
+        onInstalled: ((WebExtension) -> Unit)? = null
+    ): Boolean {
+        val c = controller ?: return false
         installsInFlight++
         c.install(uri, method).accept(
             { ext ->
@@ -487,6 +488,7 @@ object ModaFoxExtensions {
                     register(ext)
                     ProfileExtensions.set(appContext, activeProfileId(), ext.id, true, liveEnabledIds())
                     toastOnce("installed:${ext.id}", R.string.ext_toast_installed, ext.metaData.name ?: ext.id)
+                    onInstalled?.invoke(ext)
                 }
                 refresh()
             },
@@ -502,6 +504,42 @@ object ModaFoxExtensions {
                 }
             }
         )
+        return true
+    }
+
+    fun applyRestoredState(ext: WebExtension, enabled: Boolean, allowedInPrivate: Boolean) {
+        val c = controller ?: return
+        val supportsPrivate = !ext.metaData.incognito.equals("not_allowed", ignoreCase = true)
+        val applyEnabledState: (WebExtension) -> Unit = { target ->
+            if (enabled != target.metaData.enabled) {
+                ProfileExtensions.set(appContext, activeProfileId(), target.id, enabled, liveEnabledIds())
+                saveUnsignedEnabled(target.id, enabled)
+                val res = if (enabled) {
+                    c.enable(target, WebExtensionController.EnableSource.USER)
+                } else {
+                    c.disable(target, WebExtensionController.EnableSource.USER)
+                }
+                res.accept(
+                    { updated -> updated?.let { register(it) }; refresh() },
+                    { refresh() }
+                )
+            } else {
+                refresh()
+            }
+        }
+        if (supportsPrivate && allowedInPrivate != ext.metaData.allowedInPrivateBrowsing) {
+            saveUnsignedPrivate(ext.id, allowedInPrivate)
+            c.setAllowedInPrivateBrowsing(ext, allowedInPrivate).accept(
+                { updated ->
+                    val next = updated ?: ext
+                    register(next)
+                    applyEnabledState(next)
+                },
+                { applyEnabledState(ext) }
+            )
+        } else {
+            applyEnabledState(ext)
+        }
     }
 
     private data class UnsignedManifestInfo(

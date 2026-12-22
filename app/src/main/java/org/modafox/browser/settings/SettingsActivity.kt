@@ -125,6 +125,7 @@ class SettingsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAct
             ModaFoxComposeTheme(theme = theme) {
                 SettingsNavHost(activity = this, initialDestination = initialDestination)
                 overlayContent?.invoke()
+                org.modafox.browser.extensions.ExtensionHost()
                 ModaFoxSnackbarHost(hostState = snackbarHostState)
             }
         }

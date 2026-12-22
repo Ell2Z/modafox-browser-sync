@@ -4,6 +4,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,6 +16,7 @@ import org.json.JSONObject
 import org.modafox.browser.bookmarks.BookmarkDatabase
 import org.modafox.browser.browser.home.HomeTileStore
 import org.modafox.browser.browser.home.homepageImageDir
+import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.extensions.ModaFoxExtensions
 import org.modafox.browser.history.SearchHistoryDatabase
@@ -134,10 +137,17 @@ internal object BackupImporter {
         if (version > BACKUP_FORMAT_VERSION) return BackupInspectResult.NewerVersion(version)
 
         val countsJson = manifest.optJSONObject("counts") ?: JSONObject()
+        val manifestFavorites = countsJson.optInt("favorites", 0)
+        // Older backups wrote favorites/home_tiles*.json with manifest favorites=0; recount directly as fallback.
+        val favoritesCount = if (manifestFavorites > 0) {
+            manifestFavorites
+        } else {
+            countFavoritesInEntries(entries)
+        }
         val counts = BackupCounts(
             bookmarks = countsJson.optInt("bookmarks", 0),
             bookmarkFolders = countsJson.optInt("bookmarkFolders", 0),
-            favorites = countsJson.optInt("favorites", 0),
+            favorites = favoritesCount,
             history = countsJson.optInt("history", 0),
             tabs = countsJson.optInt("tabs", 0),
             tabGroups = countsJson.optInt("tabGroups", 0),
@@ -205,8 +215,22 @@ internal object BackupImporter {
         }
 
         val missingExtensions = if (selection.extensions) {
-            val installedIds = ModaFoxExtensions.extensions.mapTo(HashSet()) { it.id }
-            preview.extensions.filter { it.id !in installedIds }
+            val installedById = ModaFoxExtensions.extensions.associateBy { it.id }
+            val alreadyInstalled = preview.extensions.mapNotNull { entry ->
+                installedById[entry.id]?.let { info -> info to entry }
+            }
+            if (alreadyInstalled.isNotEmpty()) {
+                Handler(Looper.getMainLooper()).post {
+                    alreadyInstalled.forEach { (info, entry) ->
+                        ModaFoxExtensions.applyRestoredState(
+                            ext = info.raw,
+                            enabled = entry.enabled,
+                            allowedInPrivate = entry.allowedInPrivate
+                        )
+                    }
+                }
+            }
+            preview.extensions.filter { it.id !in installedById }
         } else {
             emptyList()
         }
@@ -225,14 +249,26 @@ internal object BackupImporter {
         )
     }
 
-    suspend fun reinstallMissingExtensions(entries: List<BackupExtensionEntry>): Int = withContext(Dispatchers.IO) {
+    suspend fun reinstallMissingExtensions(context: Context, entries: List<BackupExtensionEntry>): Int = withContext(Dispatchers.IO) {
+        withContext(Dispatchers.Main) {
+            runQuietly { ModaFoxGecko.init(context.applicationContext) }
+        }
         var started = 0
         for (entry in entries) {
             val url = resolveAmoXpiUrl(entry) ?: continue
-            withContext(Dispatchers.Main) {
-                ModaFoxExtensions.install(url)
+            val initiated = withContext(Dispatchers.Main) {
+                ModaFoxExtensions.install(
+                    uri = url,
+                    onInstalled = { installedExt ->
+                        ModaFoxExtensions.applyRestoredState(
+                            ext = installedExt,
+                            enabled = entry.enabled,
+                            allowedInPrivate = entry.allowedInPrivate
+                        )
+                    }
+                )
             }
-            started++
+            if (initiated) started++
         }
         started
     }
@@ -242,7 +278,7 @@ internal object BackupImporter {
             return "https://addons.mozilla.org/firefox/downloads/latest/$slug/latest.xpi"
         }
         return runCatching {
-            val encodedId = URLEncoder.encode(entry.id, "UTF-8")
+            val encodedId = URLEncoder.encode(entry.id, "UTF-8").replace("+", "%20")
             val request = Request.Builder()
                 .url("https://addons.mozilla.org/api/v5/addons/addon/$encodedId/")
                 .header("Accept", "application/json")
@@ -410,6 +446,216 @@ internal object BackupImporter {
         ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
     }
 
+    internal fun countFavoritesInEntries(entries: Map<String, ByteArray>): Int {
+        var total = 0
+        entries.forEach { (key, bytes) ->
+            if (key.startsWith("favorites/") && !key.startsWith("favorites/icons/") &&
+                SAFE_HOME_TILE_FILE.matches(key.removePrefix("favorites/"))
+            ) {
+                runQuietly { total += countHomeTiles(JSONArray(String(bytes, Charsets.UTF_8))) }
+            }
+        }
+        return total
+    }
+
+    internal fun countHomeTiles(arr: JSONArray): Int {
+        var count = 0
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            when (obj.optString("type")) {
+                "folder" -> {
+                    val sites = obj.optJSONArray("sites") ?: continue
+                    for (j in 0 until sites.length()) {
+                        val s = sites.optJSONObject(j) ?: continue
+                        if (s.optString("url").isNotBlank()) count++
+                    }
+                }
+                "action" -> if (obj.optString("action").isNotBlank()) count++
+                else -> if (obj.optString("url").isNotBlank()) count++
+            }
+        }
+        return count
+    }
+
+    internal fun sanitizeHomeTiles(incoming: JSONArray): Pair<JSONArray, Int> {
+        val out = JSONArray()
+        var count = 0
+        for (i in 0 until incoming.length()) {
+            val obj = incoming.optJSONObject(i) ?: continue
+            when (obj.optString("type")) {
+                "action" -> {
+                    val actionKey = obj.optString("action").trim()
+                    if (actionKey.isEmpty()) continue
+                    out.put(
+                        JSONObject()
+                            .put("type", "action")
+                            .put("id", obj.optString("id").ifBlank { UUID.randomUUID().toString().replace("-", "") })
+                            .put("action", actionKey)
+                    )
+                    count++
+                }
+                "folder" -> {
+                    val sitesArr = obj.optJSONArray("sites") ?: continue
+                    val cleanSites = JSONArray()
+                    for (j in 0 until sitesArr.length()) {
+                        val s = sitesArr.optJSONObject(j) ?: continue
+                        val url = s.optString("url").trim()
+                        if (!isAllowedUrl(url, allowBookmarklet = false)) continue
+                        cleanSites.put(
+                            JSONObject()
+                                .put("type", "site")
+                                .put("id", s.optString("id").ifBlank { UUID.randomUUID().toString().replace("-", "") })
+                                .put("url", url)
+                                .put("title", s.optString("title", ""))
+                                .put("icon", s.optBoolean("icon", false))
+                        )
+                        count++
+                    }
+                    if (cleanSites.length() > 0) {
+                        out.put(
+                            JSONObject()
+                                .put("type", "folder")
+                                .put("id", obj.optString("id").ifBlank { UUID.randomUUID().toString().replace("-", "") })
+                                .put("name", obj.optString("name", ""))
+                                .put("sites", cleanSites)
+                        )
+                    }
+                }
+                else -> {
+                    val url = obj.optString("url").trim()
+                    if (!isAllowedUrl(url, allowBookmarklet = false)) continue
+                    out.put(
+                        JSONObject()
+                            .put("type", "site")
+                            .put("id", obj.optString("id").ifBlank { UUID.randomUUID().toString().replace("-", "") })
+                            .put("url", url)
+                            .put("title", obj.optString("title", ""))
+                            .put("icon", obj.optBoolean("icon", false))
+                    )
+                    count++
+                }
+            }
+        }
+        return out to count
+    }
+
+    internal fun mergeHomeTiles(
+        existing: JSONArray,
+        incoming: JSONArray
+    ): Triple<JSONArray, Int, Map<String, String>> {
+        val merged = JSONArray()
+        val usedIds = HashSet<String>()
+        val existingUrls = HashSet<String>()
+        val existingActions = HashSet<String>()
+        val existingFoldersByName = HashMap<String, JSONObject>()
+        val iconIdRemap = HashMap<String, String>()
+
+        // Copy existing tiles in their exact original order and index deduplication keys.
+        for (i in 0 until existing.length()) {
+            val obj = existing.optJSONObject(i) ?: continue
+            val copy = JSONObject(obj.toString())
+            merged.put(copy)
+            copy.optString("id").takeIf { it.isNotBlank() }?.let { usedIds += it }
+            when (copy.optString("type")) {
+                "action" -> copy.optString("action").trim().takeIf { it.isNotEmpty() }?.let { existingActions += it }
+                "folder" -> {
+                    val nameKey = copy.optString("name").trim().lowercase()
+                    if (nameKey.isNotEmpty()) existingFoldersByName.putIfAbsent(nameKey, copy)
+                    val sub = copy.optJSONArray("sites")
+                    if (sub != null) {
+                        for (j in 0 until sub.length()) {
+                            val s = sub.optJSONObject(j) ?: continue
+                            s.optString("id").takeIf { it.isNotBlank() }?.let { usedIds += it }
+                            s.optString("url").trim().lowercase().takeIf { it.isNotEmpty() }?.let { existingUrls += it }
+                        }
+                    }
+                }
+                else -> copy.optString("url").trim().lowercase().takeIf { it.isNotEmpty() }?.let { existingUrls += it }
+            }
+        }
+
+        fun allocateId(rawId: String, hasCustomIcon: Boolean): String {
+            val trimmed = rawId.trim()
+            if (trimmed.isNotEmpty() && usedIds.add(trimmed)) return trimmed
+            var fresh: String
+            do {
+                fresh = UUID.randomUUID().toString().replace("-", "")
+            } while (!usedIds.add(fresh))
+            if (hasCustomIcon && trimmed.isNotEmpty()) iconIdRemap[trimmed] = fresh
+            return fresh
+        }
+
+        var added = 0
+        for (i in 0 until incoming.length()) {
+            val obj = incoming.optJSONObject(i) ?: continue
+            when (obj.optString("type")) {
+                "action" -> {
+                    val actionKey = obj.optString("action").trim()
+                    if (actionKey.isEmpty() || !existingActions.add(actionKey)) continue
+                    merged.put(
+                        JSONObject()
+                            .put("type", "action")
+                            .put("id", allocateId(obj.optString("id"), hasCustomIcon = false))
+                            .put("action", actionKey)
+                    )
+                    added++
+                }
+                "folder" -> {
+                    val sub = obj.optJSONArray("sites") ?: continue
+                    val newSites = ArrayList<JSONObject>()
+                    for (j in 0 until sub.length()) {
+                        val s = sub.optJSONObject(j) ?: continue
+                        val url = s.optString("url").trim()
+                        if (!isAllowedUrl(url, allowBookmarklet = false)) continue
+                        if (!existingUrls.add(url.lowercase())) continue
+                        val customIcon = s.optBoolean("icon", false)
+                        newSites += JSONObject()
+                            .put("type", "site")
+                            .put("id", allocateId(s.optString("id"), hasCustomIcon = customIcon))
+                            .put("url", url)
+                            .put("title", s.optString("title", ""))
+                            .put("icon", customIcon)
+                    }
+                    if (newSites.isEmpty()) continue
+                    val folderName = obj.optString("name", "").trim()
+                    val targetFolder = folderName.lowercase().takeIf { it.isNotEmpty() }?.let { existingFoldersByName[it] }
+                    if (targetFolder != null) {
+                        val sitesArr = targetFolder.optJSONArray("sites") ?: JSONArray().also { targetFolder.put("sites", it) }
+                        newSites.forEach { sitesArr.put(it) }
+                    } else {
+                        val sitesArr = JSONArray()
+                        newSites.forEach { sitesArr.put(it) }
+                        val created = JSONObject()
+                            .put("type", "folder")
+                            .put("id", allocateId(obj.optString("id"), hasCustomIcon = false))
+                            .put("name", folderName)
+                            .put("sites", sitesArr)
+                        merged.put(created)
+                        if (folderName.isNotEmpty()) existingFoldersByName[folderName.lowercase()] = created
+                    }
+                    added += newSites.size
+                }
+                else -> {
+                    val url = obj.optString("url").trim()
+                    if (!isAllowedUrl(url, allowBookmarklet = false)) continue
+                    if (!existingUrls.add(url.lowercase())) continue
+                    val customIcon = obj.optBoolean("icon", false)
+                    merged.put(
+                        JSONObject()
+                            .put("type", "site")
+                            .put("id", allocateId(obj.optString("id"), hasCustomIcon = customIcon))
+                            .put("url", url)
+                            .put("title", obj.optString("title", ""))
+                            .put("icon", customIcon)
+                    )
+                    added++
+                }
+            }
+        }
+
+        return Triple(merged, added, iconIdRemap)
+    }
+
     private fun restoreFavorites(context: Context, entries: Map<String, ByteArray>, replace: Boolean): Int {
         val tileFiles = entries.filterKeys { key ->
             key.startsWith("favorites/") && !key.startsWith("favorites/icons/") &&
@@ -417,6 +663,7 @@ internal object BackupImporter {
         }
         if (tileFiles.isEmpty()) return 0
 
+        HomeTileStore.flushPendingWrites()
         val dir = homepageImageDir(context).apply { mkdirs() }
         if (replace) {
             dir.listFiles()?.forEach { f ->
@@ -427,57 +674,21 @@ internal object BackupImporter {
         }
 
         var restoredCount = 0
+        val iconIdRemap = HashMap<String, String>()
         for ((entryName, bytes) in tileFiles) {
             val fileName = entryName.removePrefix("favorites/")
             val target = File(dir, fileName)
             val incoming = runCatching { JSONArray(String(bytes, Charsets.UTF_8)) }.getOrNull() ?: continue
             if (replace || !target.exists()) {
-                writeAtomic(target, incoming.toString())
-                restoredCount += countSiteTiles(incoming)
+                val (sanitized, count) = sanitizeHomeTiles(incoming)
+                writeAtomic(target, sanitized.toString())
+                restoredCount += count
             } else {
                 val existing = runCatching { JSONArray(target.readText()) }.getOrElse { JSONArray() }
-                val existingUrls = HashSet<String>()
-                val existingActions = HashSet<String>()
-                val existingFolderNames = HashSet<String>()
-                for (i in 0 until existing.length()) {
-                    val obj = existing.optJSONObject(i) ?: continue
-                    when (obj.optString("t")) {
-                        "site" -> existingUrls += obj.optString("u").lowercase()
-                        "action" -> existingActions += obj.optString("a")
-                        "folder" -> {
-                            existingFolderNames += obj.optString("n").lowercase()
-                            obj.optJSONArray("items")?.let { sub ->
-                                for (j in 0 until sub.length()) {
-                                    sub.optJSONObject(j)?.optString("u")?.lowercase()?.let { existingUrls += it }
-                                }
-                            }
-                        }
-                    }
-                }
-                for (i in 0 until incoming.length()) {
-                    val obj = incoming.optJSONObject(i) ?: continue
-                    when (obj.optString("t")) {
-                        "site" -> {
-                            val u = obj.optString("u").lowercase()
-                            if (u.isNotEmpty() && existingUrls.add(u)) {
-                                existing.put(obj)
-                                restoredCount++
-                            }
-                        }
-                        "action" -> {
-                            val a = obj.optString("a")
-                            if (a.isNotEmpty() && existingActions.add(a)) existing.put(obj)
-                        }
-                        "folder" -> {
-                            val fn = obj.optString("n").lowercase()
-                            if (fn.isNotEmpty() && existingFolderNames.add(fn)) {
-                                existing.put(obj)
-                                restoredCount += obj.optJSONArray("items")?.length() ?: 0
-                            }
-                        }
-                    }
-                }
-                writeAtomic(target, existing.toString())
+                val (merged, added, remap) = mergeHomeTiles(existing, incoming)
+                writeAtomic(target, merged.toString())
+                restoredCount += added
+                iconIdRemap.putAll(remap)
             }
         }
 
@@ -485,25 +696,26 @@ internal object BackupImporter {
             if (!key.startsWith("favorites/icons/")) return@forEach
             val iconName = key.removePrefix("favorites/icons/")
             if (!SAFE_TILE_ICON_FILE.matches(iconName) || !isSafePng(iconBytes)) return@forEach
+            val rawId = iconName.removePrefix("tile_icon_").removeSuffix(".png")
             val dest = File(dir, iconName)
             if (replace || !dest.exists()) {
                 runQuietly { dest.writeBytes(iconBytes) }
             }
-        }
-        HomeTileStore.invalidateAll()
-        return restoredCount
-    }
-
-    private fun countSiteTiles(arr: JSONArray): Int {
-        var count = 0
-        for (i in 0 until arr.length()) {
-            val obj = arr.optJSONObject(i) ?: continue
-            when (obj.optString("t")) {
-                "site" -> count++
-                "folder" -> count += obj.optJSONArray("items")?.length() ?: 0
+            iconIdRemap[rawId]?.let { remappedId ->
+                val remappedName = "tile_icon_$remappedId.png"
+                if (SAFE_TILE_ICON_FILE.matches(remappedName)) {
+                    runQuietly { File(dir, remappedName).writeBytes(iconBytes) }
+                }
             }
         }
-        return count
+
+        // Prevent HomeTileStore.load() from re-injecting deleted default action tiles over the restored layout.
+        PreferenceManager.getDefaultSharedPreferences(context)
+            .edit()
+            .putBoolean(HomeTileStore.PREF_ACTIONS_MIGRATED, true)
+            .commit()
+        HomeTileStore.invalidateAll()
+        return restoredCount
     }
 
     private fun restoreHistory(context: Context, bytes: ByteArray, replace: Boolean): Int {

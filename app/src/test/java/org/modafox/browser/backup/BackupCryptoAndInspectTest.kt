@@ -1,5 +1,7 @@
 package org.modafox.browser.backup
 
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -139,5 +141,79 @@ class BackupCryptoAndInspectTest {
         assertTrue(BackupImporter.isSafePng(validPng))
         assertFalse(BackupImporter.isSafePng("not a png image".toByteArray()))
         assertFalse(BackupImporter.isSafePng(ByteArray(4)))
+    }
+
+    @Test
+    fun homeTileCountReplaceOrderAndMergeSideBySide() {
+        val defaultTiles = JSONArray()
+            .put(JSONObject().put("type", "action").put("id", "a1").put("action", "bookmarks"))
+            .put(JSONObject().put("type", "action").put("id", "a2").put("action", "history"))
+            .put(JSONObject().put("type", "action").put("id", "a3").put("action", "downloads"))
+            .put(JSONObject().put("type", "action").put("id", "a4").put("action", "extensions"))
+            .put(JSONObject().put("type", "site").put("id", "s1").put("url", "https://www.facebook.com").put("title", "Facebook").put("icon", false))
+            .put(JSONObject().put("type", "site").put("id", "s2").put("url", "https://www.youtube.com").put("title", "YouTube").put("icon", false))
+            .put(JSONObject().put("type", "site").put("id", "s3").put("url", "https://github.com").put("title", "GitHub").put("icon", false))
+
+        assertEquals(7, BackupImporter.countHomeTiles(defaultTiles))
+
+        // User removed all 7 defaults and set 6 custom shortcuts in specific positions (with 1 custom icon & 1 folder)
+        val userBackupTiles = JSONArray()
+            .put(JSONObject().put("type", "site").put("id", "u1").put("url", "https://news.ycombinator.com").put("title", "HN").put("icon", true))
+            .put(JSONObject().put("type", "site").put("id", "u2").put("url", "https://wikipedia.org").put("title", "Wiki").put("icon", false))
+            .put(JSONObject().put("type", "site").put("id", "s3").put("url", "https://github.com").put("title", "GitHub").put("icon", false))
+            .put(JSONObject().put("type", "site").put("id", "s1").put("url", "https://reddit.com").put("title", "Reddit").put("icon", true))
+            .put(
+                JSONObject()
+                    .put("type", "folder")
+                    .put("id", "f1")
+                    .put("name", "Dev")
+                    .put(
+                        "sites",
+                        JSONArray()
+                            .put(JSONObject().put("type", "site").put("id", "u5").put("url", "https://kotlinlang.org").put("title", "Kotlin").put("icon", false))
+                            .put(JSONObject().put("type", "site").put("id", "u6").put("url", "https://developer.android.com").put("title", "Android").put("icon", false))
+                    )
+            )
+            // Unsafe URL must be stripped cleanly
+            .put(JSONObject().put("type", "site").put("id", "bad").put("url", "javascript:alert(1)").put("title", "Bad").put("icon", false))
+
+        // Replace mode preserves exact positions & drops unsafe entries
+        val (replaced, replacedCount) = BackupImporter.sanitizeHomeTiles(userBackupTiles)
+        assertEquals(6, replacedCount)
+        assertEquals(5, replaced.length())
+        assertEquals("https://news.ycombinator.com", replaced.getJSONObject(0).getString("url"))
+        assertEquals("https://wikipedia.org", replaced.getJSONObject(1).getString("url"))
+        assertEquals("https://github.com", replaced.getJSONObject(2).getString("url"))
+        assertEquals("https://reddit.com", replaced.getJSONObject(3).getString("url"))
+        assertEquals("folder", replaced.getJSONObject(4).getString("type"))
+        assertEquals("Dev", replaced.getJSONObject(4).getString("name"))
+
+        // Merge mode keeps all 7 existing defaults in place and appends non-duplicate user tiles side-by-side
+        val (merged, addedCount, iconRemap) = BackupImporter.mergeHomeTiles(defaultTiles, userBackupTiles)
+        // GitHub is deduplicated; HN, Wiki, Reddit + 2 folder sites = 5 added
+        assertEquals(5, addedCount)
+        assertEquals(11, merged.length())
+        // First 7 positions are untouched defaults
+        assertEquals("bookmarks", merged.getJSONObject(0).getString("action"))
+        assertEquals("https://github.com", merged.getJSONObject(6).getString("url"))
+        // Newly added tiles follow side-by-side in backup order
+        assertEquals("https://news.ycombinator.com", merged.getJSONObject(7).getString("url"))
+        assertEquals("https://wikipedia.org", merged.getJSONObject(8).getString("url"))
+        assertEquals("https://reddit.com", merged.getJSONObject(9).getString("url"))
+        assertEquals("Dev", merged.getJSONObject(10).getString("name"))
+        // Colliding custom-icon tile ID ("s1") must be remapped so it does not overwrite existing tile IDs
+        val redditId = merged.getJSONObject(9).getString("id")
+        assertTrue(redditId != "s1")
+        assertEquals(redditId, iconRemap["s1"])
+
+        // Legacy backup with manifest favorites=0 still recounts favorites from favorites/home_tiles.json
+        val legacyZip = buildTestZip(
+            mapOf(
+                "manifest.json" to """{"formatVersion":1,"counts":{"favorites":0}}""",
+                "favorites/home_tiles.json" to replaced.toString()
+            )
+        )
+        val inspected = BackupImporter.inspectBytes(legacyZip) as BackupInspectResult.Ready
+        assertEquals(6, inspected.preview.counts.favorites)
     }
 }

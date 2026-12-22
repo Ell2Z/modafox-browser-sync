@@ -6,6 +6,7 @@ import androidx.preference.PreferenceManager
 import org.json.JSONArray
 import org.json.JSONObject
 import org.modafox.browser.bookmarks.BookmarkDatabase
+import org.modafox.browser.browser.home.HomeTileStore
 import org.modafox.browser.browser.home.homepageImageDir
 import org.modafox.browser.extensions.ModaFoxExtensions
 import org.modafox.browser.history.SearchHistoryDatabase
@@ -40,7 +41,7 @@ internal object BackupExporter {
         DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI,
         ActiveProfile.PREF_KEY,
         "setup_complete",
-        "homepage_action_tiles_migrated_v1"
+        HomeTileStore.PREF_ACTIONS_MIGRATED
     )
 
     internal fun isExcludedPrefKey(key: String): Boolean {
@@ -288,6 +289,7 @@ internal object BackupExporter {
     }
 
     private fun countFavorites(context: Context): Int {
+        HomeTileStore.flushPendingWrites()
         val dir = homepageImageDir(context)
         if (!dir.isDirectory) return 0
         var total = 0
@@ -303,22 +305,11 @@ internal object BackupExporter {
         file.isFile && (file.name == HOME_TILES_DEFAULT || (file.name.startsWith(HOME_TILES_PREFIX) && file.name.endsWith(".json")))
 
     private fun countTilesInFile(file: File): Int = runCatching {
-        val arr = JSONArray(file.readText())
-        var count = 0
-        for (i in 0 until arr.length()) {
-            val obj = arr.optJSONObject(i) ?: continue
-            when (obj.optString("t")) {
-                "site" -> count++
-                "folder" -> {
-                    val items = obj.optJSONArray("items")
-                    count += items?.length() ?: 0
-                }
-            }
-        }
-        count
+        BackupImporter.countHomeTiles(JSONArray(file.readText()))
     }.getOrDefault(0)
 
     private fun writeFavoritesEntries(context: Context, zip: ZipOutputStream): Int {
+        HomeTileStore.flushPendingWrites()
         val dir = homepageImageDir(context)
         if (!dir.isDirectory) return 0
         var total = 0
@@ -329,18 +320,19 @@ internal object BackupExporter {
                 writeUtf8Entry(zip, "favorites/${file.name}", raw)
                 runQuietly {
                     val arr = JSONArray(raw)
+                    total += BackupImporter.countHomeTiles(arr)
                     fun collectIcons(items: JSONArray) {
                         for (i in 0 until items.length()) {
                             val obj = items.optJSONObject(i) ?: continue
-                            when (obj.optString("t")) {
-                                "site" -> {
-                                    total++
-                                    if (obj.optBoolean("ci", false)) {
-                                        val id = obj.optString("id")
-                                        if (id.isNotBlank()) referencedIcons += "$TILE_ICON_PREFIX$id.png"
+                            when (obj.optString("type")) {
+                                "folder" -> obj.optJSONArray("sites")?.let(::collectIcons)
+                                "action" -> Unit
+                                else -> {
+                                    if (obj.optBoolean("icon", false)) {
+                                        val id = obj.optString("id").trim()
+                                        if (id.isNotEmpty()) referencedIcons += "$TILE_ICON_PREFIX$id.png"
                                     }
                                 }
-                                "folder" -> obj.optJSONArray("items")?.let(::collectIcons)
                             }
                         }
                     }

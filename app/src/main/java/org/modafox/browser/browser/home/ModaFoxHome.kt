@@ -162,6 +162,7 @@ internal fun ModaFoxHomeScreen(
     val layout = remember(state.homepageRefresh, profileId) { readHomepageLayout(activity.prefs, profileId) }
     val tileProfile = if (layout.separateTiles) profileId else null
     val historyRevision by SearchHistoryManager.revision.collectAsState()
+    val tilesRevision by HomeTileStore.revision.collectAsState()
     var tiles by remember { mutableStateOf<List<HomeTile>>(emptyList()) }
     var recent by remember { mutableStateOf<List<HomeSite>>(emptyList()) }
     var iconVersion by remember { mutableIntStateOf(0) }
@@ -175,8 +176,9 @@ internal fun ModaFoxHomeScreen(
     val captureScope = rememberCoroutineScope()
     val revealAnim = remember { Animatable(0f) }
 
-    LaunchedEffect(state.activeTabId, isIncognito, tileProfile, state.homepageRefresh) {
+    LaunchedEffect(state.activeTabId, isIncognito, tileProfile, state.homepageRefresh, tilesRevision) {
         tiles = if (isIncognito) emptyList() else loadHomeTiles(context, tileProfile)
+        if (tilesRevision > 0) iconVersion++
     }
     LaunchedEffect(state.activeTabId, isIncognito, tileProfile, state.homepageRefresh, historyRevision) {
         recent = if (isIncognito) emptyList() else loadRecentSites(context)
