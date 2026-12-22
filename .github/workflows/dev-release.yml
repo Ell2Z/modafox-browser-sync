@@ -5,9 +5,12 @@ on:
     inputs:
       branch:
         description: 'Branch to build dev release from'
-        type: string
+        type: choice
         required: true
         default: 'dev'
+        options:
+          - 'dev'
+          - 'main'
       bump:
         description: 'Dev prerelease bump (ignored when explicit version is provided)'
         type: choice
@@ -41,13 +44,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.branch || 'dev' }}
+          ref: ${{ inputs.branch == 'main' && 'main' || 'dev' }}
           fetch-depth: 0
 
       - name: Resolve dev version, versionCode, and changelog base
         id: info
         env:
-          TARGET_BRANCH: ${{ inputs.branch || 'dev' }}
+          TARGET_BRANCH: ${{ inputs.branch == 'main' && 'main' || 'dev' }}
           INPUT_BUMP: ${{ inputs.bump }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
@@ -251,9 +254,9 @@ jobs:
         run: |
           chmod +x gradlew
 
-      - name: Cache Gradle Wrapper JAR
+      - name: Restore Gradle Wrapper JAR cache
         id: cache-wrapper-jar
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: gradle/wrapper/gradle-wrapper.jar
           key: gradle-wrapper-jar-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}
