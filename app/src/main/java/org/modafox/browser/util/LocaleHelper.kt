@@ -20,6 +20,7 @@ object LocaleHelper {
     const val LANGUAGE_PORTUGUESE_BRAZIL = "pt-BR"
     const val LANGUAGE_RUSSIAN = "ru"
     const val LANGUAGE_SPANISH = "es"
+    const val LANGUAGE_TURKISH = "tr"
     const val LANGUAGE_VIETNAMESE = "vi"
     const val BASE_LANGUAGE_TAG = LANGUAGE_ENGLISH
 
@@ -35,6 +36,7 @@ object LocaleHelper {
         LANGUAGE_PORTUGUESE_BRAZIL,
         LANGUAGE_RUSSIAN,
         LANGUAGE_SPANISH,
+        LANGUAGE_TURKISH,
         LANGUAGE_VIETNAMESE
     )
 

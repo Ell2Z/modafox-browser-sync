@@ -18,5 +18,6 @@ val languageOptions = listOf(
     LanguageOption(LocaleHelper.LANGUAGE_PORTUGUESE_BRAZIL, R.string.language_name_portuguese_brazil),
     LanguageOption(LocaleHelper.LANGUAGE_RUSSIAN, R.string.language_name_russian),
     LanguageOption(LocaleHelper.LANGUAGE_SPANISH, R.string.language_name_spanish),
+    LanguageOption(LocaleHelper.LANGUAGE_TURKISH, R.string.language_name_turkish),
     LanguageOption(LocaleHelper.LANGUAGE_VIETNAMESE, R.string.language_name_vietnamese)
 )

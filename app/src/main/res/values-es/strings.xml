@@ -227,6 +227,7 @@
     <string name="language_name_portuguese_brazil">Português (Brasil)</string>
     <string name="language_name_russian">Русский</string>
     <string name="language_name_spanish">Español</string>
+    <string name="language_name_turkish">Türkçe</string>
     <string name="language_name_vietnamese">Tiếng Việt</string>
     <string name="pref_app_theme_title">Tema de la app</string>
     <string name="pref_app_theme_summary">Elige el tema visual de la app</string>
