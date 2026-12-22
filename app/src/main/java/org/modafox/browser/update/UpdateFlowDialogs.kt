@@ -57,6 +57,7 @@ fun UpdateFlowHost(
     onDownload: (version: String, url: String, versionCode: Long, expectedSha256: String?) -> Unit,
     onViewGithub: () -> Unit,
     onCancelCheck: () -> Unit,
+    onHideDownload: () -> Unit,
     onCancelDownload: () -> Unit,
     onOpenInstallSettings: () -> Unit,
     onRetryInstall: (File) -> Unit
@@ -100,6 +101,7 @@ fun UpdateFlowHost(
             progress = state.download,
             hideStatusBar = state.hideStatusBar,
             hideSystemNavigation = state.hideSystemNavigation,
+            onHide = onHideDownload,
             onCancel = onCancelDownload
         )
         is UpdateFlowStep.DownloadFailed -> DownloadFailedDialog(
@@ -326,6 +328,7 @@ private fun DownloadProgressDialog(
     progress: DownloadProgressState,
     hideStatusBar: Boolean,
     hideSystemNavigation: Boolean,
+    onHide: () -> Unit,
     onCancel: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
@@ -333,12 +336,31 @@ private fun DownloadProgressDialog(
         title = stringResource(R.string.update_download_dialog_title),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
-        onDismiss = onCancel,
-        cancelable = false,
+        onDismiss = onHide,
+        cancelable = true,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 10.dp, end = 16.dp, bottom = 12.dp, top = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 TextButton(onClick = onCancel) {
                     Text(stringResource(R.string.action_cancel), color = colors.secondaryText, fontWeight = FontWeight.Medium)
+                }
+                Button(
+                    onClick = onHide,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.surfaceVariant,
+                        contentColor = colors.onSurface
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.update_download_background),
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }

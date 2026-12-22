@@ -1849,6 +1849,10 @@
     <string name="update_sha256_verified">SHA-256 校验通过</string>
     <string name="update_download_verifying">正在校验 SHA-256 校验和…</string>
     <string name="update_version_transition">v%1$s → v%2$s</string>
+    <string name="update_download_background">后台下载</string>
+    <string name="update_notification_downloading_title">正在下载 ModaFox v%1$s</string>
+    <string name="update_notification_ready_title">ModaFox v%1$s 已准备好安装</string>
+    <string name="update_notification_ready_message">点按即可安装已验证的更新。</string>
     <string name="setup_welcome_title">欢迎使用 ModaFox</string>
     <string name="setup_welcome_tagline">快速、私密、为您而造。\n浏览体验从此不同。</string>
     <string name="setup_welcome_tos_text">继续即表示您同意 %1$s。</string>

@@ -1966,6 +1966,10 @@
     <string name="update_sha256_verified">SHA-256 проверен</string>
     <string name="update_download_verifying">Проверка контрольной суммы SHA-256…</string>
     <string name="update_version_transition">v%1$s → v%2$s</string>
+    <string name="update_download_background">В фоне</string>
+    <string name="update_notification_downloading_title">Загрузка ModaFox v%1$s</string>
+    <string name="update_notification_ready_title">ModaFox v%1$s готов к установке</string>
+    <string name="update_notification_ready_message">Нажмите, чтобы установить проверенное обновление.</string>
     <string name="setup_welcome_title">Добро пожаловать в ModaFox</string>
     <string name="setup_welcome_tagline">Быстрый, приватный и созданный для вас.\nИнтернет-сёрфинг стал ещё лучше.</string>
     <string name="setup_welcome_tos_text">Продолжая, вы соглашаетесь с %1$s.</string>

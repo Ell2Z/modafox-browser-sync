@@ -1921,6 +1921,10 @@
     <string name="update_sha256_verified">Na-verify ang SHA-256</string>
     <string name="update_download_verifying">Bine-verify ang checksum na SHA-256\u2026</string>
     <string name="update_version_transition">v%1$s \u2192 v%2$s</string>
+    <string name="update_download_background">Sa background</string>
+    <string name="update_notification_downloading_title">Dina-download ang ModaFox v%1$s</string>
+    <string name="update_notification_ready_title">Handa nang i-install ang ModaFox v%1$s</string>
+    <string name="update_notification_ready_message">I-tap upang i-install ang napatunayang update.</string>
     <string name="setup_welcome_title">Maligayang pagdating sa ModaFox</string>
     <string name="setup_welcome_tagline">Mabilis, pribado, at ginawa para sa iyo.\nMas pinahusay ang pagba-browse.</string>
     <string name="setup_welcome_tos_text">Sa pagpapatuloy, sumasang-ayon ka sa %1$s.</string>

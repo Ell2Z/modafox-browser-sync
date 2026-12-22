@@ -43,9 +43,11 @@ class DownloadProgressState {
     var speedText by mutableStateOf("")
 }
 
-class UpdateFlowState(val hideStatusBar: Boolean, val hideSystemNavigation: Boolean) {
+class UpdateFlowState(
+    val hideStatusBar: Boolean,
+    val hideSystemNavigation: Boolean,
+    val download: DownloadProgressState = DownloadProgressState()
+) {
     var step by mutableStateOf<UpdateFlowStep>(UpdateFlowStep.None)
-    val download = DownloadProgressState()
     var checkJob: Job? = null
-    var downloadJob: Job? = null
 }

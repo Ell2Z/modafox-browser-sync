@@ -1849,6 +1849,10 @@
     <string name="update_sha256_verified">Đã xác minh SHA-256</string>
     <string name="update_download_verifying">Đang xác minh mã kiểm tra SHA-256…</string>
     <string name="update_version_transition">v%1$s → v%2$s</string>
+    <string name="update_download_background">Chạy nền</string>
+    <string name="update_notification_downloading_title">Đang tải xuống ModaFox v%1$s</string>
+    <string name="update_notification_ready_title">ModaFox v%1$s sẵn sàng cài đặt</string>
+    <string name="update_notification_ready_message">Chạm để cài đặt bản cập nhật đã xác minh.</string>
     <string name="setup_welcome_title">Chào mừng đến với ModaFox</string>
     <string name="setup_welcome_tagline">Nhanh chóng, riêng tư và được tạo riêng cho bạn.\nTrải nghiệm duyệt web nay tuyệt vời hơn.</string>
     <string name="setup_welcome_tos_text">Khi tiếp tục, bạn đồng ý với %1$s.</string>

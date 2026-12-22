@@ -386,6 +386,14 @@
             android:exported="false" />
 
         <receiver
+            android:name=".update.UpdateActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="org.modafox.browser.UPDATE_CANCEL" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
             android:name=".privacy.IncognitoCloseReceiver"
             android:exported="false" />
 
@@ -435,6 +443,11 @@
                 <action android:name="android.support.customtabs.action.CustomTabsService" />
             </intent-filter>
         </service>
+
+        <service
+            android:name=".update.UpdateDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <service
             android:name=".downloads.DownloadForegroundService"

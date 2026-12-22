@@ -1904,6 +1904,10 @@
     <string name="update_sha256_verified">SHA-256 verificado</string>
     <string name="update_download_verifying">Verificando soma SHA-256…</string>
     <string name="update_version_transition">v%1$s → v%2$s</string>
+    <string name="update_download_background">Segundo plano</string>
+    <string name="update_notification_downloading_title">Baixando ModaFox v%1$s</string>
+    <string name="update_notification_ready_title">ModaFox v%1$s pronto para instalar</string>
+    <string name="update_notification_ready_message">Toque para instalar a atualização verificada.</string>
     <string name="setup_welcome_title">Boas-vindas ao ModaFox</string>
     <string name="setup_welcome_tagline">Rápido, privado e feito para você.\nNavegar ficou ainda melhor.</string>
     <string name="setup_welcome_tos_text">Ao continuar, você concorda com os %1$s.</string>

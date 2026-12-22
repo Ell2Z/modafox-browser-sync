@@ -661,6 +661,10 @@
     <string name="update_sha256_verified">SHA-256 doğrulandı</string>
     <string name="update_download_verifying">SHA-256 sağlama toplamı doğrulanıyor\u2026</string>
     <string name="update_version_transition">v%1$s \u2192 v%2$s</string>
+    <string name="update_download_background">Arka plan</string>
+    <string name="update_notification_downloading_title">ModaFox v%1$s indiriliyor</string>
+    <string name="update_notification_ready_title">ModaFox v%1$s yüklenmeye hazır</string>
+    <string name="update_notification_ready_message">Doğrulanmış güncellemeyi yüklemek için dokunun.</string>
     <string name="download_status_progress">%%%1$d  \u2022  %2$s / %3$s</string>
     <string name="download_status_progress_unknown_total">%%%1$d  \u2022  %2$s / ?</string>
     <string name="download_status_progress_indeterminate">%1$s / ?</string>

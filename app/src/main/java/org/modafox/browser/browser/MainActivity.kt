@@ -78,6 +78,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         const val ACTION_SHORTCUT_QR_SCAN = "org.modafox.browser.ACTION_SHORTCUT_QR_SCAN"
         const val ACTION_SHORTCUT_VOICE_SEARCH = "org.modafox.browser.ACTION_SHORTCUT_VOICE_SEARCH"
         const val ACTION_SHOW_QR_CODE = "org.modafox.browser.ACTION_SHOW_QR_CODE"
+        const val ACTION_OPEN_UPDATE = "org.modafox.browser.ACTION_OPEN_UPDATE"
         const val EXTRA_QR_URL = "extra_qr_url"
         const val EXTRA_QR_TITLE = "extra_qr_title"
         const val ACTION_OPEN_URLS = "org.modafox.browser.ACTION_OPEN_URLS"
@@ -513,6 +514,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
         val trustedInternal = isTrustedInternalIntent(intent)
         val isOpenUrls = trustedInternal && intent.action == ACTION_OPEN_URLS
+        val isOpenUpdate = intent.action == ACTION_OPEN_UPDATE
         val isWebNotifClick = trustedInternal && intent.action == org.modafox.browser.browser.webview.GeckoWebNotifications.ACTION_CLICK
         val isRefreshLinkMode = trustedInternal && intent.getBooleanExtra(EXTRA_REFRESH_LINK_MODE, false)
         val shortcutId = if (trustedInternal) intent.getStringExtra(EXTRA_SHORTCUT_ID) else null
@@ -526,6 +528,16 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 openUrlsFromLibrary(urls, target)
             } else if (!restored) {
                 openNewTab(isIncognito = false, url = getHomepageUrl(false))
+            }
+        } else if (isOpenUpdate) {
+            setIntent(android.content.Intent())
+            if (!restoreTabs()) {
+                openNewTab(isIncognito = false, url = getHomepageUrl(false))
+            }
+            window.decorView.post {
+                if (!isFinishing && !isDestroyed) {
+                    UpdateChecker.openActiveOrReadyUpdate(this)
+                }
             }
         } else if (isWebNotifClick) {
             val notifKey = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_KEY)
@@ -647,6 +659,11 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         super.onNewIntent(intent)
         flushDeferredTabRestore()
         val trustedInternal = isTrustedInternalIntent(intent)
+        if (intent.action == ACTION_OPEN_UPDATE) {
+            setIntent(android.content.Intent())
+            UpdateChecker.openActiveOrReadyUpdate(this)
+            return
+        }
         if (trustedInternal && intent.action == ACTION_OPEN_URLS) {
             val urls = extractOpenUrls(intent)
             val target = intent.getStringExtra(EXTRA_OPEN_TARGET) ?: OPEN_TARGET_CURRENT

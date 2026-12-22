@@ -1901,6 +1901,10 @@
     <string name="update_sha256_verified">SHA-256 सत्यापित</string>
     <string name="update_download_verifying">SHA-256 चेकसम सत्यापित किया जा रहा है\u2026</string>
     <string name="update_version_transition">v%1$s \u2192 v%2$s</string>
+    <string name="update_download_background">बैकग्राउंड</string>
+    <string name="update_notification_downloading_title">ModaFox v%1$s डाउनलोड हो रहा है</string>
+    <string name="update_notification_ready_title">ModaFox v%1$s इंस्टॉल के लिए तैयार है</string>
+    <string name="update_notification_ready_message">सत्यापित अपडेट इंस्टॉल करने के लिए टैप करें।</string>
     <string name="setup_welcome_title">ModaFox में आपका स्वागत है</string>
     <string name="setup_welcome_tagline">तेज़, निजी और आपके लिए बनाया गया.\nब्राउज़िंग अब और भी बेहतर हो गई है.</string>
     <string name="setup_welcome_tos_text">जारी रखकर, आप %1$s से सहमत होते हैं.</string>

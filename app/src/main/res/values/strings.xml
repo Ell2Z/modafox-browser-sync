@@ -668,6 +668,10 @@
     <string name="update_sha256_verified">SHA-256 verified</string>
     <string name="update_download_verifying">Verifying SHA-256 checksum\u2026</string>
     <string name="update_version_transition">v%1$s \u2192 v%2$s</string>
+    <string name="update_download_background">Background</string>
+    <string name="update_notification_downloading_title">Downloading ModaFox v%1$s</string>
+    <string name="update_notification_ready_title">ModaFox v%1$s ready to install</string>
+    <string name="update_notification_ready_message">Tap to install the verified update.</string>
 
     <string name="download_status_progress">%1$d%%  \u2022  %2$s / %3$s</string>
     <string name="download_status_progress_unknown_total">%1$d%%  \u2022  %2$s / ?</string>
