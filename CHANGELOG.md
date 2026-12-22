@@ -2,6 +2,12 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.7.1
+
+### Bug Fixes
+
+- **video:** Ignore ambient and blurred backdrop canvases in subtitle overlay detection
+
 # v1.7.0
 
 ### Features
