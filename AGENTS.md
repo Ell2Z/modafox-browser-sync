@@ -6,7 +6,7 @@ For architecture, features, and local setup, see [docs/README.md](docs/README.md
 ## Project Context
 
 - **App / Package:** `ModaFox` (`org.modafox.browser`, debug: `org.modafox.browser.debug`)
-- **Repository:** `abidhasansojib/modafox-browser` (`main` = active development)
+- **Repository:** `abidhasansojib/modafox-browser` (`dev` = active development & PR target, `main` = stable releases)
 - **Stack:** Kotlin `2.5.0`, AGP `9.5.3`, Compose BOM `2026.12.00`, GeckoView `162`, JDK `17`, `compileSdk 37.2`, `minSdk 26`, 0 XML layouts, no NDK/C++.
 - **License:** GPLv3. Preserve `LICENSE`, `Attribution.md`, and upstream copyright headers; never reintroduce Clint Gecko branding or donation links.
 
@@ -16,7 +16,7 @@ For architecture, features, and local setup, see [docs/README.md](docs/README.md
 - **Plan and read selectively:** Identify target files with search/grep first and read only the needed line ranges.
 - **Keep the repo clean:** No dead code, commented-out blocks, placeholder TODOs, or speculative abstractions. Remove unused code and strings when deleting features.
 - **Keep docs in sync:** Update [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) or [docs/FEATURES.md](docs/FEATURES.md) when behavior or features change.
-- **Git hygiene:** Work on `main` or branches off `main` (`feat/*`, `fix/*`). Use Conventional Commits (`feat(scope):`, `fix(scope):`, `perf(scope):`); the release workflow builds `CHANGELOG.md` from them, so never hand-edit it for unreleased work. `docs`, `chore`, `style`, `ci`, `test`, and `build` commits are excluded.
+- **Git hygiene:** Open pull requests against `dev` (branching `feat/*`, `fix/*` off `dev`); `main` is promoted from `dev` for stable releases. Use Conventional Commits (`feat(scope):`, `fix(scope):`, `perf(scope):`); the release workflow builds `CHANGELOG.md` from them, so never hand-edit it for unreleased work. `docs`, `chore`, `style`, `ci`, `test`, and `build` commits are excluded.
 - **Translations:** When adding or changing a string in `values/strings.xml`, add it to every `values-<lang>/strings.xml` in the same change. Keep keys, placeholders (`%s`, `%1$d`), and `\uXXXX` escapes intact; escape apostrophes (`\'`). Never finish a task that touches strings without verifying every locale has the same keys (except `translatable="false"`), and never leave a string untranslated or in English.
 
 ## Documentation Format
