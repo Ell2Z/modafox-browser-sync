@@ -3,6 +3,11 @@ name: Build & Release Dev
 on:
   workflow_dispatch:
     inputs:
+      branch:
+        description: 'Branch to build dev release from'
+        type: string
+        required: true
+        default: 'dev'
       bump:
         description: 'Dev prerelease bump (ignored when explicit version is provided)'
         type: choice
@@ -36,12 +41,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.branch || 'dev' }}
           fetch-depth: 0
 
       - name: Resolve dev version, versionCode, and changelog base
         id: info
         env:
-          GITHUB_REF: ${{ github.ref }}
+          TARGET_BRANCH: ${{ inputs.branch || 'dev' }}
           INPUT_BUMP: ${{ inputs.bump }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
@@ -94,19 +100,35 @@ jobs:
               parsed_tags.sort(key=lambda item: semver_sort_key(item[0]))
               return parsed_tags
 
-          github_ref = os.environ["GITHUB_REF"]
-          if github_ref != "refs/heads/main":
-              print(f"::error::Dev prereleases must run from 'main' (got {github_ref}).")
-              sys.exit(1)
+          target_branch = os.environ.get("TARGET_BRANCH", "dev").strip() or "dev"
+          build_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+
+          # Fetch main so we always read the live Beta manifest from main even when building dev
+          subprocess.run(
+              ["git", "fetch", "--no-tags", "origin", "main"],
+              check=False,
+              stdout=subprocess.DEVNULL,
+              stderr=subprocess.DEVNULL,
+          )
 
           stable_tags = [(p, t) for p, t in list_tags("v") if p[3] is None]
           dev_tags = [(p, t) for p, t in list_tags("dev-v") if p[3] is not None and p[3] >= 1]
 
           manifest_code = 0
           manifest_parsed = None
-          if os.path.exists(MANIFEST):
+          manifest_raw = None
+          res_manifest = subprocess.run(
+              ["git", "show", f"origin/main:{MANIFEST}"],
+              text=True,
+              capture_output=True,
+          )
+          if res_manifest.returncode == 0:
+              manifest_raw = res_manifest.stdout
+          elif os.path.exists(MANIFEST):
               with open(MANIFEST, "r", encoding="utf-8") as fh:
-                  data = json.load(fh)
+                  manifest_raw = fh.read()
+          if manifest_raw:
+              data = json.loads(manifest_raw)
               manifest_code = int(data.get("versionCode", 0))
               if manifest_code > 0:
                   try:
@@ -197,9 +219,15 @@ jobs:
               out.write(f"version_code={version_code}\n")
               out.write(f"prev_tag={prev_tag}\n")
               out.write(f"manifest={MANIFEST}\n")
-          print(f"Resolved {tag}: version={version}, versionCode={version_code}, prev_tag={prev_tag or '<none>'}")
+              out.write(f"branch={target_branch}\n")
+              out.write(f"build_sha={build_sha}\n")
+          print(
+              f"Resolved {tag}: branch={target_branch} ({build_sha[:12]}), "
+              f"version={version}, versionCode={version_code}, prev_tag={prev_tag or '<none>'}"
+          )
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write(f"### Dev Prerelease {tag}\n\n")
+              summary.write(f"- **Source branch:** `{target_branch}` (`{build_sha[:12]}`)\n")
               summary.write(f"- **Previous tag:** {prev_tag or 'none'}\n")
               summary.write(f"- **New version:** {version} (`versionCode`: `{version_code}`, channel: `beta`, package: `org.modafox.browser.dev`)\n")
           PYEOF
@@ -445,35 +473,32 @@ jobs:
           MANIFEST: ${{ steps.info.outputs.manifest }}
           TAG: ${{ steps.info.outputs.tag }}
           VERSION: ${{ steps.info.outputs.version }}
+          BUILD_SHA: ${{ steps.info.outputs.build_sha }}
         run: |
-          cp "$MANIFEST" /tmp/updated_beta_manifest.json
-          git checkout -- "$MANIFEST"
           git fetch origin main
-          git checkout -B main origin/main
+          git worktree add --detach /tmp/beta-manifest origin/main
+          cp "$MANIFEST" "/tmp/beta-manifest/$MANIFEST"
 
-          cp /tmp/updated_beta_manifest.json "$MANIFEST"
-          rm -f /tmp/updated_beta_manifest.json
-
-          git config user.name "${GIT_USERNAME:-github-actions[bot]}"
-          git config user.email "${GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
-          git add "$MANIFEST"
-          if git diff --cached --quiet; then
+          git -C /tmp/beta-manifest config user.name "${GIT_USERNAME:-github-actions[bot]}"
+          git -C /tmp/beta-manifest config user.email "${GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
+          git -C /tmp/beta-manifest add "$MANIFEST"
+          if git -C /tmp/beta-manifest diff --cached --quiet; then
             echo "No Beta manifest changes to commit."
           else
-            git commit -m "chore(dev): update beta manifest to v${VERSION} [skip ci]"
-            git -c http.https://github.com/.extraheader= push "https://x-access-token:${PUSH_TOKEN}@github.com/${{ github.repository }}.git" main
+            git -C /tmp/beta-manifest commit -m "chore(dev): update beta manifest to v${VERSION} [skip ci]"
+            git -C /tmp/beta-manifest -c http.https://github.com/.extraheader= push "https://x-access-token:${PUSH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:refs/heads/main
           fi
+          git worktree remove --force /tmp/beta-manifest
 
-          COMMIT_SHA=$(git rev-parse HEAD)
           TAGGER_NAME="${GIT_USERNAME:-github-actions[bot]}"
           TAGGER_EMAIL="${GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
           TAG_SHA=$(
-            COMMIT_SHA="$COMMIT_SHA" TAGGER_NAME="$TAGGER_NAME" TAGGER_EMAIL="$TAGGER_EMAIL" python3 -c 'import json, os; tag = os.environ["TAG"]; print(json.dumps({"tag": tag, "message": "Dev prerelease " + tag, "object": os.environ["COMMIT_SHA"], "type": "commit", "tagger": {"name": os.environ["TAGGER_NAME"], "email": os.environ["TAGGER_EMAIL"]}}))' | GH_TOKEN="$TAG_TOKEN" gh api -X POST "repos/${{ github.repository }}/git/tags" --input - --jq '.sha'
+            COMMIT_SHA="$BUILD_SHA" TAGGER_NAME="$TAGGER_NAME" TAGGER_EMAIL="$TAGGER_EMAIL" python3 -c 'import json, os; tag = os.environ["TAG"]; print(json.dumps({"tag": tag, "message": "Dev prerelease " + tag, "object": os.environ["COMMIT_SHA"], "type": "commit", "tagger": {"name": os.environ["TAGGER_NAME"], "email": os.environ["TAGGER_EMAIL"]}}))' | GH_TOKEN="$TAG_TOKEN" gh api -X POST "repos/${{ github.repository }}/git/tags" --input - --jq '.sha'
           )
           GH_TOKEN="$TAG_TOKEN" gh api -X POST "repos/${{ github.repository }}/git/refs" \
             -f ref="refs/tags/${TAG}" \
             -f sha="$TAG_SHA" >/dev/null
-          echo "Created annotated tag ${TAG} at ${COMMIT_SHA}"
+          echo "Created annotated tag ${TAG} at ${BUILD_SHA}"
 
       - name: Delete draft release for tag if exists
         run: |

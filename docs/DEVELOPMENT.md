@@ -76,7 +76,7 @@ All workflows run on `ubuntu-latest` (JDK 17 for Android builds):
 | --- | --- | --- |
 | `.github/workflows/pr-check.yml` | PRs to `main` (ignores `**.md`, `Update/**`) & `workflow_dispatch` | Builds and uploads the `arm64-v8a` debug APK. |
 | `.github/workflows/release.yml` | Push of `v*` tags or `workflow_dispatch` (`patch`/`minor`/`major` or explicit version) | Applies the bump to the latest `v*` tag (e.g. `v1.5.0` + `patch` = `1.5.1`, shown in the run summary), computes SemVer `versionCode`, builds signed APKs, syncs `app/build.gradle.kts`, updates `Update/Stable.json` and `CHANGELOG.md`, and publishes a GitHub Release. |
-| `.github/workflows/dev-release.yml` | `workflow_dispatch` (`beta`/`minor`/`major` or explicit `X.Y.Z-betaN`) | Runs unit tests, builds and verifies signed 4-ABI `org.modafox.browser.dev` APKs (`assembleGithubDev`), updates only `Update/Beta.json` (leaves `app/build.gradle.kts`, `CHANGELOG.md`, and `Update/Stable.json` untouched), creates a `dev-v*` tag, and publishes a GitHub Pre-release (`ModaFox Dev`). |
+| `.github/workflows/dev-release.yml` | `workflow_dispatch` (`branch` defaulting to `dev`, `beta`/`minor`/`major` or explicit `X.Y.Z-betaN`) | Checks out the target branch (default `dev`), runs unit tests, builds and verifies signed 4-ABI `org.modafox.browser.dev` APKs (`assembleGithubDev`), updates only `Update/Beta.json` on `main` (leaving `dev`, `app/build.gradle.kts`, `CHANGELOG.md`, and `Update/Stable.json` untouched), tags the built commit with `dev-v*`, and publishes a GitHub Pre-release (`ModaFox Dev`). |
 | `.github/workflows/pages.yml` | Pushes to `main` touching `docs/**` or `pages.yml`, plus `workflow_dispatch` | Deploys `docs/` to GitHub Pages. |
 
 **Release details:**
