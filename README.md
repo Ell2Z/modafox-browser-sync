@@ -19,8 +19,15 @@ Signed APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) with SHA-256 che
 
 <p><a href="https://github.com/abidhasansojib/modafox-browser/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="60" /></a> <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/abidhasansojib/modafox-browser"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="60" /></a> <a href="https://rookieenough.github.io/Orion-Data/app/?id=modafox-browser"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/main/assets/orion-badge.png" alt="Get it on Orion Store" height="60" /></a></p>
 
-- **Stable (`org.modafox.browser`)** — Updated roughly every 1–2 weeks, following the GeckoView release cycle.
-- **ModaFox Dev (`org.modafox.browser.dev`)** — Optional [prerelease](https://github.com/abidhasansojib/modafox-browser/releases) builds shipped whenever new features or fixes are ready, with no fixed schedule. Installs side-by-side with Stable and updates on its own beta channel.
+> [!TIP]
+> **Choose Your Release Channel — Stable & Dev Install Side-by-Side**
+>
+> | Channel | Package ID | Update Schedule | Best For |
+> | :--- | :--- | :--- | :--- |
+> | **Stable** · [Download Latest](https://github.com/abidhasansojib/modafox-browser/releases/latest) | `org.modafox.browser` | Every ~1–2 weeks (follows GeckoView releases) | Everyday browsing & stability |
+> | **ModaFox Dev** · [Prereleases](https://github.com/abidhasansojib/modafox-browser/releases) | `org.modafox.browser.dev` | Whenever new features or fixes are ready (no fixed schedule) | Trying new features & fixes early |
+>
+> **ModaFox Dev** runs on its own package ID and built-in beta update channel, so you can install it alongside **Stable** without touching your Stable data or updates.
 
 ## Features
 
