@@ -486,7 +486,7 @@ object ModaFoxExtensions {
                 tempFileToClean?.let { runQuietly { it.delete() } }
                 if (ext != null) {
                     register(ext)
-                    ProfileExtensions.set(appContext, activeProfileId(), ext.id, true, liveEnabledIds())
+                    recordProfileEnabled(ext.id, ext.metaData.enabled)
                     toastOnce("installed:${ext.id}", R.string.ext_toast_installed, ext.metaData.name ?: ext.id)
                     onInstalled?.invoke(ext)
                 }
@@ -512,7 +512,7 @@ object ModaFoxExtensions {
         val supportsPrivate = !ext.metaData.incognito.equals("not_allowed", ignoreCase = true)
         val applyEnabledState: (WebExtension) -> Unit = { target ->
             if (enabled != target.metaData.enabled) {
-                ProfileExtensions.set(appContext, activeProfileId(), target.id, enabled, liveEnabledIds())
+                recordProfileEnabled(target.id, enabled)
                 saveUnsignedEnabled(target.id, enabled)
                 val res = if (enabled) {
                     c.enable(target, WebExtensionController.EnableSource.USER)
@@ -767,7 +767,7 @@ object ModaFoxExtensions {
         }
         rememberUnsigned(id, staged)
         saveUnsignedEnabled(id, true)
-        ProfileExtensions.set(appContext, activeProfileId(), id, true, liveEnabledIds())
+        recordProfileEnabled(id, true)
         toastOnce("installed:$id", R.string.ext_toast_installed, res?.optString("name")?.ifBlank { id } ?: id)
         refresh()
     }
@@ -958,9 +958,33 @@ object ModaFoxExtensions {
         )
     }
 
+    private fun recordProfileEnabled(extensionId: String, enabled: Boolean) {
+        val profileId = activeProfileId()
+        if (ProfileExtensions.read(appContext, profileId) != null ||
+            profileId != org.modafox.browser.profiles.WebProfiles.DEFAULT_ID ||
+            loaded
+        ) {
+            ProfileExtensions.set(appContext, profileId, extensionId, enabled, liveEnabledIds())
+            return
+        }
+        val c = controller ?: return
+        c.list().accept(
+            { list ->
+                val live = list.orEmpty()
+                    .filter { !isBuiltIn(it) && it.metaData.enabled }
+                    .map { it.id }
+                    .toSet()
+                ProfileExtensions.set(appContext, profileId, extensionId, enabled, live)
+            },
+            {
+                ProfileExtensions.set(appContext, profileId, extensionId, enabled, liveEnabledIds())
+            }
+        )
+    }
+
     private fun performSetEnabled(info: ExtensionInfo, enabled: Boolean) {
         val c = controller ?: return
-        ProfileExtensions.set(appContext, activeProfileId(), info.id, enabled, liveEnabledIds())
+        recordProfileEnabled(info.id, enabled)
         saveUnsignedEnabled(info.id, enabled)
         setBusy(info.id, true)
         val result = if (enabled) {
@@ -1317,6 +1341,7 @@ object ModaFoxExtensions {
             pendingUpdatePrompts.remove(extension.id)
             register(extension)
             if (!alreadyInstalled) {
+                if (extension.metaData.enabled) recordProfileEnabled(extension.id, true)
                 toastOnce("installed:${extension.id}", R.string.ext_toast_installed, extension.metaData.name ?: extension.id)
             }
             refresh()
@@ -1463,7 +1488,10 @@ object ModaFoxExtensions {
                     openInReaderMode = createDetails.openInReaderMode == true
                 )
             )
-            if (active && session != null) bringMainActivityToFrontIfNeeded()
+            if (active && session != null) {
+                closePopup()
+                bringMainActivityToFrontIfNeeded()
+            }
             return GeckoResult.fromValue(session)
         }
 
@@ -1482,18 +1510,18 @@ object ModaFoxExtensions {
         runQuietly { host.startActivity(intent) }
     }
 
-    fun showOptions(extension: WebExtension) {
+    fun showOptions(extension: WebExtension, context: Context? = null) {
         val url = extension.metaData.optionsPageUrl?.takeIf { it.isNotBlank() } ?: return
         if (extension.metaData.openOptionsPageInTab) {
             closePopup()
-            openInTab(url)
+            openInTab(url, context)
             return
         }
         val result = openSession(extension, true)
         result.accept({ session -> session?.loadUri(url) }, { })
     }
 
-    fun showOptions(info: ExtensionInfo) = showOptions(info.raw)
+    fun showOptions(info: ExtensionInfo, context: Context? = null) = showOptions(info.raw, context)
 
     private fun openSession(extension: WebExtension, fullScreen: Boolean): GeckoResult<GeckoSession> {
         closePopup()
@@ -2003,9 +2031,11 @@ object ModaFoxExtensions {
             return
         }
         val host = context ?: current ?: appContext
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            .setClass(host, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val intent = MainActivity.createOpenUrlsIntent(
+            context = host,
+            urls = listOf(url),
+            target = if (isPrivate) MainActivity.OPEN_TARGET_INCOGNITO else MainActivity.OPEN_TARGET_NEW_TAB
+        )
         if (host !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runQuietly { host.startActivity(intent) }
     }

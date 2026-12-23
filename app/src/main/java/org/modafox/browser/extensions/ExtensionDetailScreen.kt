@@ -328,7 +328,7 @@ fun ExtensionDetailScreen(
                                     icon = Icons.Filled.Settings,
                                     title = stringResource(R.string.ext_detail_options),
                                     summary = stringResource(R.string.ext_detail_options_summary),
-                                    onClick = { ModaFoxExtensions.showOptions(info) },
+                                    onClick = { ModaFoxExtensions.showOptions(info, context) },
                                     enabled = info.status == ExtensionStatus.ON
                                 )
                             }

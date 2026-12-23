@@ -24,6 +24,7 @@ internal fun MainActivity.setupExtensions() {
                 activeProfileId()
             }
             val tab = if (req.active) {
+                clearTransientBrowserUi()
                 openNewTab(
                     isIncognito = req.isPrivate,
                     url = resolvedUrl,
