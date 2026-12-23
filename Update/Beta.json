@@ -1,7 +1,17 @@
 {
-  "version": "0.0.0-beta0",
-  "changelog": "No dev prerelease published yet.",
-  "downloads": {},
-  "versionCode": 0,
-  "sha256": {}
+  "version": "1.7.2-beta1",
+  "versionCode": 1070201,
+  "changelog": "### Bug Fixes\n\n- **extensions:** Open extension options pages and persist new installs\n\n### Performance\n\n- **update:** Use adaptive HTTP/1.1 parallel downloads and background service",
+  "downloads": {
+    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/dev-v1.7.2-beta1/ModaFox-Dev-1.7.2-beta1-arm64-v8a.apk",
+    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/dev-v1.7.2-beta1/ModaFox-Dev-1.7.2-beta1-armeabi-v7a.apk",
+    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/dev-v1.7.2-beta1/ModaFox-Dev-1.7.2-beta1-x86_64.apk",
+    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/dev-v1.7.2-beta1/ModaFox-Dev-1.7.2-beta1-universal.apk"
+  },
+  "sha256": {
+    "arm64-v8a": "80814d0a5945982d32ee1e3b59f020df20360c711eb5f732e402ed662f7e0833",
+    "armeabi-v7a": "3d6e56317a9fcda9435c3b6506d831077f47e6bf53dbe6a2af23ea9dcb45504d",
+    "x86_64": "d97ccc22a9341d57dc644204e6cd3439a78568f4a02478a2083825cfc46187b5",
+    "universal": "cc06730b91d4cc9dd7613e8a0b54977023ec884cd6ab4ec0714d792dfce4d3e9"
+  }
 }
