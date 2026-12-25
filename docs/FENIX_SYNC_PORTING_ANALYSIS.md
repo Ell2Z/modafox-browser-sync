@@ -118,11 +118,22 @@ The first implementation commit adds a pinned, coherent Android Components depen
 - `support-appservices`
 - `lib-fetch-httpurlconnection`
 
-It also exposes optional Gradle properties `fxaClientId` and `fxaRedirectUri` as BuildConfig fields. Values may be supplied through Gradle properties or local.properties keys `fxa.clientId` and `fxa.redirectUri`; no Mozilla sample or Fenix client ID is embedded. Empty values intentionally mean that account sign-in must remain unavailable until ModaFox registers its own OAuth client.
+It exposes Gradle properties `fxaClientId` and `fxaRedirectUri` as BuildConfig fields. They default to the current Fenix public OAuth client ID and WebChannel redirect URI, and can be overridden through Gradle properties or local.properties keys `fxa.clientId` and `fxa.redirectUri`.
 
-This is a dependency/configuration checkpoint, not a completed Sync feature. Next gates are resolving these exact artifacts in CI, then wiring the application-scoped account manager and verified OAuth callback. Native bookmark/history/profile integration and password autofill remain separate required work.
+This is not a completed Sync feature. The initial sign-in implementation now initializes Application Services, creates an application-scoped `FxaAccountManager`, requests the profile and Sync scopes, and presents the FxA authorization URL in a dedicated WebView activity. The redirect handler extracts `code`, `state` and `action`, then calls `finishAuthentication`. Sync engines are deliberately disabled (`SyncConfig = null`) in this first stage: no browser data is uploaded until the corresponding local stores and migration paths are ready. Build/CI validation is still outstanding.
 
 
 ## OAuth inheritance checkpoint (2026-12-25)
 
 ModaFox now defaults to the current Fenix OAuth client ID and its WebChannel redirect URI, while retaining Gradle/local.properties overrides. This removes the need to register a ModaFox OAuth client before attempting the first end-to-end login test. It does not establish Mozilla approval or guarantee that FxA accepts a third-party app using the Fenix client. No Fenix package/signature identity is spoofed. The next implementation task is to wire the official Android Components authentication entry point and its callback/state handling, then verify actual server acceptance.
+
+
+## Initial account-authentication implementation (2026-12-25)
+
+The fork now contains:
+- `ModaFoxSync`: initializes Mozilla Application Services and owns one application-scoped `FxaAccountManager`.
+- `SyncLoginActivity`: starts the FxA Sync authorization flow and consumes the configured WebChannel redirect, forwarding the authorization code, state and action to the account manager.
+- A Firefox Sync entry in ModaFox Settings, with localized labels.
+- `SyncConfig = null` intentionally for this checkpoint. Authentication can be tested without accidentally syncing the Mozilla sample's empty Places databases or exposing ModaFox data before migration.
+
+Important limitation: this is only the FxA sign-in foundation. It is not yet a functional Firefox Sync implementation. Next steps are to validate compilation and actual login acceptance, then integrate Places stores and a reversible two-way bookmark migration before enabling the Bookmarks engine. History and password engines must remain disabled until their own storage paths are ready.
