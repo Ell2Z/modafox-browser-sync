@@ -2250,4 +2250,6 @@
     <string name="backup_installing_extensions_wait">正在安装扩展…</string>
     <string name="backup_export_auth_title">确认导出</string>
     <string name="backup_export_auth_subtitle">请验证身份以导出浏览器数据</string>
+    <string name="sync_settings_title">Firefox 同步</string>
+    <string name="sync_settings_summary">登录 Firefox 账户</string>
 </resources>

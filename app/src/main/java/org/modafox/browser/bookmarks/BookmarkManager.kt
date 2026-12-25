@@ -5,6 +5,13 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import org.modafox.browser.profiles.ActiveProfile
+import org.modafox.browser.profiles.WebProfiles
+import mozilla.appservices.places.BookmarkRoot
+import mozilla.components.concept.storage.BookmarkInfo
+import mozilla.components.concept.storage.BookmarkNode
+import mozilla.components.concept.storage.BookmarkNodeType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -30,6 +37,59 @@ object BookmarkManager {
     private val urlSetCache = ConcurrentHashMap<String, Set<String>>()
 
     private fun pid(context: Context): String = ActiveProfile.id(context)
+
+    private val syncGuidById = ConcurrentHashMap<Long, String>()
+    private val syncFolderGuidById = ConcurrentHashMap<Long, String>()
+
+    private fun isSyncProfile(context: Context): Boolean = pid(context) == WebProfiles.DEFAULT_ID
+
+    private fun syncCall(block: suspend () -> Unit) = runBlocking(Dispatchers.IO) { block() }
+
+    private fun <T> syncCallResult(block: suspend () -> T): T = runBlocking(Dispatchers.IO) { block() }
+
+    private fun stableId(guid: String): Long =
+        java.util.UUID.nameUUIDFromBytes(guid.toByteArray(Charsets.UTF_8)).let { it.mostSignificantBits xor it.leastSignificantBits }
+
+    private data class SyncedBookmarkData(val bookmarks: MutableList<Bookmark>, val folders: List<BookmarkFolder>)
+
+    private fun syncedData(context: Context): SyncedBookmarkData {
+        val root = runCatching {
+            syncCallResult { org.modafox.browser.sync.ModaFoxSync.bookmarksStorage().getTree(BookmarkRoot.Mobile.id, true).getOrNull() }
+        }.getOrNull()
+        if (root == null) return SyncedBookmarkData(mutableListOf(), emptyList())
+        val bookmarks = mutableListOf<Bookmark>()
+        val folders = mutableListOf<BookmarkFolder>()
+        syncGuidById.clear()
+        syncFolderGuidById.clear()
+
+        fun visit(node: BookmarkNode, parentFolderId: Long?) {
+            when (node.type) {
+                BookmarkNodeType.FOLDER -> {
+                    val isRoot = node.guid == root.guid
+                    val folderId = if (isRoot) parentFolderId else stableId(node.guid)
+                    if (!isRoot) {
+                        syncFolderGuidById[folderId!!] = node.guid
+                        folders.add(BookmarkFolder(folderId, node.title.orEmpty(), parentFolderId, node.dateAdded))
+                    }
+                    node.children.orEmpty().forEach { visit(it, folderId) }
+                }
+                BookmarkNodeType.ITEM -> {
+                    val id = stableId(node.guid)
+                    syncGuidById[id] = node.guid
+                    val url = node.url.orEmpty()
+                    if (url.isNotBlank()) {
+                        bookmarks.add(Bookmark(id, url, node.title.orEmpty(), addedAt = node.dateAdded, folderId = parentFolderId))
+                    }
+                }
+                BookmarkNodeType.SEPARATOR -> Unit
+            }
+        }
+        visit(root, null)
+        return SyncedBookmarkData(bookmarks, folders)
+    }
+
+    private fun syncFolderGuid(id: Long?): String =
+        id?.let { syncFolderGuidById[it] } ?: BookmarkRoot.Mobile.id
 
     private const val IN_PROFILE = "${BookmarkDatabase.COL_PROFILE_ID} = ?"
 
@@ -104,6 +164,11 @@ object BookmarkManager {
     }
 
     fun getAll(context: Context): MutableList<Bookmark> {
+        if (isSyncProfile(context)) {
+            val data = syncedData(context)
+            urlSetCache[pid(context)] = data.bookmarks.mapTo(HashSet()) { it.url }
+            return data.bookmarks
+        }
         val cursor = db(context).readableDatabase.query(
             BookmarkDatabase.TABLE, BOOKMARK_COLUMNS,
             IN_PROFILE, arrayOf(pid(context)), null, null,
@@ -115,6 +180,7 @@ object BookmarkManager {
     }
 
     fun getAllFoldersFlat(context: Context): List<BookmarkFolder> {
+        if (isSyncProfile(context)) return syncedData(context).folders
         val cursor = db(context).readableDatabase.query(
             BookmarkDatabase.FOLDER_TABLE, FOLDER_COLUMNS,
             "${BookmarkDatabase.COL_FOLDER_PROFILE_ID} = ?", arrayOf(pid(context)), null, null,
@@ -126,6 +192,13 @@ object BookmarkManager {
     }
 
     fun createFolder(context: Context, name: String, parentId: Long?): Long {
+        if (isSyncProfile(context)) {
+            val guid = syncCallResult {
+                org.modafox.browser.sync.ModaFoxSync.bookmarksStorage()
+                    .addFolder(syncFolderGuid(parentId), name, null).getOrThrow()
+            }
+            return stableId(guid).also { syncFolderGuidById[it] = guid }
+        }
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_FOLDER_NAME, name)
             if (parentId == null) putNull(BookmarkDatabase.COL_FOLDER_PARENT_ID) else put(BookmarkDatabase.COL_FOLDER_PARENT_ID, parentId)
@@ -136,6 +209,14 @@ object BookmarkManager {
     }
 
     fun renameFolder(context: Context, folderId: Long, name: String) {
+        if (isSyncProfile(context)) {
+            val guid = syncFolderGuidById[folderId] ?: syncedData(context).let { syncFolderGuidById[folderId] }
+            if (guid != null) syncCall {
+                org.modafox.browser.sync.ModaFoxSync.bookmarksStorage()
+                    .updateNode(guid, BookmarkInfo(null, null, name, null)).getOrThrow()
+            }
+            return
+        }
         val values = ContentValues().apply { put(BookmarkDatabase.COL_FOLDER_NAME, name) }
         db(context).writableDatabase.update(
             BookmarkDatabase.FOLDER_TABLE, values,
@@ -145,6 +226,14 @@ object BookmarkManager {
 
     fun moveFolder(context: Context, folderId: Long, targetParentId: Long?) {
         if (targetParentId == folderId) return
+        if (isSyncProfile(context)) {
+            val guid = syncFolderGuidById[folderId] ?: syncedData(context).let { syncFolderGuidById[folderId] }
+            if (guid != null) syncCall {
+                org.modafox.browser.sync.ModaFoxSync.bookmarksStorage()
+                    .updateNode(guid, BookmarkInfo(syncFolderGuid(targetParentId), null, null, null)).getOrThrow()
+            }
+            return
+        }
         val values = ContentValues().apply {
             if (targetParentId == null) putNull(BookmarkDatabase.COL_FOLDER_PARENT_ID) else put(BookmarkDatabase.COL_FOLDER_PARENT_ID, targetParentId)
         }
@@ -155,6 +244,15 @@ object BookmarkManager {
     }
 
     fun deleteFolderRecursive(context: Context, folderId: Long) {
+        if (isSyncProfile(context)) {
+            val guid = syncFolderGuidById[folderId] ?: syncedData(context).let { syncFolderGuidById[folderId] }
+            if (guid != null) syncCall {
+                org.modafox.browser.sync.ModaFoxSync.bookmarksStorage().deleteNode(guid).getOrThrow()
+            }
+            syncFolderGuidById.remove(folderId)
+            invalidateUrlCache(pid(context))
+            return
+        }
         val writable = db(context).writableDatabase
         writable.beginTransaction()
         try {
@@ -180,6 +278,15 @@ object BookmarkManager {
     }
 
     fun moveBookmark(context: Context, url: String, targetFolderId: Long?) {
+        if (isSyncProfile(context)) {
+            syncCall {
+                val storage = org.modafox.browser.sync.ModaFoxSync.bookmarksStorage()
+                storage.getBookmarksWithUrl(url).getOrNull().orEmpty().forEach { node ->
+                    storage.updateNode(node.guid, BookmarkInfo(syncFolderGuid(targetFolderId), null, null, null)).getOrThrow()
+                }
+            }
+            return
+        }
         val values = ContentValues().apply {
             if (targetFolderId == null) putNull(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID) else put(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID, targetFolderId)
         }
@@ -190,6 +297,24 @@ object BookmarkManager {
     }
 
     fun updateBookmark(context: Context, oldUrl: String, newTitle: String, newUrl: String): Boolean {
+        if (isSyncProfile(context)) {
+            return runCatching {
+                syncCallResult {
+                    val storage = org.modafox.browser.sync.ModaFoxSync.bookmarksStorage()
+                    val node = storage.getBookmarksWithUrl(oldUrl).getOrNull().orEmpty().firstOrNull()
+                        ?: return@syncCallResult false
+                    storage.updateNode(node.guid, BookmarkInfo(null, null, newTitle, newUrl)).getOrThrow()
+                    true
+                }
+            }.getOrDefault(false).also { updated ->
+                if (updated) {
+                    val profileId = pid(context)
+                    urlSetCache[profileId]?.let { cached ->
+                        urlSetCache[profileId] = (cached - oldUrl) + newUrl
+                    } ?: invalidateUrlCache(profileId)
+                }
+            }
+        }
         val profileId = pid(context)
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_TITLE, newTitle)
@@ -206,6 +331,19 @@ object BookmarkManager {
     }
 
     fun add(context: Context, bookmark: Bookmark) {
+        if (isSyncProfile(context)) {
+            runCatching {
+                syncCallResult {
+                    org.modafox.browser.sync.ModaFoxSync.bookmarksStorage()
+                        .addItem(syncFolderGuid(bookmark.folderId), bookmark.url, bookmark.title, null).getOrThrow()
+                }
+            }
+            val profileId = pid(context)
+            urlSetCache[profileId]?.let { cached ->
+                urlSetCache[profileId] = cached + bookmark.url
+            } ?: invalidateUrlCache(profileId)
+            return
+        }
         val profileId = pid(context)
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_URL, bookmark.url)
@@ -223,6 +361,19 @@ object BookmarkManager {
     }
 
     fun remove(context: Context, url: String) {
+        if (isSyncProfile(context)) {
+            syncCall {
+                val storage = org.modafox.browser.sync.ModaFoxSync.bookmarksStorage()
+                storage.getBookmarksWithUrl(url).getOrNull().orEmpty().forEach { node ->
+                    storage.deleteNode(node.guid).getOrThrow()
+                }
+            }
+            val profileId = pid(context)
+            urlSetCache[profileId]?.let { cached ->
+                urlSetCache[profileId] = cached - url
+            } ?: invalidateUrlCache(profileId)
+            return
+        }
         val profileId = pid(context)
         db(context).writableDatabase.delete(
             BookmarkDatabase.TABLE,
@@ -245,6 +396,10 @@ object BookmarkManager {
     }
 
     fun search(context: Context, query: String): List<Bookmark> {
+        if (isSyncProfile(context)) {
+            val q = query.trim()
+            return getAll(context).filter { q.isBlank() || it.url.contains(q, true) || it.title.contains(q, true) }
+        }
         val q = query.trim()
         if (q.isBlank()) return getAll(context)
         val cursor = db(context).readableDatabase.query(
@@ -263,12 +418,19 @@ object BookmarkManager {
         urlSetCache[pid(context)]?.contains(url)
 
     fun isBookmarked(context: Context, url: String): Boolean {
+        if (isSyncProfile(context)) {
+            return urlSetCache[pid(context)]?.contains(url) ?: false
+        }
         val profileId = pid(context)
         val cached = urlSetCache[profileId] ?: loadUrlSet(context, profileId)
         return url in cached
     }
 
     fun restoreBookmark(context: Context, bookmark: Bookmark) {
+        if (isSyncProfile(context)) {
+            add(context, bookmark)
+            return
+        }
         val profileId = pid(context)
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_URL, bookmark.url)

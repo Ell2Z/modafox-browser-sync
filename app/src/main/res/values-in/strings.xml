@@ -2282,4 +2282,6 @@
     <string name="backup_installing_extensions_wait">Memasang ekstensi…</string>
     <string name="backup_export_auth_title">Konfirmasi Ekspor</string>
     <string name="backup_export_auth_subtitle">Verifikasi identitas Anda untuk mengekspor data peramban</string>
+    <string name="sync_settings_title">Firefox Sync</string>
+    <string name="sync_settings_summary">Masuk ke Akun Firefox Anda</string>
 </resources>

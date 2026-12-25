@@ -100,7 +100,12 @@ object TabSessionManager {
     fun saveAsync(context: Context, tabs: List<SavedTab>, groups: List<TabGroup> = emptyList()) {
         invalidatePreload()
         val appContext = context.applicationContext
-        writer.execute { runQuietly { saveInternal(appContext, tabs, groups) } }
+        writer.execute {
+            runQuietly {
+                saveInternal(appContext, tabs, groups)
+                org.modafox.browser.sync.ModaFoxSync.updateLocalTabs(tabs)
+            }
+        }
     }
 
     fun clearAsync(context: Context) {

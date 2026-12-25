@@ -2277,4 +2277,6 @@
     <string name="backup_installing_extensions_wait">Eklentiler yükleniyor…</string>
     <string name="backup_export_auth_title">Dışa Aktarmayı Onayla</string>
     <string name="backup_export_auth_subtitle">Tarayıcı verilerini dışa aktarmak için kimliğinizi doğrulayın</string>
+    <string name="sync_settings_title">Firefox Sync</string>
+    <string name="sync_settings_summary">Firefox hesabınızda oturum açın</string>
 </resources>

@@ -134,7 +134,7 @@ class BookmarksActivity : ModaFoxActivity() {
         )
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { BookmarkManager.add(applicationContext, bookmark) }
-            uiState.allBookmarks = uiState.allBookmarks + bookmark
+            loadBookmarks()
         }
     }
 

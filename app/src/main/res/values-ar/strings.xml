@@ -2385,4 +2385,6 @@
     <string name="backup_installing_extensions_wait">جارٍ تثبيت الإضافات…</string>
     <string name="backup_export_auth_title">تأكيد التصدير</string>
     <string name="backup_export_auth_subtitle">تحقق من هويتك لتصدير بيانات المتصفح</string>
+    <string name="sync_settings_title">مزامنة Firefox</string>
+    <string name="sync_settings_summary">سجّل الدخول إلى حساب Firefox الخاص بك</string>
 </resources>

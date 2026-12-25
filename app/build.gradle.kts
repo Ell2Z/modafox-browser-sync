@@ -19,6 +19,19 @@ val buildAbis = onlyAbi?.let { listOf(it) } ?: allAbis
 val skipMinify = providers.gradleProperty("skipMinify").isPresent
 val ciVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
 val ciVersionName = providers.gradleProperty("versionName").orNull?.takeIf { it.isNotBlank() }
+// Experimental compatibility path: reuse the OAuth client configuration currently used by
+// Firefox for Android (Fenix). Mozilla does not document this as supported for third-party apps;
+// keep both values overridable so a dedicated ModaFox registration can replace them later.
+val fxaClientId = providers.gradleProperty("fxaClientId").orNull
+    ?: localProperties.getProperty("fxa.clientId")
+    ?: "a2270f727f45f648"
+val fxaRedirectUri = providers.gradleProperty("fxaRedirectUri").orNull
+    ?: localProperties.getProperty("fxa.redirectUri")
+    ?: "urn:ietf:wg:oauth:2.0:oob:oauth-redirect-webchannel"
+if (fxaClientId.isNotEmpty()) require(fxaClientId.matches(Regex("[A-Za-z0-9._-]+"))) { "Invalid fxaClientId" }
+if (fxaRedirectUri.isNotEmpty()) require(fxaRedirectUri.matches(Regex("[A-Za-z0-9:/._-]+"))) { "Invalid fxaRedirectUri" }
+val fxaClientIdLiteral = "\"$fxaClientId\""
+val fxaRedirectUriLiteral = "\"$fxaRedirectUri\""
 
 android {
     namespace = "org.modafox.browser"
@@ -34,6 +47,8 @@ android {
         targetSdk = 37
         versionCode = ciVersionCode ?: 1070199
         versionName = ciVersionName ?: "1.7.1"
+        buildConfigField("String", "FXA_CLIENT_ID", fxaClientIdLiteral)
+        buildConfigField("String", "FXA_REDIRECT_URI", fxaRedirectUriLiteral)
     }
 
     val hasSigningConfig = localProperties.getProperty("signingConfig.storePassword") != null
@@ -184,6 +199,17 @@ dependencies {
     implementation("androidx.browser:browser:1.10.0")
     implementation("com.google.android.material:material:1.14.0")
     implementation("org.mozilla.geckoview:geckoview:162.0.20261214154921")
+    implementation("org.mozilla.components:browser-engine-gecko:162.0.1")
+    implementation("org.mozilla.components:browser-state:162.0.1")
+    implementation("org.mozilla.components:feature-accounts:162.0.1")
+
+    // Mozilla Firefox Account + Sync components. Keep all Android Components artifacts on one release.
+    implementation("org.mozilla.components:service-firefox-accounts:162.0.1")
+    implementation("org.mozilla.components:browser-storage-sync:162.0.1")
+    implementation("org.mozilla.components:service-sync-logins:162.0.1")
+    implementation("org.mozilla.components:service-sync-autofill:162.0.1")
+    implementation("org.mozilla.components:support-appservices:162.0.1")
+    implementation("org.mozilla.components:lib-fetch-httpurlconnection:162.0.1")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")

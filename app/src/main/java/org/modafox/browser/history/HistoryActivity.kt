@@ -30,6 +30,9 @@ import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mozilla.components.concept.storage.PageVisit
+import mozilla.components.concept.storage.VisitType
+import org.modafox.browser.sync.ModaFoxSync
 
 class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
 
@@ -96,7 +99,20 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
 
     private fun loadHistory() {
         lifecycleScope.launch {
-            val items = withContext(Dispatchers.IO) { SearchHistoryManager.getAll(this@HistoryActivity) }
+            val items = withContext(Dispatchers.IO) {
+                val searchItems = SearchHistoryManager.getAll(this@HistoryActivity)
+                val syncedVisits = if (ActiveProfile.id(this@HistoryActivity) == org.modafox.browser.profiles.WebProfiles.DEFAULT_ID) {
+                    runCatching {
+                        ModaFoxSync.historyStorage().getVisitsPaginated(0L, 1000L)
+                            .map { HistoryItem(it.url, it.title.orEmpty(), it.visitTime) }
+                    }.getOrDefault(emptyList())
+                } else emptyList()
+                (searchItems + syncedVisits)
+                    .groupBy { it.query }
+                    .values
+                    .map { group -> group.maxBy { it.timestamp } }
+                    .sortedByDescending { it.timestamp }
+            }
             uiState.items = items
             uiState.isLoading = false
         }
@@ -129,6 +145,11 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
         lifecycleScope.launch {
             val removedClosed = withContext(Dispatchers.IO) {
                 SearchHistoryManager.delete(this@HistoryActivity, item.query)
+                if (ActiveProfile.id(this@HistoryActivity) == org.modafox.browser.profiles.WebProfiles.DEFAULT_ID &&
+                    (item.query.startsWith("http://") || item.query.startsWith("https://"))
+                ) {
+                    runCatching { ModaFoxSync.historyStorage().deleteVisitsFor(item.query) }
+                }
                 TabSessionManager.deleteClosedMatching(
                     this@HistoryActivity,
                     setOf(item.query),
@@ -149,6 +170,14 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 SearchHistoryManager.restoreAll(this@HistoryActivity, items)
+                if (ActiveProfile.id(this@HistoryActivity) == org.modafox.browser.profiles.WebProfiles.DEFAULT_ID) {
+                    items.filter { it.query.startsWith("http://") || it.query.startsWith("https://") }
+                        .forEach { item ->
+                            runCatching {
+                                ModaFoxSync.historyStorage().recordVisit(item.query, PageVisit(VisitType.TYPED))
+                            }
+                        }
+                }
                 if (removedClosed.isNotEmpty()) {
                     TabSessionManager.addClosed(this@HistoryActivity, removedClosed)
                 }
@@ -185,7 +214,14 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
         uiState.exitSelectionMode()
         lifecycleScope.launch {
             val removedClosed = withContext(Dispatchers.IO) {
-                for (query in toDelete) SearchHistoryManager.delete(this@HistoryActivity, query)
+                for (query in toDelete) {
+                    SearchHistoryManager.delete(this@HistoryActivity, query)
+                    if (ActiveProfile.id(this@HistoryActivity) == org.modafox.browser.profiles.WebProfiles.DEFAULT_ID &&
+                        (query.startsWith("http://") || query.startsWith("https://"))
+                    ) {
+                        runCatching { ModaFoxSync.historyStorage().deleteVisitsFor(query) }
+                    }
+                }
                 TabSessionManager.deleteClosedMatching(
                     this@HistoryActivity,
                     toDelete,
@@ -221,6 +257,9 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
         lifecycleScope.launch {
             val removedClosed = withContext(Dispatchers.IO) {
                 SearchHistoryManager.clear(this@HistoryActivity)
+                if (ActiveProfile.id(this@HistoryActivity) == org.modafox.browser.profiles.WebProfiles.DEFAULT_ID) {
+                    runCatching { ModaFoxSync.historyStorage().deleteEverything() }
+                }
                 TabSessionManager.clearClosedForProfile(
                     this@HistoryActivity,
                     ActiveProfile.id(this@HistoryActivity)

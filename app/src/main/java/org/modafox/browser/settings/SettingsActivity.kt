@@ -310,6 +310,7 @@ private fun SettingsListPane(
                     onDownloadsClick = { onNavigate(DEST_DOWNLOADS, null) },
                     onExtensionsClick = { org.modafox.browser.extensions.ExtensionsActivity.launch(activity) },
                     onBackupClick = { onNavigate(DEST_BACKUP, null) },
+                    onSyncClick = { activity.startActivity(android.content.Intent(activity, org.modafox.browser.sync.SyncLoginActivity::class.java)) },
                     onAboutClick = { onNavigate(DEST_ABOUT, null) }
                 )
             }
