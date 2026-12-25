@@ -2314,4 +2314,15 @@
     <string name="backup_export_auth_subtitle">Verifique sua identidade para exportar os dados do navegador</string>
     <string name="sync_settings_title">Sincronização do Firefox</string>
     <string name="sync_settings_summary">Entre na sua Conta Firefox</string>
+    <string name="pref_website_appearance_title">Preferred website appearance</string>
+    <string name="website_appearance_description">Some websites adapt their colors to your preference. Choose the color scheme you want websites to use. Note that options other than Light may make your browser look more unique and contribute to fingerprinting.</string>
+    <string name="website_appearance_light">Light</string>
+    <string name="website_appearance_dark">Dark</string>
+    <string name="website_appearance_browser">Follow browser theme</string>
+    <string name="password_manager_title">Password manager</string>
+    <string name="password_manager_search">Search websites or usernames</string>
+    <string name="password_manager_empty">No saved passwords yet</string>
+    <string name="password_manager_add">Add password</string>
+    <string name="password_manager_auth_title">Unlock passwords</string>
+    <string name="password_manager_auth_subtitle">Verify your identity to access saved passwords</string>
 </resources>
