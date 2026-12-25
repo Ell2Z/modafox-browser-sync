@@ -77,6 +77,12 @@
         android:usesCleartextTraffic="true">
 
         <activity
+            android:name=".sync.SyncLoginActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <activity
             android:name=".setup.SetupActivity"
             android:exported="false"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
