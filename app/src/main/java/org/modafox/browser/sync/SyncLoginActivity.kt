@@ -150,6 +150,7 @@ class SyncLoginActivity : AppCompatActivity() {
         root.addView(status)
 
         runCatching {
+            org.modafox.browser.browser.webview.ModaFoxGecko.init(this)
             val runtime = org.modafox.browser.browser.webview.ModaFoxGecko.runtime
             val nativeSession = GeckoSession()
             val engineSession = GeckoEngineSession(
