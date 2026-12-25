@@ -427,13 +427,61 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         super.onPause()
     }
 
+    private fun attachFirefoxAccountChannel(view: ModaFoxWebView) {
+        runCatching {
+            val manager = ModaFoxSync.accountManager(this)
+            val runtime = ModaFoxGecko.runtime
+            val engineSession = GeckoEngineSession(runtime = runtime, geckoSessionProvider = { view.session })
+            val engine = GeckoEngine(this, runtime = runtime)
+            val tabId = UUID.randomUUID().toString()
+            val tab = createTab(url = "about:blank", id = tabId, engineSession = engineSession)
+            val store = BrowserStore(initialState = BrowserState(tabs = listOf(tab), selectedTabId = tabId))
+            FxaWebChannelFeature(
+                customTabSessionId = null,
+                runtime = engine,
+                store = store,
+                accountManager = manager,
+                serverConfig = ModaFoxSync.serverConfig(),
+                fxaCapabilities = setOf(FxaCapability.ChooseWhatToSync),
+                onCommandExecuted = {
+                    if (!fxaCompletionPending) {
+                        fxaCompletionPending = true
+                        lifecycleScope.launch {
+                            repeat(40) {
+                                if (manager.authenticatedAccount() != null) {
+                                    ModaFoxSync.onAuthenticationCompleted()
+                                    setResult(RESULT_OK)
+                                    finish()
+                                    return@launch
+                                }
+                                delay(500L)
+                            }
+                            fxaCompletionPending = false
+                        }
+                    }
+                },
+            ).also {
+                fxaWebChannelFeature = it
+                it.start()
+            }
+        }.onFailure { error ->
+            android.widget.Toast.makeText(this, "无法初始化 Firefox 账户授权：" + (error.message ?: error.javaClass.simpleName), android.widget.Toast.LENGTH_LONG).show()
+            setResult(RESULT_CANCELED)
+            finish()
+        }
+    }
     override fun onDestroy() {
+        fxaWebChannelFeature?.stop()
+        fxaWebChannelFeature = null
         previousActiveExtSession = null
         jsDialogRequest?.cancel()
         filePathCallback?.onReceiveValue(null)
         webView?.destroy()
         webView = null
         super.onDestroy()
+    }
+    companion object {
+        const val EXTRA_FXA_AUTH = "org.modafox.browser.customtab.EXTRA_FXA_AUTH"
     }
 }
 
