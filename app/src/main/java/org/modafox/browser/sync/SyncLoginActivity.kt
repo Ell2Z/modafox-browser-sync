@@ -17,6 +17,7 @@ import java.net.URL
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -34,7 +35,7 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.accounts.FxaCapability
 import mozilla.components.feature.accounts.FxaWebChannelFeature
 import mozilla.components.service.fxa.manager.FxaAccountManager
-import mozilla.components.concept.sync.SyncEngine
+import mozilla.components.service.fxa.SyncEngine
 import mozilla.components.service.fxa.manager.SyncEnginesStorage
 import mozilla.components.service.fxa.sync.SyncReason
 import org.mozilla.geckoview.GeckoSession
@@ -98,109 +99,98 @@ class SyncLoginActivity : AppCompatActivity() {
         }
     }
 
+    private var accountNameView: TextView? = null
+    private var accountEmailView: TextView? = null
+    private var accountAvatarView: ImageView? = null
+
     private fun showSignedIn() {
         stopAuthFlow()
         root.removeAllViews()
-        root.addView(topBar("Firefox Sync", "账户与同步"))
+        root.addView(topBar("账户与同步", ""))
+
+        val manager = requireNotNull(accountManager)
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        val themeName = prefs.getString("app_theme", "system") ?: "system"
+        val accentName = prefs.getString("accent_color", "material_you") ?: "material_you"
+        val intensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        val colors = org.modafox.browser.ui.theme.resolveModaFoxColors(
+            this, org.modafox.browser.ui.theme.ThemeMode.isLight(themeName), accentName, intensity
+        )
+        root.setBackgroundColor(colors.background.toArgb())
+        WindowInsetsControllerCompat(window, root).apply {
+            isAppearanceLightStatusBars = colors.isLight
+            isAppearanceLightNavigationBars = colors.isLight
+        }
+
         val scroll = ScrollView(this).apply { clipToPadding = false; isFillViewport = true }
-        val content = column().apply { setPadding(dp(20), dp(12), dp(20), dp(28)) }
+        val content = column().apply { setPadding(dp(24), dp(8), dp(24), dp(24)) }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        val manager = requireNotNull(accountManager)
         val profile = manager.accountProfile()
-        val accountName = profile?.let { reflectedProfileValue(it, "displayName", "name") }
-            ?.takeIf { it.isNotBlank() } ?: profile?.email.orEmpty()
-        val accountCard = card().apply {
-            orientation = LinearLayout.VERTICAL
-            addView(row().apply {
-                gravity = Gravity.CENTER_VERTICAL
-                val avatar = ImageView(this@SyncLoginActivity).apply {
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    background = rounded(0x1F6750A4, 24)
-                    clipToOutline = true
-                    setImageDrawable(android.graphics.drawable.ColorDrawable(accent))
-                }
-                addView(avatar, LinearLayout.LayoutParams(dp(52), dp(52)))
-                val identity = column().apply {
-                    setPadding(dp(14), 0, 0, 0)
-                    addView(text(accountName.ifBlank { "Firefox 账户" }, 17, primaryText, true))
-                    addView(text(profile?.email.orEmpty(), 13, secondaryText).apply { setPadding(0, dp(4), 0, 0) })
-                }
-                addView(identity, LinearLayout.LayoutParams(0, -2, 1f))
-                addView(TextView(this@SyncLoginActivity).apply {
-                    text = "已连接"; textSize = 12f; setTextColor(0xFF16794B.toInt())
-                    background = rounded(0x1F16A05D, 30); setPadding(dp(10), dp(6), dp(10), dp(6))
-                })
-                loadAccountAvatar(profile, avatar)
-            })
-        }
-        content.addView(accountCard)
-
-        content.addView(sectionTitle("同步内容"))
-        val features = listOf(
-            Triple("书签", SyncEngine.Bookmarks, "收藏的网站与文件夹"),
-            Triple("浏览历史", SyncEngine.History, "最近访问过的网页"),
-            Triple("密码", SyncEngine.Passwords, "已保存的登录信息"),
-            Triple("打开的标签页", SyncEngine.Tabs, "在其他设备继续浏览"),
-            Triple("地址", SyncEngine.Addresses, "表单中保存的地址"),
-            Triple("付款方式", SyncEngine.CreditCards, "保存的信用卡信息"),
-        )
-        val enabledEngines = SyncEnginesStorage(this).getStatus()
-        val featureCard = card().apply {
-            orientation = LinearLayout.VERTICAL
-            features.forEachIndexed { index, item ->
-                addView(row().apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(TextView(this@SyncLoginActivity).apply {
-                        text = listOf("▣", "◷", "⚿", "▤", "⌖", "▱")[index]
-                        textSize = 19f; gravity = Gravity.CENTER; setTextColor(accent)
-                        background = rounded(0x1F6750A4, 12)
-                    }, LinearLayout.LayoutParams(dp(40), dp(40)))
-                    addView(column().apply {
-                        setPadding(dp(12), 0, 0, 0)
-                        addView(text(item.first, 15, primaryText, true))
-                        addView(text(item.third, 12, secondaryText).apply { setPadding(0, dp(3), 0, 0) })
-                    }, LinearLayout.LayoutParams(0, -2, 1f))
-                    val toggle = Switch(this@SyncLoginActivity).apply {
-                        isChecked = enabledEngines[item.second] ?: true
-                        isEnabled = manager.supportedSyncEngines()?.contains(item.second) == true
-                        setOnCheckedChangeListener { _, checked -> updateSyncEngine(item.second, checked, this) }
-                    }
-                    addView(toggle)
-                })
-                if (index != features.lastIndex) addView(View(this@SyncLoginActivity).apply {
-                    setBackgroundColor(dividerColor)
-                }, LinearLayout.LayoutParams(-1, dp(1)).apply {
-                    topMargin = dp(12); bottomMargin = dp(12); marginStart = dp(52)
-                })
+        val identityRow = row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            val avatar = ImageView(this@SyncLoginActivity).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = rounded(colors.primary.toArgb(), 28)
+                clipToOutline = true
+                setImageDrawable(android.graphics.drawable.ColorDrawable(colors.primary.toArgb()))
             }
+            accountAvatarView = avatar
+            addView(avatar, LinearLayout.LayoutParams(dp(48), dp(48)))
+            val identity = column().apply {
+                setPadding(dp(14), 0, 0, 0)
+                accountNameView = text(
+                    profile?.let { reflectedProfileValue(it, "displayName", "name") } ?: "Firefox 账户",
+                    16, colors.onSurface.toArgb(), true
+                )
+                accountEmailView = text(profile?.email.orEmpty(), 13, colors.secondaryText.toArgb())
+                addView(accountNameView)
+                addView(accountEmailView.apply { setPadding(0, dp(4), 0, 0) })
+            }
+            addView(identity, LinearLayout.LayoutParams(0, -2, 1f))
         }
-        content.addView(featureCard)
-        content.addView(sectionTitle("设备之间无缝衔接"))
-        val tabsCard = card().apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text("在其他设备上打开的网页，也可以从这里接着浏览。", 13, secondaryText))
-            addView(actionButton("查看其他设备的标签页", filled = false) { showRemoteTabs() }.apply {
-                layoutParams = LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(14) }
-            })
-        }
-        content.addView(tabsCard)
+        content.addView(identityRow, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(18); bottomMargin = dp(24)
+        })
+        loadAccountAvatar(profile, accountAvatarView!!)
+        refreshAccountIdentity(manager)
 
-        val syncButton = actionButton("⟳   立即同步", filled = true) {
-            if (syncing) return@actionButton
+        content.addView(settingRow("管理账户", "更改密码、管理账户设置或删除账户", colors) {
+            runCatching {
+                startActivity(android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://accounts.firefox.com/settings")
+                ))
+            }.onFailure { showMessageDialog("无法打开账户设置", it.message ?: "请稍后重试") }
+        })
+        content.addView(settingDivider(colors.divider.toArgb()))
+
+        val lastSync = ModaFoxSync.syncState.value.lastRequestedAt
+        val lastSyncText = if (lastSync > 0L) {
+            val elapsed = (System.currentTimeMillis() - lastSync).coerceAtLeast(0L)
+            when {
+                elapsed < 60_000L -> "刚刚同步"
+                elapsed < 3_600_000L -> "上次同步：${elapsed / 60_000L} 分钟前"
+                else -> "上次同步：${elapsed / 3_600_000L} 小时前"
+            }
+        } else "尚未同步"
+        content.addView(settingRow("立即同步", lastSyncText, colors, leading = "⟳") {
+            if (syncing) return@settingRow
             syncing = true
-            it?.isEnabled = false
             lifecycleScope.launch {
                 runCatching { ModaFoxSync.syncNow() }
-                    .onSuccess { showMessageDialog("同步请求已提交", "ModaFox 已向 Firefox Sync 请求同步。数据会在后台继续处理。") }
+                    .onSuccess { showMessageDialog("同步已启动", "Firefox Sync 正在后台同步。") }
                     .onFailure { showMessageDialog("同步失败", it.message ?: it.javaClass.simpleName) }
                 syncing = false
-                it?.isEnabled = true
             }
-        }
-        content.addView(syncButton, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(20) })
-        content.addView(actionButton("退出 Firefox 账户", filled = false) {
+        })
+        content.addView(settingDivider(colors.divider.toArgb()))
+        content.addView(settingRow("设备名称", "ModaFox Android", colors) {
+            showMessageDialog("设备名称", "当前同步设备名称为 ModaFox Android。")
+        })
+        content.addView(settingDivider(colors.divider.toArgb()))
+        content.addView(settingRow("退出登录", null, colors) {
             AlertDialog.Builder(this)
                 .setTitle("退出 Firefox 账户？")
                 .setMessage("退出后，此设备将停止与 Firefox 账户同步。")
@@ -209,20 +199,93 @@ class SyncLoginActivity : AppCompatActivity() {
                     lifecycleScope.launch {
                         runCatching { ModaFoxSync.logout() }
                             .onSuccess {
-                                accountManager?.let { beginSignIn(it) } ?: showError("Firefox 账户管理器尚未初始化")
+                                accountManager?.let { beginSignIn(it) }
+                                    ?: showError("Firefox 账户管理器尚未初始化")
                             }
                             .onFailure { showMessageDialog("退出登录失败", it.message ?: it.javaClass.simpleName) }
                     }
                 }.show()
-        }.apply {
-            setTextColor(secondaryText)
-            background = rounded(surfaceColor, 14, dividerColor)
-        }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(10) })
-
-        content.addView(text("同步仅适用于默认配置文件。其他配置文件和隐私标签页不会加入同步。", 12, secondaryText).apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(18), dp(8), 0)
         })
+
+        content.addView(View(this).apply { setBackgroundColor(colors.divider.toArgb()) },
+            LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(12) })
+        content.addView(text("选择要同步的项目", 14, colors.onSurface.toArgb(), true).apply {
+            setPadding(0, dp(18), 0, dp(10))
+        })
+
+        val features = listOf(
+            "书签" to SyncEngine.Bookmarks,
+            "付款方式" to SyncEngine.CreditCards,
+            "历史记录" to SyncEngine.History,
+            "密码" to SyncEngine.Passwords,
+            "打开的标签页" to SyncEngine.Tabs,
+            "地址" to SyncEngine.Addresses,
+        )
+        val storage = SyncEnginesStorage(this)
+        val enabledEngines = storage.getStatus()
+        features.forEach { (label, engine) ->
+            val check = android.widget.CheckBox(this).apply {
+                text = label
+                textSize = 16f
+                setTextColor(colors.onSurface.toArgb())
+                buttonTintList = android.content.res.ColorStateList.valueOf(colors.primary.toArgb())
+                isChecked = enabledEngines[engine] ?: true
+                isEnabled = manager.supportedSyncEngines()?.contains(engine) == true
+                setPadding(0, dp(8), 0, dp(8))
+                minHeight = dp(56)
+                setOnCheckedChangeListener { _, checked ->
+                    updateSyncEngine(engine, checked, this, storage)
+                }
+            }
+            content.addView(check, LinearLayout.LayoutParams(-1, -2))
+        }
+    }
+
+    private fun refreshAccountIdentity(manager: FxaAccountManager) {
+        lifecycleScope.launch {
+            repeat(6) {
+                val profile = manager.accountProfile()
+                if (profile != null) {
+                    accountNameView?.text =
+                        reflectedProfileValue(profile, "displayName", "name")?.takeIf { it.isNotBlank() }
+                            ?: profile.email
+                    accountEmailView?.text = profile.email
+                    accountAvatarView?.let { loadAccountAvatar(profile, it) }
+                    return@launch
+                }
+                kotlinx.coroutines.delay(700L)
+            }
+        }
+    }
+
+    private fun settingRow(
+        title: String,
+        summary: String?,
+        colors: org.modafox.browser.ui.theme.ModaFoxColors,
+        leading: String? = null,
+        onClick: () -> Unit,
+    ) = row().apply {
+        gravity = Gravity.CENTER_VERTICAL
+        minimumHeight = dp(if (summary == null) 56 else 72)
+        isClickable = true
+        isFocusable = true
+        if (leading != null) {
+            addView(text(leading, 24, colors.primary.toArgb()).apply { gravity = Gravity.CENTER },
+                LinearLayout.LayoutParams(dp(44), dp(48)).apply { marginEnd = dp(12) })
+        }
+        addView(column().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(text(title, 16, colors.onSurface.toArgb()))
+            summary?.let {
+                addView(text(it, 14, colors.secondaryText.toArgb()).apply { setPadding(0, dp(4), 0, 0) })
+            }
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        setOnClickListener { onClick() }
+    }
+
+    private fun settingDivider(color: Int) = View(this).apply {
+        setBackgroundColor(color)
+        layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply { marginStart = dp(56) }
     }
 
     private fun beginSignIn(manager: FxaAccountManager) {
@@ -353,17 +416,24 @@ class SyncLoginActivity : AppCompatActivity() {
         }
     }
 
-    private fun updateSyncEngine(engine: SyncEngine, enabled: Boolean, toggle: Switch) {
+    private fun updateSyncEngine(
+        engine: SyncEngine,
+        enabled: Boolean,
+        toggle: android.widget.CheckBox,
+        storage: SyncEnginesStorage,
+    ) {
         toggle.isEnabled = false
         lifecycleScope.launch {
             runCatching {
-                getSharedPreferences(SyncEnginesStorage.SYNC_ENGINES_KEY, MODE_PRIVATE).edit().putBoolean(engine.nativeName, enabled).apply()
+                storage.setStatus(engine, enabled)
                 requireNotNull(accountManager).syncNow(SyncReason.User)
             }.onSuccess { toggle.isEnabled = true }
                 .onFailure { error ->
                     toggle.setOnCheckedChangeListener(null)
                     toggle.isChecked = !enabled
-                    toggle.setOnCheckedChangeListener { _, value -> updateSyncEngine(engine, value, toggle) }
+                    toggle.setOnCheckedChangeListener { _, value ->
+                        updateSyncEngine(engine, value, toggle, storage)
+                    }
                     toggle.isEnabled = true
                     showMessageDialog("无法更新同步设置", error.message ?: error.javaClass.simpleName)
                 }
