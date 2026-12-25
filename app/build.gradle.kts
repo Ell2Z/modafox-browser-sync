@@ -1,5 +1,13 @@
 import java.util.Properties
 
+// GeckoView's omni artifact bundles the native Glean implementation. Prefer it over
+// the standalone glean-native module pulled transitively by Android Components.
+configurations.configureEach {
+    resolutionStrategy.capabilitiesResolution.withCapability("org.mozilla.telemetry:glean-native") {
+        select("org.mozilla.geckoview:geckoview-omni:162.0.20261214154921")
+    }
+}
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -198,7 +206,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("androidx.browser:browser:1.10.0")
     implementation("com.google.android.material:material:1.14.0")
-    implementation("org.mozilla.geckoview:geckoview:162.0.20261214154921")
+    implementation("org.mozilla.geckoview:geckoview-omni:162.0.20261214154921")
     implementation("org.mozilla.components:browser-engine-gecko:162.0.1")
     implementation("org.mozilla.components:browser-state:162.0.1")
     implementation("org.mozilla.components:feature-accounts:162.0.1")
