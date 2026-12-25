@@ -210,7 +210,7 @@ class SyncLoginActivity : AppCompatActivity() {
                         showError("无法启动 Firefox 账户授权，请检查网络后重试")
                     } else {
                         status.text = "请在下方页面登录 Firefox 账户"
-                        engineSession.loadUrl(authUrl)
+                        nativeSession.loadUri(authUrl)
                     }
                 }.onFailure {
                     showError("无法启动登录：${it.message ?: it.javaClass.simpleName}")
