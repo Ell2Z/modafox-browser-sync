@@ -87,7 +87,11 @@ class SyncLoginActivity : AppCompatActivity() {
                 isEnabled = false
                 lifecycleScope.launch {
                     runCatching { ModaFoxSync.logout() }
-                        .onSuccess { beginSignIn(accountManager ?: return@launch) }
+                        .onSuccess {
+                            val activeManager = accountManager
+                            if (activeManager != null) beginSignIn(activeManager)
+                            else showError("Firefox 账户管理器尚未初始化")
+                        }
                         .onFailure { showError("退出登录失败：${it.message ?: it.javaClass.simpleName}") }
                 }
             }
