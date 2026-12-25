@@ -243,9 +243,9 @@ class SyncLoginActivity : AppCompatActivity() {
             (view.parent as? ViewGroup)?.removeView(view)
         }
         authView = null
-        authSession?.close()
-        authSession = null
+        authEngineSession?.close()
         authEngineSession = null
+        authSession = null
         browserStore = null
     }
 
