@@ -2309,4 +2309,6 @@
     <string name="backup_installing_extensions_wait">एक्सटेंशन इंस्टॉल हो रहे हैं…</string>
     <string name="backup_export_auth_title">एक्सपोर्ट की पुष्टि करें</string>
     <string name="backup_export_auth_subtitle">ब्राउज़र डेटा एक्सपोर्ट करने के लिए अपनी पहचान सत्यापित करें</string>
+    <string name="sync_settings_title">Firefox Sync</string>
+    <string name="sync_settings_summary">अपने Firefox खाते में साइन इन करें</string>
 </resources>
