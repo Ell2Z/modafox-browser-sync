@@ -44,6 +44,7 @@ class SyncLoginActivity : AppCompatActivity() {
     private val primaryText get() = themeColor(android.R.attr.textColorPrimary, 0xFF202124.toInt())
     private val secondaryText get() = themeColor(android.R.attr.textColorSecondary, 0xFF656875.toInt())
     private val accent get() = themeColor(android.R.attr.colorAccent, 0xFF6750A4.toInt())
+    private val dividerColor get() = (secondaryText and 0x00FFFFFF) or 0x33000000
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,7 +101,7 @@ class SyncLoginActivity : AppCompatActivity() {
                 })
             })
             addView(View(this@SyncLoginActivity).apply {
-                setBackgroundColor(themeColor(android.R.attr.listDivider, 0xFFE8E8ED.toInt()))
+                setBackgroundColor(dividerColor)
             }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(18); bottomMargin = dp(14) })
             addView(text("书签、浏览历史、密码、打开的标签页、地址和付款方式可在你的设备之间保持同步。", 13, secondaryText))
         }
@@ -139,7 +140,7 @@ class SyncLoginActivity : AppCompatActivity() {
                     })
                 })
                 if (index != features.lastIndex) addView(View(this@SyncLoginActivity).apply {
-                    setBackgroundColor(themeColor(android.R.attr.listDivider, 0xFFE8E8ED.toInt()))
+                    setBackgroundColor(dividerColor)
                 }, LinearLayout.LayoutParams(-1, dp(1)).apply {
                     topMargin = dp(12); bottomMargin = dp(12); marginStart = dp(52)
                 })
@@ -186,7 +187,7 @@ class SyncLoginActivity : AppCompatActivity() {
                 }.show()
         }.apply {
             setTextColor(secondaryText)
-            background = rounded(surfaceColor, 14, themeColor(android.R.attr.listDivider, 0xFFE2E2E8.toInt()))
+            background = rounded(surfaceColor, 14, dividerColor)
         }, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(10) })
 
         content.addView(text("同步仅适用于默认配置文件。其他配置文件和隐私标签页不会加入同步。", 12, secondaryText).apply {
@@ -337,7 +338,7 @@ class SyncLoginActivity : AppCompatActivity() {
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(16), dp(16), dp(16), dp(16))
-        background = rounded(surfaceColor, 18, themeColor(android.R.attr.listDivider, 0xFFE7E7EC.toInt()))
+        background = rounded(surfaceColor, 18, dividerColor)
         elevation = dp(1).toFloat()
     }.also { it.layoutParams = LinearLayout.LayoutParams(-1, -2) }
 
@@ -351,7 +352,7 @@ class SyncLoginActivity : AppCompatActivity() {
             setPadding(dp(16), 0, dp(16), 0)
             setTextColor(if (filled) 0xFFFFFFFF.toInt() else primaryText)
             background = rounded(if (filled) accent else surfaceColor, 14,
-                if (filled) null else themeColor(android.R.attr.listDivider, 0xFFE2E2E8.toInt()))
+                if (filled) null else dividerColor)
             setOnClickListener { onAction(this) }
         }
 
@@ -379,7 +380,7 @@ class SyncLoginActivity : AppCompatActivity() {
     private fun themeColor(attribute: Int, fallback: Int): Int {
         val value = android.util.TypedValue()
         return if (theme.resolveAttribute(attribute, value, true)) {
-            if (value.resourceId != 0) getColor(value.resourceId) else value.data
+            if (value.resourceId != 0) runCatching { getColor(value.resourceId) }.getOrDefault(value.data) else value.data
         } else fallback
     }
 
