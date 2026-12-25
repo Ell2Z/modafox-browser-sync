@@ -2253,7 +2253,7 @@
     <string name="sync_settings_title">Firefox 同步</string>
     <string name="sync_settings_summary">登录 Firefox 账户</string>
     <string name="pref_website_appearance_title">网站主题偏好</string>
-    <string name="website_appearance_description">有些网站会根据您的偏好调整配色方案。请选择您希望网站使用的配色方案。</string>
+    <string name="website_appearance_description">有些网站会根据您的偏好调整配色方案。请选择您希望在这些网站上使用的配色方案。请注意，除「浅色」外的其他选项可能使您的浏览器看起来更独特，从而有助于指纹识别。</string>
     <string name="website_appearance_light">浅色</string>
     <string name="website_appearance_dark">深色</string>
     <string name="website_appearance_browser">跟随浏览器主题</string>
