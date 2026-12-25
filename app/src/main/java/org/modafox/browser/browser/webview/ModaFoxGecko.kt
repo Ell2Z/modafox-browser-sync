@@ -1033,6 +1033,15 @@ object ModaFoxGecko {
             else -> 2
         }
         runCatching {
+            if (appearance == "browser") {
+                val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(appContext)
+                val appTheme = prefs.getString("app_theme", "system") ?: "system"
+                runtimeRef?.settings?.preferredColorScheme = when (appTheme) {
+                    "light" -> GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+                    "dark" -> GeckoRuntimeSettings.COLOR_SCHEME_DARK
+                    else -> GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
+                }
+            }
             GeckoPreferenceController.setGeckoPref(
                 "layout.css.prefers-color-scheme.content-override",
                 value,
