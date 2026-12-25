@@ -1384,7 +1384,11 @@ class ModaFoxWebView(
             progress = 100
             if (!isModaFoxHomeUrl(currentUrl)) hideCover()
             webChromeClient?.onProgressChanged(this@ModaFoxWebView, 100)
-            webViewClient?.onPageFinished(this@ModaFoxWebView, currentUrl.orEmpty())
+            val completedUrl = currentUrl.orEmpty()
+            if (success && !isPrivate && !isModaFoxHomeUrl(completedUrl)) {
+                org.modafox.browser.sync.ModaFoxSync.recordPageVisit(profileId, completedUrl, currentTitle)
+            }
+            webViewClient?.onPageFinished(this@ModaFoxWebView, completedUrl)
         }
 
         override fun onProgressChange(session: GeckoSession, progress: Int) {
