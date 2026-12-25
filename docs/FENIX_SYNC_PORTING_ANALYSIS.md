@@ -50,7 +50,7 @@ ModaFox needs its own registered OAuth client ID and matching redirect URI. Keep
 
 The current ModaFox app uses GeckoView 162.0.20261214154921, Kotlin Compose plugin 2.5.0, AGP 9.5.3, minSdk 26, and already has the Mozilla Maven repository configured.
 
-The inspected Firefox Android source exposes the needed Android Components modules, but the checked source snapshot reports Android Components version.txt = 125.0a1 and an Application Services nightly version 125.20240317050356. That is not enough evidence to pin a compatible published artifact set for ModaFox's current GeckoView 162 build. Do not blindly copy an old Fenix/Android Components version or mix arbitrary component versions. Before adding dependencies, resolve exact published versions and their transitive Kotlin/Android/GeckoView compatibility, then build a minimal dependency smoke test.
+The first source checkout used for the code review (mozilla-mobile/firefox-android on GitHub) is an ARCHIVED snapshot from June 2024. Mozilla moved ongoing Firefox Android and Android Components development into mozilla-central; the current developer documentation is at source.firefox.dev. Therefore, the GitHub snapshot is useful for understanding architecture and sample wiring, but it must not be treated as the current implementation baseline.\n\nThe current ModaFox app uses GeckoView 162.0.20261214154921, Kotlin Compose plugin 2.5.0, AGP 9.5.3, minSdk 26, and already has the Mozilla Maven repository configured. Maven metadata shows Android Components 162.0.1 was published on Dec 15, 2026, and its Gecko engine artifact references the exact GeckoView build already used by ModaFox (162.0.20261214154921). This is a strong candidate release line for a sync dependency smoke test, but it does not by itself prove that every sync artifact and transitive dependency resolves cleanly. Verify the exact FxA, Places, Sync Logins and optional Synced Tabs artifacts at 162.0.1, inspect their POMs, and run a build before committing app dependencies. Do not use the archived 125.0a1 source snapshot's version as a dependency pin.
 
 Relevant upstream module artifacts documented by Mozilla include:
 
@@ -59,7 +59,7 @@ Relevant upstream module artifacts documented by Mozilla include:
 - org.mozilla.components:service-sync-logins
 - org.mozilla.components:service-sync-autofill
 
-Use a single coherent Android Components release for all of them.
+Use a single coherent Android Components release for all of them. Candidate for this app: 162.0.1, pending artifact/POM verification and a successful Gradle smoke build.
 
 ## Recommended implementation sequence
 
