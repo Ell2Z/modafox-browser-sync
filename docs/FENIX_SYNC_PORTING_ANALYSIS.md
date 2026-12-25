@@ -69,12 +69,14 @@ ModaFox currently uses GeckoView 162.0.20261214154921, Kotlin Compose plugin 2.5
 
 Relevant upstream module artifacts documented by Mozilla include:
 
-- org.mozilla.components:fxa
+- org.mozilla.components:service-firefox-accounts
 - org.mozilla.components:browser-storage-sync
 - org.mozilla.components:service-sync-logins
 - org.mozilla.components:service-sync-autofill
+- org.mozilla.components:support-appservices
+- org.mozilla.components:lib-fetch-httpurlconnection
 
-Use a single coherent Android Components release for all of them. Candidate for this app: 162.0.1, pending artifact/POM verification and a successful Gradle smoke build.
+Use a single coherent Android Components release for all of them. Initial dependency pin selected for the GeckoView 162 app line: 162.0.1. The source tree's module names were checked against the migrated repository (not the archived repository). A Gradle dependency-resolution/build smoke test is still required before treating this pin as validated.
 
 ## Recommended implementation sequence
 
@@ -98,3 +100,19 @@ Use a single coherent Android Components release for all of them. Candidate for 
 - fenix/app/src/main/java/org/mozilla/fenix/settings/account/TurnOnSyncFragment.kt
 
 The upstream sample is MPL-2.0. If any upstream source code is copied rather than consumed as a dependency, preserve its applicable license and notices.
+
+
+## Implementation checkpoint (2026-12-25)
+
+The first implementation commit adds a pinned, coherent Android Components dependency set to `app/build.gradle.kts`:
+
+- `service-firefox-accounts`
+- `browser-storage-sync`
+- `service-sync-logins`
+- `service-sync-autofill`
+- `support-appservices`
+- `lib-fetch-httpurlconnection`
+
+It also exposes optional Gradle properties `fxaClientId` and `fxaRedirectUri` as BuildConfig fields. Values may be supplied through Gradle properties or local.properties keys `fxa.clientId` and `fxa.redirectUri`; no Mozilla sample or Fenix client ID is embedded. Empty values intentionally mean that account sign-in must remain unavailable until ModaFox registers its own OAuth client.
+
+This is a dependency/configuration checkpoint, not a completed Sync feature. Next gates are resolving these exact artifacts in CI, then wiring the application-scoped account manager and verified OAuth callback. Native bookmark/history/profile integration and password autofill remain separate required work.
