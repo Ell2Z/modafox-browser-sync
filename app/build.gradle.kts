@@ -199,6 +199,7 @@ dependencies {
     implementation("androidx.browser:browser:1.10.0")
     implementation("com.google.android.material:material:1.14.0")
     implementation("org.mozilla.geckoview:geckoview:162.0.20261214154921")
+    implementation("org.mozilla.components:browser-engine-gecko:162.0.1")
 
     // Mozilla Firefox Account + Sync components. Keep all Android Components artifacts on one release.
     implementation("org.mozilla.components:service-firefox-accounts:162.0.1")
