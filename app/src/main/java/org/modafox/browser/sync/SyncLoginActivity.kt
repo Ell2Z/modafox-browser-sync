@@ -404,11 +404,14 @@ class SyncLoginActivity : AppCompatActivity() {
      * prefer the profile's human-readable name, then a username-like field, and
      * finally the email local-part as a stable, readable fallback.
      */
-    private fun accountDisplayName(profile: Any, email: String): String {
+    private fun accountDisplayName(profile: Any, email: String?): String {
+        val safeEmail = email.orEmpty()
         val displayName = reflectedProfileValue(
             profile, "displayName", "name", "username", "userName", "nickname", "fullName"
-        )?.takeIf { it.isNotBlank() && !it.equals(email, ignoreCase = true) }
-        return displayName ?: email.substringBefore("@").takeIf { it.isNotBlank() } ?: "Firefox 账户"
+        )?.takeIf { it.isNotBlank() && !it.equals(safeEmail, ignoreCase = true) }
+        return displayName
+            ?: safeEmail.substringBefore("@").takeIf { it.isNotBlank() }
+            ?: "Firefox 账户"
     }
 
     private fun reflectedProfileValue(profile: Any, vararg propertyNames: String): String? {
