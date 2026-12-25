@@ -18,7 +18,7 @@ import mozilla.components.browser.storage.sync.Tab
 import mozilla.components.browser.storage.sync.TabEntry
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.concept.base.crash.CrashReporting
-import mozilla.components.concept.fxa.FxaService
+import mozilla.components.concept.sync.FxaService
 import mozilla.components.concept.sync.DeviceConfig
 import mozilla.components.concept.sync.DeviceType
 import mozilla.components.concept.sync.FxAEntryPoint
@@ -29,7 +29,7 @@ import mozilla.components.concept.sync.PeriodicSyncConfig
 import mozilla.components.concept.sync.SyncConfig
 import mozilla.components.concept.sync.SyncEngine
 import mozilla.components.lib.dataprotect.SecureAbove22Preferences
-import mozilla.components.lib.fetch.httpurlconnection.HttpUrlConnectionClient
+import mozilla.components.lib.fetch.httpurlconnection.HttpURLConnectionClient
 import mozilla.components.service.fxa.FxaAuthData
 import mozilla.components.service.fxa.ServerConfig
 import mozilla.components.service.fxa.manager.FxaAccountManager
@@ -77,7 +77,7 @@ object ModaFoxSync {
         synchronized(this) {
             if (appContext != null) return
             AppServicesInitializer.init(AppServicesInitializer.Config(null))
-            RustHttpConfig.setClient(lazy { HttpUrlConnectionClient() })
+            RustHttpConfig.setClient(lazy { HttpURLConnectionClient() })
             configureStores(app)
             fxaServerConfig = ServerConfig(
                 FxaServer.Release,
