@@ -374,7 +374,7 @@ class SyncLoginActivity : AppCompatActivity() {
                         }
                     },
                     { error ->
-                        showError("无法加载 Firefox 账户主题：${error.message ?: error.javaClass.simpleName}")
+                        showError("无法加载 Firefox 账户主题：${error?.message ?: error?.javaClass?.simpleName ?: "未知错误"}")
                     },
                 )
             }
