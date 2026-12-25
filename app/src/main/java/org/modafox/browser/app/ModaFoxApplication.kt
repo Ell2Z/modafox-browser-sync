@@ -37,7 +37,7 @@ class ModaFoxApplication : Application(), Configuration.Provider {
         super.onCreate()
         mainProcess = isMainProcess()
         if (!mainProcess) return
-        org.modafox.browser.sync.ModaFoxSync.initialize()
+        org.modafox.browser.sync.ModaFoxSync.initialize(this)
         if (BuildConfig.DEBUG) enableDebugStrictMode()
         applyNightMode()
         SystemDarkState.install(this)
