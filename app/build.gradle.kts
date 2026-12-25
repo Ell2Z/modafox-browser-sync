@@ -1,16 +1,16 @@
 import java.util.Properties
 
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
 // GeckoView's omni artifact bundles the native Glean implementation. Prefer it over
 // the standalone glean-native module pulled transitively by Android Components.
 configurations.configureEach {
     resolutionStrategy.capabilitiesResolution.withCapability("org.mozilla.telemetry:glean-native") {
         select("org.mozilla.geckoview:geckoview-omni:162.0.20261214154921")
     }
-}
-
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 val localProperties = Properties()
