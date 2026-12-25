@@ -185,6 +185,27 @@ object ModaFoxGecko {
             .crashHandler(org.modafox.browser.crash.GeckoCrashService::class.java)
             .build()
         runtimeRef = GeckoRuntime.create(appContext, settings).also { rt ->
+            val autofillEnabled = {
+                startupPrefs.getBoolean(
+                    org.modafox.browser.browser.webview.ModaFoxAutofill.PREF_AUTOFILL_ENABLED,
+                    org.modafox.browser.browser.webview.ModaFoxAutofill.DEFAULT_AUTOFILL_ENABLED,
+                )
+            }
+            rt.autocompleteStorageDelegate =
+                mozilla.components.browser.engine.gecko.autofill.GeckoAutocompleteStorageDelegate(
+                    creditCardsAddressesStorageDelegate =
+                        mozilla.components.service.sync.autofill.GeckoCreditCardsAddressesStorageDelegate(
+                            storage = lazy { org.modafox.browser.sync.ModaFoxSync.autofillStorage() },
+                            isCreditCardAutofillEnabled = autofillEnabled,
+                            isAddressAutofillEnabled = autofillEnabled,
+                        ),
+                    loginStorageDelegate =
+                        mozilla.components.service.sync.logins.GeckoLoginStorageDelegate(
+                            loginStorage = lazy { org.modafox.browser.sync.ModaFoxSync.loginsStorage() },
+                            isLoginAutofillEnabled = autofillEnabled,
+                        ),
+                    applicationScope = org.modafox.browser.sync.ModaFoxSync.applicationScope(),
+                )
             pendingActivityDelegate?.let { rt.activityDelegate = it }
             rt.webNotificationDelegate = GeckoWebNotifications
         }
