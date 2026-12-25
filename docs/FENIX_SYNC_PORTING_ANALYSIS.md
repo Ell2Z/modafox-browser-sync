@@ -137,3 +137,28 @@ The fork now contains:
 - `SyncConfig = null` intentionally for this checkpoint. Authentication can be tested without accidentally syncing the Mozilla sample's empty Places databases or exposing ModaFox data before migration.
 
 Important limitation: this is only the FxA sign-in foundation. It is not yet a functional Firefox Sync implementation. Next steps are to validate compilation and actual login acceptance, then integrate Places stores and a reversible two-way bookmark migration before enabling the Bookmarks engine. History and password engines must remain disabled until their own storage paths are ready.
+
+
+## Native Firefox Sync integration checkpoint (2026-12-25)
+
+The implementation now uses the Mozilla Android Components storage and account stack directly. The old ModaFox default-profile bookmark database and search-history database are not imported or merged into Places. The default profile uses the Firefox-compatible stores as its source of truth for new and downloaded data.
+
+### Integrated stores and browser hooks
+
+- **Bookmarks:** `BookmarkManager` routes the default profile to `PlacesBookmarksStorage`, including folders, moves, edits and deletes. Non-default ModaFox profiles retain their existing local bookmark database and are not included in Sync.
+- **History:** successful HTTP(S) page loads in non-private default-profile tabs are recorded in `PlacesHistoryStorage`. The History screen reads Places visits as well as the existing local search-query history. Private sessions and non-default profiles are excluded.
+- **Passwords:** `SyncableLoginsStorage` uses `SecureAbove22Preferences` for key material. GeckoView's `GeckoAutocompleteStorageDelegate` and `GeckoLoginStorageDelegate` connect login retrieval and saving to the encrypted store; save/select prompts are handled in ModaFox's GeckoSession prompt delegate. Non-default profiles and private sessions are denied by the prompt layer; autofill fetches are disabled while a non-default profile is active.
+- **Credit cards and addresses:** the same Gecko autocomplete bridge uses `AutofillCreditCardsAddressesStorage`, with secure key material and save/select confirmation prompts.
+- **Tabs:** normal HTTP(S) tabs from the default profile are written to `RemoteTabsStorage`; private tabs and non-default profiles are filtered out. The Sync settings screen can list and open remote tabs from other devices.
+- **Account and sync lifecycle:** application startup initializes Application Services, configures History, Bookmarks, Passwords, Tabs, CreditCards and Addresses engines, starts `FxaAccountManager`, and enables periodic sync. The settings screen provides sign-in, manual sync, remote tabs and logout.
+
+### OAuth and WebChannel
+
+The account sign-in surface now uses a GeckoView session plus Mozilla's `FxaWebChannelFeature`, `GeckoEngine` and `BrowserStore`. This is important because the Fenix redirect is a WebChannel OAuth flow; a plain Android WebView cannot implement the full WebChannel protocol. ModaFox continues to use the Fenix public client ID and its registered WebChannel redirect URI as an experimental compatibility path, with no package-name or signing-identity spoofing.
+
+### Deliberate scope boundaries
+
+- Existing default-profile ModaFox bookmarks and search-history data are intentionally not imported. The old database files remain untouched, but the default-profile bookmark UI now reads Places, so old-only bookmark records are not shown unless the user exports them before switching or adds them again.
+- Only the default ModaFox Web Profile participates in Sync. Separate Web Profiles keep their local data isolated; per-profile FxA accounts/stores are not implemented.
+- Private browsing data is excluded from History and Tabs and is not accepted by the credential-save prompts.
+- The implementation is not yet considered build-verified. A GitHub Actions build must resolve all pinned Android Components artifacts and compile the GeckoView/WebChannel integrations before this checkpoint can be called complete.
