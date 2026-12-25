@@ -8,7 +8,6 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mozilla.components.browser.engine.gecko.GeckoEngine
 import mozilla.components.browser.engine.gecko.GeckoEngineSession
@@ -176,6 +175,11 @@ class SyncLoginActivity : AppCompatActivity() {
                     FxaCapability.ChooseWhatToSync,
                     FxaCapability.PairingV2,
                 ),
+                onCommandExecuted = {
+                    lifecycleScope.launch {
+                        if (manager.authenticatedAccount() != null) showSignedIn()
+                    }
+                },
             )
             val view = GeckoView(this).apply {
                 setSession(nativeSession)
@@ -206,7 +210,6 @@ class SyncLoginActivity : AppCompatActivity() {
                     } else {
                         status.text = "请在下方页面登录 Firefox 账户"
                         engineSession.loadUrl(authUrl)
-                        waitForWebChannelLogin(manager)
                     }
                 }.onFailure {
                     showError("无法启动登录：${it.message ?: it.javaClass.simpleName}")
@@ -214,19 +217,6 @@ class SyncLoginActivity : AppCompatActivity() {
             }
         }.onFailure {
             showError("无法创建 Firefox 安全登录页面：${it.message ?: it.javaClass.simpleName}")
-        }
-    }
-
-    private suspend fun waitForWebChannelLogin(manager: FxaAccountManager) {
-        repeat(180) {
-            delay(1000)
-            if (manager.authenticatedAccount() != null) {
-                showSignedIn()
-                return
-            }
-        }
-        if (manager.authenticatedAccount() == null) {
-            status.text = "登录仍未完成。完成账户授权后，此页面会自动更新。"
         }
     }
 
