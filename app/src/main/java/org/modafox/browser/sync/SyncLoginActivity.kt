@@ -26,6 +26,7 @@ import mozilla.components.browser.engine.gecko.GeckoEngineSession
 import mozilla.components.browser.state.state.BrowserState
 import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
+import org.modafox.browser.browser.MainActivity
 import mozilla.components.feature.accounts.FxaCapability
 import mozilla.components.feature.accounts.FxaWebChannelFeature
 import mozilla.components.service.fxa.manager.FxaAccountManager
@@ -152,11 +153,12 @@ class SyncLoginActivity : AppCompatActivity() {
 
         content.addView(settingRow("管理账户", "更改密码、管理账户设置或删除账户", colors) {
             runCatching {
-                startActivity(android.content.Intent(
-                    android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse("https://accounts.firefox.com/settings")
+                startActivity(MainActivity.createOpenUrlsIntent(
+                    this,
+                    listOf("https://accounts.firefox.com/settings"),
+                    MainActivity.OPEN_TARGET_NEW_TAB,
                 ))
-            }.onFailure { showMessageDialog("无法打开账户设置", it.message ?: "请稍后重试") }
+            }.onFailure { showMessageDialog("无法在 ModaFox 中打开账户设置", it.message ?: "请稍后重试") }
         })
         content.addView(settingDivider(colors.divider.toArgb()))
 
@@ -557,26 +559,45 @@ class SyncLoginActivity : AppCompatActivity() {
     private fun applyLoginPageColorScheme() {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
         val themeName = prefs.getString("app_theme", "system") ?: "system"
-        org.modafox.browser.browser.webview.ModaFoxGecko.runtime.settings.preferredColorScheme =
-            when {
-                themeName == "system" -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
-                org.modafox.browser.ui.theme.ThemeMode.isLight(themeName) ->
-                    org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
-                else -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_DARK
-            }
+        val isLight = org.modafox.browser.ui.theme.ThemeMode.isLight(themeName)
+        val runtime = org.modafox.browser.browser.webview.ModaFoxGecko.runtime
+        val scheme = when (themeName) {
+            org.modafox.browser.ui.theme.ThemeMode.LIGHT -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+            org.modafox.browser.ui.theme.ThemeMode.DARK -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_DARK
+            else -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
+        }
+        runtime.settings.preferredColorScheme = scheme
+        // Gecko's content preference is what websites actually use for CSS prefers-color-scheme.
+        // Keep it in force for the complete FxA WebChannel flow, including redirects and 2FA pages.
+        val contentOverride = if (themeName == org.modafox.browser.ui.theme.ThemeMode.SYSTEM) 2 else if (isLight) 0 else 1
+        org.mozilla.geckoview.GeckoPreferenceController.setGeckoPref(
+            "layout.css.prefers-color-scheme.content-override",
+            contentOverride,
+            org.mozilla.geckoview.GeckoPreferenceController.PREF_BRANCH_USER,
+        )
+        org.mozilla.geckoview.GeckoPreferenceController.setGeckoPref(
+            "ui.systemUsesDarkTheme",
+            if (isLight) 0 else 1,
+            org.mozilla.geckoview.GeckoPreferenceController.PREF_BRANCH_USER,
+        )
     }
 
     private fun applyBrowserColorScheme() {
         val gecko = org.modafox.browser.browser.webview.ModaFoxGecko
         if (!gecko.isRuntimeReady()) return
+        runCatching {
+            org.mozilla.geckoview.GeckoPreferenceController.clearGeckoUserPref(
+                "layout.css.prefers-color-scheme.content-override"
+            )
+            org.mozilla.geckoview.GeckoPreferenceController.clearGeckoUserPref("ui.systemUsesDarkTheme")
+        }
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
         val themeName = prefs.getString("app_theme", "system") ?: "system"
         gecko.runtime.settings.preferredColorScheme =
-            when {
-                themeName == "system" -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
-                org.modafox.browser.ui.theme.ThemeMode.isLight(themeName) ->
-                    org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
-                else -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_DARK
+            when (themeName) {
+                org.modafox.browser.ui.theme.ThemeMode.LIGHT -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+                org.modafox.browser.ui.theme.ThemeMode.DARK -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_DARK
+                else -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
             }
     }
 
