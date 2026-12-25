@@ -208,6 +208,10 @@ dependencies {
     implementation("com.google.android.material:material:1.14.0")
     implementation("org.mozilla.geckoview:geckoview-omni:162.0.20261214154921")
     implementation("org.mozilla.components:browser-engine-gecko:162.0.1")
+    // These concept APIs are referenced by the public supertypes of the engine and Places stores.
+    implementation("org.mozilla.components:concept-engine:162.0.1")
+    implementation("org.mozilla.components:concept-toolbar:162.0.1")
+    implementation("org.mozilla.components:concept-fetch:162.0.1")
     implementation("org.mozilla.components:browser-state:162.0.1")
     implementation("org.mozilla.components:feature-accounts:162.0.1")
 
