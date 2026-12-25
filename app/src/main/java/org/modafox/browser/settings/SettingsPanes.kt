@@ -86,6 +86,7 @@ fun AppearancePane(activity: SettingsActivity, onHomepageClick: () -> Unit) {
             initialTheme = prefs.getString("app_theme", "system") ?: "system",
             initialAccent = prefs.getString("accent_color", "material_you") ?: "material_you",
             initialIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint",
+            initialWebsiteAppearance = prefs.getString("website_appearance", "browser") ?: "browser",
             initialScrollHideMode = prefs.getString("scroll_hide_mode", "off") ?: "off",
             initialAddressBarPosition = if (prefs.getString("address_bar_position", "top") == "bottom") "bottom" else "top",
             initialHideStatusBar = prefs.getBoolean("hide_status_bar", false),
@@ -214,6 +215,12 @@ fun AppearancePane(activity: SettingsActivity, onHomepageClick: () -> Unit) {
         onThemeSelected = { newTheme -> uiState.openDialog = null; activity.captureAndRecreate(newTheme) },
         onAccentSelected = { newAccent -> uiState.openDialog = null; activity.captureAndApplyAccentColor(newAccent) },
         onIntensitySelected = { newIntensity -> uiState.openDialog = null; activity.captureAndApplySurfaceIntensity(newIntensity) },
+        onWebsiteAppearanceSelected = { value ->
+            prefs.edit().putString("website_appearance", value).apply()
+            uiState.websiteAppearance = value
+            uiState.openDialog = null
+            ModaFoxGecko.setPreferredWebsiteAppearance(value)
+        },
         onAddressBarPositionSelected = ::selectAddressBarPosition,
         onScrollHideModeSelected = ::selectScrollHideMode,
         onHideStatusBarRowClicked = ::onHideStatusBarRowClicked,
