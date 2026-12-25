@@ -77,6 +77,12 @@
         android:usesCleartextTraffic="true">
 
         <activity
+            android:name=".sync.PasswordManagerActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".sync.SyncLoginActivity" />
+
+        <activity
             android:name=".sync.SyncLoginActivity"
             android:exported="false"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
