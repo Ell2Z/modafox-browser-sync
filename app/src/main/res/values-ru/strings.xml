@@ -2388,4 +2388,6 @@
     <string name="backup_installing_extensions_wait">Установка расширений…</string>
     <string name="backup_export_auth_title">Подтвердите экспорт</string>
     <string name="backup_export_auth_subtitle">Подтвердите личность для экспорта данных браузера</string>
+    <string name="sync_settings_title">Синхронизация Firefox</string>
+    <string name="sync_settings_summary">Войдите в аккаунт Firefox</string>
 </resources>
