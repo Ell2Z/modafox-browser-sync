@@ -43,6 +43,8 @@ object ModaFoxSync {
                 DeviceConfig(
                     name = DEVICE_NAME,
                     type = DeviceType.MOBILE,
+                    capabilities = emptySet(),
+                    secureStateAtRest = true,
                 ),
                 syncConfig = null,
                 applicationScopes = setOf(SCOPE_SYNC),
