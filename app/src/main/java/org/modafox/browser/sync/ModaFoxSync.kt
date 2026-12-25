@@ -21,6 +21,9 @@ import mozilla.components.concept.sync.DeviceCapability
 import mozilla.components.concept.sync.DeviceConfig
 import mozilla.components.concept.sync.DeviceType
 import mozilla.components.concept.sync.FxAEntryPoint
+import mozilla.components.concept.storage.PageObservation
+import mozilla.components.concept.storage.PageVisit
+import mozilla.components.concept.storage.VisitType
 import mozilla.components.concept.sync.PeriodicSyncConfig
 import mozilla.components.concept.sync.SyncConfig
 import mozilla.components.concept.sync.SyncEngine
@@ -188,6 +191,21 @@ object ModaFoxSync {
     }
 
     fun isSignedIn(): Boolean = manager?.authenticatedAccount() != null
+
+    fun recordPageVisit(profileId: String?, url: String, title: String?) {
+        // Web Profiles are isolated in ModaFox. Until per-profile account managers are implemented,
+        // only the default profile is eligible for Firefox Sync; never merge another profile into it.
+        if (profileId != null && profileId != "default") return
+        if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return
+        val storage = history ?: return
+        scope.launch {
+            runCatching {
+                if (!storage.canAddUri(url)) return@runCatching
+                storage.recordVisit(url, PageVisit(VisitType.LINK))
+                storage.recordObservation(url, PageObservation(title = title?.takeIf { it.isNotBlank() }))
+            }
+        }
+    }
 
     fun historyStorage(): PlacesHistoryStorage = requireNotNull(history)
     fun bookmarksStorage(): PlacesBookmarksStorage = requireNotNull(bookmarks)
