@@ -54,12 +54,21 @@ class SyncLoginActivity : AppCompatActivity() {
     private var accountManager: FxaAccountManager? = null
     private var syncing = false
 
-    private val pageBackground get() = themeColor(android.R.attr.colorBackground, 0xFFF7F7FB.toInt())
-    private val surfaceColor get() = themeColor(android.R.attr.colorBackgroundFloating, 0xFFFFFFFF.toInt())
-    private val primaryText get() = themeColor(android.R.attr.textColorPrimary, 0xFF202124.toInt())
-    private val secondaryText get() = themeColor(android.R.attr.textColorSecondary, 0xFF656875.toInt())
-    private val accent get() = themeColor(android.R.attr.colorAccent, 0xFF6750A4.toInt())
-    private val dividerColor get() = (secondaryText and 0x00FFFFFF) or 0x33000000
+    private val modaFoxColors get(): org.modafox.browser.ui.theme.ModaFoxColors {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        val themeName = prefs.getString("app_theme", "system") ?: "system"
+        val accentName = prefs.getString("accent_color", "material_you") ?: "material_you"
+        val intensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
+        return org.modafox.browser.ui.theme.resolveModaFoxColors(
+            this, org.modafox.browser.ui.theme.ThemeMode.isLight(themeName), accentName, intensity
+        )
+    }
+    private val pageBackground get() = modaFoxColors.background.toArgb()
+    private val surfaceColor get() = modaFoxColors.cardBackground.toArgb()
+    private val primaryText get() = modaFoxColors.onSurface.toArgb()
+    private val secondaryText get() = modaFoxColors.secondaryText.toArgb()
+    private val accent get() = modaFoxColors.primary.toArgb()
+    private val dividerColor get() = modaFoxColors.divider.toArgb()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -464,7 +473,9 @@ class SyncLoginActivity : AppCompatActivity() {
         addView(column().apply {
             setPadding(dp(10), 0, 0, 0)
             addView(text(title, 18, primaryText, true))
-            addView(text(subtitle, 12, secondaryText).apply { setPadding(0, dp(2), 0, 0) })
+            if (subtitle.isNotBlank()) {
+                addView(text(subtitle, 12, secondaryText).apply { setPadding(0, dp(2), 0, 0) })
+            }
         })
     }
 
