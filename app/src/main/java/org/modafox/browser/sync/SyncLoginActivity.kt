@@ -9,6 +9,11 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ImageView
+import android.widget.Switch
+import android.graphics.BitmapFactory
+import java.net.HttpURLConnection
+import java.net.URL
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -19,6 +24,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import mozilla.components.browser.engine.gecko.GeckoEngine
 import mozilla.components.browser.engine.gecko.GeckoEngineSession
 import mozilla.components.browser.state.state.BrowserState
@@ -27,6 +34,9 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.accounts.FxaCapability
 import mozilla.components.feature.accounts.FxaWebChannelFeature
 import mozilla.components.service.fxa.manager.FxaAccountManager
+import mozilla.components.service.fxa.SyncEngine
+import mozilla.components.service.fxa.manager.SyncEnginesStorage
+import mozilla.components.service.fxa.sync.SyncReason
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 import java.util.UUID
@@ -97,48 +107,46 @@ class SyncLoginActivity : AppCompatActivity() {
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
+        val manager = requireNotNull(accountManager)
+        val profile = manager.accountProfile()
+        val accountName = profile?.let { reflectedProfileValue(it, "displayName", "name") }
+            ?.takeIf { it.isNotBlank() } ?: profile?.email.orEmpty()
         val accountCard = card().apply {
             orientation = LinearLayout.VERTICAL
             addView(row().apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(TextView(this@SyncLoginActivity).apply {
-                    text = "✓"
-                    textSize = 23f
-                    gravity = Gravity.CENTER
-                    setTextColor(0xFFFFFFFF.toInt())
-                    background = rounded(accent, 18)
-                }, LinearLayout.LayoutParams(dp(48), dp(48)))
-                addView(column().apply {
+                val avatar = ImageView(this@SyncLoginActivity).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    background = rounded(0x1F6750A4, 24)
+                    clipToOutline = true
+                    setImageDrawable(android.graphics.drawable.ColorDrawable(accent))
+                }
+                addView(avatar, LinearLayout.LayoutParams(dp(52), dp(52)))
+                val identity = column().apply {
                     setPadding(dp(14), 0, 0, 0)
-                    addView(text("Firefox 账户已连接", 17, primaryText, true))
-                    addView(text("此设备正在使用 Firefox Sync", 13, secondaryText).apply {
-                        setPadding(0, dp(4), 0, 0)
-                    })
-                }, LinearLayout.LayoutParams(0, -2, 1f))
+                    addView(text(accountName.ifBlank { "Firefox 账户" }, 17, primaryText, true))
+                    addView(text(profile?.email.orEmpty(), 13, secondaryText).apply { setPadding(0, dp(4), 0, 0) })
+                }
+                addView(identity, LinearLayout.LayoutParams(0, -2, 1f))
                 addView(TextView(this@SyncLoginActivity).apply {
-                    text = "已连接"
-                    textSize = 12f
-                    setTextColor(0xFF16794B.toInt())
-                    background = rounded(0x1F16A05D, 30)
-                    setPadding(dp(10), dp(6), dp(10), dp(6))
+                    text = "已连接"; textSize = 12f; setTextColor(0xFF16794B.toInt())
+                    background = rounded(0x1F16A05D, 30); setPadding(dp(10), dp(6), dp(10), dp(6))
                 })
+                loadAccountAvatar(profile, avatar)
             })
-            addView(View(this@SyncLoginActivity).apply {
-                setBackgroundColor(dividerColor)
-            }, LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(18); bottomMargin = dp(14) })
-            addView(text("书签、浏览历史、密码、打开的标签页、地址和付款方式可在你的设备之间保持同步。", 13, secondaryText))
         }
         content.addView(accountCard)
 
         content.addView(sectionTitle("同步内容"))
         val features = listOf(
-            Triple("书签", "Bookmarks", "收藏的网站与文件夹"),
-            Triple("浏览历史", "History", "最近访问过的网页"),
-            Triple("密码", "Passwords", "已保存的登录信息"),
-            Triple("打开的标签页", "Tabs", "在其他设备继续浏览"),
-            Triple("地址", "Addresses", "表单中保存的地址"),
-            Triple("付款方式", "Credit cards", "保存的信用卡信息"),
+            Triple("书签", SyncEngine.Bookmarks, "收藏的网站与文件夹"),
+            Triple("浏览历史", SyncEngine.History, "最近访问过的网页"),
+            Triple("密码", SyncEngine.Passwords, "已保存的登录信息"),
+            Triple("打开的标签页", SyncEngine.Tabs, "在其他设备继续浏览"),
+            Triple("地址", SyncEngine.Addresses, "表单中保存的地址"),
+            Triple("付款方式", SyncEngine.CreditCards, "保存的信用卡信息"),
         )
+        val enabledEngines = SyncEnginesStorage(this).getStatus()
         val featureCard = card().apply {
             orientation = LinearLayout.VERTICAL
             features.forEachIndexed { index, item ->
@@ -146,9 +154,7 @@ class SyncLoginActivity : AppCompatActivity() {
                     gravity = Gravity.CENTER_VERTICAL
                     addView(TextView(this@SyncLoginActivity).apply {
                         text = listOf("▣", "◷", "⚿", "▤", "⌖", "▱")[index]
-                        textSize = 19f
-                        gravity = Gravity.CENTER
-                        setTextColor(accent)
+                        textSize = 19f; gravity = Gravity.CENTER; setTextColor(accent)
                         background = rounded(0x1F6750A4, 12)
                     }, LinearLayout.LayoutParams(dp(40), dp(40)))
                     addView(column().apply {
@@ -156,11 +162,12 @@ class SyncLoginActivity : AppCompatActivity() {
                         addView(text(item.first, 15, primaryText, true))
                         addView(text(item.third, 12, secondaryText).apply { setPadding(0, dp(3), 0, 0) })
                     }, LinearLayout.LayoutParams(0, -2, 1f))
-                    addView(TextView(this@SyncLoginActivity).apply {
-                        text = "✓"
-                        textSize = 16f
-                        setTextColor(0xFF16794B.toInt())
-                    })
+                    val toggle = Switch(this@SyncLoginActivity).apply {
+                        isChecked = enabledEngines[item.second] ?: true
+                        isEnabled = manager.supportedSyncEngines()?.contains(item.second) == true
+                        setOnCheckedChangeListener { _, checked -> updateSyncEngine(item.second, checked, this) }
+                    }
+                    addView(toggle)
                 })
                 if (index != features.lastIndex) addView(View(this@SyncLoginActivity).apply {
                     setBackgroundColor(dividerColor)
@@ -170,7 +177,6 @@ class SyncLoginActivity : AppCompatActivity() {
             }
         }
         content.addView(featureCard)
-
         content.addView(sectionTitle("设备之间无缝衔接"))
         val tabsCard = card().apply {
             orientation = LinearLayout.VERTICAL
@@ -223,30 +229,12 @@ class SyncLoginActivity : AppCompatActivity() {
         stopAuthFlow()
         root.removeAllViews()
         root.addView(topBar("连接 Firefox 账户", "安全登录"))
-        val intro = column().apply {
-            setPadding(dp(24), dp(24), dp(24), dp(18))
-            addView(text("让你的浏览体验\n在每台设备间保持同步", 25, primaryText, true))
-            addView(text("登录 Firefox 账户，即可安全同步书签、历史记录、密码和打开的标签页。", 14, secondaryText).apply {
-                setPadding(0, dp(10), 0, dp(14))
-            })
-            addView(row().apply {
-                gravity = Gravity.CENTER_VERTICAL
-                addView(TextView(this@SyncLoginActivity).apply {
-                    text = "🔒"
-                    textSize = 16f
-                })
-                addView(text("由 Mozilla 提供账户验证 · 密码不会交给 ModaFox", 12, secondaryText).apply {
-                    setPadding(dp(8), 0, 0, 0)
-                })
-            })
-        }
-        root.addView(intro)
         val webFrame = FrameLayout(this).apply {
             background = rounded(surfaceColor, 18)
             clipToOutline = true
         }
         root.addView(webFrame, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            setMargins(dp(12), 0, dp(12), dp(12))
+            setMargins(dp(16), dp(12), dp(16), dp(12))
         })
         status = text("正在准备 Mozilla 安全登录页面…", 12, secondaryText).apply {
             gravity = Gravity.CENTER
@@ -334,6 +322,50 @@ class SyncLoginActivity : AppCompatActivity() {
         }
     }
 
+    private fun reflectedProfileValue(profile: Any, vararg propertyNames: String): String? {
+        val methods = profile.javaClass.methods
+        return propertyNames.firstNotNullOfOrNull { property ->
+            val getter = "get" + property.replaceFirstChar { it.uppercase() }
+            runCatching { methods.firstOrNull { it.name == getter && it.parameterCount == 0 }?.invoke(profile)?.toString() }.getOrNull()
+        }
+    }
+
+    private fun loadAccountAvatar(profile: Any?, target: ImageView) {
+        val url = profile?.let { reflectedProfileValue(it, "avatar", "avatarUrl") } ?: return
+        if (!url.startsWith("https://")) return
+        lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                runCatching {
+                    val connection = URL(url).openConnection() as HttpURLConnection
+                    connection.connectTimeout = 8000
+                    connection.readTimeout = 8000
+                    connection.instanceFollowRedirects = false
+                    connection.use {
+                        if (it.responseCode !in 200..299 || !it.contentType.orEmpty().startsWith("image/")) null
+                        else it.inputStream.use { stream -> BitmapFactory.decodeStream(stream) }
+                    }
+                }.getOrNull()
+            }
+            if (bitmap != null && !isFinishing && !isDestroyed) target.setImageBitmap(bitmap)
+        }
+    }
+
+    private fun updateSyncEngine(engine: SyncEngine, enabled: Boolean, toggle: Switch) {
+        toggle.isEnabled = false
+        lifecycleScope.launch {
+            runCatching {
+                SyncEnginesStorage(this@SyncLoginActivity).setStatus(engine, enabled)
+                requireNotNull(accountManager).syncNow(SyncReason.EngineChange)
+            }.onSuccess { toggle.isEnabled = true }
+                .onFailure { error ->
+                    toggle.setOnCheckedChangeListener(null)
+                    toggle.isChecked = !enabled
+                    toggle.setOnCheckedChangeListener { _, value -> updateSyncEngine(engine, value, toggle) }
+                    toggle.isEnabled = true
+                    showMessageDialog("无法更新同步设置", error.message ?: error.javaClass.simpleName)
+                }
+        }
+    }
     private fun showError(message: String) {
         if (::status.isInitialized) {
             status.visibility = View.VISIBLE
