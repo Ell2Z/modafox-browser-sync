@@ -137,7 +137,7 @@ class SyncLoginActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             val identity = column().apply {
                 accountNameView = text(
-                    profile?.let { reflectedProfileValue(it, "displayName", "name") } ?: "Firefox 账户",
+                    profile?.let { accountDisplayName(it, profile.email) } ?: "Firefox 账户",
                     16, colors.onSurface.toArgb(), true
                 )
                 accountEmailView = text(profile?.email.orEmpty(), 13, colors.secondaryText.toArgb())
@@ -243,8 +243,7 @@ class SyncLoginActivity : AppCompatActivity() {
                 val profile = manager.accountProfile()
                 if (profile != null) {
                     accountNameView?.text =
-                        reflectedProfileValue(profile, "displayName", "name")?.takeIf { it.isNotBlank() }
-                            ?: profile.email
+                        accountDisplayName(profile, profile.email)
                     accountEmailView?.text = profile.email
                     return@launch
                 }
@@ -302,7 +301,6 @@ class SyncLoginActivity : AppCompatActivity() {
         runCatching {
             org.modafox.browser.browser.webview.ModaFoxGecko.init(this)
             val runtime = org.modafox.browser.browser.webview.ModaFoxGecko.runtime
-            applyLoginPageColorScheme()
             val nativeSession = GeckoSession()
             val engineSession = GeckoEngineSession(runtime = runtime, geckoSessionProvider = { nativeSession })
             val engine = GeckoEngine(this, runtime = runtime)
@@ -350,19 +348,23 @@ class SyncLoginActivity : AppCompatActivity() {
             webChannelFeature = webChannel
             webChannel.start()
             webFrame.addView(view, FrameLayout.LayoutParams(-1, -1))
-            lifecycleScope.launch {
-                runCatching {
-                    manager.beginAuthentication(
-                        service = ModaFoxSync.SERVICE,
-                        entrypoint = ModaFoxSync.EntryPoint.Settings,
-                    )
-                }.onSuccess { authUrl ->
-                    if (authUrl.isNullOrBlank()) showError("无法启动 Firefox 账户授权，请检查网络后重试")
-                    else {
-                        status.visibility = View.GONE
-                        nativeSession.loadUri(authUrl)
-                    }
-                }.onFailure { showError("无法启动登录：${it.message ?: it.javaClass.simpleName}") }
+            // GeckoPreferenceController applies preferences asynchronously. Do not load
+            // accounts.firefox.com until the dark-scheme overrides have been committed.
+            applyLoginPageColorScheme {
+                lifecycleScope.launch {
+                    runCatching {
+                        manager.beginAuthentication(
+                            service = ModaFoxSync.SERVICE,
+                            entrypoint = ModaFoxSync.EntryPoint.Settings,
+                        )
+                    }.onSuccess { authUrl ->
+                        if (authUrl.isNullOrBlank()) showError("无法启动 Firefox 账户授权，请检查网络后重试")
+                        else {
+                            status.visibility = View.GONE
+                            nativeSession.loadUri(authUrl)
+                        }
+                    }.onFailure { showError("无法启动登录：${it.message ?: it.javaClass.simpleName}") }
+                }
             }
         }.onFailure { showError("无法创建 Firefox 安全登录页面：${it.message ?: it.javaClass.simpleName}") }
     }
@@ -395,6 +397,18 @@ class SyncLoginActivity : AppCompatActivity() {
                 }
                 .onFailure { showMessageDialog("读取失败", it.message ?: it.javaClass.simpleName) }
         }
+    }
+
+    /**
+     * FxA's profile display name is optional. Never show the email in both rows:
+     * prefer the profile's human-readable name, then a username-like field, and
+     * finally the email local-part as a stable, readable fallback.
+     */
+    private fun accountDisplayName(profile: Any, email: String): String {
+        val displayName = reflectedProfileValue(
+            profile, "displayName", "name", "username", "userName", "nickname", "fullName"
+        )?.takeIf { it.isNotBlank() && !it.equals(email, ignoreCase = true) }
+        return displayName ?: email.substringBefore("@").takeIf { it.isNotBlank() } ?: "Firefox 账户"
     }
 
     private fun reflectedProfileValue(profile: Any, vararg propertyNames: String): String? {
@@ -562,30 +576,35 @@ class SyncLoginActivity : AppCompatActivity() {
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    private fun applyLoginPageColorScheme() {
+    private fun applyLoginPageColorScheme(onApplied: () -> Unit) {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
         val themeName = prefs.getString("app_theme", "system") ?: "system"
         val isLight = org.modafox.browser.ui.theme.ThemeMode.isLight(themeName)
         val runtime = org.modafox.browser.browser.webview.ModaFoxGecko.runtime
-        val scheme = when (themeName) {
+        runtime.settings.preferredColorScheme = when (themeName) {
             org.modafox.browser.ui.theme.ThemeMode.LIGHT -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
             org.modafox.browser.ui.theme.ThemeMode.DARK -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_DARK
             else -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
         }
-        runtime.settings.preferredColorScheme = scheme
-        // Gecko's content preference is what websites actually use for CSS prefers-color-scheme.
-        // Keep it in force for the complete FxA WebChannel flow, including redirects and 2FA pages.
-        val contentOverride = if (themeName == org.modafox.browser.ui.theme.ThemeMode.SYSTEM) 2 else if (isLight) 0 else 1
-        org.mozilla.geckoview.GeckoPreferenceController.setGeckoPref(
-            "layout.css.prefers-color-scheme.content-override",
-            contentOverride,
-            org.mozilla.geckoview.GeckoPreferenceController.PREF_BRANCH_USER,
+
+        // The FxA page reads CSS prefers-color-scheme. These Gecko prefs are async,
+        // so wait for every write before navigating to the first login document.
+        val overrides = listOf(
+            "layout.css.prefers-color-scheme.content-override" to
+                (if (themeName == org.modafox.browser.ui.theme.ThemeMode.SYSTEM) 2 else if (isLight) 0 else 1),
+            "ui.systemUsesDarkTheme" to (if (isLight) 0 else 1),
         )
-        org.mozilla.geckoview.GeckoPreferenceController.setGeckoPref(
-            "ui.systemUsesDarkTheme",
-            if (isLight) 0 else 1,
-            org.mozilla.geckoview.GeckoPreferenceController.PREF_BRANCH_USER,
-        )
+        val remaining = java.util.concurrent.atomic.AtomicInteger(overrides.size)
+        val finishOne: () -> Unit = {
+            if (remaining.decrementAndGet() == 0) onApplied()
+        }
+        overrides.forEach { (name, value) ->
+            runCatching {
+                org.mozilla.geckoview.GeckoPreferenceController.setGeckoPref(
+                    name, value, org.mozilla.geckoview.GeckoPreferenceController.PREF_BRANCH_USER
+                ).accept({ finishOne() }, { finishOne() })
+            }.onFailure { finishOne() }
+        }
     }
 
     private fun applyBrowserColorScheme() {
