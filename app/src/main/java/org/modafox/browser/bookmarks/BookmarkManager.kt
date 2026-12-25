@@ -306,7 +306,14 @@ object BookmarkManager {
                     storage.updateNode(node.guid, BookmarkInfo(null, null, newTitle, newUrl)).getOrThrow()
                     true
                 }
-            }.getOrDefault(false)
+            }.getOrDefault(false).also { updated ->
+                if (updated) {
+                    val profileId = pid(context)
+                    urlSetCache[profileId]?.let { cached ->
+                        urlSetCache[profileId] = (cached - oldUrl) + newUrl
+                    } ?: invalidateUrlCache(profileId)
+                }
+            }
         }
         val profileId = pid(context)
         val values = ContentValues().apply {
@@ -331,7 +338,10 @@ object BookmarkManager {
                         .addItem(syncFolderGuid(bookmark.folderId), bookmark.url, bookmark.title, null).getOrThrow()
                 }
             }
-            invalidateUrlCache(pid(context))
+            val profileId = pid(context)
+            urlSetCache[profileId]?.let { cached ->
+                urlSetCache[profileId] = cached + bookmark.url
+            } ?: invalidateUrlCache(profileId)
             return
         }
         val profileId = pid(context)
@@ -358,7 +368,10 @@ object BookmarkManager {
                     storage.deleteNode(node.guid).getOrThrow()
                 }
             }
-            invalidateUrlCache(pid(context))
+            val profileId = pid(context)
+            urlSetCache[profileId]?.let { cached ->
+                urlSetCache[profileId] = cached - url
+            } ?: invalidateUrlCache(profileId)
             return
         }
         val profileId = pid(context)
