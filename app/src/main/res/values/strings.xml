@@ -2351,4 +2351,6 @@
     <string name="backup_installing_extensions_wait">Installing extensions…</string>
     <string name="backup_export_auth_title">Confirm Export</string>
     <string name="backup_export_auth_subtitle">Verify your identity to export browser data</string>
+    <string name="sync_settings_title">Firefox Sync</string>
+    <string name="sync_settings_summary">Sign in to your Firefox Account</string>
 </resources>
