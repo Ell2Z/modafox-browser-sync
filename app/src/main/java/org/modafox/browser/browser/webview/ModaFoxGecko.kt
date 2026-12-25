@@ -186,10 +186,12 @@ object ModaFoxGecko {
             .build()
         runtimeRef = GeckoRuntime.create(appContext, settings).also { rt ->
             val autofillEnabled = {
-                startupPrefs.getBoolean(
-                    org.modafox.browser.browser.webview.ModaFoxAutofill.PREF_AUTOFILL_ENABLED,
-                    org.modafox.browser.browser.webview.ModaFoxAutofill.DEFAULT_AUTOFILL_ENABLED,
-                )
+                org.modafox.browser.profiles.ActiveProfile.current() ==
+                    org.modafox.browser.profiles.WebProfiles.DEFAULT_ID &&
+                    startupPrefs.getBoolean(
+                        org.modafox.browser.browser.webview.ModaFoxAutofill.PREF_AUTOFILL_ENABLED,
+                        org.modafox.browser.browser.webview.ModaFoxAutofill.DEFAULT_AUTOFILL_ENABLED,
+                    )
             }
             rt.autocompleteStorageDelegate =
                 mozilla.components.browser.engine.gecko.autofill.GeckoAutocompleteStorageDelegate(
