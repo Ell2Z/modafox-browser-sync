@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "ModaFox Firefox Account Theme",
+  "version": "1.0.0",
+  "description": "Applies ModaFox dark colors to Firefox Account pages.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "fxa-theme@modafox.org"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://accounts.firefox.com/*",
+        "https://*.accounts.firefox.com/*"
+      ],
+      "css": ["fxa-theme.css"],
+      "run_at": "document_start"
+    }
+  ]
+}
