@@ -49,7 +49,7 @@ import kotlinx.coroutines.Job
  * Existing ModaFox databases are intentionally not imported into them.
  */
 object ModaFoxSync {
-    private const val DEVICE_NAME = "ModaFox Android"
+    const val PREF_DEVICE_NAME = "sync_device_name"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     fun applicationScope(): CoroutineScope = scope
     private val startMutex = Mutex()
@@ -125,7 +125,8 @@ object ModaFoxSync {
         context,
         requireNotNull(fxaServerConfig),
         DeviceConfig(
-            name = DEVICE_NAME,
+            name = context.getSharedPreferences("modafox_sync", Context.MODE_PRIVATE)
+                .getString(PREF_DEVICE_NAME, "ModaFox Android") ?: "ModaFox Android",
             type = DeviceType.MOBILE,
             capabilities = emptySet(),
             secureStateAtRest = true,
@@ -194,6 +195,31 @@ object ModaFoxSync {
     suspend fun logout() {
         requireNotNull(manager) { "ModaFox Sync has not been initialized" }.logout()
         _syncState.value = SyncUiState(started = true)
+    }
+
+    fun onAuthenticationCompleted() {
+        val signedIn = manager?.authenticatedAccount() != null
+        _syncState.value = _syncState.value.copy(signedIn = signedIn, error = null)
+    }
+
+    suspend fun updateDeviceName(context: Context, name: String) {
+        val normalized = name.trim().take(50)
+        require(normalized.isNotBlank()) { "设备名称不能为空" }
+        val app = context.applicationContext
+        app.getSharedPreferences("modafox_sync", Context.MODE_PRIVATE)
+            .edit().putString(PREF_DEVICE_NAME, normalized).apply()
+
+        startMutex.withLock {
+            manager?.close()
+            val replacement = createAccountManager(app)
+            manager = replacement
+            replacement.start()
+            _syncState.value = _syncState.value.copy(
+                started = true,
+                signedIn = replacement.authenticatedAccount() != null,
+                error = null,
+            )
+        }
     }
 
     fun isSignedIn(): Boolean = manager?.authenticatedAccount() != null
