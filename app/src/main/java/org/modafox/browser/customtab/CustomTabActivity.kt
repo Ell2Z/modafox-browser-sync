@@ -12,6 +12,7 @@ import android.webkit.WebChromeClient
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,17 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import mozilla.components.browser.engine.gecko.GeckoEngine
+import mozilla.components.browser.engine.gecko.GeckoEngineSession
+import mozilla.components.browser.state.state.BrowserState
+import mozilla.components.browser.state.state.createTab
+import mozilla.components.browser.state.store.BrowserStore
+import mozilla.components.feature.accounts.FxaCapability
+import mozilla.components.feature.accounts.FxaWebChannelFeature
+import org.modafox.browser.sync.ModaFoxSync
+import java.util.UUID
 import org.modafox.browser.R
 import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.browser.MainActivity
@@ -92,6 +104,8 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     override var confirmDialogConfig by mutableStateOf<ConfirmDialogConfig?>(null)
 
     private var webView: ModaFoxWebView? = null
+    private var fxaWebChannelFeature: FxaWebChannelFeature? = null
+    private var fxaCompletionPending = false
     private var previousActiveExtSession: org.mozilla.geckoview.GeckoSession? = null
     private var pageTitle by mutableStateOf("")
     private var pageUrl by mutableStateOf("")
@@ -181,6 +195,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
             onJsDialog = { jsDialogRequest?.cancel(); jsDialogRequest = it }
         )
         webView = view
+        if (intent.getBooleanExtra(EXTRA_FXA_AUTH, false)) attachFirefoxAccountChannel(view)
         view.loadUrl(startUrl)
 
         setContent {
