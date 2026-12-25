@@ -175,7 +175,7 @@ class SyncLoginActivity : AppCompatActivity() {
         })
         content.addView(settingDivider(colors.divider.toArgb()))
 
-        val lastSync = ModaFoxSync.syncState.value.lastRequestedAt
+        val lastSync = ModaFoxSync.syncState.value.lastRequestedAt ?: 0L
         val lastSyncText = if (lastSync > 0L) {
             val elapsed = (System.currentTimeMillis() - lastSync).coerceAtLeast(0L)
             when {
