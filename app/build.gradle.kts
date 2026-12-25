@@ -214,6 +214,8 @@ dependencies {
     implementation("org.mozilla.components:concept-fetch:162.0.1")
     implementation("org.mozilla.components:browser-state:162.0.1")
     implementation("org.mozilla.components:feature-accounts:162.0.1")
+    // Reuse Mozilla Fenix's native camera scanner for Firefox Sync QR pairing.
+    implementation("org.mozilla.components:feature-qr:162.0.1")
 
     // Mozilla Firefox Account + Sync components. Keep all Android Components artifacts on one release.
     implementation("org.mozilla.components:service-firefox-accounts:162.0.1")
