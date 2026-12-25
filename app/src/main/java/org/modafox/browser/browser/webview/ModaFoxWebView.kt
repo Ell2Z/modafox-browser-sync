@@ -1776,6 +1776,102 @@ class ModaFoxWebView(
                 .show()
             return result
         }
+
+        override fun onCreditCardSave(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.CreditCardSaveOption>,
+        ): GeckoResult<PromptResponse>? {
+            if (isPrivate || context !is Activity) return GeckoResult.fromValue(request.dismiss())
+            val option = request.options.firstOrNull() ?: return GeckoResult.fromValue(request.dismiss())
+            val number = option.value.number.orEmpty()
+            val result = GeckoResult<PromptResponse>()
+            AlertDialog.Builder(context)
+                .setTitle("Save credit card?")
+                .setMessage("Save the card ending in ${number.takeLast(4)}?")
+                .setPositiveButton("Save") { _, _ ->
+                    if (!request.isComplete) result.complete(request.confirm(option))
+                }
+                .setNegativeButton("Not now") { _, _ ->
+                    if (!request.isComplete) result.complete(request.dismiss())
+                }
+                .setOnCancelListener {
+                    if (!request.isComplete) result.complete(request.dismiss())
+                }
+                .show()
+            return result
+        }
+
+        override fun onCreditCardSelect(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.CreditCardSelectOption>,
+        ): GeckoResult<PromptResponse>? {
+            if (isPrivate || context !is Activity) return GeckoResult.fromValue(request.dismiss())
+            val options = request.options
+            if (options.isEmpty()) return GeckoResult.fromValue(request.dismiss())
+            val result = GeckoResult<PromptResponse>()
+            val labels = options.map { option ->
+                "${option.value.name.orEmpty()} •••• ${option.value.number.orEmpty().takeLast(4)}"
+            }.toTypedArray()
+            AlertDialog.Builder(context)
+                .setTitle("Choose a credit card")
+                .setItems(labels) { _, which ->
+                    if (!request.isComplete && which in options.indices) result.complete(request.confirm(options[which]))
+                }
+                .setOnCancelListener {
+                    if (!request.isComplete) result.complete(request.dismiss())
+                }
+                .show()
+            return result
+        }
+
+        override fun onAddressSave(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.AddressSaveOption>,
+        ): GeckoResult<PromptResponse>? {
+            if (isPrivate || context !is Activity) return GeckoResult.fromValue(request.dismiss())
+            val option = request.options.firstOrNull() ?: return GeckoResult.fromValue(request.dismiss())
+            val address = option.value
+            val result = GeckoResult<PromptResponse>()
+            AlertDialog.Builder(context)
+                .setTitle("Save address?")
+                .setMessage(listOfNotNull(address.name, address.streetAddress, address.country).joinToString("\n"))
+                .setPositiveButton("Save") { _, _ ->
+                    if (!request.isComplete) result.complete(request.confirm(option))
+                }
+                .setNegativeButton("Not now") { _, _ ->
+                    if (!request.isComplete) result.complete(request.dismiss())
+                }
+                .setOnCancelListener {
+                    if (!request.isComplete) result.complete(request.dismiss())
+                }
+                .show()
+            return result
+        }
+
+        override fun onAddressSelect(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.AddressSelectOption>,
+        ): GeckoResult<PromptResponse>? {
+            if (isPrivate || context !is Activity) return GeckoResult.fromValue(request.dismiss())
+            val options = request.options
+            if (options.isEmpty()) return GeckoResult.fromValue(request.dismiss())
+            val result = GeckoResult<PromptResponse>()
+            val labels = options.map { option ->
+                listOfNotNull(option.value.name, option.value.streetAddress, option.value.country)
+                    .filter { it.isNotBlank() }
+                    .joinToString(", ")
+            }.toTypedArray()
+            AlertDialog.Builder(context)
+                .setTitle("Choose an address")
+                .setItems(labels) { _, which ->
+                    if (!request.isComplete && which in options.indices) result.complete(request.confirm(options[which]))
+                }
+                .setOnCancelListener {
+                    if (!request.isComplete) result.complete(request.dismiss())
+                }
+                .show()
+            return result
+        }
         private fun dialog(
             type: JsDialogType,
             message: String?,
