@@ -9,11 +9,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ImageView
 import android.widget.Switch
-import android.graphics.BitmapFactory
-import java.net.HttpURLConnection
-import java.net.URL
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -25,8 +21,6 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import mozilla.components.browser.engine.gecko.GeckoEngine
 import mozilla.components.browser.engine.gecko.GeckoEngineSession
 import mozilla.components.browser.state.state.BrowserState
@@ -110,7 +104,6 @@ class SyncLoginActivity : AppCompatActivity() {
 
     private var accountNameView: TextView? = null
     private var accountEmailView: TextView? = null
-    private var accountAvatarView: ImageView? = null
     private var deviceNameSummary: TextView? = null
     private var authCompletionPending = false
 
@@ -141,16 +134,7 @@ class SyncLoginActivity : AppCompatActivity() {
         val profile = manager.accountProfile()
         val identityRow = row().apply {
             gravity = Gravity.CENTER_VERTICAL
-            val avatar = ImageView(this@SyncLoginActivity).apply {
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                background = rounded(colors.primary.toArgb(), 28)
-                clipToOutline = true
-                setImageDrawable(android.graphics.drawable.ColorDrawable(colors.primary.toArgb()))
-            }
-            accountAvatarView = avatar
-            addView(avatar, LinearLayout.LayoutParams(dp(48), dp(48)))
             val identity = column().apply {
-                setPadding(dp(14), 0, 0, 0)
                 accountNameView = text(
                     profile?.let { reflectedProfileValue(it, "displayName", "name") } ?: "Firefox 账户",
                     16, colors.onSurface.toArgb(), true
@@ -164,7 +148,6 @@ class SyncLoginActivity : AppCompatActivity() {
         content.addView(identityRow, LinearLayout.LayoutParams(-1, -2).apply {
             topMargin = dp(8); bottomMargin = dp(16)
         })
-        loadAccountAvatar(profile, accountAvatarView!!)
         refreshAccountIdentity(manager)
 
         content.addView(settingRow("管理账户", "更改密码、管理账户设置或删除账户", colors) {
@@ -261,7 +244,6 @@ class SyncLoginActivity : AppCompatActivity() {
                         reflectedProfileValue(profile, "displayName", "name")?.takeIf { it.isNotBlank() }
                             ?: profile.email
                     accountEmailView?.text = profile.email
-                    accountAvatarView?.let { loadAccountAvatar(profile, it) }
                     return@launch
                 }
                 kotlinx.coroutines.delay(700L)
@@ -318,11 +300,7 @@ class SyncLoginActivity : AppCompatActivity() {
         runCatching {
             org.modafox.browser.browser.webview.ModaFoxGecko.init(this)
             val runtime = org.modafox.browser.browser.webview.ModaFoxGecko.runtime
-            org.mozilla.geckoview.GeckoPreferenceController.setGeckoPref(
-                "layout.css.prefers-color-scheme.content-override",
-                if (modaFoxColors.isLight) 0 else 1,
-                org.mozilla.geckoview.GeckoPreferenceController.PREF_BRANCH_USER,
-            )
+            applyLoginPageColorScheme()
             val nativeSession = GeckoSession()
             val engineSession = GeckoEngineSession(runtime = runtime, geckoSessionProvider = { nativeSession })
             val engine = GeckoEngine(this, runtime = runtime)
@@ -424,29 +402,6 @@ class SyncLoginActivity : AppCompatActivity() {
                         field.get(profile)?.toString()
                     }
             }.getOrNull()?.takeIf { it.isNotBlank() && it != "null" }
-        }
-    }
-
-    private fun loadAccountAvatar(profile: Any?, target: ImageView) {
-        val url = profile?.let { reflectedProfileValue(it, "avatar", "avatarUrl") } ?: return
-        if (!url.startsWith("https://")) return
-        lifecycleScope.launch {
-            val bitmap = withContext(Dispatchers.IO) {
-                runCatching {
-                    val connection = URL(url).openConnection() as HttpURLConnection
-                    try {
-                        connection.connectTimeout = 8000
-                        connection.readTimeout = 8000
-                        connection.instanceFollowRedirects = true
-                        if (connection.responseCode !in 200..299 ||
-                            !connection.contentType.orEmpty().startsWith("image/")) null
-                        else connection.inputStream.use { stream -> BitmapFactory.decodeStream(stream) }
-                    } finally {
-                        connection.disconnect()
-                    }
-                }.getOrNull()
-            }
-            if (bitmap != null && !isFinishing && !isDestroyed) target.setImageBitmap(bitmap)
         }
     }
 
@@ -599,12 +554,32 @@ class SyncLoginActivity : AppCompatActivity() {
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
+    private fun applyLoginPageColorScheme() {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        val themeName = prefs.getString("app_theme", "system") ?: "system"
+        org.modafox.browser.browser.webview.ModaFoxGecko.runtime.settings.preferredColorScheme =
+            when {
+                themeName == "system" -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
+                org.modafox.browser.ui.theme.ThemeMode.isLight(themeName) ->
+                    org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+                else -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_DARK
+            }
+    }
+
+    private fun applyBrowserColorScheme() {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        val themeName = prefs.getString("app_theme", "system") ?: "system"
+        org.modafox.browser.browser.webview.ModaFoxGecko.runtime.settings.preferredColorScheme =
+            when {
+                themeName == "system" -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
+                org.modafox.browser.ui.theme.ThemeMode.isLight(themeName) ->
+                    org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
+                else -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_DARK
+            }
+    }
+
     private fun stopAuthFlow() {
-        runCatching {
-            org.mozilla.geckoview.GeckoPreferenceController.clearGeckoUserPref(
-                "layout.css.prefers-color-scheme.content-override"
-            )
-        }
+        applyBrowserColorScheme()
         authCompletionPending = false
         webChannelFeature?.stop()
         webChannelFeature = null
