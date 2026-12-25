@@ -9,6 +9,7 @@ import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.appcompat.app.AlertDialog
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -72,6 +73,10 @@ class SyncLoginActivity : AppCompatActivity() {
             }
         })
         root.addView(Button(this).apply {
+            text = "查看其他设备标签页"
+            setOnClickListener { showRemoteTabs() }
+        })
+        root.addView(Button(this).apply {
             text = "退出 Firefox 账户"
             setOnClickListener {
                 isEnabled = false
@@ -82,6 +87,52 @@ class SyncLoginActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun showRemoteTabs() {
+        lifecycleScope.launch {
+            runCatching { ModaFoxSync.remoteTabsStorage().getAll() }
+                .onSuccess { devices ->
+                    val entries = devices.flatMap { (client, tabs) ->
+                        tabs.mapNotNull { tab ->
+                            val active = tab.active()
+                            if (!active.url.startsWith("http://", true) && !active.url.startsWith("https://", true)) {
+                                null
+                            } else {
+                                Triple(
+                                    "${client.id.take(8)} · ${active.title.ifBlank { active.url }}\n${active.url}",
+                                    active.url,
+                                    active.title,
+                                )
+                            }
+                        }
+                    }
+                    if (entries.isEmpty()) {
+                        AlertDialog.Builder(this@SyncLoginActivity)
+                            .setMessage("目前没有从其他设备同步到的标签页。")
+                            .setPositiveButton("确定", null)
+                            .show()
+                    } else {
+                        AlertDialog.Builder(this@SyncLoginActivity)
+                            .setTitle("其他设备的标签页")
+                            .setItems(entries.map { it.first }.toTypedArray()) { _, index ->
+                                val url = entries[index].second
+                                startActivity(
+                                    org.modafox.browser.browser.MainActivity.createOpenUrlsIntent(
+                                        this@SyncLoginActivity,
+                                        listOf(url),
+                                        org.modafox.browser.browser.MainActivity.OPEN_TARGET_NEW_TAB,
+                                    ),
+                                )
+                            }
+                            .setNegativeButton("关闭", null)
+                            .show()
+                    }
+                }
+                .onFailure {
+                    status.text = "读取其他设备标签页失败：${it.message ?: it.javaClass.simpleName}"
+                }
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
