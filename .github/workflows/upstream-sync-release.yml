@@ -173,7 +173,7 @@ jobs:
           name: ModaFox-release-${{ github.run_number }}-${{ needs.sync-upstream.outputs.build_sha }}
           path: |
             ${{ steps.apks.outputs.apk_dir }}/*.apk
-            ${{ steps.apks.outputs.apk_dir }}/SHA256SUMS.txt
+            ${{ steps.apks.outputs.apk_dir }}/SHA256SUMS-arm64.txt
           retention-days: 30
           if-no-files-found: error
 
