@@ -12,6 +12,10 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -48,12 +52,31 @@ class SyncLoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(pageBackground)
             clipToPadding = false
         }
         status = text("正在连接 Firefox 账户服务…", 14, secondaryText)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(0, bars.top, 0, maxOf(bars.bottom, ime.bottom))
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
+        WindowInsetsControllerCompat(window, root).apply {
+            val lightBars = (android.graphics.Color.red(pageBackground) * 0.299 +
+                android.graphics.Color.green(pageBackground) * 0.587 +
+                android.graphics.Color.blue(pageBackground) * 0.114) > 150
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
+        }
         setContentView(root)
         lifecycleScope.launch {
             runCatching { ModaFoxSync.start() }
@@ -225,11 +248,14 @@ class SyncLoginActivity : AppCompatActivity() {
         root.addView(webFrame, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             setMargins(dp(12), 0, dp(12), dp(12))
         })
-        status = text("正在准备 Mozilla 安全登录页面…", 13, secondaryText).apply {
+        status = text("正在准备 Mozilla 安全登录页面…", 12, secondaryText).apply {
             gravity = Gravity.CENTER
-            setPadding(dp(16), dp(10), dp(16), dp(10))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = rounded(surfaceColor, 10, dividerColor)
         }
-        webFrame.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
+        root.addView(status, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(dp(20), 0, dp(20), dp(8))
+        })
         runCatching {
             org.modafox.browser.browser.webview.ModaFoxGecko.init(this)
             val runtime = org.modafox.browser.browser.webview.ModaFoxGecko.runtime
@@ -261,7 +287,6 @@ class SyncLoginActivity : AppCompatActivity() {
             webChannelFeature = webChannel
             webChannel.start()
             webFrame.addView(view, FrameLayout.LayoutParams(-1, -1))
-            status.bringToFront()
             lifecycleScope.launch {
                 runCatching {
                     manager.beginAuthentication(
@@ -271,7 +296,7 @@ class SyncLoginActivity : AppCompatActivity() {
                 }.onSuccess { authUrl ->
                     if (authUrl.isNullOrBlank()) showError("无法启动 Firefox 账户授权，请检查网络后重试")
                     else {
-                        status.text = "请在 Mozilla 页面完成登录"
+                        status.visibility = View.GONE
                         nativeSession.loadUri(authUrl)
                     }
                 }.onFailure { showError("无法启动登录：${it.message ?: it.javaClass.simpleName}") }
@@ -310,8 +335,15 @@ class SyncLoginActivity : AppCompatActivity() {
     }
 
     private fun showError(message: String) {
-        status.text = message
-        status.setOnClickListener { finish() }
+        if (::status.isInitialized) {
+            status.visibility = View.VISIBLE
+            status.text = message
+            status.setOnClickListener {
+                showMessageDialog("Firefox Sync", message)
+            }
+        } else {
+            showMessageDialog("Firefox Sync", message)
+        }
     }
 
     private fun topBar(title: String, subtitle: String): View = row().apply {
