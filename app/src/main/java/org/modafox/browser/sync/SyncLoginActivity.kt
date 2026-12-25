@@ -34,7 +34,7 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.accounts.FxaCapability
 import mozilla.components.feature.accounts.FxaWebChannelFeature
 import mozilla.components.service.fxa.manager.FxaAccountManager
-import mozilla.components.service.fxa.SyncEngine
+import mozilla.components.concept.sync.SyncEngine
 import mozilla.components.service.fxa.manager.SyncEnginesStorage
 import mozilla.components.service.fxa.sync.SyncReason
 import org.mozilla.geckoview.GeckoSession
@@ -337,12 +337,15 @@ class SyncLoginActivity : AppCompatActivity() {
             val bitmap = withContext(Dispatchers.IO) {
                 runCatching {
                     val connection = URL(url).openConnection() as HttpURLConnection
-                    connection.connectTimeout = 8000
-                    connection.readTimeout = 8000
-                    connection.instanceFollowRedirects = false
-                    connection.use {
-                        if (it.responseCode !in 200..299 || !it.contentType.orEmpty().startsWith("image/")) null
-                        else it.inputStream.use { stream -> BitmapFactory.decodeStream(stream) }
+                    try {
+                        connection.connectTimeout = 8000
+                        connection.readTimeout = 8000
+                        connection.instanceFollowRedirects = false
+                        if (connection.responseCode !in 200..299 ||
+                            !connection.contentType.orEmpty().startsWith("image/")) null
+                        else connection.inputStream.use { stream -> BitmapFactory.decodeStream(stream) }
+                    } finally {
+                        connection.disconnect()
                     }
                 }.getOrNull()
             }
@@ -354,8 +357,8 @@ class SyncLoginActivity : AppCompatActivity() {
         toggle.isEnabled = false
         lifecycleScope.launch {
             runCatching {
-                SyncEnginesStorage(this@SyncLoginActivity).setStatus(engine, enabled)
-                requireNotNull(accountManager).syncNow(SyncReason.EngineChange)
+                getSharedPreferences(SyncEnginesStorage.SYNC_ENGINES_KEY, MODE_PRIVATE).edit().putBoolean(engine.nativeName, enabled).apply()
+                requireNotNull(accountManager).syncNow(SyncReason.User)
             }.onSuccess { toggle.isEnabled = true }
                 .onFailure { error ->
                     toggle.setOnCheckedChangeListener(null)
