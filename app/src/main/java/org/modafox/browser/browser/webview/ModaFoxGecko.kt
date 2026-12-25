@@ -217,6 +217,7 @@ object ModaFoxGecko {
         runQuietly { GeckoPreferenceController.setGeckoPref("media.track.enabled", true, GeckoPreferenceController.PREF_BRANCH_USER) }
         videoTakeoverEnabled = org.modafox.browser.browser.video.VideoPlayerSettings.isEnabled(appContext)
         disableTelemetryIfNeeded(startupPrefs)
+        setPreferredWebsiteAppearance(startupPrefs.getString("website_appearance", "browser") ?: "browser")
         applyFindColors()
         applyFontSize(appContext)
         applyForceZoom(appContext)
@@ -1023,6 +1024,21 @@ object ModaFoxGecko {
             .put(android.graphics.Color.red(primary) / 255.0)
             .put(android.graphics.Color.green(primary) / 255.0)
             .put(android.graphics.Color.blue(primary) / 255.0)
+    }
+
+    fun setPreferredWebsiteAppearance(appearance: String) {
+        val value = when (appearance) {
+            "dark" -> 0
+            "light" -> 1
+            else -> 2
+        }
+        runCatching {
+            GeckoPreferenceController.setGeckoPref(
+                "layout.css.prefers-color-scheme.content-override",
+                value,
+                GeckoPreferenceController.PREF_BRANCH_USER
+            )
+        }
     }
 
     @Volatile
