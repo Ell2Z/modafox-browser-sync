@@ -35,7 +35,7 @@ import mozilla.components.browser.state.store.BrowserStore
 import mozilla.components.feature.accounts.FxaCapability
 import mozilla.components.feature.accounts.FxaWebChannelFeature
 import mozilla.components.service.fxa.manager.FxaAccountManager
-import mozilla.components.service.fxa.SyncEngine
+import mozilla.components.concept.sync.SyncEngine
 import mozilla.components.service.fxa.manager.SyncEnginesStorage
 import mozilla.components.service.fxa.sync.SyncReason
 import org.mozilla.geckoview.GeckoSession
@@ -442,7 +442,7 @@ class SyncLoginActivity : AppCompatActivity() {
         toggle.isEnabled = false
         lifecycleScope.launch {
             runCatching {
-                storage.setStatus(engine, enabled)
+                getSharedPreferences(SyncEnginesStorage.SYNC_ENGINES_KEY, MODE_PRIVATE).edit().putBoolean(engine.nativeName, enabled).apply()
                 requireNotNull(accountManager).syncNow(SyncReason.User)
             }.onSuccess { toggle.isEnabled = true }
                 .onFailure { error ->
