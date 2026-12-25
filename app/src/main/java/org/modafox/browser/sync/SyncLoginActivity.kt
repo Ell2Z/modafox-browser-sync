@@ -1,5 +1,7 @@
 package org.modafox.browser.sync
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -13,6 +15,7 @@ import android.widget.Switch
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -28,8 +31,12 @@ import mozilla.components.browser.state.state.createTab
 import mozilla.components.browser.state.store.BrowserStore
 import org.modafox.browser.browser.MainActivity
 import mozilla.components.feature.accounts.FxaCapability
+import mozilla.components.feature.qr.QrFeature
 import mozilla.components.feature.accounts.FxaWebChannelFeature
 import mozilla.components.service.fxa.manager.FxaAccountManager
+import mozilla.components.service.fxa.manager.SCOPE_PROFILE
+import mozilla.components.service.fxa.manager.SCOPE_SESSION
+import mozilla.components.service.fxa.manager.SCOPE_SYNC
 import mozilla.components.concept.sync.SyncEngine
 import mozilla.components.service.fxa.manager.SyncEnginesStorage
 import mozilla.components.service.fxa.sync.SyncReason
@@ -48,6 +55,8 @@ class SyncLoginActivity : AppCompatActivity() {
     private var browserStore: BrowserStore? = null
     private var accountManager: FxaAccountManager? = null
     private var syncing = false
+    private var qrFeature: QrFeature? = null
+    private var qrContainerId: Int = View.NO_ID
 
     private val modaFoxColors get(): org.modafox.browser.ui.theme.ModaFoxColors {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
@@ -97,7 +106,7 @@ class SyncLoginActivity : AppCompatActivity() {
             runCatching { ModaFoxSync.start() }
                 .onSuccess { manager ->
                     accountManager = manager
-                    if (manager.authenticatedAccount() != null) showSignedIn() else beginSignIn(manager)
+                    if (manager.authenticatedAccount() != null) showSignedIn() else showSignInOptions(manager)
                 }
                 .onFailure { showError("无法初始化 Firefox Sync：${it.message ?: it.javaClass.simpleName}") }
         }
@@ -195,7 +204,7 @@ class SyncLoginActivity : AppCompatActivity() {
                     lifecycleScope.launch {
                         runCatching { ModaFoxSync.logout() }
                             .onSuccess {
-                                accountManager?.let { beginSignIn(it) }
+                                accountManager?.let { showSignInOptions(it) }
                                     ?: showError("Firefox 账户管理器尚未初始化")
                             }
                             .onFailure { showMessageDialog("退出登录失败", it.message ?: it.javaClass.simpleName) }
@@ -279,10 +288,158 @@ class SyncLoginActivity : AppCompatActivity() {
         layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply {  }
     }
 
-    private fun beginSignIn(manager: FxaAccountManager) {
+    /**
+     * A small native entry screen, matching Fenix's two supported FxA sign-in routes:
+     * QR pairing and email authentication. Both routes converge on the same
+     * FxaAccountManager + FxaWebChannelFeature flow below.
+     */
+    private fun showSignInOptions(manager: FxaAccountManager) {
         stopAuthFlow()
         root.removeAllViews()
-        root.addView(topBar("连接 Firefox 账户", "安全登录"))
+        root.setBackgroundColor(pageBackground)
+        root.addView(topBar("连接 Firefox 账户", "选择登录方式") { finish() })
+
+        val content = column().apply {
+            setPadding(dp(24), dp(20), dp(24), dp(28))
+        }
+        root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        content.addView(text("同步你的 Firefox 数据", 22, primaryText, true))
+        content.addView(text(
+            "连接已有的 Mozilla 账户，在设备之间同步书签、密码、历史记录和标签页。",
+            14, secondaryText
+        ).apply { setPadding(0, dp(8), 0, dp(24)) })
+
+        content.addView(card().apply {
+            addView(text("使用电脑 Firefox 扫码", 16, primaryText, true))
+            addView(text(
+                "在电脑上打开 firefox.com/pair，使用此设备扫描屏幕上的二维码，无需在手机上输入密码。",
+                13, secondaryText
+            ).apply { setPadding(0, dp(6), 0, dp(16)) })
+            addView(actionButton("扫码连接", true) { showQrScanner(manager) },
+                LinearLayout.LayoutParams(-1, dp(48)))
+        })
+        content.addView(View(this).apply { setBackgroundColor(dividerColor) },
+            LinearLayout.LayoutParams(-1, dp(1)).apply {
+                topMargin = dp(18); bottomMargin = dp(18)
+            })
+        content.addView(card().apply {
+            addView(text("使用邮箱登录", 16, primaryText, true))
+            addView(text(
+                "通过 Mozilla 官方账户页面输入邮箱，并按提示完成密码或邮箱验证。",
+                13, secondaryText
+            ).apply { setPadding(0, dp(6), 0, dp(16)) })
+            addView(actionButton("使用邮箱继续", false) { beginSignIn(manager) },
+                LinearLayout.LayoutParams(-1, dp(48)))
+        })
+    }
+
+    @Suppress("DEPRECATION")
+    private fun showQrScanner(manager: FxaAccountManager) {
+        stopAuthFlow()
+        qrFeature?.let { feature ->
+            feature.onBackPressed()
+            feature.stop()
+        }
+        qrFeature = null
+        root.removeAllViews()
+        root.setBackgroundColor(pageBackground)
+        root.addView(topBar("扫码连接", "扫描电脑 Firefox 上的配对二维码") {
+            qrFeature?.let { feature ->
+                feature.onBackPressed()
+                feature.stop()
+            }
+            qrFeature = null
+            showSignInOptions(manager)
+        })
+        root.addView(text(
+            "在电脑 Firefox 中访问 firefox.com/pair，显示二维码后，将二维码放入扫描框内。",
+            14, secondaryText
+        ).apply { setPadding(dp(24), dp(8), dp(24), dp(16)) })
+
+        val scanner = FrameLayout(this).apply {
+            id = View.generateViewId()
+            qrContainerId = id
+            background = rounded(surfaceColor, 18)
+            clipToOutline = true
+        }
+        root.addView(scanner, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            setMargins(dp(16), 0, dp(16), dp(20))
+        })
+
+        val feature = QrFeature(
+            context = this,
+            fragmentManager = supportFragmentManager,
+            onScanResult = { pairingUrl ->
+                if (!isValidPairingUrl(pairingUrl)) {
+                    showMessageDialog("二维码无效", "请扫描 Firefox 桌面版 firefox.com/pair 页面生成的配对二维码。")
+                    showQrScanner(manager)
+                    return@QrFeature
+                }
+                qrFeature?.stop()
+                qrFeature = null
+                beginSignIn(manager, pairingUrl)
+            },
+            onNeedToRequestPermissions = { permissions ->
+                requestPermissions(permissions, QR_CAMERA_PERMISSION_REQUEST_CODE)
+            },
+        )
+        qrFeature = feature
+        feature.start()
+        feature.scan(scanner.id)
+    }
+
+    private fun isValidPairingUrl(value: String): Boolean = runCatching {
+        val uri = android.net.Uri.parse(value)
+        uri.scheme == "https" &&
+            uri.host.equals("accounts.firefox.com", ignoreCase = true) &&
+            uri.path.orEmpty().startsWith("/pair")
+    }.getOrDefault(false)
+
+    @Suppress("OVERRIDE_DEPRECATION")
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != QR_CAMERA_PERMISSION_REQUEST_CODE) return
+
+        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        qrFeature?.onPermissionsResult(permissions, grantResults)
+        if (!granted) {
+            qrFeature?.stop()
+            qrFeature = null
+            showMessageDialog("无法使用扫码登录", "需要允许 ModaFox 使用摄像头才能扫描 Firefox 配对二维码。你也可以改用邮箱登录。")
+            accountManager?.let { showSignInOptions(it) }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        val feature = qrFeature
+        if (feature != null) {
+            feature.onBackPressed()
+            feature.stop()
+            qrFeature = null
+            accountManager?.let { showSignInOptions(it) } ?: finish()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    private fun beginSignIn(manager: FxaAccountManager, pairingUrl: String? = null) {
+        qrFeature?.let { it.stop(); it.onBackPressed() }
+        qrFeature = null
+        stopAuthFlow()
+        root.removeAllViews()
+        root.addView(topBar(
+            if (pairingUrl == null) "邮箱登录" else "扫码登录",
+            "由 Mozilla 安全认证"
+        ) {
+            stopAuthFlow()
+            showSignInOptions(manager)
+        })
         val webFrame = FrameLayout(this).apply {
             background = rounded(surfaceColor, 18)
             clipToOutline = true
@@ -335,10 +492,8 @@ class SyncLoginActivity : AppCompatActivity() {
                 setSession(nativeSession)
                 setBackgroundColor(surfaceColor)
             }
-            // The FxA flow uses a dedicated GeckoSession rather than ModaFoxWebView.
-            // Register it with the same runtime extension lifecycle so installed
-            // WebExtensions (including Dark Reader) can inject content scripts and
-            // receive their normal per-session delegates on the account pages.
+            // Keep the authentication session on the same runtime extension lifecycle
+            // as normal tabs, while retaining a dedicated GeckoSession for FxA.
             org.modafox.browser.extensions.ModaFoxExtensions.onSessionCreated(nativeSession)
             org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(nativeSession)
             authSession = nativeSession
@@ -348,11 +503,7 @@ class SyncLoginActivity : AppCompatActivity() {
             webChannelFeature = webChannel
             webChannel.start()
             webFrame.addView(view, FrameLayout.LayoutParams(-1, -1))
-            // GeckoPreferenceController applies preferences asynchronously. Do not load
-            // accounts.firefox.com until the dark-scheme overrides have been committed.
             applyLoginPageColorScheme {
-                // Install a dedicated, scoped CSS content script before the first
-                // FxA document is loaded. This overrides fixed light surfaces too.
                 runtime.webExtensionController.ensureBuiltIn(
                     "resource://android/assets/fxa-theme/",
                     "fxa-theme@modafox.org",
@@ -361,16 +512,25 @@ class SyncLoginActivity : AppCompatActivity() {
                         lifecycleScope.launch {
                             runCatching {
                                 manager.beginAuthentication(
+                                    pairingUrl = pairingUrl,
                                     service = ModaFoxSync.SERVICE,
                                     entrypoint = ModaFoxSync.EntryPoint.Settings,
+                                    authScopes = if (pairingUrl == null) {
+                                        setOf(SCOPE_PROFILE, SCOPE_SYNC)
+                                    } else {
+                                        setOf(SCOPE_PROFILE, SCOPE_SYNC, SCOPE_SESSION)
+                                    },
                                 )
                             }.onSuccess { authUrl ->
-                                if (authUrl.isNullOrBlank()) showError("无法启动 Firefox 账户授权，请检查网络后重试")
-                                else {
+                                if (authUrl.isNullOrBlank()) {
+                                    showError("无法启动 Firefox 账户授权，请检查网络后重试")
+                                } else {
                                     status.visibility = View.GONE
                                     nativeSession.loadUri(authUrl)
                                 }
-                            }.onFailure { showError("无法启动登录：${it.message ?: it.javaClass.simpleName}") }
+                            }.onFailure {
+                                showError("无法启动登录：${it.message ?: it.javaClass.simpleName}")
+                            }
                         }
                     },
                     { error ->
@@ -486,7 +646,7 @@ class SyncLoginActivity : AppCompatActivity() {
         }
     }
 
-    private fun topBar(title: String, subtitle: String): View = row().apply {
+    private fun topBar(title: String, subtitle: String, onBack: () -> Unit = { finish() }): View = row().apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(20), dp(16), dp(20), dp(12))
         addView(TextView(this@SyncLoginActivity).apply {
@@ -494,7 +654,7 @@ class SyncLoginActivity : AppCompatActivity() {
             textSize = 30f
             setTextColor(primaryText)
             gravity = Gravity.CENTER
-            setOnClickListener { finish() }
+            setOnClickListener { onBack() }
         }, LinearLayout.LayoutParams(dp(36), dp(44)))
         addView(column().apply {
             setPadding(dp(10), 0, 0, 0)
@@ -611,6 +771,11 @@ class SyncLoginActivity : AppCompatActivity() {
     }
 
     private fun stopAuthFlow() {
+        qrFeature?.let { feature ->
+            feature.onBackPressed()
+            feature.stop()
+        }
+        qrFeature = null
         applyBrowserColorScheme()
         authCompletionPending = false
         webChannelFeature?.stop()
