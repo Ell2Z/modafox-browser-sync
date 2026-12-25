@@ -241,7 +241,7 @@ object ModaFoxSync {
     fun autofillStorage(): AutofillCreditCardsAddressesStorage = requireNotNull(autofill)
     fun remoteTabsStorage(): RemoteTabsStorage = requireNotNull(remoteTabs)
 
-    const val SERVICE = FxaService.Sync.identifier
+    val SERVICE = FxaService.Sync.identifier
 
     fun isConfigured(): Boolean =
         BuildConfigValues.clientId.isNotBlank() && BuildConfigValues.redirectUri.isNotBlank()
