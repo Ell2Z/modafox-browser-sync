@@ -52,6 +52,7 @@ import kotlinx.coroutines.Job
 object ModaFoxSync {
     private const val DEVICE_NAME = "ModaFox Android"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    fun applicationScope(): CoroutineScope = scope
     private val startMutex = Mutex()
 
     @Volatile private var appContext: Context? = null
