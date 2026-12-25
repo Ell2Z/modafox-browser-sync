@@ -19,6 +19,10 @@ val buildAbis = onlyAbi?.let { listOf(it) } ?: allAbis
 val skipMinify = providers.gradleProperty("skipMinify").isPresent
 val ciVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
 val ciVersionName = providers.gradleProperty("versionName").orNull?.takeIf { it.isNotBlank() }
+val fxaClientId = providers.gradleProperty("fxaClientId").orNull
+    ?: localProperties.getProperty("fxa.clientId").orEmpty()
+val fxaRedirectUri = providers.gradleProperty("fxaRedirectUri").orNull
+    ?: localProperties.getProperty("fxa.redirectUri").orEmpty()
 
 android {
     namespace = "org.modafox.browser"
@@ -34,6 +38,8 @@ android {
         targetSdk = 37
         versionCode = ciVersionCode ?: 1070199
         versionName = ciVersionName ?: "1.7.1"
+        buildConfigField("String", "FXA_CLIENT_ID", "\\\"${fxaClientId}\\\"")
+        buildConfigField("String", "FXA_REDIRECT_URI", "\\\"${fxaRedirectUri}\\\"")
     }
 
     val hasSigningConfig = localProperties.getProperty("signingConfig.storePassword") != null
@@ -184,6 +190,14 @@ dependencies {
     implementation("androidx.browser:browser:1.10.0")
     implementation("com.google.android.material:material:1.14.0")
     implementation("org.mozilla.geckoview:geckoview:162.0.20261214154921")
+
+    // Mozilla Firefox Account + Sync components. Keep all Android Components artifacts on one release.
+    implementation("org.mozilla.components:service-firefox-accounts:162.0.1")
+    implementation("org.mozilla.components:browser-storage-sync:162.0.1")
+    implementation("org.mozilla.components:service-sync-logins:162.0.1")
+    implementation("org.mozilla.components:service-sync-autofill:162.0.1")
+    implementation("org.mozilla.components:support-appservices:162.0.1")
+    implementation("org.mozilla.components:lib-fetch-httpurlconnection:162.0.1")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
