@@ -111,6 +111,8 @@ class SyncLoginActivity : AppCompatActivity() {
     private var accountNameView: TextView? = null
     private var accountEmailView: TextView? = null
     private var accountAvatarView: ImageView? = null
+    private var deviceNameSummary: TextView? = null
+    private var authCompletionPending = false
 
     private fun showSignedIn() {
         stopAuthFlow()
@@ -160,7 +162,7 @@ class SyncLoginActivity : AppCompatActivity() {
             addView(identity, LinearLayout.LayoutParams(0, -2, 1f))
         }
         content.addView(identityRow, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(18); bottomMargin = dp(24)
+            topMargin = dp(8); bottomMargin = dp(16)
         })
         loadAccountAvatar(profile, accountAvatarView!!)
         refreshAccountIdentity(manager)
@@ -184,7 +186,7 @@ class SyncLoginActivity : AppCompatActivity() {
                 else -> "上次同步：${elapsed / 3_600_000L} 小时前"
             }
         } else "尚未同步"
-        content.addView(settingRow("立即同步", lastSyncText, colors, leading = "⟳") {
+        content.addView(settingRow("立即同步", lastSyncText, colors) {
             if (syncing) return@settingRow
             syncing = true
             lifecycleScope.launch {
@@ -195,9 +197,9 @@ class SyncLoginActivity : AppCompatActivity() {
             }
         })
         content.addView(settingDivider(colors.divider.toArgb()))
-        content.addView(settingRow("设备名称", "ModaFox Android", colors) {
-            showMessageDialog("设备名称", "当前同步设备名称为 ModaFox Android。")
-        })
+        val savedDeviceName = getSharedPreferences("modafox_sync", MODE_PRIVATE)
+            .getString(ModaFoxSync.PREF_DEVICE_NAME, "ModaFox Android") ?: "ModaFox Android"
+        content.addView(settingRow("设备名称", savedDeviceName, colors) { showDeviceNameDialog() })
         content.addView(settingDivider(colors.divider.toArgb()))
         content.addView(settingRow("退出登录", null, colors) {
             AlertDialog.Builder(this)
@@ -275,7 +277,7 @@ class SyncLoginActivity : AppCompatActivity() {
         onClick: () -> Unit,
     ) = row().apply {
         gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(if (summary == null) 56 else 72)
+        minimumHeight = dp(if (summary == null) 52 else 64)
         isClickable = true
         isFocusable = true
         if (leading != null) {
@@ -294,7 +296,7 @@ class SyncLoginActivity : AppCompatActivity() {
 
     private fun settingDivider(color: Int) = View(this).apply {
         setBackgroundColor(color)
-        layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply { marginStart = dp(56) }
+        layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply {  }
     }
 
     private fun beginSignIn(manager: FxaAccountManager) {
@@ -333,7 +335,20 @@ class SyncLoginActivity : AppCompatActivity() {
                 serverConfig = ModaFoxSync.serverConfig(),
                 fxaCapabilities = setOf(FxaCapability.ChooseWhatToSync),
                 onCommandExecuted = {
-                    lifecycleScope.launch { if (manager.authenticatedAccount() != null) showSignedIn() }
+                    if (!authCompletionPending) {
+                        authCompletionPending = true
+                        lifecycleScope.launch {
+                            repeat(40) {
+                                if (manager.authenticatedAccount() != null) {
+                                    ModaFoxSync.onAuthenticationCompleted()
+                                    showSignedIn()
+                                    return@launch
+                                }
+                                kotlinx.coroutines.delay(500L)
+                            }
+                            authCompletionPending = false
+                        }
+                    }
                 },
             )
             val view = GeckoView(this).apply {
@@ -420,7 +435,7 @@ class SyncLoginActivity : AppCompatActivity() {
                     try {
                         connection.connectTimeout = 8000
                         connection.readTimeout = 8000
-                        connection.instanceFollowRedirects = false
+                        connection.instanceFollowRedirects = true
                         if (connection.responseCode !in 200..299 ||
                             !connection.contentType.orEmpty().startsWith("image/")) null
                         else connection.inputStream.use { stream -> BitmapFactory.decodeStream(stream) }
