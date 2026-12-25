@@ -50,7 +50,22 @@ ModaFox needs its own registered OAuth client ID and matching redirect URI. Keep
 
 The current ModaFox app uses GeckoView 162.0.20261214154921, Kotlin Compose plugin 2.5.0, AGP 9.5.3, minSdk 26, and already has the Mozilla Maven repository configured.
 
-The first source checkout used for the code review (mozilla-mobile/firefox-android on GitHub) is an ARCHIVED snapshot from June 2024. Mozilla moved ongoing Firefox Android and Android Components development into mozilla-central; the current developer documentation is at source.firefox.dev. Therefore, the GitHub snapshot is useful for understanding architecture and sample wiring, but it must not be treated as the current implementation baseline.\n\nThe current ModaFox app uses GeckoView 162.0.20261214154921, Kotlin Compose plugin 2.5.0, AGP 9.5.3, minSdk 26, and already has the Mozilla Maven repository configured. Maven metadata shows Android Components 162.0.1 was published on Dec 15, 2026, and its Gecko engine artifact references the exact GeckoView build already used by ModaFox (162.0.20261214154921). This is a strong candidate release line for a sync dependency smoke test, but it does not by itself prove that every sync artifact and transitive dependency resolves cleanly. Verify the exact FxA, Places, Sync Logins and optional Synced Tabs artifacts at 162.0.1, inspect their POMs, and run a build before committing app dependencies. Do not use the archived 125.0a1 source snapshot's version as a dependency pin.
+The first GitHub repository (mozilla-mobile/firefox-android) is archived. That was an incomplete source choice for a current implementation review. Mozilla moved Fenix, Focus and Android Components into mozilla-central in March 2024; Firefox 128 onward is maintained there. The current source mirror is https://github.com/mozilla-firefox/firefox, under mobile/android/{fenix,android-components}. The current Firefox Source Docs explicitly describe the three layers: GeckoView, Android Components and Fenix frontend.
+
+I subsequently inspected the migrated source in mozilla-firefox/firefox (main), including:
+- mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/BackgroundServices.kt
+- mobile/android/fenix/app/src/main/java/org/mozilla/fenix/components/FxaServer.kt
+- mobile/android/fenix/app/src/main/java/org/mozilla/fenix/settings/account/TurnOnSyncFragment.kt
+- mobile/android/android-components/samples/sync/README.md and MainActivity.kt
+- mobile/android/android-components/components/service/firefox-accounts/README.md
+- mobile/android/android-components/components/browser/storage-sync/README.md
+- mobile/android/android-components/components/service/sync-logins/README.md
+
+The current Fenix BackgroundServices implementation confirms that sync is wired around PlacesHistoryStorage, PlacesBookmarksStorage, RemoteTabsStorage, SyncableLoginsStorage and AutofillCreditCardsAddressesStorage. It configures GlobalSyncableStoreProvider before creating/starting FxaAccountManager, selects supported SyncEngine values, registers observers, and enables device capabilities such as SEND_TAB and CLOSE_TABS. It also supports per-device sync and decoupled sync configuration. This is the current implementation pattern to follow, not the archived 2024 source snapshot.
+
+The current Fenix FxA server configuration uses a production Fenix OAuth client ID and redirect URI. Those credentials are specific to Fenix and MUST NOT be copied into ModaFox. The current official sync sample also has its own sample OAuth client ID; that must not be copied either.
+
+ModaFox currently uses GeckoView 162.0.20261214154921, Kotlin Compose plugin 2.5.0, AGP 9.5.3 and minSdk 26, with the Mozilla Maven repository already configured. I have not yet verified the exact published Android Components version and transitive dependency compatibility against this app. Do not infer compatibility merely from a matching GeckoView version or a Maven version number. The next technical gate is to inspect current artifact metadata/POMs and compile a minimal dependency smoke test against ModaFox's Gradle setup.
 
 Relevant upstream module artifacts documented by Mozilla include:
 
