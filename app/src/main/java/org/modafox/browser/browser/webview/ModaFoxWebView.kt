@@ -1754,7 +1754,7 @@ class ModaFoxWebView(
             session: GeckoSession,
             request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.LoginSelectOption>,
         ): GeckoResult<PromptResponse>? {
-            if (isPrivate || context !is Activity) {
+            if (isPrivate || (profileId != null && profileId != org.modafox.browser.profiles.WebProfiles.DEFAULT_ID) || context !is Activity) {
                 return GeckoResult.fromValue(request.dismiss())
             }
             val options = request.options
@@ -1805,7 +1805,7 @@ class ModaFoxWebView(
             session: GeckoSession,
             request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.CreditCardSelectOption>,
         ): GeckoResult<PromptResponse>? {
-            if (isPrivate || context !is Activity) return GeckoResult.fromValue(request.dismiss())
+            if (isPrivate || (profileId != null && profileId != org.modafox.browser.profiles.WebProfiles.DEFAULT_ID) || context !is Activity) return GeckoResult.fromValue(request.dismiss())
             val options = request.options
             if (options.isEmpty()) return GeckoResult.fromValue(request.dismiss())
             val result = GeckoResult<PromptResponse>()
@@ -1828,7 +1828,7 @@ class ModaFoxWebView(
             session: GeckoSession,
             request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.AddressSaveOption>,
         ): GeckoResult<PromptResponse>? {
-            if (isPrivate || context !is Activity) return GeckoResult.fromValue(request.dismiss())
+            if (isPrivate || (profileId != null && profileId != org.modafox.browser.profiles.WebProfiles.DEFAULT_ID) || context !is Activity) return GeckoResult.fromValue(request.dismiss())
             val option = request.options.firstOrNull() ?: return GeckoResult.fromValue(request.dismiss())
             val address = option.value
             val result = GeckoResult<PromptResponse>()
@@ -1852,7 +1852,7 @@ class ModaFoxWebView(
             session: GeckoSession,
             request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.AddressSelectOption>,
         ): GeckoResult<PromptResponse>? {
-            if (isPrivate || context !is Activity) return GeckoResult.fromValue(request.dismiss())
+            if (isPrivate || (profileId != null && profileId != org.modafox.browser.profiles.WebProfiles.DEFAULT_ID) || context !is Activity) return GeckoResult.fromValue(request.dismiss())
             val options = request.options
             if (options.isEmpty()) return GeckoResult.fromValue(request.dismiss())
             val result = GeckoResult<PromptResponse>()
