@@ -26,6 +26,7 @@ fun AppearanceScreen(
     onThemeSelected: (String) -> Unit,
     onAccentSelected: (String) -> Unit,
     onIntensitySelected: (String) -> Unit,
+    onWebsiteAppearanceSelected: (String) -> Unit,
     onAddressBarPositionSelected: (String) -> Unit,
     onScrollHideModeSelected: (String) -> Unit,
     onHideStatusBarRowClicked: () -> Unit,
@@ -52,6 +53,13 @@ fun AppearanceScreen(
                     current = state.intensity, theme = state.theme, accent = state.accent, hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
                     onSelect = onIntensitySelected, onDismiss = { state.openDialog = null }
                 )
+                AppearanceDialog.WEBSITE_APPEARANCE -> WebsiteAppearanceDialog(
+                    current = state.websiteAppearance,
+                    hideStatusBar = state.hideStatusBar,
+                    hideSystemNavigation = state.hideSystemNavigation,
+                    onSelect = onWebsiteAppearanceSelected,
+                    onDismiss = { state.openDialog = null }
+                )
                 AppearanceDialog.ADDRESS_BAR_POSITION -> AddressBarPositionDialog(
                     current = state.addressBarPosition, theme = state.theme, accent = state.accent, hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
                     onSelect = onAddressBarPositionSelected, onDismiss = { state.openDialog = null }
@@ -72,6 +80,14 @@ fun AppearanceScreen(
                 summary = stringResource(themeSummaryRes(state.theme)),
                 colors = colors,
                 onClick = { state.openDialog = AppearanceDialog.THEME }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.Contrast,
+                title = stringResource(R.string.pref_website_appearance_title),
+                summary = stringResource(websiteAppearanceSummaryRes(state.websiteAppearance)),
+                colors = colors,
+                onClick = { state.openDialog = AppearanceDialog.WEBSITE_APPEARANCE }
             )
             RowDivider(colors.divider)
             SettingsRow(
@@ -214,4 +230,10 @@ private fun addressBarPositionSummaryRes(position: String): Int =
 fun languageSummaryText(language: String): String {
     val option = languageOptions.firstOrNull { it.tag == language }
     return stringResource(option?.nameRes ?: R.string.language_system)
+}
+
+private fun websiteAppearanceSummaryRes(value: String): Int = when (value) {
+    "light" -> R.string.website_appearance_light
+    "dark" -> R.string.website_appearance_dark
+    else -> R.string.website_appearance_browser
 }
