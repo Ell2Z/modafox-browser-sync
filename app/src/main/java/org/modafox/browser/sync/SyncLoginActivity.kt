@@ -500,17 +500,17 @@ class SyncLoginActivity : AppCompatActivity() {
             webChannel.start()
             setContentView(view)
             lifecycleScope.launch {
-                            runCatching {
-                                manager.beginAuthentication(
-                                    pairingUrl = pairingUrl,
-                                    service = ModaFoxSync.SERVICE,
-                                    entrypoint = ModaFoxSync.EntryPoint.Settings,
-                                    authScopes = if (pairingUrl == null) {
-                                        setOf(SCOPE_PROFILE, SCOPE_SYNC)
-                                    } else {
-                                        setOf(SCOPE_PROFILE, SCOPE_SYNC, SCOPE_SESSION)
-                                    },
-                                )
+                runCatching {
+                    manager.beginAuthentication(
+                        pairingUrl = pairingUrl,
+                        service = ModaFoxSync.SERVICE,
+                        entrypoint = ModaFoxSync.EntryPoint.Settings,
+                        authScopes = if (pairingUrl == null) {
+                            setOf(SCOPE_PROFILE, SCOPE_SYNC)
+                        } else {
+                            setOf(SCOPE_PROFILE, SCOPE_SYNC, SCOPE_SESSION)
+                        },
+                    )
                 }.onSuccess { authUrl ->
                     if (authUrl.isNullOrBlank()) {
                         showError("无法启动 Firefox 账户授权，请检查网络后重试")
