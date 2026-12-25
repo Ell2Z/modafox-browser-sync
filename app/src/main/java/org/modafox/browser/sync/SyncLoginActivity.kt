@@ -47,7 +47,6 @@ import java.util.UUID
 /** Firefox Account sign-in and Sync dashboard. */
 class SyncLoginActivity : AppCompatActivity() {
     private lateinit var root: LinearLayout
-    private lateinit var status: TextView
     private var authView: GeckoView? = null
     private var authSession: GeckoSession? = null
     private var authEngineSession: GeckoEngineSession? = null
@@ -88,7 +87,6 @@ class SyncLoginActivity : AppCompatActivity() {
             setBackgroundColor(pageBackground)
             clipToPadding = false
         }
-        status = text("正在连接 Firefox 账户服务…", 14, secondaryText)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -123,6 +121,7 @@ class SyncLoginActivity : AppCompatActivity() {
 
     private fun showSignedIn() {
         stopAuthFlow()
+        setContentView(root)
         root.removeAllViews()
         root.addView(topBar("账户与同步", ""))
 
@@ -299,6 +298,7 @@ class SyncLoginActivity : AppCompatActivity() {
      */
     private fun showSignInOptions(manager: FxaAccountManager) {
         stopAuthFlow()
+        setContentView(root)
         root.removeAllViews()
         root.setBackgroundColor(pageBackground)
         root.addView(topBar("连接 Firefox 账户", "选择登录方式") { finish() })
@@ -340,6 +340,7 @@ class SyncLoginActivity : AppCompatActivity() {
     @Suppress("DEPRECATION")
     private fun showQrScanner(manager: FxaAccountManager) {
         stopAuthFlow()
+        setContentView(root)
         qrFeature?.let { feature ->
             feature.onBackPressed()
             feature.stop()
@@ -422,6 +423,11 @@ class SyncLoginActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (authSession != null) {
+            stopAuthFlow()
+            accountManager?.let { showSignInOptions(it) } ?: finish()
+            return
+        }
         val feature = qrFeature
         if (feature != null) {
             feature.onBackPressed()
@@ -437,29 +443,6 @@ class SyncLoginActivity : AppCompatActivity() {
         qrFeature?.let { it.stop(); it.onBackPressed() }
         qrFeature = null
         stopAuthFlow()
-        root.removeAllViews()
-        root.addView(topBar(
-            if (pairingUrl == null) "邮箱登录" else "扫码登录",
-            "由 Mozilla 安全认证"
-        ) {
-            stopAuthFlow()
-            showSignInOptions(manager)
-        })
-        val webFrame = FrameLayout(this).apply {
-            background = rounded(surfaceColor, 18)
-            clipToOutline = true
-        }
-        root.addView(webFrame, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            setMargins(dp(16), dp(12), dp(16), dp(12))
-        })
-        status = text("正在准备 Mozilla 安全登录页面…", 12, secondaryText).apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            background = rounded(surfaceColor, 10, dividerColor)
-        }
-        root.addView(status, LinearLayout.LayoutParams(-1, -2).apply {
-            setMargins(dp(20), 0, dp(20), dp(8))
-        })
         runCatching {
             org.modafox.browser.browser.webview.ModaFoxGecko.init(this)
             val runtime = org.modafox.browser.browser.webview.ModaFoxGecko.runtime
@@ -495,7 +478,15 @@ class SyncLoginActivity : AppCompatActivity() {
             )
             val view = GeckoView(this).apply {
                 setSession(nativeSession)
-                setBackgroundColor(surfaceColor)
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                ViewCompat.setOnApplyWindowInsetsListener(this) { target, insets ->
+                    val bars = insets.getInsets(
+                        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                    )
+                    target.setPadding(0, bars.top, 0, bars.bottom)
+                    insets
+                }
+                ViewCompat.requestApplyInsets(this)
             }
             // Keep the authentication session on the same runtime extension lifecycle
             // as normal tabs, while retaining a dedicated GeckoSession for FxA.
@@ -507,14 +498,8 @@ class SyncLoginActivity : AppCompatActivity() {
             authView = view
             webChannelFeature = webChannel
             webChannel.start()
-            webFrame.addView(view, FrameLayout.LayoutParams(-1, -1))
-            applyLoginPageColorScheme {
-                runtime.webExtensionController.ensureBuiltIn(
-                    "resource://android/assets/fxa-theme/",
-                    "fxa-theme@modafox.org",
-                ).accept(
-                    {
-                        lifecycleScope.launch {
+            setContentView(view)
+            lifecycleScope.launch {
                             runCatching {
                                 manager.beginAuthentication(
                                     pairingUrl = pairingUrl,
@@ -526,22 +511,15 @@ class SyncLoginActivity : AppCompatActivity() {
                                         setOf(SCOPE_PROFILE, SCOPE_SYNC, SCOPE_SESSION)
                                     },
                                 )
-                            }.onSuccess { authUrl ->
-                                if (authUrl.isNullOrBlank()) {
-                                    showError("无法启动 Firefox 账户授权，请检查网络后重试")
-                                } else {
-                                    status.visibility = View.GONE
-                                    nativeSession.loadUri(authUrl)
-                                }
-                            }.onFailure {
-                                showError("无法启动登录：${it.message ?: it.javaClass.simpleName}")
-                            }
-                        }
-                    },
-                    { error ->
-                        showError("无法加载 Firefox 账户主题：${error?.message ?: error?.javaClass?.simpleName ?: "未知错误"}")
-                    },
-                )
+                }.onSuccess { authUrl ->
+                    if (authUrl.isNullOrBlank()) {
+                        showError("无法启动 Firefox 账户授权，请检查网络后重试")
+                    } else {
+                        nativeSession.loadUri(authUrl)
+                    }
+                }.onFailure {
+                    showError("无法启动登录：${it.message ?: it.javaClass.simpleName}")
+                }
             }
         }.onFailure { showError("无法创建 Firefox 安全登录页面：${it.message ?: it.javaClass.simpleName}") }
     }
@@ -640,15 +618,7 @@ class SyncLoginActivity : AppCompatActivity() {
         }
     }
     private fun showError(message: String) {
-        if (::status.isInitialized) {
-            status.visibility = View.VISIBLE
-            status.text = message
-            status.setOnClickListener {
-                showMessageDialog("Firefox Sync", message)
-            }
-        } else {
-            showMessageDialog("Firefox Sync", message)
-        }
+        showMessageDialog("Firefox Sync", message)
     }
 
     private fun topBar(title: String, subtitle: String, onBack: () -> Unit = { finish() }): View = row().apply {
@@ -725,63 +695,12 @@ class SyncLoginActivity : AppCompatActivity() {
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    private fun applyLoginPageColorScheme(onApplied: () -> Unit) {
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
-        val themeName = prefs.getString("app_theme", "system") ?: "system"
-        val isLight = org.modafox.browser.ui.theme.ThemeMode.isLight(themeName)
-        val runtime = org.modafox.browser.browser.webview.ModaFoxGecko.runtime
-        runtime.settings.preferredColorScheme = when (themeName) {
-            org.modafox.browser.ui.theme.ThemeMode.LIGHT -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
-            org.modafox.browser.ui.theme.ThemeMode.DARK -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_DARK
-            else -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
-        }
-
-        // The FxA page reads CSS prefers-color-scheme. These Gecko prefs are async,
-        // so wait for every write before navigating to the first login document.
-        val overrides = listOf(
-            "layout.css.prefers-color-scheme.content-override" to
-                (if (themeName == org.modafox.browser.ui.theme.ThemeMode.SYSTEM) 2 else if (isLight) 0 else 1),
-            "ui.systemUsesDarkTheme" to (if (isLight) 0 else 1),
-        )
-        val remaining = java.util.concurrent.atomic.AtomicInteger(overrides.size)
-        val finishOne: () -> Unit = {
-            if (remaining.decrementAndGet() == 0) onApplied()
-        }
-        overrides.forEach { (name, value) ->
-            runCatching {
-                org.mozilla.geckoview.GeckoPreferenceController.setGeckoPref(
-                    name, value, org.mozilla.geckoview.GeckoPreferenceController.PREF_BRANCH_USER
-                ).accept({ finishOne() }, { finishOne() })
-            }.onFailure { finishOne() }
-        }
-    }
-
-    private fun applyBrowserColorScheme() {
-        val gecko = org.modafox.browser.browser.webview.ModaFoxGecko
-        if (!gecko.isRuntimeReady()) return
-        runCatching {
-            org.mozilla.geckoview.GeckoPreferenceController.clearGeckoUserPref(
-                "layout.css.prefers-color-scheme.content-override"
-            )
-            org.mozilla.geckoview.GeckoPreferenceController.clearGeckoUserPref("ui.systemUsesDarkTheme")
-        }
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
-        val themeName = prefs.getString("app_theme", "system") ?: "system"
-        gecko.runtime.settings.preferredColorScheme =
-            when (themeName) {
-                org.modafox.browser.ui.theme.ThemeMode.LIGHT -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_LIGHT
-                org.modafox.browser.ui.theme.ThemeMode.DARK -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_DARK
-                else -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
-            }
-    }
-
     private fun stopAuthFlow() {
         qrFeature?.let { feature ->
             feature.onBackPressed()
             feature.stop()
         }
         qrFeature = null
-        applyBrowserColorScheme()
         authCompletionPending = false
         webChannelFeature?.stop()
         webChannelFeature = null
