@@ -1,6 +1,8 @@
 package org.modafox.browser.browser.webview
 
 import android.content.Context
+import android.app.Activity
+import androidx.appcompat.app.AlertDialog
 import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.Network
@@ -23,6 +25,7 @@ import org.modafox.browser.media.TabAudioState
 import org.json.JSONArray
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.Autocomplete
 import org.mozilla.geckoview.BasicSelectionActionDelegate
 import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.ContentBlockingController
@@ -1720,6 +1723,59 @@ class ModaFoxWebView(
     }
 
     private val promptDelegate = object : GeckoSession.PromptDelegate {
+        override fun onLoginSave(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.LoginSaveOption>,
+        ): GeckoResult<PromptResponse>? {
+            if (isPrivate || context !is Activity) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val option = request.options.firstOrNull() ?: return GeckoResult.fromValue(request.dismiss())
+            val login = option.value
+            val result = GeckoResult<PromptResponse>()
+            val host = runCatching { Uri.parse(login.origin).host }.getOrNull() ?: login.origin
+            AlertDialog.Builder(context)
+                .setTitle("Save password?")
+                .setMessage("Save the login for $host?\nUsername: ${login.username}")
+                .setPositiveButton("Save") { _, _ ->
+                    if (!request.isComplete) result.complete(request.confirm(option))
+                }
+                .setNegativeButton("Not now") { _, _ ->
+                    if (!request.isComplete) result.complete(request.dismiss())
+                }
+                .setOnCancelListener {
+                    if (!request.isComplete) result.complete(request.dismiss())
+                }
+                .show()
+            return result
+        }
+
+        override fun onLoginSelect(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.LoginSelectOption>,
+        ): GeckoResult<PromptResponse>? {
+            if (isPrivate || context !is Activity) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val options = request.options
+            if (options.isEmpty()) return GeckoResult.fromValue(request.dismiss())
+            val result = GeckoResult<PromptResponse>()
+            val labels = options.map { option ->
+                option.value.username.ifBlank { option.value.origin }
+            }.toTypedArray()
+            AlertDialog.Builder(context)
+                .setTitle("Choose a saved login")
+                .setItems(labels) { _, which ->
+                    if (!request.isComplete && which in options.indices) {
+                        result.complete(request.confirm(options[which]))
+                    }
+                }
+                .setOnCancelListener {
+                    if (!request.isComplete) result.complete(request.dismiss())
+                }
+                .show()
+            return result
+        }
         private fun dialog(
             type: JsDialogType,
             message: String?,
