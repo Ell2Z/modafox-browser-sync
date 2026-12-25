@@ -60,7 +60,7 @@ class SyncLoginActivity : AppCompatActivity() {
         stopAuthFlow()
         root.removeAllViews()
         status = TextView(this).apply {
-            text = "已连接 Firefox 账户。书签、历史、密码、标签页和自动填充数据已加入同步队列。"
+            text = "已连接 Firefox 账户。默认配置文件的书签、历史、密码、标签页和自动填充数据已加入同步；其他配置文件与隐私标签页不会参与同步。"
             textSize = 16f
             setPadding(0, 12, 0, 20)
         }
