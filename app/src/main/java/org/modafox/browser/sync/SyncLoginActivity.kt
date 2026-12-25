@@ -137,7 +137,7 @@ class SyncLoginActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             val identity = column().apply {
                 accountNameView = text(
-                    profile?.let { accountDisplayName(it, profile.email) } ?: "Firefox 账户",
+                    profile?.displayName?.takeIf { it.isNotBlank() } ?: "未设置显示名称",
                     16, colors.onSurface.toArgb(), true
                 )
                 accountEmailView = text(profile?.email.orEmpty(), 13, colors.secondaryText.toArgb())
@@ -243,7 +243,7 @@ class SyncLoginActivity : AppCompatActivity() {
                 val profile = manager.accountProfile()
                 if (profile != null) {
                     accountNameView?.text =
-                        accountDisplayName(profile, profile.email)
+                        profile.displayName?.takeIf { it.isNotBlank() } ?: "未设置显示名称"
                     accountEmailView?.text = profile.email
                     return@launch
                 }
@@ -351,20 +351,32 @@ class SyncLoginActivity : AppCompatActivity() {
             // GeckoPreferenceController applies preferences asynchronously. Do not load
             // accounts.firefox.com until the dark-scheme overrides have been committed.
             applyLoginPageColorScheme {
-                lifecycleScope.launch {
-                    runCatching {
-                        manager.beginAuthentication(
-                            service = ModaFoxSync.SERVICE,
-                            entrypoint = ModaFoxSync.EntryPoint.Settings,
-                        )
-                    }.onSuccess { authUrl ->
-                        if (authUrl.isNullOrBlank()) showError("无法启动 Firefox 账户授权，请检查网络后重试")
-                        else {
-                            status.visibility = View.GONE
-                            nativeSession.loadUri(authUrl)
+                // Install a dedicated, scoped CSS content script before the first
+                // FxA document is loaded. This overrides fixed light surfaces too.
+                runtime.webExtensionController.ensureBuiltIn(
+                    "resource://android/assets/fxa-theme/",
+                    "fxa-theme@modafox.org",
+                ).accept(
+                    {
+                        lifecycleScope.launch {
+                            runCatching {
+                                manager.beginAuthentication(
+                                    service = ModaFoxSync.SERVICE,
+                                    entrypoint = ModaFoxSync.EntryPoint.Settings,
+                                )
+                            }.onSuccess { authUrl ->
+                                if (authUrl.isNullOrBlank()) showError("无法启动 Firefox 账户授权，请检查网络后重试")
+                                else {
+                                    status.visibility = View.GONE
+                                    nativeSession.loadUri(authUrl)
+                                }
+                            }.onFailure { showError("无法启动登录：${it.message ?: it.javaClass.simpleName}") }
                         }
-                    }.onFailure { showError("无法启动登录：${it.message ?: it.javaClass.simpleName}") }
-                }
+                    },
+                    { error ->
+                        showError("无法加载 Firefox 账户主题：${error.message ?: error.javaClass.simpleName}")
+                    },
+                )
             }
         }.onFailure { showError("无法创建 Firefox 安全登录页面：${it.message ?: it.javaClass.simpleName}") }
     }
@@ -396,37 +408,6 @@ class SyncLoginActivity : AppCompatActivity() {
                     }
                 }
                 .onFailure { showMessageDialog("读取失败", it.message ?: it.javaClass.simpleName) }
-        }
-    }
-
-    /**
-     * FxA's profile display name is optional. Never show the email in both rows:
-     * prefer the profile's human-readable name, then a username-like field, and
-     * finally the email local-part as a stable, readable fallback.
-     */
-    private fun accountDisplayName(profile: Any, email: String?): String {
-        val safeEmail = email.orEmpty()
-        val displayName = reflectedProfileValue(
-            profile, "displayName", "name", "username", "userName", "nickname", "fullName"
-        )?.takeIf { it.isNotBlank() && !it.equals(safeEmail, ignoreCase = true) }
-        return displayName
-            ?: safeEmail.substringBefore("@").takeIf { it.isNotBlank() }
-            ?: "Firefox 账户"
-    }
-
-    private fun reflectedProfileValue(profile: Any, vararg propertyNames: String): String? {
-        val methods = profile.javaClass.methods
-        val fields = generateSequence(profile.javaClass) { it.superclass }.flatMap { it.declaredFields.asSequence() }
-        return propertyNames.firstNotNullOfOrNull { property ->
-            val getter = "get" + property.replaceFirstChar { it.uppercase() }
-            runCatching {
-                methods.firstOrNull { it.name == getter && it.parameterCount == 0 }?.invoke(profile)?.toString()
-                    ?: methods.firstOrNull { it.name == property && it.parameterCount == 0 }?.invoke(profile)?.toString()
-                    ?: fields.firstOrNull { it.name.equals(property, ignoreCase = true) }?.let { field ->
-                        field.isAccessible = true
-                        field.get(profile)?.toString()
-                    }
-            }.getOrNull()?.takeIf { it.isNotBlank() && it != "null" }
         }
     }
 
