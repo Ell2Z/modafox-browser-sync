@@ -470,3 +470,49 @@ fun LanguageSelectorDialog(current: String, hideStatusBar: Boolean, hideSystemNa
         }
     }
 }
+
+
+@Composable
+fun WebsiteAppearanceDialog(
+    current: String,
+    hideStatusBar: Boolean,
+    hideSystemNavigation: Boolean,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    val scrollState = rememberScrollState()
+    ModaFoxDialog(
+        title = stringResource(R.string.pref_website_appearance_title),
+        hideStatusBar = hideStatusBar,
+        hideSystemNavigation = hideSystemNavigation,
+        onDismiss = onDismiss,
+        scrollState = scrollState
+    ) {
+        Text(
+            stringResource(R.string.website_appearance_description),
+            color = colors.secondaryText,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(bottom = 12.dp)
+        )
+        listOf(
+            "light" to R.string.website_appearance_light,
+            "dark" to R.string.website_appearance_dark,
+            "browser" to R.string.website_appearance_browser
+        ).forEach { (key, label) ->
+            SelectableCard(
+                selected = current == key,
+                onClick = { onSelect(key) },
+                cardBackground = colors.surfaceVariant,
+                primary = colors.primary,
+                contentPadding = OptionContentPadding,
+                bottomSpacing = OptionBottomSpacing
+            ) {
+                Column(Modifier.weight(1f).padding(start = 4.dp)) {
+                    Text(stringResource(label), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                }
+                CheckSlot(current == key, colors.primary)
+            }
+        }
+    }
+}
