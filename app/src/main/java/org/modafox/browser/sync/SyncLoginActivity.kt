@@ -58,6 +58,10 @@ class SyncLoginActivity : AppCompatActivity() {
     private var qrFeature: QrFeature? = null
     private var qrContainerId: Int = View.NO_ID
 
+    private companion object {
+        const val QR_CAMERA_PERMISSION_REQUEST_CODE = 1
+    }
+
     private val modaFoxColors get(): org.modafox.browser.ui.theme.ModaFoxColors {
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
         val themeName = prefs.getString("app_theme", "system") ?: "system"
@@ -406,8 +410,9 @@ class SyncLoginActivity : AppCompatActivity() {
 
         val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
-        qrFeature?.onPermissionsResult(permissions, grantResults)
-        if (!granted) {
+        if (granted) {
+            qrFeature?.onPermissionsResult(permissions, grantResults)
+        } else {
             qrFeature?.stop()
             qrFeature = null
             showMessageDialog("无法使用扫码登录", "需要允许 ModaFox 使用摄像头才能扫描 Firefox 配对二维码。你也可以改用邮箱登录。")
