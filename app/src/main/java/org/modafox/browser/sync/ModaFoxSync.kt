@@ -14,6 +14,8 @@ import mozilla.appservices.fxaclient.FxaServer
 import mozilla.components.browser.storage.sync.PlacesBookmarksStorage
 import mozilla.components.browser.storage.sync.PlacesHistoryStorage
 import mozilla.components.browser.storage.sync.RemoteTabsStorage
+import mozilla.components.browser.storage.sync.Tab
+import mozilla.components.browser.storage.sync.TabEntry
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.concept.base.crash.CrashReporting
 import mozilla.components.concept.fxa.FxaService
@@ -191,6 +193,28 @@ object ModaFoxSync {
     }
 
     fun isSignedIn(): Boolean = manager?.authenticatedAccount() != null
+
+    fun updateLocalTabs(tabs: List<org.modafox.browser.tabs.SavedTab>) {
+        val storage = remoteTabs ?: return
+        val eligible = tabs.filter {
+            it.profileId == "default" &&
+                (it.url.startsWith("http://", true) || it.url.startsWith("https://", true))
+        }
+        scope.launch {
+            runCatching {
+                storage.store(
+                    eligible.map { tab ->
+                        Tab(
+                            history = listOf(TabEntry(tab.title, tab.url, null)),
+                            active = 0,
+                            lastUsed = tab.lastActiveAt,
+                            inactive = !tab.isActive,
+                        )
+                    },
+                )
+            }
+        }
+    }
 
     fun recordPageVisit(profileId: String?, url: String, title: String?) {
         // Web Profiles are isolated in ModaFox. Until per-profile account managers are implemented,
