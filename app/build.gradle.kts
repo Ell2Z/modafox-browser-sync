@@ -19,10 +19,15 @@ val buildAbis = onlyAbi?.let { listOf(it) } ?: allAbis
 val skipMinify = providers.gradleProperty("skipMinify").isPresent
 val ciVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
 val ciVersionName = providers.gradleProperty("versionName").orNull?.takeIf { it.isNotBlank() }
+// Experimental compatibility path: reuse the OAuth client configuration currently used by
+// Firefox for Android (Fenix). Mozilla does not document this as supported for third-party apps;
+// keep both values overridable so a dedicated ModaFox registration can replace them later.
 val fxaClientId = providers.gradleProperty("fxaClientId").orNull
-    ?: localProperties.getProperty("fxa.clientId").orEmpty()
+    ?: localProperties.getProperty("fxa.clientId")
+    ?: "a2270f727f45f648"
 val fxaRedirectUri = providers.gradleProperty("fxaRedirectUri").orNull
-    ?: localProperties.getProperty("fxa.redirectUri").orEmpty()
+    ?: localProperties.getProperty("fxa.redirectUri")
+    ?: "urn:ietf:wg:oauth:2.0:oob:oauth-redirect-webchannel"
 if (fxaClientId.isNotEmpty()) require(fxaClientId.matches(Regex("[A-Za-z0-9._-]+"))) { "Invalid fxaClientId" }
 if (fxaRedirectUri.isNotEmpty()) require(fxaRedirectUri.matches(Regex("[A-Za-z0-9:/._-]+"))) { "Invalid fxaRedirectUri" }
 val fxaClientIdLiteral = "\"$fxaClientId\""
