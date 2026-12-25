@@ -103,7 +103,7 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
                 val searchItems = SearchHistoryManager.getAll(this@HistoryActivity)
                 val syncedVisits = if (ActiveProfile.id(this@HistoryActivity) == org.modafox.browser.profiles.WebProfiles.DEFAULT_ID) {
                     runCatching {
-                        ModaFoxSync.historyStorage().getVisitsPaginated(0, 1000)
+                        ModaFoxSync.historyStorage().getVisitsPaginated(0L, 1000L)
                             .map { HistoryItem(it.url, it.title.orEmpty(), it.visitTime) }
                     }.getOrDefault(emptyList())
                 } else emptyList()
