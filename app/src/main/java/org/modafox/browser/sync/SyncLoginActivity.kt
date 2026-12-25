@@ -567,9 +567,11 @@ class SyncLoginActivity : AppCompatActivity() {
     }
 
     private fun applyBrowserColorScheme() {
+        val gecko = org.modafox.browser.browser.webview.ModaFoxGecko
+        if (!gecko.isRuntimeReady()) return
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
         val themeName = prefs.getString("app_theme", "system") ?: "system"
-        org.modafox.browser.browser.webview.ModaFoxGecko.runtime.settings.preferredColorScheme =
+        gecko.runtime.settings.preferredColorScheme =
             when {
                 themeName == "system" -> org.mozilla.geckoview.GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
                 org.modafox.browser.ui.theme.ThemeMode.isLight(themeName) ->
