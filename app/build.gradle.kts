@@ -23,6 +23,8 @@ val fxaClientId = providers.gradleProperty("fxaClientId").orNull
     ?: localProperties.getProperty("fxa.clientId").orEmpty()
 val fxaRedirectUri = providers.gradleProperty("fxaRedirectUri").orNull
     ?: localProperties.getProperty("fxa.redirectUri").orEmpty()
+val fxaClientIdLiteral = "\\\"${fxaClientId.replace("\\", "\\\\").replace("\\"", "\\\\\\"")}\\\""
+val fxaRedirectUriLiteral = "\\\"${fxaRedirectUri.replace("\\", "\\\\").replace("\\"", "\\\\\\"")}\\\""
 
 android {
     namespace = "org.modafox.browser"
