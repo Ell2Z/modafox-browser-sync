@@ -78,7 +78,6 @@ object ModaFoxSync {
             if (appContext != null) return
             AppServicesInitializer.init(AppServicesInitializer.Config(null))
             RustHttpConfig.setClient(lazy { HttpUrlConnectionClient() })
-            appContext = app
             configureStores(app)
             fxaServerConfig = ServerConfig(
                 FxaServer.Release,
@@ -86,6 +85,7 @@ object ModaFoxSync {
                 BuildConfigValues.redirectUri,
             )
             manager = createAccountManager(app)
+            appContext = app
         }
         scope.launch {
             runCatching { start() }
