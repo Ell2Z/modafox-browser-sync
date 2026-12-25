@@ -2252,4 +2252,15 @@
     <string name="backup_export_auth_subtitle">请验证身份以导出浏览器数据</string>
     <string name="sync_settings_title">Firefox 同步</string>
     <string name="sync_settings_summary">登录 Firefox 账户</string>
+    <string name="pref_website_appearance_title">网站主题偏好</string>
+    <string name="website_appearance_description">有些网站会根据您的偏好调整配色方案。请选择您希望网站使用的配色方案。</string>
+    <string name="website_appearance_light">浅色</string>
+    <string name="website_appearance_dark">深色</string>
+    <string name="website_appearance_browser">跟随浏览器主题</string>
+    <string name="password_manager_title">密码管理器</string>
+    <string name="password_manager_search">搜索网站或用户名</string>
+    <string name="password_manager_empty">尚无已保存的密码</string>
+    <string name="password_manager_add">添加密码</string>
+    <string name="password_manager_auth_title">解锁密码库</string>
+    <string name="password_manager_auth_subtitle">请验证身份以访问已保存的密码</string>
 </resources>
