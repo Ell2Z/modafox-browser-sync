@@ -16,6 +16,7 @@ import mozilla.components.browser.storage.sync.PlacesHistoryStorage
 import mozilla.components.browser.storage.sync.RemoteTabsStorage
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.concept.base.crash.CrashReporting
+import mozilla.components.concept.fxa.FxaService
 import mozilla.components.concept.sync.DeviceCapability
 import mozilla.components.concept.sync.DeviceConfig
 import mozilla.components.concept.sync.DeviceType
@@ -193,6 +194,8 @@ object ModaFoxSync {
     fun loginsStorage(): SyncableLoginsStorage = requireNotNull(logins)
     fun autofillStorage(): AutofillCreditCardsAddressesStorage = requireNotNull(autofill)
     fun remoteTabsStorage(): RemoteTabsStorage = requireNotNull(remoteTabs)
+
+    const val SERVICE = FxaService.Sync.identifier
 
     fun isConfigured(): Boolean =
         BuildConfigValues.clientId.isNotBlank() && BuildConfigValues.redirectUri.isNotBlank()
