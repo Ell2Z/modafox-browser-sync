@@ -337,6 +337,12 @@ class SyncLoginActivity : AppCompatActivity() {
                 setSession(nativeSession)
                 setBackgroundColor(surfaceColor)
             }
+            // The FxA flow uses a dedicated GeckoSession rather than ModaFoxWebView.
+            // Register it with the same runtime extension lifecycle so installed
+            // WebExtensions (including Dark Reader) can inject content scripts and
+            // receive their normal per-session delegates on the account pages.
+            org.modafox.browser.extensions.ModaFoxExtensions.onSessionCreated(nativeSession)
+            org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(nativeSession)
             authSession = nativeSession
             authEngineSession = engineSession
             browserStore = store
@@ -606,6 +612,10 @@ class SyncLoginActivity : AppCompatActivity() {
         authCompletionPending = false
         webChannelFeature?.stop()
         webChannelFeature = null
+        authSession?.let { session ->
+            org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(null)
+            org.modafox.browser.extensions.ModaFoxExtensions.onSessionDestroyed(session)
+        }
         authView?.let { view ->
             view.releaseSession()
             (view.parent as? ViewGroup)?.removeView(view)
