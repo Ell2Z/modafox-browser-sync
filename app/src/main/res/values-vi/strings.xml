@@ -2250,4 +2250,6 @@
     <string name="backup_installing_extensions_wait">Đang cài đặt tiện ích…</string>
     <string name="backup_export_auth_title">Xác nhận xuất</string>
     <string name="backup_export_auth_subtitle">Xác minh danh tính của bạn để xuất dữ liệu trình duyệt</string>
+    <string name="sync_settings_title">Đồng bộ Firefox</string>
+    <string name="sync_settings_summary">Đăng nhập vào Tài khoản Firefox</string>
 </resources>
