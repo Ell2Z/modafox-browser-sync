@@ -1,0 +1,79 @@
+/*
+ * FxA login theme override for GeckoView.
+ * Keep this stylesheet scoped to accounts.firefox.com; authentication
+ * behavior and DOM are untouched.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark !important;
+    --fxa-bg: #17191d;
+    --fxa-surface: #22252b;
+    --fxa-surface-raised: #292d35;
+    --fxa-text: #f1f3f5;
+    --fxa-muted: #b5bbc5;
+    --fxa-border: #454b56;
+    --fxa-link: #8ab4f8;
+    --fxa-input: #1d2026;
+  }
+
+  html, body {
+    background: var(--fxa-bg) !important;
+    color: var(--fxa-text) !important;
+  }
+
+  body, body > div, #root, #main, main, [role="main"] {
+    background-color: var(--fxa-bg) !important;
+    color: var(--fxa-text) !important;
+  }
+
+  h1, h2, h3, h4, h5, h6, p, label, legend, li,
+  span, strong, small, .card-header, .title, .subtitle {
+    color: inherit;
+  }
+
+  a, a:visited {
+    color: var(--fxa-link) !important;
+  }
+
+  form, [class*="card"], [class*="Card"], [class*="panel"],
+  [class*="Panel"], [class*="container"], [class*="Container"],
+  [class*="content"], [class*="Content"] {
+    border-color: var(--fxa-border) !important;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea, select {
+    color: var(--fxa-text) !important;
+    background: var(--fxa-input) !important;
+    border-color: var(--fxa-border) !important;
+    caret-color: var(--fxa-text) !important;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: var(--fxa-muted) !important;
+    opacity: 1 !important;
+  }
+
+  button, [role="button"], input[type="submit"] {
+    border-color: var(--fxa-border) !important;
+  }
+
+  button:not([class*="primary"]):not([class*="Primary"]),
+  [role="button"]:not([class*="primary"]):not([class*="Primary"]) {
+    color: var(--fxa-text) !important;
+    background-color: var(--fxa-surface-raised) !important;
+  }
+
+  hr {
+    border-color: var(--fxa-border) !important;
+  }
+
+  [class*="error"], [class*="Error"] {
+    color: #ff9b9b !important;
+  }
+
+  ::selection {
+    color: #ffffff !important;
+    background: #365f9d !important;
+  }
+}
