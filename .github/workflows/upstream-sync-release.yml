@@ -1,0 +1,192 @@
+name: Sync Upstream & Build Release APKs
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/mozilla-firefox-sync
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-sync-release
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  TARGET_BRANCH: feature/mozilla-firefox-sync
+  UPSTREAM_REPOSITORY: https://github.com/abidhasansojib/modafox-browser.git
+
+jobs:
+  sync-upstream:
+    name: Merge upstream main safely
+    runs-on: ubuntu-latest
+    outputs:
+      build_sha: \${{ steps.sync.outputs.build_sha }}
+      upstream_sha: \${{ steps.sync.outputs.upstream_sha }}
+      changed: \${{ steps.sync.outputs.changed }}
+    steps:
+      - name: Checkout fork branch
+        uses: actions/checkout@v7
+        with:
+          ref: \${{ env.TARGET_BRANCH }}
+          fetch-depth: 0
+          token: \${{ secrets.GITHUB_TOKEN }}
+
+      - name: Fetch and merge upstream
+        id: sync
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream "$UPSTREAM_REPOSITORY"
+          git fetch --no-tags upstream main
+          git fetch origin "$TARGET_BRANCH"
+          git checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
+
+          UPSTREAM_SHA="$(git rev-parse upstream/main)"
+          echo "upstream_sha=$UPSTREAM_SHA" >> "$GITHUB_OUTPUT"
+
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Upstream is already contained in $TARGET_BRANCH."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Merging upstream main ($UPSTREAM_SHA) into $TARGET_BRANCH."
+            if ! git merge --no-edit --no-ff upstream/main; then
+              git merge --abort || true
+              echo "::error::Upstream merge conflict. No changes were pushed. Resolve the conflict on $TARGET_BRANCH, then rerun this workflow."
+              exit 1
+            fi
+            git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+          BUILD_SHA="$(git rev-parse HEAD)"
+          echo "build_sha=$BUILD_SHA" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Upstream sync"
+            echo "- Target branch: $TARGET_BRANCH"
+            echo "- Upstream main: $UPSTREAM_SHA"
+            echo "- Fork build commit: $BUILD_SHA"
+            echo "- Upstream changes merged: $(grep '^changed=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build-release:
+    name: Build signed Release APKs
+    needs: sync-upstream
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout synchronized source
+        uses: actions/checkout@v7
+        with:
+          ref: \${{ needs.sync-upstream.outputs.build_sha }}
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: "17"
+          distribution: temurin
+          cache: gradle
+
+      - name: Restore signing keystore
+        env:
+          BASE_64_SIGNING_KEY: \${{ secrets.BASE_64_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE_64_SIGNING_KEY" ]; then
+            echo "::error::Repository secret BASE_64_SIGNING_KEY is missing."
+            exit 1
+          fi
+          printf '%s' "$BASE_64_SIGNING_KEY" | tr -d '\n' | base64 --decode > app/release_keystore.jks
+          test -s app/release_keystore.jks
+
+      - name: Restore signing configuration
+        env:
+          LOCAL_PROPERTIES: \${{ secrets.LOCAL_PROPERTIES }}
+        run: |
+          set -euo pipefail
+          if [ -z "$LOCAL_PROPERTIES" ]; then
+            echo "::error::Repository secret LOCAL_PROPERTIES is missing."
+            exit 1
+          fi
+          printf '%s\n' "$LOCAL_PROPERTIES" > local.properties
+          for key in signingConfig.storePassword signingConfig.keyAlias signingConfig.keyPassword; do
+            if ! grep -q "^$key=" local.properties; then
+              echo "::error::LOCAL_PROPERTIES is missing $key."
+              exit 1
+            fi
+          done
+
+      - name: Provision Gradle wrapper
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          GRADLE_VERSION="$(grep -oP '(?<=gradle-)[0-9]+\.[0-9]+(\.[0-9]+)?(?=-bin\.zip)' gradle/wrapper/gradle-wrapper.properties)"
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            curl -fL -o /tmp/gradle-bin.zip "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip"
+            unzip -q /tmp/gradle-bin.zip -d /tmp/gradle-dist
+            cp gradle/wrapper/gradle-wrapper.properties /tmp/gradle-wrapper.properties.bak
+            "/tmp/gradle-dist/gradle-$GRADLE_VERSION/bin/gradle" wrapper --gradle-version "$GRADLE_VERSION" --distribution-type bin
+            cp /tmp/gradle-wrapper.properties.bak gradle/wrapper/gradle-wrapper.properties
+          fi
+
+      - name: Run unit tests
+        run: ./gradlew testGithubDebugUnitTest --no-daemon
+
+      - name: Build GitHub Release APKs
+        run: ./gradlew assembleGithubRelease --no-daemon
+
+      - name: Verify, rename and checksum signed APKs
+        id: apks
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC_DIR="app/build/outputs/apk/github/release"
+          OUT_DIR="app/build/outputs/apk/renamed"
+          mkdir -p "$OUT_DIR"
+
+          for arch in arm64-v8a armeabi-v7a x86_64 universal; do
+            matches=()
+            while IFS= read -r -d '' file; do matches+=("$file"); done < <(find "$SRC_DIR" -maxdepth 1 -type f -name "*$arch*.apk" -print0)
+            if [ "\${#matches[@]}" -ne 1 ]; then
+              echo "::error::Expected exactly one Release APK for $arch, found \${#matches[@]}."
+              find "$SRC_DIR" -maxdepth 1 -type f -print || true
+              exit 1
+            fi
+            if [[ "$(basename "\${matches[0]}")" == *unsigned* ]]; then
+              echo "::error::Unsigned APK detected for $arch. Check signing secrets."
+              exit 1
+            fi
+            cp "\${matches[0]}" "$OUT_DIR/ModaFox-release-$arch.apk"
+          done
+
+          (cd "$OUT_DIR" && sha256sum *.apk > SHA256SUMS.txt)
+          echo "apk_dir=$OUT_DIR" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Release APK artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ModaFox-release-\${{ github.run_number }}-\${{ needs.sync-upstream.outputs.build_sha }}
+          path: |
+            \${{ steps.apks.outputs.apk_dir }}/*.apk
+            \${{ steps.apks.outputs.apk_dir }}/SHA256SUMS.txt
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Build summary
+        run: |
+          {
+            echo "### Signed Release build complete"
+            echo "- Source commit: \${{ needs.sync-upstream.outputs.build_sha }}"
+            echo "- Upstream main: \${{ needs.sync-upstream.outputs.upstream_sha }}"
+            echo "- Upstream changes merged: \${{ needs.sync-upstream.outputs.changed }}"
+            echo "- Variant: githubRelease"
+            echo "- APKs: arm64-v8a, armeabi-v7a, x86_64, universal"
+            echo "- Artifact retention: 30 days"
+          } >> "$GITHUB_STEP_SUMMARY"
