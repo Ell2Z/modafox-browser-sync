@@ -396,9 +396,17 @@ class SyncLoginActivity : AppCompatActivity() {
 
     private fun reflectedProfileValue(profile: Any, vararg propertyNames: String): String? {
         val methods = profile.javaClass.methods
+        val fields = generateSequence(profile.javaClass) { it.superclass }.flatMap { it.declaredFields.asSequence() }
         return propertyNames.firstNotNullOfOrNull { property ->
             val getter = "get" + property.replaceFirstChar { it.uppercase() }
-            runCatching { methods.firstOrNull { it.name == getter && it.parameterCount == 0 }?.invoke(profile)?.toString() }.getOrNull()
+            runCatching {
+                methods.firstOrNull { it.name == getter && it.parameterCount == 0 }?.invoke(profile)?.toString()
+                    ?: methods.firstOrNull { it.name == property && it.parameterCount == 0 }?.invoke(profile)?.toString()
+                    ?: fields.firstOrNull { it.name.equals(property, ignoreCase = true) }?.let { field ->
+                        field.isAccessible = true
+                        field.get(profile)?.toString()
+                    }
+            }.getOrNull()?.takeIf { it.isNotBlank() && it != "null" }
         }
     }
 
