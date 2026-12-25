@@ -151,22 +151,20 @@ jobs:
           OUT_DIR="app/build/outputs/apk/renamed"
           mkdir -p "$OUT_DIR"
 
-          for arch in arm64-v8a armeabi-v7a x86_64 universal; do
-            matches=()
-            while IFS= read -r -d '' file; do matches+=("$file"); done < <(find "$SRC_DIR" -maxdepth 1 -type f -name "*$arch*.apk" -print0)
-            if [ "${#matches[@]}" -ne 1 ]; then
-              echo "::error::Expected exactly one Release APK for $arch, found ${#matches[@]}."
-              find "$SRC_DIR" -maxdepth 1 -type f -print || true
-              exit 1
-            fi
-            if [[ "$(basename "${matches[0]}")" == *unsigned* ]]; then
-              echo "::error::Unsigned APK detected for $arch. Check signing secrets."
-              exit 1
-            fi
-            cp "${matches[0]}" "$OUT_DIR/ModaFox-release-$arch.apk"
-          done
-
-          (cd "$OUT_DIR" && sha256sum *.apk > SHA256SUMS.txt)
+          arch="arm64-v8a"
+          matches=()
+          while IFS= read -r -d '' file; do matches+=("$file"); done < <(find "$SRC_DIR" -maxdepth 1 -type f -name "*$arch*.apk" -print0)
+          if [ "${#matches[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one Release APK for $arch, found ${#matches[@]}."
+            find "$SRC_DIR" -maxdepth 1 -type f -print || true
+            exit 1
+          fi
+          if [[ "$(basename "${matches[0]}")" == *unsigned* ]]; then
+            echo "::error::Unsigned APK detected for $arch. Check signing secrets."
+            exit 1
+          fi
+          cp "${matches[0]}" "$OUT_DIR/ModaFox-release-$arch.apk"
+          (cd "$OUT_DIR" && sha256sum "ModaFox-release-$arch.apk" > SHA256SUMS-arm64.txt)
           echo "apk_dir=$OUT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Upload Release APK artifacts
@@ -187,6 +185,28 @@ jobs:
             echo "- Upstream main: ${{ needs.sync-upstream.outputs.upstream_sha }}"
             echo "- Upstream changes merged: ${{ needs.sync-upstream.outputs.changed }}"
             echo "- Variant: githubRelease"
-            echo "- APKs: arm64-v8a, armeabi-v7a, x86_64, universal"
+            echo "- Published APK: arm64-v8a"
             echo "- Artifact retention: 30 days"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create GitHub Release (arm64)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: modafox-${{ github.run_number }}-${{ needs.sync-upstream.outputs.build_sha }}
+          name: ModaFox Android arm64 - Build ${{ github.run_number }}
+          target_commitish: ${{ needs.sync-upstream.outputs.build_sha }}
+          body: |
+            Automated signed arm64 release.
+
+            - Source commit: `${{ needs.sync-upstream.outputs.build_sha }}`
+            - Upstream main: `${{ needs.sync-upstream.outputs.upstream_sha }}`
+            - Upstream changes merged: `${{ needs.sync-upstream.outputs.changed }}`
+
+            This release was published automatically after successful unit tests,
+            signed APK build, and signature validation.
+          files: |
+            ${{ steps.apks.outputs.apk_dir }}/ModaFox-release-arm64-v8a.apk
+            ${{ steps.apks.outputs.apk_dir }}/SHA256SUMS-arm64.txt
+          draft: false
+          prerelease: false
+          make_latest: true
