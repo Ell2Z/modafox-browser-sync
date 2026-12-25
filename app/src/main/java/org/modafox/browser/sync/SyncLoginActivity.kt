@@ -242,8 +242,8 @@ class SyncLoginActivity : AppCompatActivity() {
                 buttonTintList = android.content.res.ColorStateList.valueOf(colors.primary.toArgb())
                 isChecked = enabledEngines[engine] ?: true
                 isEnabled = manager.supportedSyncEngines()?.contains(engine) == true
-                setPadding(0, dp(8), 0, dp(8))
-                minHeight = dp(56)
+                setPadding(0, dp(4), 0, dp(4))
+                minHeight = dp(48)
                 setOnCheckedChangeListener { _, checked ->
                     updateSyncEngine(engine, checked, this, storage)
                 }
@@ -273,7 +273,6 @@ class SyncLoginActivity : AppCompatActivity() {
         title: String,
         summary: String?,
         colors: org.modafox.browser.ui.theme.ModaFoxColors,
-        leading: String? = null,
         onClick: () -> Unit,
     ) = row().apply {
         gravity = Gravity.CENTER_VERTICAL
