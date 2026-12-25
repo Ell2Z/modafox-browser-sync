@@ -1727,7 +1727,7 @@ class ModaFoxWebView(
             session: GeckoSession,
             request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.LoginSaveOption>,
         ): GeckoResult<PromptResponse>? {
-            if (isPrivate || context !is Activity) {
+            if (isPrivate || (profileId != null && profileId != org.modafox.browser.profiles.WebProfiles.DEFAULT_ID) || context !is Activity) {
                 return GeckoResult.fromValue(request.dismiss())
             }
             val option = request.options.firstOrNull() ?: return GeckoResult.fromValue(request.dismiss())
@@ -1781,7 +1781,7 @@ class ModaFoxWebView(
             session: GeckoSession,
             request: GeckoSession.PromptDelegate.AutocompleteRequest<Autocomplete.CreditCardSaveOption>,
         ): GeckoResult<PromptResponse>? {
-            if (isPrivate || context !is Activity) return GeckoResult.fromValue(request.dismiss())
+            if (isPrivate || (profileId != null && profileId != org.modafox.browser.profiles.WebProfiles.DEFAULT_ID) || context !is Activity) return GeckoResult.fromValue(request.dismiss())
             val option = request.options.firstOrNull() ?: return GeckoResult.fromValue(request.dismiss())
             val number = option.value.number.orEmpty()
             val result = GeckoResult<PromptResponse>()
