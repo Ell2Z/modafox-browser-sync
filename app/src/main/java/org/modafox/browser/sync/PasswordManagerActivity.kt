@@ -192,47 +192,36 @@ class PasswordManagerActivity : AppCompatActivity() {
             .setTitle("已保存的登录信息")
             .setView(content)
             .setNeutralButton("显示密码", null)
-            .setNegativeButton("关闭", null)
+            .setNegativeButton("删除", null)
             .setPositiveButton("编辑", null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                 revealed = !revealed
-                password.text = if (revealed) "密码：${login.password}" else "密码：••••••••"
+                password.text = if (revealed) "密码：" + login.password else "密码：••••••••"
                 dialog.getButton(AlertDialog.BUTTON_NEUTRAL).text = if (revealed) "隐藏密码" else "显示密码"
             }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 dialog.dismiss()
                 showEditor(login)
             }
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+                AlertDialog.Builder(this)
+                    .setTitle("删除密码？")
+                    .setMessage("删除后会在下一次 Firefox Sync 时同步到其他设备。")
+                    .setNegativeButton("取消", null)
+                    .setPositiveButton("删除") { _, _ ->
+                        lifecycleScope.launch {
+                            runCatching { ModaFoxSync.loginsStorage().delete(login.guid) }
+                                .onSuccess { refresh() }
+                                .onFailure { showError(it) }
+                        }
+                    }.show()
+                dialog.dismiss()
+            }
         }
-        dialog.setOnDismissListener { }
         dialog.show()
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-            revealed = !revealed
-            password.text = if (revealed) "密码：${login.password}" else "密码：••••••••"
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).text = if (revealed) "隐藏密码" else "显示密码"
-        }
-        dialog.setButton(AlertDialog.BUTTON_NEUTRAL, if (revealed) "隐藏密码" else "显示密码", null as android.content.DialogInterface.OnClickListener?)
-        dialog.setButton(AlertDialog.BUTTON_POSITIVE, "编辑", null as android.content.DialogInterface.OnClickListener?)
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { dialog.dismiss(); showEditor(login) }
-        dialog.setButton(AlertDialog.BUTTON_NEGATIVE, "删除", null as android.content.DialogInterface.OnClickListener?)
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("删除密码？")
-                .setMessage("删除后会在下一次 Firefox Sync 时同步到其他设备。")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("删除") { _, _ ->
-                    lifecycleScope.launch {
-                        runCatching { ModaFoxSync.loginsStorage().delete(login.guid) }
-                            .onSuccess { refresh() }
-                            .onFailure { showError(it) }
-                    }
-                }.show()
-            dialog.dismiss()
-        }
     }
-
     private fun showEditor(existing: Login?) {
         val fields = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -293,7 +282,6 @@ class PasswordManagerActivity : AppCompatActivity() {
             }
         }
         dialog.show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { /* installed by onShow */ }
     }
 
     private fun normalizeOrigin(value: String): String? = runCatching {
