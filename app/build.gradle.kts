@@ -42,8 +42,8 @@ android {
         targetSdk = 37
         versionCode = ciVersionCode ?: 1070199
         versionName = ciVersionName ?: "1.7.1"
-        buildConfigField("String", "FXA_CLIENT_ID", "\\\"${fxaClientId}\\\"")
-        buildConfigField("String", "FXA_REDIRECT_URI", "\\\"${fxaRedirectUri}\\\"")
+        buildConfigField("String", "FXA_CLIENT_ID", fxaClientIdLiteral)
+        buildConfigField("String", "FXA_REDIRECT_URI", fxaRedirectUriLiteral)
     }
 
     val hasSigningConfig = localProperties.getProperty("signingConfig.storePassword") != null
