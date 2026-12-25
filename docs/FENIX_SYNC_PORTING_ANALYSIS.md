@@ -42,9 +42,14 @@ Fenix's BackgroundServices.kt follows the same pattern, but adds product-specifi
 
 ## OAuth configuration
 
-The upstream sample currently contains a sample OAuth client ID (3c49430b43dfba77) and a matching sample redirect URL. These are for the sample application and MUST NOT be copied into ModaFox.
+For the first integration pass, ModaFox uses the same public OAuth client ID and redirect URI currently configured by Firefox for Android (Fenix):
 
-ModaFox needs its own registered OAuth client ID and matching redirect URI. Keep the ID configurable through Gradle/BuildConfig and keep any confidential secret out of source control. Validate OAuth state on callback. Do not report login as functional until a real ModaFox client registration and redirect flow have been tested.
+- Client ID: `a2270f727f45f648`
+- Redirect URI: `urn:ietf:wg:oauth:2.0:oob:oauth-redirect-webchannel`
+
+This is an experimental compatibility choice, not an endorsement or guarantee from Mozilla that third-party browsers may reuse Fenix's OAuth client. ModaFox does not impersonate the Fenix package name or signing identity. The values remain overridable through Gradle properties `fxaClientId` / `fxaRedirectUri` or local.properties keys `fxa.clientId` / `fxa.redirectUri`, so a dedicated client can replace them without changing source code.
+
+The OAuth redirect is a WebChannel-style URI, not an ordinary HTTPS App Link. Follow the Android Components authentication feature's actual callback flow rather than inventing a deep-link intent filter. Login is not considered functional until authorization, callback/state validation, scoped-key retrieval, Sync token acquisition and a real sync have all been tested. Never place a confidential secret in source control.
 
 ## Dependency/version gate
 
@@ -63,7 +68,7 @@ I subsequently inspected the migrated source in mozilla-firefox/firefox (main), 
 
 The current Fenix BackgroundServices implementation confirms that sync is wired around PlacesHistoryStorage, PlacesBookmarksStorage, RemoteTabsStorage, SyncableLoginsStorage and AutofillCreditCardsAddressesStorage. It configures GlobalSyncableStoreProvider before creating/starting FxaAccountManager, selects supported SyncEngine values, registers observers, and enables device capabilities such as SEND_TAB and CLOSE_TABS. It also supports per-device sync and decoupled sync configuration. This is the current implementation pattern to follow, not the archived 2024 source snapshot.
 
-The current Fenix FxA server configuration uses a production Fenix OAuth client ID and redirect URI. Those credentials are specific to Fenix and MUST NOT be copied into ModaFox. The current official sync sample also has its own sample OAuth client ID; that must not be copied either.
+The current Fenix FxA server configuration uses client ID `a2270f727f45f648` and redirect URI `urn:ietf:wg:oauth:2.0:oob:oauth-redirect-webchannel`. The first ModaFox integration pass deliberately reuses these public configuration values as an experimental compatibility path. Mozilla does not document third-party reuse as supported, so server-side acceptance and long-term stability are not guaranteed. The official sync sample's separate sample client ID must not be used.
 
 ModaFox currently uses GeckoView 162.0.20261214154921, Kotlin Compose plugin 2.5.0, AGP 9.5.3 and minSdk 26, with the Mozilla Maven repository already configured. I have not yet verified the exact published Android Components version and transitive dependency compatibility against this app. Do not infer compatibility merely from a matching GeckoView version or a Maven version number. The next technical gate is to inspect current artifact metadata/POMs and compile a minimal dependency smoke test against ModaFox's Gradle setup.
 
@@ -116,3 +121,8 @@ The first implementation commit adds a pinned, coherent Android Components depen
 It also exposes optional Gradle properties `fxaClientId` and `fxaRedirectUri` as BuildConfig fields. Values may be supplied through Gradle properties or local.properties keys `fxa.clientId` and `fxa.redirectUri`; no Mozilla sample or Fenix client ID is embedded. Empty values intentionally mean that account sign-in must remain unavailable until ModaFox registers its own OAuth client.
 
 This is a dependency/configuration checkpoint, not a completed Sync feature. Next gates are resolving these exact artifacts in CI, then wiring the application-scoped account manager and verified OAuth callback. Native bookmark/history/profile integration and password autofill remain separate required work.
+
+
+## OAuth inheritance checkpoint (2026-12-25)
+
+ModaFox now defaults to the current Fenix OAuth client ID and its WebChannel redirect URI, while retaining Gradle/local.properties overrides. This removes the need to register a ModaFox OAuth client before attempting the first end-to-end login test. It does not establish Mozilla approval or guarantee that FxA accepts a third-party app using the Fenix client. No Fenix package/signature identity is spoofed. The next implementation task is to wire the official Android Components authentication entry point and its callback/state handling, then verify actual server acceptance.
