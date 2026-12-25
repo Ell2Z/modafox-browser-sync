@@ -3,12 +3,14 @@ package org.modafox.browser.sync
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.FrameLayout
+import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -18,29 +20,86 @@ import kotlinx.coroutines.launch
 import mozilla.components.service.fxa.FxaAuthData
 import mozilla.components.service.fxa.toAuthType
 
-/**
- * FxA sign-in surface based on the flow used by Mozilla's Android Components sync sample.
- * The callback is consumed in-app; it is never opened as a general browser URL.
- */
+/** Firefox Account sign-in and Sync controls. */
 class SyncLoginActivity : AppCompatActivity() {
-    private lateinit var webView: WebView
+    private var webView: WebView? = null
+    private lateinit var root: LinearLayout
     private lateinit var status: TextView
     private var callbackHandled = false
 
-    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 20, 20, 20)
+        }
+        status = TextView(this).apply { textSize = 15f }
+        root.addView(status, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        ))
+        setContentView(root)
 
+        lifecycleScope.launch {
+            runCatching { ModaFoxSync.start() }
+                .onSuccess {
+                    if (ModaFoxSync.isSignedIn()) showSignedIn()
+                    else beginSignIn()
+                }
+                .onFailure { showError("无法初始化 Firefox Sync：${it.message ?: it.javaClass.simpleName}") }
+        }
+    }
+
+    private fun showSignedIn() {
+        destroyWebView()
+        root.removeAllViews()
+        status = TextView(this).apply {
+            text = "已连接 Firefox 账户。书签、历史、密码、标签页和自动填充数据已加入同步队列。"
+            textSize = 16f
+            setPadding(0, 12, 0, 20)
+        }
+        root.addView(status)
+        root.addView(Button(this).apply {
+            text = "立即同步"
+            setOnClickListener {
+                isEnabled = false
+                lifecycleScope.launch {
+                    runCatching { ModaFoxSync.syncNow() }
+                        .onSuccess { status.text = "已提交同步请求。同步将在后台继续执行。" }
+                        .onFailure { status.text = "同步失败：${it.message ?: it.javaClass.simpleName}" }
+                    isEnabled = true
+                }
+            }
+        })
+        root.addView(Button(this).apply {
+            text = "退出 Firefox 账户"
+            setOnClickListener {
+                isEnabled = false
+                lifecycleScope.launch {
+                    runCatching { ModaFoxSync.logout() }
+                        .onSuccess { beginSignIn() }
+                        .onFailure { showError("退出登录失败：${it.message ?: it.javaClass.simpleName}") }
+                }
+            }
+        })
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun beginSignIn() {
+        destroyWebView()
+        root.removeAllViews()
         status = TextView(this).apply {
             text = "正在连接 Firefox 账户…"
             textSize = 15f
-            setPadding(24, 24, 24, 24)
+            setPadding(0, 8, 0, 12)
         }
-        webView = WebView(this).apply {
+        root.addView(status)
+        val browser = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = true
             CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             webViewClient = object : WebViewClient() {
                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                     super.onPageStarted(view, url, favicon)
@@ -57,45 +116,35 @@ class SyncLoginActivity : AppCompatActivity() {
                     url?.let(::consumeRedirect) ?: false
             }
         }
-        val root = FrameLayout(this)
-        root.addView(webView, FrameLayout.LayoutParams(
+        webView = browser
+        root.addView(browser, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT,
+            0,
+            1f,
         ))
-        root.addView(status, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-        ))
-        setContentView(root)
-
-        if (!ModaFoxSync.isConfigured()) {
-            fail("Firefox 账户配置缺失")
-            return
-        }
-
         lifecycleScope.launch {
             runCatching {
-                val manager = ModaFoxSync.start(this@SyncLoginActivity)
+                val manager = ModaFoxSync.start()
                 manager.beginAuthentication(
                     service = ModaFoxSync.SERVICE,
                     entrypoint = ModaFoxSync.EntryPoint.Settings,
                 )
             }.onSuccess { authUrl ->
                 if (authUrl.isNullOrBlank()) {
-                    fail("无法启动 Firefox 账户授权，请检查网络后重试")
+                    showError("无法启动 Firefox 账户授权，请检查网络后重试")
                 } else {
                     status.text = "请登录 Firefox 账户"
-                    webView.loadUrl(authUrl)
+                    browser.loadUrl(authUrl)
                 }
-            }.onFailure { error ->
-                fail("无法启动登录：${error.message ?: error.javaClass.simpleName}")
+            }.onFailure {
+                showError("无法启动登录：${it.message ?: it.javaClass.simpleName}")
             }
         }
     }
 
     private fun consumeRedirect(url: String): Boolean {
         val redirect = org.modafox.browser.BuildConfig.FXA_REDIRECT_URI
-        if (!url.startsWith(redirect)) return false
+        if (!url.startsWith("$redirect?") && !url.startsWith("$redirect&")) return false
         if (callbackHandled) return true
 
         val uri = runCatching { url.toUri() }.getOrNull() ?: return true
@@ -103,47 +152,48 @@ class SyncLoginActivity : AppCompatActivity() {
         val state = uri.getQueryParameter("state")
         val action = uri.getQueryParameter("action")
         if (code.isNullOrBlank() || state.isNullOrBlank() || action.isNullOrBlank()) {
-            fail("Firefox 账户返回了不完整的授权结果")
+            showError("Firefox 账户返回了不完整的授权结果")
             return true
         }
 
         callbackHandled = true
-        status.text = "正在验证授权…"
+        status.text = "正在验证授权并初始化同步…"
         lifecycleScope.launch {
             runCatching {
-                val manager = ModaFoxSync.accountManager(this@SyncLoginActivity)
-                manager.finishAuthentication(
+                ModaFoxSync.finishAuthentication(
                     FxaAuthData(
                         authType = action.toAuthType(),
                         code = code,
                         state = state,
                     ),
                 )
-                manager.authenticatedAccount()
-            }.onSuccess { account ->
-                if (account == null) {
-                    fail("授权未完成，请重新登录")
-                } else {
-                    setResult(RESULT_OK)
-                    finish()
-                }
-            }.onFailure { error ->
-                fail("授权验证失败：${error.message ?: error.javaClass.simpleName}")
+            }.onSuccess {
+                if (ModaFoxSync.isSignedIn()) showSignedIn()
+                else showError("授权未完成，请重新登录")
+            }.onFailure {
+                showError("授权验证失败：${it.message ?: it.javaClass.simpleName}")
             }
         }
         return true
     }
 
-    private fun fail(message: String) {
+    private fun showError(message: String) {
         status.text = message
         status.setOnClickListener { finish() }
     }
 
+    private fun destroyWebView() {
+        webView?.let {
+            it.stopLoading()
+            it.webViewClient = WebViewClient()
+            (it.parent as? ViewGroup)?.removeView(it)
+            it.destroy()
+        }
+        webView = null
+    }
+
     override fun onDestroy() {
-        webView.stopLoading()
-        webView.webViewClient = WebViewClient()
-        (webView.parent as? ViewGroup)?.removeView(webView)
-        webView.destroy()
+        destroyWebView()
         super.onDestroy()
     }
 }
