@@ -25,16 +25,16 @@ jobs:
     name: Merge upstream main safely
     runs-on: ubuntu-latest
     outputs:
-      build_sha: \${{ steps.sync.outputs.build_sha }}
-      upstream_sha: \${{ steps.sync.outputs.upstream_sha }}
-      changed: \${{ steps.sync.outputs.changed }}
+      build_sha: ${{ steps.sync.outputs.build_sha }}
+      upstream_sha: ${{ steps.sync.outputs.upstream_sha }}
+      changed: ${{ steps.sync.outputs.changed }}
     steps:
       - name: Checkout fork branch
         uses: actions/checkout@v7
         with:
-          ref: \${{ env.TARGET_BRANCH }}
+          ref: ${{ env.TARGET_BRANCH }}
           fetch-depth: 0
-          token: \${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Fetch and merge upstream
         id: sync
@@ -84,7 +84,7 @@ jobs:
       - name: Checkout synchronized source
         uses: actions/checkout@v7
         with:
-          ref: \${{ needs.sync-upstream.outputs.build_sha }}
+          ref: ${{ needs.sync-upstream.outputs.build_sha }}
           fetch-depth: 0
 
       - name: Set up JDK 17
@@ -96,7 +96,7 @@ jobs:
 
       - name: Restore signing keystore
         env:
-          BASE_64_SIGNING_KEY: \${{ secrets.BASE_64_SIGNING_KEY }}
+          BASE_64_SIGNING_KEY: ${{ secrets.BASE_64_SIGNING_KEY }}
         run: |
           set -euo pipefail
           if [ -z "$BASE_64_SIGNING_KEY" ]; then
@@ -108,7 +108,7 @@ jobs:
 
       - name: Restore signing configuration
         env:
-          LOCAL_PROPERTIES: \${{ secrets.LOCAL_PROPERTIES }}
+          LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
         run: |
           set -euo pipefail
           if [ -z "$LOCAL_PROPERTIES" ]; then
@@ -154,16 +154,16 @@ jobs:
           for arch in arm64-v8a armeabi-v7a x86_64 universal; do
             matches=()
             while IFS= read -r -d '' file; do matches+=("$file"); done < <(find "$SRC_DIR" -maxdepth 1 -type f -name "*$arch*.apk" -print0)
-            if [ "\${#matches[@]}" -ne 1 ]; then
-              echo "::error::Expected exactly one Release APK for $arch, found \${#matches[@]}."
+            if [ "${#matches[@]}" -ne 1 ]; then
+              echo "::error::Expected exactly one Release APK for $arch, found ${#matches[@]}."
               find "$SRC_DIR" -maxdepth 1 -type f -print || true
               exit 1
             fi
-            if [[ "$(basename "\${matches[0]}")" == *unsigned* ]]; then
+            if [[ "$(basename "${matches[0]}")" == *unsigned* ]]; then
               echo "::error::Unsigned APK detected for $arch. Check signing secrets."
               exit 1
             fi
-            cp "\${matches[0]}" "$OUT_DIR/ModaFox-release-$arch.apk"
+            cp "${matches[0]}" "$OUT_DIR/ModaFox-release-$arch.apk"
           done
 
           (cd "$OUT_DIR" && sha256sum *.apk > SHA256SUMS.txt)
@@ -172,10 +172,10 @@ jobs:
       - name: Upload Release APK artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: ModaFox-release-\${{ github.run_number }}-\${{ needs.sync-upstream.outputs.build_sha }}
+          name: ModaFox-release-${{ github.run_number }}-${{ needs.sync-upstream.outputs.build_sha }}
           path: |
-            \${{ steps.apks.outputs.apk_dir }}/*.apk
-            \${{ steps.apks.outputs.apk_dir }}/SHA256SUMS.txt
+            ${{ steps.apks.outputs.apk_dir }}/*.apk
+            ${{ steps.apks.outputs.apk_dir }}/SHA256SUMS.txt
           retention-days: 30
           if-no-files-found: error
 
@@ -183,9 +183,9 @@ jobs:
         run: |
           {
             echo "### Signed Release build complete"
-            echo "- Source commit: \${{ needs.sync-upstream.outputs.build_sha }}"
-            echo "- Upstream main: \${{ needs.sync-upstream.outputs.upstream_sha }}"
-            echo "- Upstream changes merged: \${{ needs.sync-upstream.outputs.changed }}"
+            echo "- Source commit: ${{ needs.sync-upstream.outputs.build_sha }}"
+            echo "- Upstream main: ${{ needs.sync-upstream.outputs.upstream_sha }}"
+            echo "- Upstream changes merged: ${{ needs.sync-upstream.outputs.changed }}"
             echo "- Variant: githubRelease"
             echo "- APKs: arm64-v8a, armeabi-v7a, x86_64, universal"
             echo "- Artifact retention: 30 days"
