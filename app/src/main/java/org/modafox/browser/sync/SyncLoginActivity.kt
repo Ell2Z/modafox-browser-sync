@@ -280,15 +280,13 @@ class SyncLoginActivity : AppCompatActivity() {
         minimumHeight = dp(if (summary == null) 52 else 64)
         isClickable = true
         isFocusable = true
-        if (leading != null) {
-            addView(text(leading, 24, colors.primary.toArgb()).apply { gravity = Gravity.CENTER },
-                LinearLayout.LayoutParams(dp(44), dp(48)).apply { marginEnd = dp(12) })
-        }
         addView(column().apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(text(title, 16, colors.onSurface.toArgb()))
             summary?.let {
-                addView(text(it, 14, colors.secondaryText.toArgb()).apply { setPadding(0, dp(4), 0, 0) })
+                val summaryView = text(it, 14, colors.secondaryText.toArgb()).apply { setPadding(0, dp(3), 0, 0) }
+                if (title == "设备名称") deviceNameSummary = summaryView
+                addView(summaryView)
             }
         }, LinearLayout.LayoutParams(0, -2, 1f))
         setOnClickListener { onClick() }
@@ -321,6 +319,11 @@ class SyncLoginActivity : AppCompatActivity() {
         runCatching {
             org.modafox.browser.browser.webview.ModaFoxGecko.init(this)
             val runtime = org.modafox.browser.browser.webview.ModaFoxGecko.runtime
+            org.mozilla.geckoview.GeckoPreferenceController.setGeckoPref(
+                "layout.css.prefers-color-scheme.content-override",
+                if (modaFoxColors.isLight) 0 else 1,
+                org.mozilla.geckoview.GeckoPreferenceController.PREF_BRANCH_USER,
+            )
             val nativeSession = GeckoSession()
             val engineSession = GeckoEngineSession(runtime = runtime, geckoSessionProvider = { nativeSession })
             val engine = GeckoEngine(this, runtime = runtime)
@@ -448,6 +451,46 @@ class SyncLoginActivity : AppCompatActivity() {
         }
     }
 
+    private fun showDeviceNameDialog() {
+        val input = android.widget.EditText(this).apply {
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            setText(getSharedPreferences("modafox_sync", MODE_PRIVATE)
+                .getString(ModaFoxSync.PREF_DEVICE_NAME, "ModaFox Android") ?: "ModaFox Android")
+            setSelection(text.length)
+        }
+        val container = FrameLayout(this).apply {
+            setPadding(dp(24), dp(8), dp(24), 0)
+            addView(input, FrameLayout.LayoutParams(-1, -2))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("设备名称")
+            .setMessage("此名称会显示在其他 Firefox 设备的同步列表中。")
+            .setView(container)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val name = input.text.toString().trim()
+                if (name.isBlank() || name.length > 50) {
+                    input.error = "请输入 1–50 个字符"
+                    return@setOnClickListener
+                }
+                dialog.dismiss()
+                lifecycleScope.launch {
+                    runCatching { ModaFoxSync.updateDeviceName(this@SyncLoginActivity, name) }
+                        .onSuccess {
+                            deviceNameSummary?.text = name
+                            showMessageDialog("设备名称已更新", "新名称将在 Firefox Sync 设备列表中生效。")
+                        }
+                        .onFailure { showMessageDialog("更新失败", it.message ?: it.javaClass.simpleName) }
+                }
+            }
+        }
+        dialog.show()
+    }
+
     private fun updateSyncEngine(
         engine: SyncEngine,
         enabled: Boolean,
@@ -558,6 +601,12 @@ class SyncLoginActivity : AppCompatActivity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private fun stopAuthFlow() {
+        runCatching {
+            org.mozilla.geckoview.GeckoPreferenceController.clearGeckoUserPref(
+                "layout.css.prefers-color-scheme.content-override"
+            )
+        }
+        authCompletionPending = false
         webChannelFeature?.stop()
         webChannelFeature = null
         authView?.let { view ->
