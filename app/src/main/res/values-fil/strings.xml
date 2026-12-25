@@ -2329,4 +2329,6 @@
     <string name="backup_installing_extensions_wait">Ini-install ang mga extension…</string>
     <string name="backup_export_auth_title">Kumpirmahin ang Export</string>
     <string name="backup_export_auth_subtitle">I-verify ang iyong pagkakakilanlan upang i-export ang data ng browser</string>
+    <string name="sync_settings_title">Firefox Sync</string>
+    <string name="sync_settings_summary">Mag-sign in sa iyong Firefox Account</string>
 </resources>
