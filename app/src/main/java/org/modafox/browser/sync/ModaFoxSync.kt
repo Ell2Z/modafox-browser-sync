@@ -57,6 +57,7 @@ object ModaFoxSync {
 
     @Volatile private var appContext: Context? = null
     @Volatile private var manager: FxaAccountManager? = null
+    @Volatile private var fxaServerConfig: ServerConfig? = null
     @Volatile private var history: PlacesHistoryStorage? = null
     @Volatile private var bookmarks: PlacesBookmarksStorage? = null
     @Volatile private var logins: SyncableLoginsStorage? = null
@@ -80,6 +81,11 @@ object ModaFoxSync {
             RustHttpConfig.setClient(lazy { HttpUrlConnectionClient() })
             appContext = app
             configureStores(app)
+            fxaServerConfig = ServerConfig(
+                FxaServer.Release,
+                BuildConfigValues.clientId,
+                BuildConfigValues.redirectUri,
+            )
             manager = createAccountManager(app)
         }
         scope.launch {
@@ -118,11 +124,7 @@ object ModaFoxSync {
 
     private fun createAccountManager(context: Context) = FxaAccountManager(
         context,
-        ServerConfig(
-            FxaServer.Release,
-            BuildConfigValues.clientId,
-            BuildConfigValues.redirectUri,
-        ),
+        requireNotNull(fxaServerConfig),
         DeviceConfig(
             name = DEVICE_NAME,
             type = DeviceType.MOBILE,
@@ -157,6 +159,8 @@ object ModaFoxSync {
         )
         return accountManager
     }
+
+    fun serverConfig(): ServerConfig = requireNotNull(fxaServerConfig)
 
     fun accountManager(context: Context): FxaAccountManager {
         if (manager == null) initialize(context)
