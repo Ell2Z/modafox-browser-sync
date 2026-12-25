@@ -5,13 +5,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 enum class AppearanceDialog {
-    THEME, ACCENT, SURFACE_INTENSITY, ADDRESS_BAR_POSITION, SCROLL_HIDE_MODE
+    THEME, ACCENT, SURFACE_INTENSITY, WEBSITE_APPEARANCE, ADDRESS_BAR_POSITION, SCROLL_HIDE_MODE
 }
 
 class AppearanceUiState(
     initialTheme: String,
     initialAccent: String,
     initialIntensity: String,
+    initialWebsiteAppearance: String,
     initialScrollHideMode: String,
     initialAddressBarPosition: String,
     initialHideStatusBar: Boolean,
@@ -21,6 +22,7 @@ class AppearanceUiState(
     var theme by mutableStateOf(initialTheme)
     var accent by mutableStateOf(initialAccent)
     var intensity by mutableStateOf(initialIntensity)
+    var websiteAppearance by mutableStateOf(initialWebsiteAppearance)
 
     var scrollHideMode by mutableStateOf(initialScrollHideMode)
     var addressBarPosition by mutableStateOf(initialAddressBarPosition)
