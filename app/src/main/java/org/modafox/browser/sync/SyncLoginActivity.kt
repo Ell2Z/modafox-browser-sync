@@ -171,10 +171,7 @@ class SyncLoginActivity : AppCompatActivity() {
                 store = store,
                 accountManager = manager,
                 serverConfig = ModaFoxSync.serverConfig(),
-                fxaCapabilities = setOf(
-                    FxaCapability.ChooseWhatToSync,
-                    FxaCapability.PairingV2,
-                ),
+                fxaCapabilities = setOf(FxaCapability.ChooseWhatToSync),
                 onCommandExecuted = {
                     lifecycleScope.launch {
                         if (manager.authenticatedAccount() != null) showSignedIn()
