@@ -19,7 +19,6 @@ import mozilla.components.browser.storage.sync.TabEntry
 import mozilla.components.concept.base.crash.Breadcrumb
 import mozilla.components.concept.base.crash.CrashReporting
 import mozilla.components.concept.fxa.FxaService
-import mozilla.components.concept.sync.DeviceCapability
 import mozilla.components.concept.sync.DeviceConfig
 import mozilla.components.concept.sync.DeviceType
 import mozilla.components.concept.sync.FxAEntryPoint
@@ -128,7 +127,7 @@ object ModaFoxSync {
         DeviceConfig(
             name = DEVICE_NAME,
             type = DeviceType.MOBILE,
-            capabilities = setOf(DeviceCapability.SEND_TAB, DeviceCapability.CLOSE_TABS),
+            capabilities = emptySet(),
             secureStateAtRest = true,
         ),
         SyncConfig(
