@@ -43,6 +43,8 @@ import mozilla.components.service.fxa.sync.SyncReason
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 import java.util.UUID
+import android.content.Intent
+import org.modafox.browser.customtab.CustomTabActivity
 
 /** Firefox Account sign-in and Sync dashboard. */
 class SyncLoginActivity : AppCompatActivity() {
@@ -59,6 +61,7 @@ class SyncLoginActivity : AppCompatActivity() {
 
     private companion object {
         const val QR_CAMERA_PERMISSION_REQUEST_CODE = 1
+        const val FXA_CUSTOM_TAB_REQUEST_CODE = 42
     }
 
     private val modaFoxColors get(): org.modafox.browser.ui.theme.ModaFoxColors {
@@ -171,6 +174,10 @@ class SyncLoginActivity : AppCompatActivity() {
                     MainActivity.OPEN_TARGET_NEW_TAB,
                 ))
             }.onFailure { showMessageDialog("无法在 ModaFox 中打开账户设置", it.message ?: "请稍后重试") }
+        })
+        content.addView(settingDivider(colors.divider.toArgb()))
+        content.addView(settingRow("密码管理器", "查看、添加、编辑和删除已保存的网站密码", colors) {
+            startActivity(Intent(this, PasswordManagerActivity::class.java))
         })
         content.addView(settingDivider(colors.divider.toArgb()))
 
@@ -443,85 +450,46 @@ class SyncLoginActivity : AppCompatActivity() {
         qrFeature?.let { it.stop(); it.onBackPressed() }
         qrFeature = null
         stopAuthFlow()
-        runCatching {
-            org.modafox.browser.browser.webview.ModaFoxGecko.init(this)
-            val runtime = org.modafox.browser.browser.webview.ModaFoxGecko.runtime
-            val nativeSession = GeckoSession()
-            val engineSession = GeckoEngineSession(runtime = runtime, geckoSessionProvider = { nativeSession })
-            val engine = GeckoEngine(this, runtime = runtime)
-            val tabId = UUID.randomUUID().toString()
-            val tab = createTab(url = "about:blank", id = tabId, engineSession = engineSession)
-            val store = BrowserStore(initialState = BrowserState(tabs = listOf(tab), selectedTabId = tabId))
-            val webChannel = FxaWebChannelFeature(
-                customTabSessionId = null,
-                runtime = engine,
-                store = store,
-                accountManager = manager,
-                serverConfig = ModaFoxSync.serverConfig(),
-                fxaCapabilities = setOf(FxaCapability.ChooseWhatToSync),
-                onCommandExecuted = {
-                    if (!authCompletionPending) {
-                        authCompletionPending = true
-                        lifecycleScope.launch {
-                            repeat(40) {
-                                if (manager.authenticatedAccount() != null) {
-                                    ModaFoxSync.onAuthenticationCompleted()
-                                    showSignedIn()
-                                    return@launch
-                                }
-                                kotlinx.coroutines.delay(500L)
-                            }
-                            authCompletionPending = false
-                        }
-                    }
-                },
-            )
-            val view = GeckoView(this).apply {
-                setSession(nativeSession)
-                setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                ViewCompat.setOnApplyWindowInsetsListener(this) { target, insets ->
-                    val bars = insets.getInsets(
-                        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-                    )
-                    target.setPadding(0, bars.top, 0, bars.bottom)
-                    insets
-                }
-                ViewCompat.requestApplyInsets(this)
-            }
-            // Keep the authentication session on the same runtime extension lifecycle
-            // as normal tabs, while retaining a dedicated GeckoSession for FxA.
-            org.modafox.browser.extensions.ModaFoxExtensions.onSessionCreated(nativeSession)
-            org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(nativeSession)
-            authSession = nativeSession
-            authEngineSession = engineSession
-            browserStore = store
-            authView = view
-            webChannelFeature = webChannel
-            webChannel.start()
-            setContentView(view)
-            lifecycleScope.launch {
-                runCatching {
-                    manager.beginAuthentication(
-                        pairingUrl = pairingUrl,
-                        service = ModaFoxSync.SERVICE,
-                        entrypoint = ModaFoxSync.EntryPoint.Settings,
-                        authScopes = if (pairingUrl == null) {
-                            setOf(SCOPE_PROFILE, SCOPE_SYNC)
-                        } else {
-                            setOf(SCOPE_PROFILE, SCOPE_SYNC, SCOPE_SESSION)
-                        },
-                    )
-                }.onSuccess { authUrl ->
-                    if (authUrl.isNullOrBlank()) {
-                        showError("无法启动 Firefox 账户授权，请检查网络后重试")
+        lifecycleScope.launch {
+            runCatching {
+                manager.beginAuthentication(
+                    pairingUrl = pairingUrl,
+                    service = ModaFoxSync.SERVICE,
+                    entrypoint = ModaFoxSync.EntryPoint.Settings,
+                    authScopes = if (pairingUrl == null) {
+                        setOf(SCOPE_PROFILE, SCOPE_SYNC)
                     } else {
-                        nativeSession.loadUri(authUrl)
-                    }
-                }.onFailure {
-                    showError("无法启动登录：${it.message ?: it.javaClass.simpleName}")
+                        setOf(SCOPE_PROFILE, SCOPE_SYNC, SCOPE_SESSION)
+                    },
+                )
+            }.onSuccess { authUrl ->
+                if (authUrl.isNullOrBlank()) {
+                    showError("无法启动 Firefox 账户授权，请检查网络后重试")
+                } else {
+                    val intent = Intent(this@SyncLoginActivity, CustomTabActivity::class.java)
+                        .setData(android.net.Uri.parse(authUrl))
+                        .putExtra(CustomTabActivity.EXTRA_FXA_AUTH, true)
+                    startActivityForResult(intent, FXA_CUSTOM_TAB_REQUEST_CODE)
                 }
+            }.onFailure {
+                showError("无法启动登录：${it.message ?: it.javaClass.simpleName}")
             }
-        }.onFailure { showError("无法创建 Firefox 安全登录页面：${it.message ?: it.javaClass.simpleName}") }
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != FXA_CUSTOM_TAB_REQUEST_CODE || resultCode != RESULT_OK) return
+        val manager = accountManager ?: return
+        lifecycleScope.launch {
+            if (manager.authenticatedAccount() != null) {
+                ModaFoxSync.onAuthenticationCompleted()
+                showSignedIn()
+            } else {
+                showError("Firefox 账户授权尚未完成，请重试")
+            }
+        }
     }
 
     private fun showRemoteTabs() {
