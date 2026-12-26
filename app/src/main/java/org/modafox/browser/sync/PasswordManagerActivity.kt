@@ -56,7 +56,7 @@ class PasswordManagerActivity : AppCompatActivity() {
         root.addView(header)
         search = EditText(this).apply {
             hint = getString(org.modafox.browser.R.string.password_manager_search)
-            singleLine = true
+            setSingleLine(true)
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = renderList()
