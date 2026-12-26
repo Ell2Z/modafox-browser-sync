@@ -530,8 +530,12 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             setIntent(android.content.Intent())
             val restored = restoreTabs()
             if (urls.isNotEmpty()) {
-                openUrlsFromLibrary(urls, target)
-                if (fxaAuth) window.decorView.post { attachFxaWebChannelToActiveTab() }
+                if (fxaAuth) {
+                    openNewTab(isIncognito = false, url = "about:blank", skipInitialAppPrompt = true)
+                    window.decorView.post { attachFxaWebChannelToActiveTab(urls.first()) }
+                } else {
+                    openUrlsFromLibrary(urls, target)
+                }
             } else if (!restored) {
                 openNewTab(isIncognito = false, url = getHomepageUrl(false))
             }
@@ -676,8 +680,12 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             val fxaAuth = intent.getBooleanExtra(org.modafox.browser.customtab.CustomTabActivity.EXTRA_FXA_AUTH, false)
             setIntent(android.content.Intent())
             if (urls.isNotEmpty()) {
-                openUrlsFromLibrary(urls, target)
-                if (fxaAuth) window.decorView.post { attachFxaWebChannelToActiveTab() }
+                if (fxaAuth) {
+                    openNewTab(isIncognito = false, url = "about:blank", skipInitialAppPrompt = true)
+                    window.decorView.post { attachFxaWebChannelToActiveTab(urls.first()) }
+                } else {
+                    openUrlsFromLibrary(urls, target)
+                }
             }
             return
         }
@@ -1765,11 +1773,11 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
     }
 
-    private fun attachFxaWebChannelToActiveTab(attempt: Int = 0) {
+    private fun attachFxaWebChannelToActiveTab(authUrl: String, attempt: Int = 0) {
         if (isFinishing || isDestroyed) return
         val view = tabManager.activeTab?.webView
         if (view == null || !view.session.isOpen) {
-            if (attempt < 40) window.decorView.postDelayed({ attachFxaWebChannelToActiveTab(attempt + 1) }, 200L)
+            if (attempt < 40) window.decorView.postDelayed({ attachFxaWebChannelToActiveTab(authUrl, attempt + 1) }, 200L)
             return
         }
         runCatching {
@@ -1821,6 +1829,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             ).also {
                 fxaWebChannelFeature = it
                 it.start()
+                view.loadUrl(authUrl)
             }
         }.onFailure {
             Toast.makeText(this, "无法在浏览器标签页中继续 Firefox 账户授权：${it.message ?: it.javaClass.simpleName}", Toast.LENGTH_LONG).show()
