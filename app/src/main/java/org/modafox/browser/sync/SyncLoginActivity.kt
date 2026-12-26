@@ -121,8 +121,22 @@ class SyncLoginActivity : AppCompatActivity() {
     private var accountEmailView: TextView? = null
     private var deviceNameSummary: TextView? = null
     private var authCompletionPending = false
+    private var signedInUiVisible = false
+
+    override fun onResume() {
+        super.onResume()
+        val manager = accountManager ?: return
+        if (signedInUiVisible) return
+        lifecycleScope.launch {
+            if (!isFinishing && manager.authenticatedAccount() != null) {
+                ModaFoxSync.onAuthenticationCompleted()
+                showSignedIn()
+            }
+        }
+    }
 
     private fun showSignedIn() {
+        signedInUiVisible = true
         stopAuthFlow()
         setContentView(root)
         root.removeAllViews()
@@ -304,6 +318,7 @@ class SyncLoginActivity : AppCompatActivity() {
      * FxaAccountManager + FxaWebChannelFeature flow below.
      */
     private fun showSignInOptions(manager: FxaAccountManager) {
+        signedInUiVisible = false
         stopAuthFlow()
         setContentView(root)
         root.removeAllViews()
