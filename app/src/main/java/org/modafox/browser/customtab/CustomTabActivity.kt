@@ -471,7 +471,8 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         val open = MainActivity.createOpenUrlsIntent(
             this,
             listOf(url),
-            MainActivity.OPEN_TARGET_NEW_TAB
+            MainActivity.OPEN_TARGET_NEW_TAB,
+            fxaAuth = intent.getBooleanExtra(EXTRA_FXA_AUTH, false)
         )
         runQuietly { startActivity(open) }
     }
