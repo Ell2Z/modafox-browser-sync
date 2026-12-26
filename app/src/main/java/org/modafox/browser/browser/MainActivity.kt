@@ -97,13 +97,15 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         fun createOpenUrlsIntent(
             context: android.content.Context,
             urls: List<String>,
-            target: String = OPEN_TARGET_CURRENT
+            target: String = OPEN_TARGET_CURRENT,
+            fxaAuth: Boolean = false
         ): android.content.Intent = android.content.Intent(context, MainActivity::class.java).apply {
             action = ACTION_OPEN_URLS
             addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
             putExtra(EXTRA_INTERNAL_TOKEN, INTERNAL_LAUNCH_TOKEN)
             putStringArrayListExtra(EXTRA_OPEN_URLS, ArrayList(urls))
             putExtra(EXTRA_OPEN_TARGET, target)
+            if (fxaAuth) putExtra(org.modafox.browser.customtab.CustomTabActivity.EXTRA_FXA_AUTH, true)
         }
     }
 
@@ -128,6 +130,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     internal var pendingLockedIncognitoTask: (() -> Unit)? = null
     internal var deferredTabRestore: DeferredTabRestore? = null
     private var initialResumePending = true
+    private var fxaWebChannelFeature: mozilla.components.feature.accounts.FxaWebChannelFeature? = null
+    private var fxaAuthCompletionPending = false
 
     internal val uiState = MainUiState()
 
@@ -522,10 +526,12 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         if (isOpenUrls) {
             val urls = extractOpenUrls(intent)
             val target = intent.getStringExtra(EXTRA_OPEN_TARGET) ?: OPEN_TARGET_CURRENT
+            val fxaAuth = intent.getBooleanExtra(org.modafox.browser.customtab.CustomTabActivity.EXTRA_FXA_AUTH, false)
             setIntent(android.content.Intent())
             val restored = restoreTabs()
             if (urls.isNotEmpty()) {
                 openUrlsFromLibrary(urls, target)
+                if (fxaAuth) window.decorView.post { attachFxaWebChannelToActiveTab() }
             } else if (!restored) {
                 openNewTab(isIncognito = false, url = getHomepageUrl(false))
             }
@@ -667,8 +673,12 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         if (trustedInternal && intent.action == ACTION_OPEN_URLS) {
             val urls = extractOpenUrls(intent)
             val target = intent.getStringExtra(EXTRA_OPEN_TARGET) ?: OPEN_TARGET_CURRENT
+            val fxaAuth = intent.getBooleanExtra(org.modafox.browser.customtab.CustomTabActivity.EXTRA_FXA_AUTH, false)
             setIntent(android.content.Intent())
-            if (urls.isNotEmpty()) openUrlsFromLibrary(urls, target)
+            if (urls.isNotEmpty()) {
+                openUrlsFromLibrary(urls, target)
+                if (fxaAuth) window.decorView.post { attachFxaWebChannelToActiveTab() }
+            }
             return
         }
         if (trustedInternal && intent.action == ACTION_SHOW_QR_CODE) {
@@ -919,6 +929,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         org.modafox.browser.browser.webview.ModaFoxGecko.main.removeCallbacks(deepBackgroundTrim)
         if (isFinishing) org.modafox.browser.profiles.ProfileWiper.purgeTemporary(this, synchronous = false)
         releaseVideoPipReceiver()
+        fxaWebChannelFeature?.stop()
+        fxaWebChannelFeature = null
         teardownExtensions()
         teardownTranslations()
         prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
@@ -1750,6 +1762,68 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                     openNewTab(isIncognito = false, url = firstUrl, skipInitialAppPrompt = true)
                 }
             }
+        }
+    }
+
+    private fun attachFxaWebChannelToActiveTab(attempt: Int = 0) {
+        if (isFinishing || isDestroyed) return
+        val view = tabManager.activeTab?.webView
+        if (view == null || !view.session.isOpen) {
+            if (attempt < 40) window.decorView.postDelayed({ attachFxaWebChannelToActiveTab(attempt + 1) }, 200L)
+            return
+        }
+        runCatching {
+            fxaWebChannelFeature?.stop()
+            val manager = org.modafox.browser.sync.ModaFoxSync.accountManager(this)
+            val runtime = ModaFoxGecko.runtime
+            val engineSession = mozilla.components.browser.engine.gecko.GeckoEngineSession(
+                runtime = runtime,
+                geckoSessionProvider = { view.session },
+                openGeckoSession = false
+            )
+            val engine = mozilla.components.browser.engine.gecko.GeckoEngine(this, runtime = runtime)
+            val tabId = java.util.UUID.randomUUID().toString()
+            val tab = mozilla.components.browser.state.state.createTab(
+                url = view.url ?: "about:blank",
+                id = tabId,
+                engineSession = engineSession
+            )
+            val store = mozilla.components.browser.state.store.BrowserStore(
+                initialState = mozilla.components.browser.state.state.BrowserState(
+                    tabs = listOf(tab),
+                    selectedTabId = tabId
+                )
+            )
+            mozilla.components.feature.accounts.FxaWebChannelFeature(
+                customTabSessionId = null,
+                runtime = engine,
+                store = store,
+                accountManager = manager,
+                serverConfig = org.modafox.browser.sync.ModaFoxSync.serverConfig(),
+                fxaCapabilities = setOf(mozilla.components.feature.accounts.FxaCapability.ChooseWhatToSync),
+                onCommandExecuted = {
+                    if (!fxaAuthCompletionPending) {
+                        fxaAuthCompletionPending = true
+                        lifecycleScope.launch {
+                            repeat(40) {
+                                if (manager.authenticatedAccount() != null) {
+                                    org.modafox.browser.sync.ModaFoxSync.onAuthenticationCompleted()
+                                    fxaWebChannelFeature?.stop()
+                                    fxaWebChannelFeature = null
+                                    return@launch
+                                }
+                                kotlinx.coroutines.delay(500L)
+                            }
+                            fxaAuthCompletionPending = false
+                        }
+                    }
+                }
+            ).also {
+                fxaWebChannelFeature = it
+                it.start()
+            }
+        }.onFailure {
+            Toast.makeText(this, "无法在浏览器标签页中继续 Firefox 账户授权：${it.message ?: it.javaClass.simpleName}", Toast.LENGTH_LONG).show()
         }
     }
 
