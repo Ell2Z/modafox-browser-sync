@@ -350,6 +350,7 @@ class SyncLoginActivity : AppCompatActivity() {
         content.addView(settingRow("本地密码管理器", "无需登录 Firefox 账户，也可以管理此设备保存的密码", modaFoxColors) {
             startActivity(Intent(this, PasswordManagerActivity::class.java))
         })
+    }
 
     @Suppress("DEPRECATION")
     private fun showQrScanner(manager: FxaAccountManager) {
