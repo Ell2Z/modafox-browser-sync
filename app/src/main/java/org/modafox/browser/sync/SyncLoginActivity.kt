@@ -342,7 +342,14 @@ class SyncLoginActivity : AppCompatActivity() {
             addView(actionButton("使用邮箱继续", false) { beginSignIn(manager) },
                 LinearLayout.LayoutParams(-1, dp(48)))
         })
-    }
+        content.addView(settingDivider(dividerColor).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply {
+                topMargin = dp(18); bottomMargin = dp(8)
+            }
+        })
+        content.addView(settingRow("本地密码管理器", "无需登录 Firefox 账户，也可以管理此设备保存的密码", modaFoxColors) {
+            startActivity(Intent(this, PasswordManagerActivity::class.java))
+        })
 
     @Suppress("DEPRECATION")
     private fun showQrScanner(manager: FxaAccountManager) {
