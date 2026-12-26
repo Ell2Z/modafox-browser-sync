@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DesktopWindows
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
@@ -68,6 +69,10 @@ import java.util.UUID
 import org.modafox.browser.R
 import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.browser.MainActivity
+import org.modafox.browser.browser.menu.ExtensionsMenuPanel
+import org.modafox.browser.extensions.ExtensionHost
+import org.modafox.browser.extensions.ExtensionsActivity
+import org.modafox.browser.extensions.ModaFoxExtensions
 import org.modafox.browser.browser.delegates.DownloadFolderPickerHost
 import org.modafox.browser.browser.delegates.applyWebDarkMode
 import org.modafox.browser.browser.delegates.downloadFolderPickerIntent
@@ -110,6 +115,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     private var pageTitle by mutableStateOf("")
     private var pageUrl by mutableStateOf("")
     private var pageProgress by mutableIntStateOf(0)
+    private var extensionsExpanded by mutableStateOf(false)
     private var isDesktopMode by mutableStateOf(false)
     private var preDesktopUrl: String? = null
     private var desktopReloadHost: String? = null
@@ -150,6 +156,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         val theme = prefs.getString("app_theme", "system") ?: "system"
         val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
         val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
+        val toolbarAtBottom = prefs.getString("address_bar_position", "top") == "bottom"
 
         val view = ModaFoxWebView(this)
         view.settings.javaScriptEnabled = prefs.getBoolean("javascript_enabled", true)
@@ -219,10 +226,74 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                             .then(if (isFullscreen) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))
                     ) {
                         if (!isFullscreen) {
+                            if (!toolbarAtBottom) {
+                                CustomTabBar(
+                                    title = pageTitle,
+                                    url = pageUrl,
+                                    isDesktopMode = isDesktopMode,
+                                    extensionsExpanded = extensionsExpanded,
+                                    onToggleExtensions = { extensionsExpanded = !extensionsExpanded },
+                                    onClose = { finish() },
+                                    onShare = { shareCurrent() },
+                                    onCopy = { copyCurrent() },
+                                    onDesktopMode = { toggleDesktopMode() },
+                                    onOpenInModaFox = { openInModaFox() }
+                                )
+                                ExtensionsMenuPanel(
+                                    expanded = extensionsExpanded,
+                                    onExtensionClick = { id, actionable ->
+                                        extensionsExpanded = false
+                                        if (actionable) ModaFoxExtensions.clickAction(id)
+                                        else ExtensionsActivity.launch(this@CustomTabActivity, id)
+                                    },
+                                    onExtensionSettings = { id ->
+                                        extensionsExpanded = false
+                                        ExtensionsActivity.launch(this@CustomTabActivity, id)
+                                    },
+                                    onManage = {
+                                        extensionsExpanded = false
+                                        ExtensionsActivity.launch(this@CustomTabActivity)
+                                    }
+                                )
+                                if (pageProgress in 1..99) {
+                                    LinearProgressIndicator(
+                                        progress = { pageProgress / 100f },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = colors.primary,
+                                        trackColor = colors.divider
+                                    )
+                                }
+                            }
+                        }
+                        AndroidView(
+                            factory = { view },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        )
+                        if (!isFullscreen && toolbarAtBottom) {
+                            ExtensionsMenuPanel(
+                                expanded = extensionsExpanded,
+                                onExtensionClick = { id, actionable ->
+                                    extensionsExpanded = false
+                                    if (actionable) ModaFoxExtensions.clickAction(id)
+                                    else ExtensionsActivity.launch(this@CustomTabActivity, id)
+                                },
+                                onExtensionSettings = { id ->
+                                    extensionsExpanded = false
+                                    ExtensionsActivity.launch(this@CustomTabActivity, id)
+                                },
+                                onManage = {
+                                    extensionsExpanded = false
+                                    ExtensionsActivity.launch(this@CustomTabActivity)
+                                }
+                            )
                             CustomTabBar(
                                 title = pageTitle,
                                 url = pageUrl,
                                 isDesktopMode = isDesktopMode,
+                                extensionsExpanded = extensionsExpanded,
+                                onToggleExtensions = { extensionsExpanded = !extensionsExpanded },
                                 onClose = { finish() },
                                 onShare = { shareCurrent() },
                                 onCopy = { copyCurrent() },
@@ -238,12 +309,6 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                                 )
                             }
                         }
-                        AndroidView(
-                            factory = { view },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                        )
                     }
                     overlayContent?.invoke()
                     jsDialogRequest?.let { request ->
@@ -254,6 +319,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                     }
                     ConfirmDialogHost(confirmDialogConfig, hideStatusBar, hideSystemNavigation) { confirmDialogConfig = null }
                     ModaFoxSnackbarHost(snackbarHostState)
+                    ExtensionHost()
                 }
             }
         }
@@ -400,9 +466,13 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     }
 
     internal fun openInModaFoxUrl(url: String) {
-        val open = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            .setClass(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Use a trusted in-app navigation intent instead of ACTION_VIEW. The latter can be
+        // resolved back to CustomTabLauncherActivity and reopen this Custom Tab indefinitely.
+        val open = MainActivity.createOpenUrlsIntent(
+            this,
+            listOf(url),
+            MainActivity.OPEN_TARGET_NEW_TAB
+        )
         runQuietly { startActivity(open) }
     }
 
@@ -494,6 +564,8 @@ private fun CustomTabBar(
     title: String,
     url: String,
     isDesktopMode: Boolean,
+    extensionsExpanded: Boolean,
+    onToggleExtensions: () -> Unit,
     onClose: () -> Unit,
     onShare: () -> Unit,
     onCopy: () -> Unit,
@@ -527,6 +599,13 @@ private fun CustomTabBar(
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+        IconButton(onClick = onToggleExtensions) {
+            Icon(
+                Icons.Filled.Extension,
+                contentDescription = stringResource(R.string.ext_title),
+                tint = colors.iconTint
             )
         }
         Box {
