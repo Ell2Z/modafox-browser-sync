@@ -605,7 +605,7 @@ private fun CustomTabBar(
             Icon(
                 Icons.Filled.Extension,
                 contentDescription = stringResource(R.string.ext_title),
-                tint = colors.iconTint
+                tint = if (extensionsExpanded) colors.primary else colors.iconTint
             )
         }
         Box {
