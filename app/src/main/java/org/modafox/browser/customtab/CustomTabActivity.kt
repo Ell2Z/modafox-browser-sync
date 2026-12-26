@@ -431,7 +431,11 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         runCatching {
             val manager = ModaFoxSync.accountManager(this)
             val runtime = ModaFoxGecko.runtime
-            val engineSession = GeckoEngineSession(runtime = runtime, geckoSessionProvider = { view.session })
+            val engineSession = GeckoEngineSession(
+                runtime = runtime,
+                geckoSessionProvider = { view.session },
+                openGeckoSession = false,
+            )
             val engine = GeckoEngine(this, runtime = runtime)
             val tabId = UUID.randomUUID().toString()
             val tab = createTab(url = "about:blank", id = tabId, engineSession = engineSession)
